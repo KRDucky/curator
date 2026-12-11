@@ -1,2 +1,22 @@
-# curator
-Self-hosted media manager for TV, Anime and Movies. A pyMedusa-inspired replacement for Sonarr and Radarr.
+# Curator
+
+A self-hosted media manager for **TV, Anime, Movies and Anime Movies**: one app in place of Sonarr and Radarr, rebuilt from scratch with pyMedusa as inspiration.
+
+Status: **design complete, implementation not started.**
+
+- `docs/DESIGN.md`: architecture and feature spec
+- `CLAUDE.md`: instructions for Claude Code
+- `design/prototype.html`: clickable UI prototype (open in a browser; sample data)
+- `design/screens/`: a screenshot of every screen
+- `design/source/`: per-screen mockup markup
+
+## Highlights
+- Go, single binary; PostgreSQL or SQLite
+- TRaSH-Guides custom formats, synced natively, with .NET-compatible regex
+- Sonarr/Radarr-compatible APIs, so Bazarr, Prowlarr, Jellyseerr and Recyclarr keep working
+- Linked films: movie specials live in the movie libraries, linked to their series
+- Movie collections, including whole cinematic universes built from lists
+- Categories across all providers (K-Drama, Isekai, Documentary, Kids…) for filtering and search
+- FileFlows round trip with ffprobe checks and automatic rename
+- Usenet, torrents, debrid and XDCC
+- Built-in Tailscale node for remote access

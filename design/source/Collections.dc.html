@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — Collections</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E1116}
+a{color:#9DB4FF;text-decoration:none}a:hover{color:#C9D6FF}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0E1116; color: #E6E8EB; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 28px; border-bottom: 1px solid #232A33">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E8A33D" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M8 4v16M3 9h5M3 15h5"></path></svg>
+<span style="font-weight: 700; font-size: 17px">Curator</span>
+<span style="color: #8B95A1">/ Movies / Collections</span>
+</div>
+
+</header>
+<div style="max-width: 1400px; margin: 0 auto; padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">Collections</h1>
+<span style="color: #9AA3AE">Movies and Anime Movies · 64 collections · 9 complete · 118 films missing</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+<button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="{{t.style}}">{{t.label}}</button>
+</sc-for>
+<button type="button" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2A313B; background: #161B22; color: #E6E8EB; font: inherit; font-size: 13px">New collection from a list</button>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px">
+<sc-for list="{{cols}}" as="c" hint-placeholder-count="9">
+<a href="{{c.href}}" style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; background: #161B22; border: 1px solid #232A33; color: #E6E8EB">
+<div style="display: flex; gap: 6px; height: 120px">
+<sc-for list="{{c.posters}}" as="p" hint-placeholder-count="5">
+<div style="flex: 1; border-radius: 6px; background: {{p.bg}}; opacity: {{p.op}}; border: {{p.border}}"></div>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px">
+<span style="font-weight: 700; font-size: 15px">{{c.name}}</span>
+<span style="font-size: 12px; color: #8B95A1; white-space: nowrap">{{c.source}}</span>
+</div>
+<div style="height: 6px; border-radius: 3px; background: #232A33"><div style="width: {{c.pct}}; height: 6px; border-radius: 3px; background: {{c.bar}}"></div></div>
+<div style="display: flex; justify-content: space-between; font-size: 12px">
+<span style="color: #C7CDD4">{{c.have}} of {{c.total}} owned</span>
+<span style="{{c.missStyle}}">{{c.missing}}</span>
+</div>
+</a>
+</sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const tab = st.tab || 'incomplete';
+    const tints = ['#3A2626', '#1E3040', '#2B2440', '#33301C', '#20352B', '#24263A', '#35281D', '#2E3324'];
+    const mk = (name, source, have, total, upcoming, href) => {
+      const posters = [];
+      for (let i = 0; i < Math.min(total, 6); i++) {
+        const owned = i < Math.round(have / total * Math.min(total, 6));
+        posters.push({ bg: tints[(name.length + i) % tints.length], op: owned ? '1' : '0.35', border: owned ? '1px solid transparent' : '1px dashed #4A525C' });
+      }
+      const miss = total - have - upcoming;
+      return { name, source, have, total, posters, href: href || '#',
+        pct: Math.round(have / total * 100) + '%', bar: have === total ? '#3FB950' : '#E8A33D',
+        missing: have === total ? 'Complete' : miss + ' missing' + (upcoming ? ' · ' + upcoming + ' upcoming' : ''),
+        missStyle: have === total ? 'color: #7EE2A0' : 'color: #FFD79A; font-weight: 600',
+        done: have === total };
+    };
+    const all = [
+      mk('Sample Hero Universe', 'Universe · list', 11, 18, 3, 'Collection.dc.html'),
+      mk('Sample Space Saga', 'TMDB collection', 9, 12, 1),
+      mk('Sample Spy Series', 'TMDB collection', 25, 25, 0),
+      mk('Sample Wizard Films', 'TMDB collection', 8, 8, 0),
+      mk('Sample Dinosaur Park', 'TMDB collection', 4, 7, 0),
+      mk('[Series title] films', 'Linked to series', 2, 3, 1),
+      mk('Sample Animation Studio', 'TMDB company', 14, 22, 0),
+      mk('Sample Heist Trilogy', 'TMDB collection', 2, 3, 0),
+      mk('Sample Horror Franchise', 'TMDB collection', 3, 9, 0)
+    ];
+    const pick = { incomplete: (c) => !c.done, all: () => true, complete: (c) => c.done, upcoming: (c) => /upcoming/.test(c.missing) };
+    const tb = (id, label) => ({ label, on: id === tab, pick: () => this.setState({ tab: id }),
+      style: 'height: 36px; padding: 0 12px; border-radius: 8px; font: inherit; font-size: 13px; ' + (id === tab ? 'border: 1px solid #E8A33D; background: #2A1F10; color: #FFE2B0; font-weight: 600' : 'border: 1px solid #2A313B; background: #161B22; color: #C7CDD4') });
+    return { cols: all.filter(pick[tab]), tabs: [tb('incomplete', 'Missing films'), tb('upcoming', 'Has upcoming'), tb('complete', 'Complete'), tb('all', 'All')] };
+  }
+}
+</script>
+</body>
+</html>

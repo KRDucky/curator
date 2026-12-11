@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — Security and proxies</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E1116}
+a{color:#9DB4FF;text-decoration:none}a:hover{color:#C9D6FF}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0E1116; color: #E6E8EB; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 28px; border-bottom: 1px solid #232A33">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E8A33D" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M8 4v16M3 9h5M3 15h5"></path></svg>
+<span style="font-weight: 700; font-size: 17px">Curator</span>
+<span style="color: #8B95A1">/ Settings / Security &amp; proxies</span>
+</div>
+<button type="button" style="height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: #E8A33D; color: #1A1206; font: inherit; font-weight: 700">Save</button>
+</header>
+
+<div style="max-width: 1360px; margin: 0 auto; padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">Security &amp; proxies</h1>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section style="background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 700">Sign-in methods</h2>
+<sc-for list="{{methods}}" as="m" hint-placeholder-count="4">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px; border-radius: 10px; background: #0E1116; border: 1px solid #232A33">
+<div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 3px">
+<span style="font-weight: 600">{{m.name}}</span>
+<span style="font-size: 12px; color: #8B95A1">{{m.detail}}</span>
+</div>
+<span style="{{m.style}}">{{m.state}}</span>
+</div>
+</sc-for>
+</section>
+
+<section style="background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 700">Trusted reverse proxies</h2>
+<span style="font-size: 12px; color: #8B95A1">Header sign-in is only accepted from these addresses. Direct requests with the header are rejected.</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<span style="padding: 6px 10px; border-radius: 6px; background: #0E1116; border: 1px solid #2A313B; font-family: 'JetBrains Mono', monospace; font-size: 13px">192.168.1.44/32 · Nginx Proxy Manager</span>
+<span style="padding: 6px 10px; border-radius: 6px; background: #0E1116; border: 1px solid #2A313B; font-family: 'JetBrains Mono', monospace; font-size: 13px">172.20.0.0/16 · Docker network</span>
+<button type="button" style="height: 34px; padding: 0 12px; border-radius: 6px; border: 1px dashed #2A313B; background: transparent; color: #C7CDD4; font: inherit; font-size: 13px">Add</button>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">User header<input type="text" value="Remote-User" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font-family: 'JetBrains Mono', monospace; font-size: 13px"></label>
+</section>
+
+<section style="background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-size: 16px; font-weight: 700">API keys</h2>
+<button type="button" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid #2A313B; background: #1C232D; color: #E6E8EB; font: inherit; font-size: 13px">New key</button>
+</div>
+<sc-for list="{{keys}}" as="k" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; font-size: 13px; padding: 8px 0; border-bottom: 1px solid #1F252E">
+<span style="font-weight: 600">{{k.name}}</span>
+<span style="font-family: 'JetBrains Mono', monospace; color: #9AA3AE">{{k.key}}</span>
+<span style="color: #8B95A1">{{k.used}}</span>
+</div>
+</sc-for>
+</section>
+</div>
+
+<section style="flex: 1 1 440px; min-width: 0; background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-size: 16px; font-weight: 700">Proxies</h2>
+<button type="button" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid #2A313B; background: #1C232D; color: #E6E8EB; font: inherit; font-size: 13px">Add proxy</button>
+</div>
+<span style="font-size: 12px; color: #8B95A1">Tag a proxy, then add the same tag to any indexer, metadata provider or download client that should use it.</span>
+<sc-for list="{{proxies}}" as="p" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; background: #0E1116; border: 1px solid #232A33">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center">
+<span style="font-weight: 600">{{p.name}}</span>
+<span style="{{p.stateStyle}}">{{p.state}}</span>
+</div>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9AA3AE">{{p.addr}}</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+<span style="padding: 2px 8px; border-radius: 999px; background: #2A1F10; color: #FFD79A; font-size: 12px">tag: {{p.tag}}</span>
+<span style="font-size: 12px; color: #8B95A1">{{p.used}}</span>
+</div>
+</div>
+</sc-for>
+</section>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pill = (bg, fg) => 'padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: ' + bg + '; color: ' + fg;
+    const on = pill('#12301D', '#7EE2A0'), off = pill('#1C232D', '#9AA3AE');
+    const ok = 'font-size: 12px; color: #7EE2A0', idle = 'font-size: 12px; color: #9AA3AE';
+    return {
+      methods: [
+        { name: 'Local users', detail: '2 users · admin and read-only roles · passwords hashed with argon2id', state: 'On', style: on },
+        { name: 'OpenID Connect', detail: 'Authentik · auth.example.lan · group "media-admins" → admin', state: 'On', style: on },
+        { name: 'Reverse proxy header', detail: 'Authelia / Authentik forward auth · trusted proxies only', state: 'On', style: on },
+        { name: 'No sign-in on local network', detail: 'Skip sign-in for 192.168.1.0/24', state: 'Off', style: off }
+      ],
+      keys: [
+        { name: 'Bazarr', key: 'cur_••••••••3f9a', used: 'Used 2 min ago' },
+        { name: 'Prowlarr', key: 'cur_••••••••b71c', used: 'Used 14 min ago' },
+        { name: 'Recyclarr', key: 'cur_••••••••0d2e', used: 'Used today 06:00' }
+      ],
+      proxies: [
+        { name: 'FlareSolverr', addr: 'http://flaresolverr:8191', tag: 'cloudflare', used: 'Used by 2 indexers', state: 'Reachable', stateStyle: ok },
+        { name: 'Byparr', addr: 'http://byparr:8191', tag: 'cloudflare-alt', used: 'Fallback for FlareSolverr', state: 'Reachable', stateStyle: ok },
+        { name: 'VPN (SOCKS5)', addr: 'socks5://gluetun:1080', tag: 'vpn', used: 'Used by qBittorrent, XDCC', state: 'Reachable', stateStyle: ok },
+        { name: 'HTTP proxy', addr: 'http://proxy.lan:3128', tag: 'http', used: 'Not in use', state: 'Not tested', stateStyle: idle }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

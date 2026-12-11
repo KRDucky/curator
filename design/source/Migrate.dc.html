@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — Import from another manager</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E1116}
+a{color:#9DB4FF;text-decoration:none}a:hover{color:#C9D6FF}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0E1116; color: #E6E8EB; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 28px; border-bottom: 1px solid #232A33">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E8A33D" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M8 4v16M3 9h5M3 15h5"></path></svg>
+<span style="font-weight: 700; font-size: 17px">Curator</span>
+<span style="color: #8B95A1">/ Import from another manager</span>
+</div>
+</header>
+
+<div style="max-width: 1120px; margin: 0 auto; padding: 28px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">Import from another manager</h1>
+<p style="margin: 0; color: #9AA3AE; line-height: 1.5">Bring over titles, provider IDs, profiles and history. Files are adopted where they are. Nothing is moved or renamed during import.</p>
+</div>
+
+<ol aria-label="Steps" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px">
+<li style="padding: 8px 14px; border-radius: 999px; background: #12301D; color: #7EE2A0; font-size: 13px">1 · Sources ✓</li>
+<li style="padding: 8px 14px; border-radius: 999px; background: #2A2213; color: #FFE2B0; font-size: 13px; font-weight: 600">2 · Map to libraries</li>
+<li style="padding: 8px 14px; border-radius: 999px; background: #1C232D; color: #9AA3AE; font-size: 13px">3 · Review</li>
+<li style="padding: 8px 14px; border-radius: 999px; background: #1C232D; color: #9AA3AE; font-size: 13px">4 · Import</li>
+</ol>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px">
+<sc-for list="{{sources}}" as="s" hint-placeholder-count="4">
+<div style="{{s.style}}">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 700">{{s.name}}</span><span style="{{s.stateStyle}}">{{s.state}}</span></div>
+<span style="font-size: 12px; color: #9AA3AE">{{s.how}}</span>
+<span style="font-size: 13px; color: #C7CDD4">{{s.found}}</span>
+</div>
+</sc-for>
+</div>
+
+<section style="background: #161B22; border: 1px solid #232A33; border-radius: 12px; overflow: hidden">
+<div style="padding: 14px 16px; border-bottom: 1px solid #232A33; display: flex; flex-direction: column; gap: 3px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Map root folders to libraries</h2>
+<span style="font-size: 12px; color: #8B95A1">Titles flagged as anime by the source or by AniDB mapping are suggested for the Anime libraries.</span>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 13px">
+<thead><tr style="color: #8B95A1; text-align: left">
+<th style="padding: 12px 16px; font-weight: 500">From</th>
+<th style="padding: 12px 8px; font-weight: 500">Root folder</th>
+<th style="padding: 12px 8px; font-weight: 500">Titles</th>
+<th style="padding: 12px 16px; font-weight: 500">Curator library</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{maps}}" as="m" hint-placeholder-count="5">
+<tr style="border-top: 1px solid #1F252E">
+<td style="padding: 10px 16px; color: #C7CDD4">{{m.from}}</td>
+<td style="padding: 10px 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px">{{m.root}}</td>
+<td style="padding: 10px 8px; color: #C7CDD4">{{m.count}}</td>
+<td style="padding: 10px 16px"><select aria-label="Library for {{m.root}}" style="height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 13px"><option>{{m.to}}</option><option>TV</option><option>Anime</option><option>Movies</option><option>Anime Movies</option></select></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 16px; border-top: 1px solid #232A33; background: #1A1710">
+<span style="color: #FFE2B0; font-weight: 600">14 movie specials found in Season 00 folders</span>
+<span style="font-size: 13px; color: #C9B48A">They'll be created in Anime Movies and linked back to their series. Files stay put until you choose to move them.</span>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center">
+<label style="display: flex; align-items: center; gap: 10px; color: #C7CDD4; min-height: 44px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #E8A33D">Also import quality profiles and custom formats (matched to TRaSH by trash_id where possible)</label>
+<div style="display: flex; gap: 10px">
+<button type="button" style="height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #2A313B; background: transparent; color: #E6E8EB; font: inherit">Back</button>
+<button type="button" style="height: 44px; padding: 0 20px; border-radius: 10px; border: 0; background: #E8A33D; color: #1A1206; font: inherit; font-weight: 700">Review import</button>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const card = 'background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px';
+    const on = 'background: #161B22; border: 1px solid #1F5A35; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px';
+    const ok = 'font-size: 12px; color: #7EE2A0';
+    const no = 'font-size: 12px; color: #8B95A1';
+    return {
+      sources: [
+        { name: 'Sonarr', how: 'API · http://sonarr:8989', found: '412 series · 9 profiles', state: 'Connected', style: on, stateStyle: ok },
+        { name: 'Radarr', how: 'API · http://radarr:7878', found: '1,301 movies · 6 profiles', state: 'Connected', style: on, stateStyle: ok },
+        { name: 'Scryer', how: 'Database file or API', found: 'Not added', state: 'Skip', style: card, stateStyle: no },
+        { name: 'Medusa', how: 'main.db from the config folder', found: '186 shows (scene exceptions included)', state: 'Connected', style: on, stateStyle: ok }
+      ],
+      maps: [
+        { from: 'Sonarr', root: '/data/tv', count: '398 series', to: 'TV' },
+        { from: 'Sonarr', root: '/data/tv (anime-tagged)', count: '14 series', to: 'Anime' },
+        { from: 'Medusa', root: '/data/anime', count: '186 shows', to: 'Anime' },
+        { from: 'Radarr', root: '/data/movies', count: '1,204 movies', to: 'Movies' },
+        { from: 'Radarr', root: '/data/movies (anime genre)', count: '97 movies', to: 'Anime Movies' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

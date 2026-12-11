@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — External processing</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E1116}
+a{color:#9DB4FF;text-decoration:none}a:hover{color:#C9D6FF}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0E1116; color: #E6E8EB; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 28px; border-bottom: 1px solid #232A33">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E8A33D" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M8 4v16M3 9h5M3 15h5"></path></svg>
+<span style="font-weight: 700; font-size: 17px">Curator</span>
+<span style="color: #8B95A1">/ Settings / External processing</span>
+</div>
+<button type="button" style="height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: #E8A33D; color: #1A1206; font: inherit; font-weight: 700">Save</button>
+</header>
+
+<div style="max-width: 1360px; margin: 0 auto; padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">External processing</h1>
+<p style="margin: 0; color: #9AA3AE; line-height: 1.5; max-width: 780px">Hand files to an encoder before they enter the library. Curator tracks each job, checks the output with ffprobe, then renames it into place.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px">
+<sc-for list="{{flow}}" as="f" hint-placeholder-count="6">
+<span style="{{f.style}}">{{f.label}}</span>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<section style="flex: 1 1 420px; min-width: 0; background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-size: 16px; font-weight: 700">FileFlows</h2>
+<span style="font-size: 12px; color: #7EE2A0">Connected · 2 nodes</span>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Server<input type="text" value="http://fileflows:19200" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Hand off by<select style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"><option>Watch folder + completion webhook</option><option>Watch folder only</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Send to folder<input type="text" value="/data/processing/in/{jobId}/" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font-family: 'JetBrains Mono', monospace; font-size: 13px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Watch for output in<input type="text" value="/data/processing/out/{jobId}/" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font-family: 'JetBrains Mono', monospace; font-size: 13px"></label>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Completion webhook (call from a script node at the end of the flow)
+<div style="display: flex; gap: 8px"><span style="flex: 1; min-width: 0; display: flex; align-items: center; height: 38px; padding: 0 10px; border-radius: 8px; background: #0E1116; border: 1px solid #232A33; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C7CDD4; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">http://curator:5500/api/v1/processing/{jobId}/done</span><button type="button" style="height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid #2A313B; background: #1C232D; color: #E6E8EB; font: inherit; font-size: 13px">Copy</button></div>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Give up after<input type="text" value="12 hours" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"></label>
+</section>
+
+<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section style="background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Routing</h2>
+<sc-for list="{{routes}}" as="r" hint-placeholder-count="4">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 8px; background: #0E1116; border: 1px solid #232A33">
+<span style="flex: 1 1 180px; color: #C7CDD4">{{r.when}}</span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8B95A1" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+<span style="{{r.style}}">{{r.flow}}</span>
+</div>
+</sc-for>
+</section>
+
+<section style="background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Checks before replacing the original</h2>
+<sc-for list="{{checks}}" as="c" hint-placeholder-count="4">
+<label style="display: flex; align-items: center; gap: 10px; min-height: 40px; color: #C7CDD4"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #E8A33D">{{c}}</label>
+</sc-for>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">If a check fails<select style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"><option>Keep the original, import it, flag for review</option><option>Keep the original, don't import</option></select></label>
+</section>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const step = 'padding: 7px 12px; border-radius: 999px; background: #161B22; border: 1px solid #232A33; color: #C7CDD4';
+    const hi = 'padding: 7px 12px; border-radius: 999px; background: #2A1F10; border: 1px solid #E8A33D; color: #FFE2B0; font-weight: 600';
+    const arrow = 'color: #6E7782';
+    const flowTag = 'padding: 4px 10px; border-radius: 6px; background: #2A1F10; color: #FFE2B0; font-weight: 600';
+    const skip = 'padding: 4px 10px; border-radius: 6px; background: #1C232D; color: #9AA3AE';
+    return {
+      flow: [
+        { label: 'Download done', style: step }, { label: '→', style: arrow },
+        { label: 'Hand off to FileFlows', style: hi }, { label: '→', style: arrow },
+        { label: 'Output returns', style: step }, { label: '→', style: arrow },
+        { label: 'ffprobe + checks', style: step }, { label: '→', style: arrow },
+        { label: 'Rename into library', style: step }
+      ],
+      routes: [
+        { when: 'Anime and Anime Movies', flow: '4K UHD AV1 Anime mk3', style: flowTag },
+        { when: 'Movies with Dolby Vision or HDR', flow: 'DoVi routing → AV1 / HEVC', style: flowTag },
+        { when: 'TV, WEB-DL already HEVC', flow: 'Skip processing', style: skip },
+        { when: 'Everything else', flow: 'HEVC 10-bit VMAF', style: flowTag }
+      ],
+      checks: [
+        'Duration within 2 seconds of the source',
+        'Same number of audio and subtitle streams',
+        'Video stream decodes (first and last 10 seconds)',
+        'HDR / Dolby Vision metadata matches the routing'
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — IRC networks</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E1116}
+a{color:#9DB4FF;text-decoration:none}a:hover{color:#C9D6FF}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0E1116; color: #E6E8EB; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 28px; border-bottom: 1px solid #232A33">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E8A33D" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M8 4v16M3 9h5M3 15h5"></path></svg>
+<span style="font-weight: 700; font-size: 17px">Curator</span>
+<span style="color: #8B95A1">/ Settings / Download clients / IRC &amp; XDCC</span>
+</div>
+<button type="button" style="height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: #E8A33D; color: #1A1206; font: inherit; font-weight: 700">Save</button>
+</header>
+
+<div style="max-width: 1400px; margin: 0 auto; padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">IRC &amp; XDCC</h1>
+<p style="margin: 0; color: #9AA3AE; line-height: 1.5; max-width: 860px">Curator runs its own IRC client. It connects only when a download needs a network, joins the channel the bot requires, and leaves when the queue is empty.</p>
+</div>
+
+<section style="background: #161B22; border: 1px solid #232A33; border-radius: 12px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid #232A33">
+<div style="display: flex; flex-direction: column; gap: 3px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 700">Known-good networks</h2>
+<span style="font-size: 12px; color: #8B95A1">Curated list shipped with Curator and updated with releases. TLS on port 6697 by default.</span>
+</div>
+<button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #2A313B; background: #1C232D; color: #E6E8EB; font: inherit; font-size: 13px">Add custom network</button>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 13px">
+<thead><tr style="color: #8B95A1; text-align: left">
+<th style="padding: 12px 16px; font-weight: 500">Network</th>
+<th style="padding: 12px 8px; font-weight: 500">Server</th>
+<th style="padding: 12px 8px; font-weight: 500">Channels</th>
+<th style="padding: 12px 8px; font-weight: 500">Search source</th>
+<th style="padding: 12px 8px; font-weight: 500">Best for</th>
+<th style="padding: 12px 16px; font-weight: 500">Status</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{nets}}" as="n" hint-placeholder-count="5">
+<tr style="border-top: 1px solid #1F252E">
+<td style="padding: 12px 16px; font-weight: 600">{{n.name}}</td>
+<td style="padding: 12px 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; white-space: nowrap">{{n.server}}</td>
+<td style="padding: 12px 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C7CDD4">{{n.chans}}</td>
+<td style="padding: 12px 8px; color: #C7CDD4">{{n.search}}</td>
+<td style="padding: 12px 8px; color: #9AA3AE">{{n.for}}</td>
+<td style="padding: 12px 16px"><span style="{{n.style}}">{{n.state}}</span></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<section style="flex: 1 1 460px; min-width: 0; background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 700">Identity</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Nickname<input type="text" value="curator_4f2a" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Alternate nickname<input type="text" value="curator_4f2a_" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Sign-in<select style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"><option>SASL where supported</option><option>NickServ IDENTIFY</option><option>None</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Password<input type="password" value="xxxxxxxx" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"></label>
+</div>
+<span style="font-size: 12px; color: #8B95A1">Some channels need a registered nick before bots will send. Curator registers per network on request.</span>
+</section>
+
+<section style="flex: 1 1 460px; min-width: 0; background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 700">Transfers</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">DCC mode<select style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"><option>Passive first, then active</option><option>Passive only</option><option>Active only</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Active DCC ports<input type="text" value="49152-49160" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font-family: 'JetBrains Mono', monospace; font-size: 13px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Parallel downloads<input type="text" value="2 per bot · 6 total" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Route through<select style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"><option>VPN (SOCKS5) · tag vpn</option><option>Direct</option></select></label>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; color: #C7CDD4">
+<label style="display: flex; align-items: center; gap: 8px; min-height: 40px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #E8A33D">Resume interrupted transfers</label>
+<label style="display: flex; align-items: center; gap: 8px; min-height: 40px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #E8A33D">Check CRC32 in the filename after download</label>
+<label style="display: flex; align-items: center; gap: 8px; min-height: 40px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #E8A33D">Only download from bots on known-good networks</label>
+</div>
+</section>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pill = (bg, fg) => 'padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: ' + bg + '; color: ' + fg;
+    const on = pill('#12301D', '#7EE2A0'), idle = pill('#1C232D', '#9AA3AE'), warn = pill('#2E2410', '#F0B35A');
+    return {
+      nets: [
+        { name: 'Rizon', server: 'irc.rizon.net:6697', chans: '#nibl, #subsplease', search: 'nibl.co.uk, SubsPlease packlist', for: 'Current anime, fansub groups', state: 'Enabled', style: on },
+        { name: 'Xertion', server: 'irc.xertion.org:6697', chans: '#MK, #XDCCLeech', search: 'animk.info', for: 'Anime, older series', state: 'Enabled', style: on },
+        { name: 'Abjects', server: 'irc.abjects.net:6697', chans: '#moviegods', search: 'SunXDCC, xdcc.eu', for: 'Movies, TV', state: 'Off', style: idle },
+        { name: 'SceneP2P', server: 'irc.scenep2p.net:6697', chans: '#THE.SOURCE', search: 'SunXDCC, xdcc.eu', for: 'Movies, TV', state: 'Off', style: idle },
+        { name: 'Custom', server: 'Added by you', chans: 'Any', search: 'Bot packlist URL or !search', for: 'Group-run distro channels', state: 'Review each bot', style: warn }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

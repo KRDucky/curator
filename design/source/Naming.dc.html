@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — Naming</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E1116}
+a{color:#9DB4FF;text-decoration:none}a:hover{color:#C9D6FF}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0E1116; color: #E6E8EB; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 28px; border-bottom: 1px solid #232A33">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E8A33D" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M8 4v16M3 9h5M3 15h5"></path></svg>
+<span style="font-weight: 700; font-size: 17px">Curator</span>
+<span style="color: #8B95A1">/ Settings / Naming</span>
+</div>
+<button type="button" style="height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: #E8A33D; color: #1A1206; font: inherit; font-weight: 700">Save</button>
+</header>
+
+<div style="max-width: 1360px; margin: 0 auto; padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; justify-content: space-between">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">Naming</h1>
+<nav aria-label="Library" style="display: flex; flex-wrap: wrap; gap: 4px; background: #161B22; border: 1px solid #232A33; border-radius: 10px; padding: 4px">
+<a href="#" style="padding: 8px 14px; border-radius: 7px; color: #C7CDD4">TV</a>
+<a href="#" style="padding: 8px 14px; border-radius: 7px; background: #2A2213; color: #FFE2B0; font-weight: 600">Anime</a>
+<a href="#" style="padding: 8px 14px; border-radius: 7px; color: #C7CDD4">Movies</a>
+<a href="#" style="padding: 8px 14px; border-radius: 7px; color: #C7CDD4">Anime Movies</a>
+</nav>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<section style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Start from a preset<select style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"><option>TRaSH · Anime · Plex (anidb + tvdb IDs)</option><option>TRaSH · Anime · Jellyfin</option><option>Sonarr default</option><option>Custom</option></select></label>
+<sc-for list="{{fields}}" as="f" hint-placeholder-count="3">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">{{f.label}}<textarea rows="2" style="padding: 10px 12px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.5; resize: vertical">{{f.value}}</textarea></label>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; color: #C7CDD4">
+<label style="display: flex; align-items: center; gap: 8px; min-height: 44px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #E8A33D">Rename automatically on import</label>
+<label style="display: flex; align-items: center; gap: 8px; min-height: 44px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #E8A33D">Rename after external processing</label>
+<label style="display: flex; align-items: center; gap: 8px; min-height: 44px"><input type="checkbox" style="width: 18px; height: 18px; accent-color: #E8A33D">Replace illegal characters with spaces</label>
+</div>
+</div>
+
+<div style="background: #161B22; border: 1px solid #232A33; border-radius: 12px; overflow: hidden">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid #232A33">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Live preview · your files</h2>
+<span style="font-size: 12px; color: #8B95A1">Values from stored ffprobe data</span>
+</div>
+<sc-for list="{{previews}}" as="p" hint-placeholder-count="3">
+<div style="padding: 12px 16px; border-top: 1px solid #1F252E; display: flex; flex-direction: column; gap: 4px; font-family: 'JetBrains Mono', monospace; font-size: 12px">
+<span style="color: #8B95A1; text-decoration: line-through">{{p.before}}</span>
+<span style="color: #B8F3CB; word-break: break-all">{{p.after}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<aside style="flex: 1 1 320px; min-width: 0; background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Tokens</h2>
+<span style="font-size: 12px; color: #8B95A1">Click to insert. Sonarr and Radarr syntax works as-is.</span>
+</div>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #8B95A1">{{g.name}}</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{g.tokens}}" as="t" hint-placeholder-count="4">
+<button type="button" style="padding: 5px 9px; border-radius: 6px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font-family: 'JetBrains Mono', monospace; font-size: 12px">{{t}}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<div style="background: #0E1116; border: 1px solid #232A33; border-radius: 8px; padding: 12px; font-size: 12px; color: #9AA3AE; line-height: 1.6">
+<div style="color: #E6E8EB; font-weight: 600; margin-bottom: 4px">Modifiers</div>
+<code style="font-family: 'JetBrains Mono', monospace; color: #FFE2B0">{Episode Title:30}</code> truncate ·
+<code style="font-family: 'JetBrains Mono', monospace; color: #FFE2B0">{absolute:000}</code> pad ·
+<code style="font-family: 'JetBrains Mono', monospace; color: #FFE2B0">{Release Group|NOGRP}</code> fallback ·
+<code style="font-family: 'JetBrains Mono', monospace; color: #FFE2B0">[{HDR Type}]</code> dropped when empty
+</div>
+</aside>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      fields: [
+        { label: 'Series folder', value: '{Series TitleYear} [anidb-{AniDbId}]' },
+        { label: 'Season folder', value: 'Season {season:00}' },
+        { label: 'Episode file', value: '{Series TitleYear} - S{season:00}E{episode:00} - {absolute:000} - {Episode CleanTitle:30} [{Custom Formats }{Quality Full}]{[MediaInfo VideoDynamicRangeType]}[{MediaInfo VideoBitDepth}bit]{[MediaInfo VideoCodec]}[{MediaInfo AudioCodec} {MediaInfo AudioChannels}]{MediaInfo AudioLanguages}{-Release Group}' }
+      ],
+      previews: [
+        { before: 'S01E01.mkv', after: '[Series title] (2021) - S01E01 - 001 - Episode 1 [Bluray-1080p][10bit][x265][FLAC 2.0][JA+EN]-Group.mkv' },
+        { before: 'output_7f3a.mkv  (back from FileFlows)', after: '[Series title] (2021) - S01E11 - 011 - Episode 11 [Bluray-1080p][10bit][AV1][FLAC 2.0][JA+EN]-Group.mkv' },
+        { before: 'Sample.Movie.2024.2160p.UHD.BluRay.REMUX.mkv', after: 'Sample Movie (2024) {tmdb-000000} [Remux-2160p][DV HDR10][10bit][HEVC][TrueHD Atmos 7.1]-Group.mkv' }
+      ],
+      groups: [
+        { name: 'SERIES', tokens: ['{Series Title}', '{Series TitleYear}', '{Series CleanTitle}', '{Network}'] },
+        { name: 'EPISODE', tokens: ['{season:00}', '{episode:00}', '{absolute:000}', '{Episode Title}', '{Air-Date}'] },
+        { name: 'IDS', tokens: ['{TvdbId}', '{TmdbId}', '{ImdbId}', '{AniDbId}', '{AniListId}'] },
+        { name: 'QUALITY & RELEASE', tokens: ['{Quality Full}', '{Custom Formats}', '{Release Group}', '{Edition Tags}', '{Proper}'] },
+        { name: 'MEDIAINFO (FFPROBE)', tokens: ['{MediaInfo VideoCodec}', '{MediaInfo VideoBitDepth}', '{MediaInfo VideoDynamicRangeType}', '{MediaInfo DoViProfile}', '{MediaInfo AudioCodec}', '{MediaInfo AudioChannels}', '{MediaInfo AudioLanguages}', '{MediaInfo SubtitleLanguages}'] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

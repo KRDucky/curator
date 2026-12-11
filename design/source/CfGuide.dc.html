@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — New custom format guide</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E1116}
+a{color:#9DB4FF;text-decoration:none}a:hover{color:#C9D6FF}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0E1116; color: #E6E8EB; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 28px; border-bottom: 1px solid #232A33">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E8A33D" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M8 4v16M3 9h5M3 15h5"></path></svg>
+<span style="font-weight: 700; font-size: 17px">Curator</span>
+<span style="color: #8B95A1">/ Settings / Custom formats / New</span>
+</div>
+<a href="Trash.dc.html" style="font-size: 13px">Cancel</a>
+</header>
+
+<div style="max-width: 1360px; margin: 0 auto; padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">What should this custom format do?</h1>
+<p style="margin: 0; color: #9AA3AE; line-height: 1.5">Pick a goal and fill in the blanks. Curator writes the pattern and the TRaSH-compatible JSON for you.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px">
+<sc-for list="{{goals}}" as="g" hint-placeholder-count="8">
+<button type="button" onClick="{{g.pick}}" style="{{g.style}}">
+<span style="font-weight: 600">{{g.name}}</span>
+<span style="font-size: 12px; color: #9AA3AE; line-height: 1.4">{{g.desc}}</span>
+</button>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<section style="flex: 999 1 560px; min-width: 0; background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 700">Block a release group</h2>
+<span style="font-size: 13px; color: #9AA3AE">Releases from these groups are never grabbed, in the libraries you choose.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="grp" style="font-size: 13px; font-weight: 600">1. Which groups?</label>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116">
+<span style="display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 10px; border-radius: 6px; background: #2A1F10; color: #FFD79A; font-family: 'JetBrains Mono', monospace; font-size: 13px">BadGroup<button type="button" aria-label="Remove BadGroup" style="width: 22px; height: 22px; border: 0; border-radius: 4px; background: transparent; color: #FFD79A; font: inherit">×</button></span>
+<span style="display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 10px; border-radius: 6px; background: #2A1F10; color: #FFD79A; font-family: 'JetBrains Mono', monospace; font-size: 13px">LQ-Encodes<button type="button" aria-label="Remove LQ-Encodes" style="width: 22px; height: 22px; border: 0; border-radius: 4px; background: transparent; color: #FFD79A; font: inherit">×</button></span>
+<input id="grp" type="text" placeholder="Type a group and press Enter" style="flex: 1 1 200px; height: 32px; border: 0; background: transparent; color: #E6E8EB; font: inherit; outline: none">
+</div>
+<span style="font-size: 12px; color: #8B95A1">Matched as the whole group name, ignoring case. Seen in your history: BadGroup (4 grabs), LQ-Encodes (1 grab).</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 600">2. Where does it apply?</span>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; color: #C7CDD4">
+<label style="display: flex; align-items: center; gap: 8px; min-height: 44px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #E8A33D">TV</label>
+<label style="display: flex; align-items: center; gap: 8px; min-height: 44px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #E8A33D">Anime</label>
+<label style="display: flex; align-items: center; gap: 8px; min-height: 44px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #E8A33D">Movies</label>
+<label style="display: flex; align-items: center; gap: 8px; min-height: 44px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #E8A33D">Anime Movies</label>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 600">3. How strongly?</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #E8A33D; background: #2A1F10; color: #FFE2B0; font: inherit; font-weight: 600">Block · −10000</button>
+<button type="button" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #C7CDD4; font: inherit">Avoid · −1000</button>
+<button type="button" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #C7CDD4; font: inherit">Prefer · +500</button>
+<button type="button" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #C7CDD4; font: inherit">Custom score…</button>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="nm" style="font-size: 13px; font-weight: 600">4. Name</label>
+<input id="nm" type="text" value="Blocked Groups" style="height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit">
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; border-top: 1px solid #232A33; padding-top: 16px">
+<button type="button" style="height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #2A313B; background: transparent; color: #E6E8EB; font: inherit">Open in advanced editor</button>
+<button type="button" style="height: 44px; padding: 0 20px; border-radius: 10px; border: 0; background: #E8A33D; color: #1A1206; font: inherit; font-weight: 700">Create and add to profiles</button>
+</div>
+</section>
+
+<aside style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<section style="background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">Test it</h2>
+<sc-for list="{{tests}}" as="t" hint-placeholder-count="4">
+<div style="display: flex; gap: 10px; align-items: flex-start; font-size: 12px; padding: 6px 0; border-bottom: 1px solid #1F252E">
+<span style="{{t.markStyle}}">{{t.mark}}</span>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<span style="font-family: 'JetBrains Mono', monospace; color: #C7CDD4; word-break: break-all">{{t.name}}</span>
+<span style="color: #8B95A1">{{t.why}}</span>
+</div>
+</div>
+</sc-for>
+<label for="tst" style="position: absolute; left: -9999px">Test a release name</label>
+<input id="tst" type="text" placeholder="Paste a release name to test" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font-family: 'JetBrains Mono', monospace; font-size: 12px">
+</section>
+
+<section style="background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">Generated</h2>
+<span style="font-size: 12px; color: #7EE2A0">TRaSH / Sonarr / Radarr format</span>
+</div>
+<pre style="margin: 0; padding: 12px; border-radius: 8px; background: #0E1116; color: #C7CDD4; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-all">{{json}}</pre>
+<button type="button" style="height: 36px; border-radius: 8px; border: 1px solid #2A313B; background: #1C232D; color: #E6E8EB; font: inherit; font-size: 13px">Copy JSON</button>
+</section>
+</aside>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const picked = (this.state && this.state.picked) || 'group';
+    const base = 'display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; min-height: 76px; padding: 12px 14px; border-radius: 10px; font: inherit; color: #E6E8EB; ';
+    const goals = [
+      ['group', 'Block a release group', 'Never grab from groups you name'],
+      ['prefer', 'Prefer a release group', 'Rank favourite groups higher'],
+      ['word', 'Block a word or tag', 'e.g. CAM, TS, HC, upscaled'],
+      ['codec', 'Prefer or avoid a codec', 'x265, AV1, x264 by resolution'],
+      ['lang', 'Require a language', 'Dual audio, original language'],
+      ['size', 'Limit size', 'Block over or under a size'],
+      ['edition', 'Prefer an edition', 'Director’s Cut, IMAX, Extended'],
+      ['regex', 'Start from scratch', 'Full editor with every condition type']
+    ].map(([id, name, desc]) => ({
+      name, desc,
+      style: base + (id === picked ? 'background: #2A1F10; border: 1px solid #E8A33D' : 'background: #161B22; border: 1px solid #232A33'),
+      pick: () => this.setState({ picked: id })
+    }));
+    const hit = 'width: 18px; font-weight: 700; color: #FF9B8F';
+    const miss = 'width: 18px; font-weight: 700; color: #7EE2A0';
+    return {
+      goals,
+      tests: [
+        { mark: '✕', markStyle: hit, name: 'Show.S01E01.1080p.WEB.h264-BadGroup', why: 'Blocked · group BadGroup' },
+        { mark: '✕', markStyle: hit, name: '[LQ-Encodes] Series - 05 (720p)', why: 'Blocked · group LQ-Encodes' },
+        { mark: '✓', markStyle: miss, name: 'Show.S01E01.1080p.WEB.h264-NotBadGroup', why: 'Not matched · whole name only' },
+        { mark: '✓', markStyle: miss, name: '[SubsPlease] Series - 05 (1080p)', why: 'Not matched' }
+      ],
+      json: '{\n  "name": "Blocked Groups",\n  "includeCustomFormatWhenRenaming": false,\n  "specifications": [\n    {\n      "name": "Blocked groups",\n      "implementation": "ReleaseGroupSpecification",\n      "negate": false,\n      "required": false,\n      "fields": { "value": "^(BadGroup|LQ-Encodes)$" }\n    }\n  ]\n}\nScore in all profiles: -10000'
+    };
+  }
+}
+</script>
+</body>
+</html>

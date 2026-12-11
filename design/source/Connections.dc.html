@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — Media servers and notifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E1116}
+a{color:#9DB4FF;text-decoration:none}a:hover{color:#C9D6FF}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0E1116; color: #E6E8EB; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 28px; border-bottom: 1px solid #232A33">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E8A33D" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M8 4v16M3 9h5M3 15h5"></path></svg>
+<span style="font-weight: 700; font-size: 17px">Curator</span>
+<span style="color: #8B95A1">/ Settings / Media servers &amp; notifications</span>
+</div>
+
+</header>
+<div style="max-width: 1400px; margin: 0 auto; padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">Media servers &amp; notifications</h1>
+<p style="margin: 0; color: #9AA3AE; line-height: 1.5; max-width: 860px">After an import or rename, Curator refreshes only the folder that changed on each server. Notifications use Sonarr- and Radarr-compatible webhook payloads, so existing bots keep working.</p>
+</div>
+<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px">
+<sc-for list="{{servers}}" as="s" hint-placeholder-count="4">
+<div style="background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 700; font-size: 15px">{{s.name}}</span><span style="{{s.style}}">{{s.state}}</span></div>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9AA3AE">{{s.addr}}</span>
+<span style="font-size: 13px; color: #C7CDD4">{{s.does}}</span>
+<span style="font-size: 12px; color: #8B95A1">{{s.path}}</span>
+</div>
+</sc-for>
+</section>
+<section style="background: #161B22; border: 1px solid #232A33; border-radius: 12px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid #232A33">
+<h2 style="margin: 0; font-size: 16px; font-weight: 700">Notifications</h2>
+<button type="button" style="height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #2A313B; background: #161B22; color: #E6E8EB; font: inherit">Add notification</button>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 13px">
+<thead><tr style="color: #8B95A1; text-align: left">
+<th scope="col" style="padding: 12px 16px; font-weight: 500">Where</th>
+<th scope="col" style="padding: 12px 6px; font-weight: 500; text-align: center">Grab</th><th scope="col" style="padding: 12px 6px; font-weight: 500; text-align: center">Import</th><th scope="col" style="padding: 12px 6px; font-weight: 500; text-align: center">Upgrade</th><th scope="col" style="padding: 12px 6px; font-weight: 500; text-align: center">Processing failed</th><th scope="col" style="padding: 12px 6px; font-weight: 500; text-align: center">Health issue</th><th scope="col" style="padding: 12px 6px; font-weight: 500; text-align: center">List added</th><th scope="col" style="padding: 12px 6px; font-weight: 500; text-align: center">Manual import needed</th>
+</tr></thead>
+<tbody>
+<tr style="border-top: 1px solid #1F252E">
+<th scope="row" style="padding: 11px 16px; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Discord</span><span style="font-size: 12px; color: #8B95A1">#media channel · rich embeds with poster</span></div></th><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td></tr>
+<tr style="border-top: 1px solid #1F252E">
+<th scope="row" style="padding: 11px 16px; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">ntfy</span><span style="font-size: 12px; color: #8B95A1">mediamouse topic · phone push</span></div></th><td style="padding: 11px 6px; text-align: center; color: #4A525C">–</td><td style="padding: 11px 6px; text-align: center; color: #4A525C">–</td><td style="padding: 11px 6px; text-align: center; color: #4A525C">–</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #4A525C">–</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td></tr>
+<tr style="border-top: 1px solid #1F252E">
+<th scope="row" style="padding: 11px 16px; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Notifiarr</span><span style="font-size: 12px; color: #8B95A1">Sonarr/Radarr-compatible payloads</span></div></th><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #4A525C">–</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #4A525C">–</td><td style="padding: 11px 6px; text-align: center; color: #4A525C">–</td></tr>
+<tr style="border-top: 1px solid #1F252E">
+<th scope="row" style="padding: 11px 16px; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Webhook</span><span style="font-size: 12px; color: #8B95A1">Your own endpoint · JSON, Sonarr format</span></div></th><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td></tr>
+<tr style="border-top: 1px solid #1F252E">
+<th scope="row" style="padding: 11px 16px; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Email</span><span style="font-size: 12px; color: #8B95A1">Weekly digest only</span></div></th><td style="padding: 11px 6px; text-align: center; color: #4A525C">–</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #4A525C">–</td><td style="padding: 11px 6px; text-align: center; color: #4A525C">–</td><td style="padding: 11px 6px; text-align: center; color: #4A525C">–</td><td style="padding: 11px 6px; text-align: center; color: #7EE2A0; font-weight: 700">✓</td><td style="padding: 11px 6px; text-align: center; color: #4A525C">–</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px; color: #9AA3AE">
+<span>Also available:</span>
+<sc-for list="{{more}}" as="m" hint-placeholder-count="8"><span style="padding: 4px 10px; border-radius: 999px; background: #161B22; border: 1px solid #2A313B; color: #C7CDD4">{{m}}</span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pill = (bg, fg) => 'padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: ' + bg + '; color: ' + fg;
+    const ok = pill('#12301D', '#7EE2A0'), warn = pill('#2E2410', '#F0B35A'), err = pill('#3A1E1C', '#FFB4AA'), off = pill('#1C232D', '#9AA3AE');
+    const yes = { t: '✓', style: 'color: #7EE2A0; font-weight: 700' }, no = { t: '–', style: 'color: #4A525C' };
+    const row = (name, detail, bits) => ({ name, detail, marks: bits.split('').map((b) => b === '1' ? yes : no) });
+    return {
+      servers: [
+        { name: 'Jellyfin', addr: 'http://jellyfin:8096', does: 'Refresh changed folder · update collections from categories', path: 'Path map: /data → /media', state: 'Connected', style: ok },
+        { name: 'Plex', addr: 'http://plex:32400', does: 'Partial scan of changed folder · collections · watchlist list source', path: 'Path map: /data → /data', state: 'Connected', style: ok },
+        { name: 'Emby', addr: 'Not set up', does: 'Refresh changed folder', path: '', state: 'Off', style: off },
+        { name: 'Kodi', addr: 'Not set up', does: 'Library update on import, optional NFO files', path: '', state: 'Off', style: off }
+      ],
+      events: ['Grab', 'Import', 'Upgrade', 'Processing failed', 'Health issue', 'List added', 'Manual import needed'],
+      notes: [
+        row('Discord', '#media channel · rich embeds with poster', '1111111'),
+        row('ntfy', 'mediamouse topic · phone push', '0001101'),
+        row('Notifiarr', 'Sonarr/Radarr-compatible payloads', '1110100'),
+        row('Webhook', 'Your own endpoint · JSON, Sonarr format', '1111111'),
+        row('Email', 'Weekly digest only', '0100010')
+      ],
+      more: ['Telegram', 'Gotify', 'Pushover', 'Apprise (90+ services)', 'Slack', 'Matrix', 'Signal', 'Home Assistant', 'Custom script']
+    };
+  }
+}
+</script>
+</body>
+</html>

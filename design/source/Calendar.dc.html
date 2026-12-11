@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — Calendar and wanted</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E1116}
+a{color:#9DB4FF;text-decoration:none}a:hover{color:#C9D6FF}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0E1116; color: #E6E8EB; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 28px; border-bottom: 1px solid #232A33">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E8A33D" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M8 4v16M3 9h5M3 15h5"></path></svg>
+<span style="font-weight: 700; font-size: 17px">Curator</span>
+<span style="color: #8B95A1">/ Wanted</span>
+</div>
+<div role="tablist" aria-label="Wanted views" style="display: flex; gap: 4px; background: #161B22; border: 1px solid #232A33; border-radius: 10px; padding: 4px">
+<button type="button" role="tab" aria-selected="true" style="padding: 8px 14px; border-radius: 7px; border: 0; background: #2A2213; color: #FFE2B0; font: inherit; font-weight: 600">Calendar</button>
+<button type="button" role="tab" aria-selected="false" style="padding: 8px 14px; border-radius: 7px; border: 0; background: transparent; color: #C7CDD4; font: inherit">Missing · 38</button>
+<button type="button" role="tab" aria-selected="false" style="padding: 8px 14px; border-radius: 7px; border: 0; background: transparent; color: #C7CDD4; font: inherit">Cutoff unmet · 112</button>
+</div>
+</header>
+
+<div style="max-width: 1400px; margin: 0 auto; padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">This week</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 12px; color: #9AA3AE">
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #58A6FF"></span>TV</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #E8A33D"></span>Anime</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #3FB9A5"></span>Movies</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #C792EA"></span>Anime Movies</span>
+<button type="button" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2A313B; background: #161B22; color: #E6E8EB; font: inherit; font-size: 13px">iCal feed</button>
+</div>
+</div>
+
+<div style="overflow-x: auto">
+<div style="display: grid; grid-template-columns: repeat(7, minmax(150px, 1fr)); gap: 10px; min-width: 1100px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<div style="{{d.style}}">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 6px; border-bottom: 1px solid #232A33">
+<span style="font-weight: 600">{{d.name}}</span><span style="font-size: 12px; color: #8B95A1">{{d.date}}</span>
+</div>
+<sc-for list="{{d.items}}" as="i" hint-placeholder-count="2">
+<div style="{{i.style}}">
+<span style="font-size: 12px; font-weight: 600; line-height: 1.3">{{i.title}}</span>
+<span style="font-size: 11px; color: #9AA3AE">{{i.ep}}</span>
+<span style="{{i.statusStyle}}">{{i.status}}</span>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</div>
+
+<section style="background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 16px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Backlog search</h2>
+<span style="font-size: 13px; color: #9AA3AE">38 missing and 112 below cutoff. Searches are spread out to respect indexer limits.</span>
+</div>
+<div style="display: flex; gap: 8px">
+<button type="button" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #2A313B; background: #1C232D; color: #E6E8EB; font: inherit">Search missing</button>
+<button type="button" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #2A313B; background: #1C232D; color: #E6E8EB; font: inherit">Search cutoff unmet</button>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const col = 'display: flex; flex-direction: column; gap: 8px; min-height: 420px; padding: 12px; border-radius: 12px; ';
+    const item = (c) => 'display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border-radius: 8px; background: #0E1116; border-left: 3px solid ' + c;
+    const st = (c) => 'font-size: 11px; font-weight: 600; color: ' + c;
+    const TV = '#58A6FF', AN = '#E8A33D', MV = '#3FB9A5', AM = '#C792EA';
+    const got = st('#7EE2A0'), dl = st('#8CC4FF'), miss = st('#FF9B8F'), soon = st('#9AA3AE');
+    const it = (lib, title, ep, status, s) => ({ title, ep, status, statusStyle: s, style: item(lib) });
+    const day = (name, date, items, today) => ({ name, date, items, style: col + (today ? 'background: #1A1710; border: 1px solid #4A3C22' : 'background: #161B22; border: 1px solid #232A33') });
+    return {
+      days: [
+        day('Mon', 'Dec 7', [it(AN, 'Sample Series D', 'S01E03 · 10:30', 'Downloaded', got), it(TV, 'Sample Series B', 'S01E12 · 21:00', 'Downloaded', got)]),
+        day('Tue', 'Dec 8', [it(TV, 'Sample Series K', 'S03E07 · 20:00', 'Missing', miss)]),
+        day('Wed', 'Dec 9', [it(AN, 'Sample Series F', 'S01E11 · 09:00', 'Downloaded', got), it(AN, 'Sample Series L', 'S02E01 · 13:30', 'Downloaded', got)]),
+        day('Thu', 'Dec 10', [it(AN, '[Series title]', 'S01E12 · 11:00', 'Seeding', dl), it(MV, 'Sample Movie (2024)', 'Digital release', 'Downloading', dl)]),
+        day('Fri', 'Dec 11', [it(AN, 'Sample Series D', 'S01E04 · 10:30', 'Airs today', soon), it(TV, 'Sample Series B', 'S01E13 · 21:00', 'Airs today', soon)], true),
+        day('Sat', 'Dec 12', [it(AM, '[Series title] the Movie', 'Blu-ray release', 'Monitored', soon)]),
+        day('Sun', 'Dec 13', [it(TV, 'Sample Series K', 'S03E08 · 20:00', 'Monitored', soon)])
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

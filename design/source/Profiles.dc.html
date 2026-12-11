@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — Quality profiles</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E1116}
+a{color:#9DB4FF;text-decoration:none}a:hover{color:#C9D6FF}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0E1116; color: #E6E8EB; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 28px; border-bottom: 1px solid #232A33">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E8A33D" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M8 4v16M3 9h5M3 15h5"></path></svg>
+<span style="font-weight: 700; font-size: 17px">Curator</span>
+<span style="color: #8B95A1">/ Settings / Quality profiles</span>
+</div>
+<button type="button" style="height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: #E8A33D; color: #1A1206; font: inherit; font-weight: 700">Save</button>
+</header>
+
+<div style="max-width: 1360px; margin: 0 auto; padding: 24px 28px 40px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<nav aria-label="Profiles" style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0 0 8px; font-size: 26px; font-weight: 700; letter-spacing: -0.02em">Quality profiles</h1>
+<sc-for list="{{profiles}}" as="p" hint-placeholder-count="5">
+<a href="#" style="{{p.style}}"><span style="font-weight: 600">{{p.name}}</span><span style="font-size: 12px; color: #8B95A1">{{p.meta}}</span></a>
+</sc-for>
+<button type="button" style="height: 44px; border-radius: 10px; border: 1px dashed #2A313B; background: transparent; color: #C7CDD4; font: inherit">New profile, or start from a TRaSH profile</button>
+</nav>
+
+<section style="flex: 999 1 640px; min-width: 0; background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">Anime 1080p</h2>
+<span style="padding: 5px 11px; border-radius: 999px; background: #12301D; color: #7EE2A0; font-size: 12px">From TRaSH · Anime · 2 local changes</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Upgrade until quality<select style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"><option>Bluray-1080p</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Minimum CF score<input type="text" value="0" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Upgrade until CF score<input type="text" value="1600" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Minimum upgrade step<input type="text" value="10" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"></label>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600">Qualities <span style="color: #8B95A1; font-weight: 400">· top is best</span></h3>
+<sc-for list="{{qualities}}" as="q" hint-placeholder-count="7">
+<div style="{{q.style}}">
+<input type="checkbox" checked="{{q.on}}" aria-label="Allow {{q.name}}" style="width: 18px; height: 18px; accent-color: #E8A33D">
+<span style="flex: 1">{{q.name}}</span>
+<span style="font-size: 12px; color: #FFD79A">{{q.tag}}</span>
+</div>
+</sc-for>
+</div>
+<div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600">Custom format scores <span style="color: #8B95A1; font-weight: 400">· top 6 of 41</span></h3>
+<sc-for list="{{scores}}" as="s" hint-placeholder-count="6">
+<div style="display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: #0E1116; border: 1px solid #232A33">
+<span>{{s.name}}</span><span style="{{s.style}}">{{s.score}}</span>
+</div>
+</sc-for>
+<a href="Trash.dc.html" style="font-size: 13px">Edit all scores →</a>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; border-top: 1px solid #232A33; padding-top: 16px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Language<select style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"><option>Original (from metadata)</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Delay profile<select style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"><option>Torrent first · no delay</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">External processing<select style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"><option>FileFlows · Anime AV1</option></select></label>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1160}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const card = 'display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: 10px; color: #E6E8EB; ';
+    const row = 'display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 8px; ';
+    const pos = "font-family: 'JetBrains Mono', monospace; color: #7EE2A0";
+    const neg = "font-family: 'JetBrains Mono', monospace; color: #FF9B8F";
+    const q = (name, on, tag) => ({ name, on, tag: tag || '', style: row + (on ? 'background: #0E1116; border: 1px solid #232A33' : 'background: transparent; border: 1px solid #1C232D; color: #6E7782') });
+    return {
+      profiles: [
+        { name: 'Anime 1080p', meta: 'Anime · 186 titles', style: card + 'background: #2A1F10; border: 1px solid #E8A33D' },
+        { name: 'Anime Movies 1080p', meta: 'Anime Movies · 97 titles', style: card + 'background: #161B22; border: 1px solid #232A33' },
+        { name: 'WEB-2160p', meta: 'TV · 412 titles', style: card + 'background: #161B22; border: 1px solid #232A33' },
+        { name: 'Remux + WEB 2160p', meta: 'Movies · 1,204 titles', style: card + 'background: #161B22; border: 1px solid #232A33' },
+        { name: 'Any (archive)', meta: 'Not in use', style: card + 'background: #161B22; border: 1px solid #232A33' }
+      ],
+      qualities: [
+        q('Bluray-1080p Remux', true), q('Bluray-1080p', true, 'cutoff'), q('WEB 1080p (WEB-DL + WEBRip)', true),
+        q('HDTV-1080p', true), q('Bluray-720p', true), q('WEB 720p', false), q('DVD', true, 'old shows')
+      ],
+      scores: [
+        { name: 'Anime BD Tier 01', score: '+1400', style: pos },
+        { name: 'Anime Web Tier 01', score: '+1300', style: pos },
+        { name: '10bit', score: '+100', style: pos },
+        { name: 'Anime Dual Audio', score: '+50', style: pos },
+        { name: 'Anime Raws', score: '−10000', style: neg },
+        { name: 'Blocked Groups', score: '−10000', style: neg }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

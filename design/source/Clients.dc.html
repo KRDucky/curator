@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — Download clients</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E1116}
+a{color:#9DB4FF;text-decoration:none}a:hover{color:#C9D6FF}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0E1116; color: #E6E8EB; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px 28px; border-bottom: 1px solid #232A33">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E8A33D" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M8 4v16M3 9h5M3 15h5"></path></svg>
+<span style="font-weight: 700; font-size: 17px">Curator</span>
+<span style="color: #8B95A1">/ Settings / Download clients</span>
+</div>
+<button type="button" style="height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: #E8A33D; color: #1A1206; font: inherit; font-weight: 700">Add client</button>
+</header>
+
+<div style="max-width: 1360px; margin: 0 auto; padding: 24px 28px 40px; display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start">
+<section style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em">Download clients</h1>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #8B95A1">{{g.name}}</span>
+<sc-for list="{{g.clients}}" as="c" hint-placeholder-count="2">
+<button type="button" style="{{c.style}}">
+<span style="display: flex; flex-direction: column; gap: 3px; align-items: flex-start; min-width: 0">
+<span style="font-weight: 600">{{c.name}}</span>
+<span style="font-size: 12px; color: #8B95A1">{{c.detail}}</span>
+</span>
+<span style="{{c.dotStyle}}">{{c.state}}</span>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</section>
+
+<section style="flex: 999 1 560px; min-width: 0; background: #161B22; border: 1px solid #232A33; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-size: 18px; font-weight: 700">qBittorrent</h2>
+<div style="display: flex; gap: 8px">
+<button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #2A313B; background: #1C232D; color: #E6E8EB; font: inherit; font-size: 13px">Test connection</button>
+<button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: #E8A33D; color: #1A1206; font: inherit; font-size: 13px; font-weight: 700">Save</button>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Host<input type="text" value="qbittorrent:8080" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Username<input type="text" value="curator" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Proxy<select style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"><option>None</option><option>SOCKS5 · vpn</option></select></label>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600">Categories per library</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="4">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">{{c.lib}}<input type="text" value="{{c.cat}}" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font-family: 'JetBrains Mono', monospace; font-size: 13px"></label>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; background: #1A1710; border: 1px solid #3A2F1A; border-radius: 10px; padding: 14px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600">Import method</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #C9B48A">When a download finishes<select style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #4A3C22; background: #0E1116; color: #FFE2B0; font: inherit; font-size: 14px; font-weight: 600"><option>Move after seeding (default)</option><option>Hardlink now, clean up after seeding</option><option>Stop torrent and move now</option><option>Copy</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #C9B48A">Seed until ratio<input type="text" value="1.0" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #4A3C22; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #C9B48A">or seed time<input type="text" value="72 hours" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #4A3C22; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"></label>
+</div>
+<span style="font-size: 12px; color: #C9B48A">While seeding, the episode counts as downloaded so nothing else is grabbed for it.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600">Remote path mapping</h3>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 13px">
+<span style="padding: 8px 12px; border-radius: 8px; background: #0E1116; border: 1px solid #2A313B">/downloads/complete</span>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8B95A1" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+<span style="padding: 8px 12px; border-radius: 8px; background: #0E1116; border: 1px solid #2A313B">/data/torrents/complete</span>
+</div>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const base = 'display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; border-radius: 10px; font: inherit; color: #E6E8EB; text-align: left; ';
+    const card = base + 'background: #161B22; border: 1px solid #232A33';
+    const sel = base + 'background: #1E1A12; border: 1px solid #E8A33D';
+    const ok = 'font-size: 12px; color: #7EE2A0; white-space: nowrap';
+    const off = 'font-size: 12px; color: #8B95A1; white-space: nowrap';
+    const c = (name, detail, state, selected) => ({ name, detail, state, style: selected ? sel : card, dotStyle: state === 'Connected' ? ok : off });
+    return {
+      groups: [
+        { name: 'USENET', clients: [c('SABnzbd', 'Priority 1 · moves on completion', 'Connected'), c('NZBGet', 'Priority 2 · fallback', 'Disabled')] },
+        { name: 'TORRENT', clients: [c('qBittorrent', 'Priority 1 · move after seeding', 'Connected', true), c('Deluge', 'Priority 2', 'Disabled')] },
+        { name: 'DEBRID', clients: [c('Real-Debrid', 'Cached torrents only · moves on completion', 'Connected')] },
+        { name: 'XDCC', clients: [c('IRC / XDCC', 'Rizon · anime bots', 'Connected')] }
+      ],
+      cats: [
+        { lib: 'TV', cat: 'curator-tv' },
+        { lib: 'Anime', cat: 'curator-anime' },
+        { lib: 'Movies', cat: 'curator-movies' },
+        { lib: 'Anime Movies', cat: 'curator-animemovies' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
