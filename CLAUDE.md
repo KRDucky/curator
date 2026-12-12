@@ -30,7 +30,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 7. ffprobe integration; naming token engine; rename.
 8. FileFlows round trip.
 9. Sonarr-compatible API subset that Bazarr needs; Radarr-compatible subset.
-10. Web UI using the app shell from `design/source/Nav.dc.html`, then screens in the order above.
+10. Web UI: build the shared app shell first (sidebar + top bar, identical on every screen in `design/source/`), then the screens in the order above.
 Later: remaining clients, debrid, XDCC, import lists, collections, categories, users/OIDC, tsnet, migration importers.
 
 ## Testing

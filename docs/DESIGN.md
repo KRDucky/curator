@@ -133,9 +133,15 @@ Serve both API shapes (separate base paths) so Bazarr, Prowlarr, Jellyseerr, Rec
 Importers for Sonarr, Radarr (API), Medusa (`main.db`), Scryer: titles, provider IDs, root folders, profiles, CFs (matched by `trash_id`), history. Files adopted in place. Movie specials found in Season 00 become linked films. Offered as a step in first-run setup.
 
 ## UI notes
-- Dark theme. Inter for UI, JetBrains Mono for paths, release names and IDs. Accent amber `#E8A33D` on `#0E1116` ground.
-- **Use the app shell from `Nav` on every screen**: sidebar (Libraries, Find, Activity, Wanted, Settings with counts), top bar with download speed, health, user menu, and **Ctrl+K command palette** (titles, actions, settings, filters; understands "kdrama romcom").
-  The earlier mockups use a header + breadcrumb instead. That's the main inconsistency to fix when building.
+- Dark theme. Inter for UI, JetBrains Mono for paths, release names and IDs. Accent amber `#E8A33D` on a `#0E1116` ground; cards `#13181F` with `#1E242C` borders; row dividers `#1A1F27`.
+- **App shell on every desktop screen** (see any file in `design/source/`, e.g. `Queue.dc.html`):
+  - Left sidebar (`#0A0D11`): logo mark, Search (Ctrl K), Libraries (TV, Anime, Movies, Anime Movies, Collections), Find (Add title, XDCC), Activity (Queue, Manual import, History), Wanted (Missing, Calendar), with icons and counts; Settings and System (health dot) pinned at the bottom with the signed-in user. Active item: `#1A2029` background, amber icon.
+  - Slim top bar (60px): breadcrumbs left, page actions right (36px buttons).
+  - Content: full width, max 1440px, 28px/32px padding, aligned with the breadcrumb.
+- Type scale: page titles 24px/650, section titles 15px/600, body 14px, meta 12-13px.
+- Hover states in the sidebar, visible focus outlines, short colour transitions.
+- **Ctrl+K command palette** (see `Nav.dc.html`): titles, actions, settings, filters; understands "kdrama romcom".
+- The first-run setup wizard has no sidebar on purpose.
 - Phone layouts use bottom tabs (Library, Add, Queue, Wanted, More).
 
 ## Screen inventory (`design/screens/`)
