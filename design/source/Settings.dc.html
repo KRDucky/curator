@@ -83,7 +83,7 @@ class Component extends DCLogic {
         it('Release decisions', 'Test any release name against your rules', 'Decisions.dc.html')
       ] },
       { name: 'SOURCES & DOWNLOADS', items: [
-        it('Indexers', 'Prowlarr sync, Newznab and Torznab, limits', 'Indexers.dc.html', '14 healthy', ok),
+        it('Indexers', 'Prowlarr, Jackett and NZBHydra2 sync, manual Newznab and Torznab', 'Indexers.dc.html', '14 healthy', ok),
         it('Download clients', 'Usenet, torrent, debrid, categories, seeding', 'Clients.dc.html'),
         it('IRC & XDCC', 'Known-good networks, identity, transfers', 'Irc.dc.html'),
         it('Import lists', 'AniList, Trakt, Plex, Jellyseerr and more', 'Lists.dc.html', '1 error', err),
@@ -91,6 +91,7 @@ class Component extends DCLogic {
       ] },
       { name: 'CONNECTIONS & ACCESS', items: [
         it('Media servers & notifications', 'Plex, Jellyfin, Emby refresh · Discord, webhooks, ntfy', 'Connections.dc.html'),
+        it('Sonarr & Radarr API', 'Base paths, connected apps, what Bazarr and Jellyseerr see', 'Api.dc.html'),
         it('Security & proxies', 'Sign-in, OIDC, header auth, API keys, FlareSolverr', 'Security.dc.html'),
         it('Remote access', 'Built-in Tailscale, NetBird, ZeroTier, WireGuard', 'RemoteAccess.dc.html', 'Tailnet on', ok)
       ] },

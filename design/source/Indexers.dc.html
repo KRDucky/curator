@@ -17,6 +17,7 @@ button,a,input,select,textarea{transition:background-color .12s,border-color .12
 button{cursor:pointer}
 .sb a:hover{background:#141920;color:#E6E8EB}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid rgba(232,163,61,.55);outline-offset:1px}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
 </style>
 </helmet>
 <div style="min-height: 100vh; background: #0E1116; color: #E6E8EB; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-wrap: wrap">
@@ -30,101 +31,210 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 </nav>
 <div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
 <header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; min-height: 60px; padding: 10px 32px; border-bottom: 1px solid #1A2028; box-sizing: border-box">
-<nav aria-label="Breadcrumb" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: #7D8794"><span>Settings</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4E5763" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><span style="color: #E6E8EB; font-weight: 500">Indexers</span></nav>
-<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #262D37; background: #171C23; color: #E6E8EB; font: inherit; font-size: 13px">Add indexer</button></div>
+<nav aria-label="Breadcrumb" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: #7D8794"><a href="Settings.dc.html" style="color: #7D8794">Settings</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4E5763" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><span style="color: #E6E8EB; font-weight: 500">Indexers</span></nav>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #262D37; background: #171C23; color: #E6E8EB; font: inherit; font-size: 13px">Test all</button><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: #E8A33D; color: #1A1206; font: inherit; font-weight: 700; font-size: 13px">Add indexer</button></div>
 </header>
 <div style="width: 100%; max-width: 1440px; box-sizing: border-box; margin: 0; padding: 28px 32px 56px; display: flex; flex-direction: column; gap: 20px">
 <div style="display: flex; flex-direction: column; gap: 6px">
 <h1 style="margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -0.02em">Indexers</h1>
-<p style="margin: 0; color: #9AA3AE; line-height: 1.5; max-width: 860px">Let Prowlarr manage indexers and sync them here, add Newznab and Torznab feeds directly, or both. Each indexer can be limited to certain libraries.</p>
+<p style="margin: 0; color: #9AA3AE; line-height: 1.5; max-width: 880px">Sync indexers from Prowlarr, Jackett or NZBHydra2, add Newznab and Torznab feeds by hand, or mix them. Curator searches the feeds; logging in to sites and tracker definitions stay with your indexer manager.</p>
 </div>
-<section style="background: #13181F; border: 1px solid #1E242C; border-radius: 12px; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center">
-<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px">
-<span style="font-weight: 700">Prowlarr</span>
-<span style="font-size: 13px; color: #9AA3AE">http://prowlarr:9696 · syncs 12 indexers · full sync, Curator appears to Prowlarr as Sonarr and Radarr</span>
-</div>
-<span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; background: #12301D; color: #7EE2A0">Synced 4 min ago</span>
-<button type="button" style="height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #262D37; background: #171C23; color: #E6E8EB; font: inherit">Sync now</button>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<section style="background: #13181F; border: 1px solid #1E242C; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><h3 style="margin: 0; font-size: 15px; font-weight: 650">Prowlarr</h3><span style="margin-left: auto"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #12301D; color: #7EE2A0">Synced 4 min ago</span></span></div>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9AA3AE; overflow-wrap: anywhere">http://prowlarr:9696</span>
+<span style="font-size: 13px; color: #C7CDD4; line-height: 1.5">Prowlarr pushes its indexers to Curator, which it sees as a Sonarr and a Radarr app. Full sync: adds, changes and removals.</span>
+<span style="font-size: 12px; color: #8B95A1; line-height: 1.5">Needs: Prowlarr's URL and API key. Curator registers itself in Prowlarr.</span>
+<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid #1A1F27"><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px"><span style="color: #9AA3AE">Indexers</span><span style="text-align: right">12</span></div><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px"><span style="color: #9AA3AE">Sync level</span><span style="text-align: right">Full sync</span></div><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px"><span style="color: #9AA3AE">Categories</span><span style="text-align: right">From Prowlarr app profile</span></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto"><button type="button" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2A313B; background: #1C232D; color: #E6E8EB; font: inherit; font-size: 13px">Sync now</button><button type="button" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2A313B; background: #1C232D; color: #E6E8EB; font: inherit; font-size: 13px">Edit</button></div>
 </section>
+<section style="background: #13181F; border: 1px solid #1E242C; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><h3 style="margin: 0; font-size: 15px; font-weight: 650">Jackett</h3><span style="margin-left: auto"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #12301D; color: #7EE2A0">Synced 2 h ago</span></span></div>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9AA3AE; overflow-wrap: anywhere">http://jackett:9117</span>
+<span style="font-size: 13px; color: #C7CDD4; line-height: 1.5">Curator asks Jackett for its configured indexers and adds each one as its own Torznab feed, with its categories and capabilities. New ones appear on the next sync.</span>
+<span style="font-size: 12px; color: #8B95A1; line-height: 1.5">Needs: Jackett's URL and API key. No admin password.</span>
+<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid #1A1F27"><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px"><span style="color: #9AA3AE">Indexers</span><span style="text-align: right">9 · 1 duplicate paused</span></div><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px"><span style="color: #9AA3AE">Import as</span><span style="text-align: right">One feed per indexer</span></div><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px"><span style="color: #9AA3AE">Check for changes</span><span style="text-align: right">Every 6 hours</span></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto"><button type="button" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2A313B; background: #1C232D; color: #E6E8EB; font: inherit; font-size: 13px">Sync now</button><button type="button" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2A313B; background: #1C232D; color: #E6E8EB; font: inherit; font-size: 13px">Edit</button></div>
+</section>
+<section style="background: #13181F; border: 1px solid #1E242C; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><h3 style="margin: 0; font-size: 15px; font-weight: 650">NZBHydra2</h3><span style="margin-left: auto"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #1C232D; color: #9AA3AE">Off</span></span></div>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9AA3AE; overflow-wrap: anywhere">Not connected</span>
+<span style="font-size: 13px; color: #C7CDD4; line-height: 1.5">Use Hydra as one Newznab and one Torznab feed, or list Hydra's indexers so each can get its own libraries and priority.</span>
+<span style="font-size: 12px; color: #8B95A1; line-height: 1.5">Needs: Hydra's URL and API key. One entry per indexer also needs “Allow stats access via API” in Hydra.</span>
+<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid #1A1F27"><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px"><span style="color: #9AA3AE">Indexers</span><span style="text-align: right">—</span></div><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px"><span style="color: #9AA3AE">Import as</span><span style="text-align: right">One aggregate feed</span></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto"><button type="button" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 0; background: #E8A33D; color: #1A1206; font: inherit; font-size: 13px; font-weight: 700">Connect</button></div>
+</section>
+</div>
 <section style="background: #13181F; border: 1px solid #1E242C; border-radius: 12px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #1E242C">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">All indexers</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><button type="button" aria-pressed="true" style="height: 32px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12px; background: #2A1F10; color: #FFE2B0; border: 1px solid #E8A33D; font-weight: 600">All 24</button><button type="button" aria-pressed="false" style="height: 32px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12px; background: #13181F; color: #C7CDD4; border: 1px solid #262D37">Prowlarr 12</button><button type="button" aria-pressed="false" style="height: 32px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12px; background: #13181F; color: #C7CDD4; border: 1px solid #262D37">Jackett 9</button><button type="button" aria-pressed="false" style="height: 32px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12px; background: #13181F; color: #C7CDD4; border: 1px solid #262D37">Manual 2</button><button type="button" aria-pressed="false" style="height: 32px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12px; background: #13181F; color: #C7CDD4; border: 1px solid #262D37">Built in 1</button><button type="button" aria-pressed="false" style="height: 32px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12px; background: #13181F; color: #C7CDD4; border: 1px solid #262D37">Needs attention 2</button></div>
+<input type="search" aria-label="Filter indexers" placeholder="Filter indexers" style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 13px; height: 36px; width: 200px; margin-left: auto">
+</div>
 <div style="overflow-x: auto">
-<table style="width: 100%; border-collapse: collapse; font-size: 13px">
-<thead><tr style="color: #8B95A1; text-align: left">
-<th style="padding: 12px 16px; font-weight: 500">Indexer</th>
-<th style="padding: 12px 8px; font-weight: 500">Protocol</th>
-<th style="padding: 12px 8px; font-weight: 500">From</th>
-<th style="padding: 12px 8px; font-weight: 500">Libraries</th>
-<th style="padding: 12px 8px; font-weight: 500">RSS · search</th>
-<th style="padding: 12px 8px; font-weight: 500">Priority</th>
-<th style="padding: 12px 8px; font-weight: 500">Proxy</th>
-<th style="padding: 12px 16px; font-weight: 500">Status</th>
+<table class="t" style="width: 100%; min-width: 980px; border-collapse: separate; border-spacing: 0; overflow: clip; font-size: 13px">
+<thead><tr style="color: #8B95A1">
+<th scope="col" style="width: 22%; padding: 10px 8px 10px 16px; font-weight: 500; text-align: left">Indexer</th>
+<th scope="col" style="width: 8%; padding: 10px 8px; font-weight: 500; text-align: left">Protocol</th>
+<th scope="col" style="width: 8%; padding: 10px 8px; font-weight: 500; text-align: left">From</th>
+<th scope="col" style="width: 15%; padding: 10px 8px; font-weight: 500; text-align: left">Libraries</th>
+<th scope="col" style="width: 16%; padding: 10px 8px; font-weight: 500; text-align: left">Used for</th>
+<th scope="col" style="width: 7%; padding: 10px 8px; font-weight: 500; text-align: right">Priority</th>
+<th scope="col" style="width: 9%; padding: 10px 8px; font-weight: 500; text-align: left">Tags</th>
+<th scope="col" style="width: 15%; padding: 10px 16px 10px 8px; font-weight: 500; text-align: left">Status</th>
 </tr></thead>
 <tbody>
-<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
-<tr style="border-top: 1px solid #1A1F27">
-<td style="padding: 11px 16px; font-weight: 600">{{r.name}}</td>
-<td style="padding: 11px 8px; color: #C7CDD4">{{r.proto}}</td>
-<td style="padding: 11px 8px; color: #9AA3AE">{{r.from}}</td>
-<td style="padding: 11px 8px; color: #C7CDD4">{{r.libs}}</td>
-<td style="padding: 11px 8px; color: #9AA3AE">{{r.use}}</td>
-<td style="padding: 11px 8px; font-family: 'JetBrains Mono', monospace">{{r.prio}}</td>
-<td style="padding: 11px 8px; color: #9AA3AE">{{r.proxy}}</td>
-<td style="padding: 11px 16px"><span style="{{r.style}}">{{r.state}}</span></td>
+<tr>
+<th scope="row" style="padding: 11px 8px 11px 16px; border-top: 1px solid #1A1F27; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; color: #E6E8EB">NZBgeek</span><span style="font-size: 12px; color: #8B95A1">212 of 2,500 API hits today</span></div></th>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Newznab</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">Prowlarr</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">All</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">RSS · auto · interactive</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; text-align: right">10</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">—</td>
+<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #1A1F27"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #12301D; color: #7EE2A0">Healthy</span></td>
+</tr><tr>
+<th scope="row" style="padding: 11px 8px 11px 16px; border-top: 1px solid #1A1F27; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; color: #E6E8EB">DrunkenSlug</span></div></th>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Newznab</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">Prowlarr</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">All</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">RSS · auto · interactive</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; text-align: right">15</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">—</td>
+<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #1A1F27"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #12301D; color: #7EE2A0">Healthy</span></td>
+</tr><tr>
+<th scope="row" style="padding: 11px 8px 11px 16px; border-top: 1px solid #1A1F27; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; color: #E6E8EB">Nyaa</span></div></th>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Torznab</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">Prowlarr</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Anime · Anime Movies</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">RSS · auto · interactive</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; text-align: right">10</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">—</td>
+<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #1A1F27"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #12301D; color: #7EE2A0">Healthy</span></td>
+</tr><tr>
+<th scope="row" style="padding: 11px 8px 11px 16px; border-top: 1px solid #1A1F27; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; color: #6E7782">Nyaa</span><span style="font-size: 12px; color: #8B95A1">Same tracker as Nyaa from Prowlarr, which has the higher priority</span></div></th>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Torznab</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">Jackett</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Anime · Anime Movies</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">—</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; text-align: right">25</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">—</td>
+<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #1A1F27"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #1C232D; color: #9AA3AE">Duplicate · paused</span></td>
+</tr><tr>
+<th scope="row" style="padding: 11px 8px 11px 16px; border-top: 1px solid #1A1F27; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; color: #E6E8EB">Private tracker A</span></div></th>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Torznab</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">Prowlarr</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Movies · TV</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">auto · interactive</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; text-align: right">5</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">cloudflare</td>
+<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #1A1F27"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #12301D; color: #7EE2A0">Healthy</span></td>
+</tr><tr>
+<th scope="row" style="padding: 11px 8px 11px 16px; border-top: 1px solid #1A1F27; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; color: #E6E8EB">Private tracker D</span><span style="font-size: 12px; color: #8B95A1">Only in Jackett</span></div></th>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Torznab</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">Jackett</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">TV · Movies</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">RSS · auto · interactive</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; text-align: right">8</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">—</td>
+<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #1A1F27"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #12301D; color: #7EE2A0">Healthy</span></td>
+</tr><tr>
+<th scope="row" style="padding: 11px 8px 11px 16px; border-top: 1px solid #1A1F27; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; color: #E6E8EB">Public tracker B</span><span style="font-size: 12px; color: #8B95A1">3 timeouts in a row</span></div></th>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Torznab</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">Jackett</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">TV</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">auto · interactive</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; text-align: right">40</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">cloudflare</td>
+<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #1A1F27"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #2E2410; color: #F0B35A">Back-off 15 min</span></td>
+</tr><tr>
+<th scope="row" style="padding: 11px 8px 11px 16px; border-top: 1px solid #1A1F27; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; color: #E6E8EB">AnimeTosho</span></div></th>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Newznab</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">Manual</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Anime · Anime Movies</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">RSS · auto · interactive</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; text-align: right">5</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">—</td>
+<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #1A1F27"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #12301D; color: #7EE2A0">Healthy</span></td>
+</tr><tr>
+<th scope="row" style="padding: 11px 8px 11px 16px; border-top: 1px solid #1A1F27; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; color: #E6E8EB">Usenet indexer E</span><span style="font-size: 12px; color: #8B95A1">401 from the indexer · check the API key</span></div></th>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Newznab</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">Manual</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">All</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">interactive</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; text-align: right">30</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">—</td>
+<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #1A1F27"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #3A1E1C; color: #FFB4AA">Key rejected</span></td>
+</tr><tr>
+<th scope="row" style="padding: 11px 8px 11px 16px; border-top: 1px solid #1A1F27; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600; color: #E6E8EB">nibl (XDCC)</span></div></th>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">XDCC</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">Built in</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Anime</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">auto · interactive</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; text-align: right">20</td>
+<td style="padding: 11px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE">vpn</td>
+<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #1A1F27"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #12301D; color: #7EE2A0">Healthy</span></td>
 </tr>
-</sc-for>
 </tbody>
 </table>
 </div>
+<div style="padding: 12px 16px; border-top: 1px solid #1E242C; font-size: 12px; color: #8B95A1">Synced indexers can still be limited to libraries, tagged and reprioritised here; those local changes survive the next sync. Showing 10 of 24.</div>
 </section>
-<div style="display: flex; flex-wrap: wrap; gap: 20px">
-<section style="flex: 1 1 420px; background: #13181F; border: 1px solid #1E242C; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<section style="flex: 1 1 560px; min-width: 0; background: #13181F; border: 1px solid #1E242C; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><h2 style="margin: 0; font-size: 15px; font-weight: 600">Add an indexer by hand</h2><span style="margin-left: auto"><div style="display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; border: 1px solid #2A313B; background: #0E1116"><button type="button" aria-pressed="true" style="height: 34px; padding: 0 14px; border: 0; border-radius: 6px; font: inherit; font-size: 13px; background: #2A1F10; color: #FFE2B0; font-weight: 600">Newznab</button><button type="button" aria-pressed="false" style="height: 34px; padding: 0 14px; border: 0; border-radius: 6px; font: inherit; font-size: 13px; background: transparent; color: #C7CDD4">Torznab</button></div></span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE; flex: 1 1 200px; min-width: 0">Start from<select style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 13px"><option>Generic Newznab</option><option>NZBgeek</option><option>DrunkenSlug</option><option>NZBFinder</option><option>AnimeTosho</option><option>NZBHydra2 (aggregate)</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE; flex: 1 1 200px; min-width: 0">Name<input type="text" value="Usenet indexer F" style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 13px"></label>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE; flex: 1 1 200px; min-width: 0">URL<input type="text" value="https://indexer-f.example" style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 13px; font-family: 'JetBrains Mono', monospace"></label>
+<div style="flex: 0 1 140px; display: flex"><label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE; width: 100%">API path<input type="text" value="/api" style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 13px; font-family: 'JetBrains Mono', monospace"></label></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE; flex: 1 1 200px; min-width: 0">API key<input type="password" value="••••••••••••••••" style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 13px; font-family: 'JetBrains Mono', monospace"></label>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 10px; background: #0E1116; border: 1px solid #1E242C">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><span style="font-weight: 600; color: #7EE2A0">✓ Connected</span><span style="font-size: 12px; color: #8B95A1">capabilities read 10 s ago</span><button type="button" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2A313B; background: #1C232D; color: #E6E8EB; font: inherit; font-size: 13px; margin-left: auto">Test again</button></div>
+<span style="font-size: 12px; color: #C7CDD4; line-height: 1.6">Search: <span style="font-family: 'JetBrains Mono', monospace">q</span> · TV: <span style="font-family: 'JetBrains Mono', monospace">q, season, ep, tvdbid, imdbid</span> · Movies: <span style="font-family: 'JetBrains Mono', monospace">q, imdbid, tmdbid</span> · Limits: 1,000 API hits and 100 grabs a day</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; color: #9AA3AE">Categories · read from the indexer</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><label style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 999px; font-size: 12px; background: #0E1116; border: 1px solid #262D37; color: #8B95A1"><input type="checkbox" style="width: 14px; height: 14px; margin: 0; accent-color: #E8A33D"><span style="font-family: 'JetBrains Mono', monospace">5030</span> TV SD</label><label style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 999px; font-size: 12px; background: #1E1A12; border: 1px solid #4A3C22; color: #FFE2B0"><input type="checkbox" checked style="width: 14px; height: 14px; margin: 0; accent-color: #E8A33D"><span style="font-family: 'JetBrains Mono', monospace">5040</span> TV HD</label><label style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 999px; font-size: 12px; background: #1E1A12; border: 1px solid #4A3C22; color: #FFE2B0"><input type="checkbox" checked style="width: 14px; height: 14px; margin: 0; accent-color: #E8A33D"><span style="font-family: 'JetBrains Mono', monospace">5045</span> TV UHD</label><label style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 999px; font-size: 12px; background: #1E1A12; border: 1px solid #4A3C22; color: #FFE2B0"><input type="checkbox" checked style="width: 14px; height: 14px; margin: 0; accent-color: #E8A33D"><span style="font-family: 'JetBrains Mono', monospace">5070</span> TV Anime</label><label style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 999px; font-size: 12px; background: #1E1A12; border: 1px solid #4A3C22; color: #FFE2B0"><input type="checkbox" checked style="width: 14px; height: 14px; margin: 0; accent-color: #E8A33D"><span style="font-family: 'JetBrains Mono', monospace">2040</span> Movies HD</label><label style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 999px; font-size: 12px; background: #1E1A12; border: 1px solid #4A3C22; color: #FFE2B0"><input type="checkbox" checked style="width: 14px; height: 14px; margin: 0; accent-color: #E8A33D"><span style="font-family: 'JetBrains Mono', monospace">2045</span> Movies UHD</label><label style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 999px; font-size: 12px; background: #0E1116; border: 1px solid #262D37; color: #8B95A1"><input type="checkbox" style="width: 14px; height: 14px; margin: 0; accent-color: #E8A33D"><span style="font-family: 'JetBrains Mono', monospace">2060</span> Movies 3D</label></div></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px">
+<div style="display: flex; flex-direction: column"><span style="font-size: 12px; color: #9AA3AE">Search for</span><label style="display: flex; align-items: flex-start; gap: 10px; min-height: 40px; color: #C7CDD4; font-size: 13px; padding-top: 10px; box-sizing: border-box"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0; accent-color: #E8A33D; flex: none"><span>TV</span></label><label style="display: flex; align-items: flex-start; gap: 10px; min-height: 40px; color: #C7CDD4; font-size: 13px; padding-top: 10px; box-sizing: border-box"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0; accent-color: #E8A33D; flex: none"><span>Anime</span></label><label style="display: flex; align-items: flex-start; gap: 10px; min-height: 40px; color: #C7CDD4; font-size: 13px; padding-top: 10px; box-sizing: border-box"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0; accent-color: #E8A33D; flex: none"><span>Movies</span></label><label style="display: flex; align-items: flex-start; gap: 10px; min-height: 40px; color: #C7CDD4; font-size: 13px; padding-top: 10px; box-sizing: border-box"><input type="checkbox" style="width: 18px; height: 18px; margin: 0; accent-color: #E8A33D; flex: none"><span>Anime Movies</span></label></div>
+<div style="display: flex; flex-direction: column"><span style="font-size: 12px; color: #9AA3AE">Use for</span><label style="display: flex; align-items: flex-start; gap: 10px; min-height: 40px; color: #C7CDD4; font-size: 13px; padding-top: 10px; box-sizing: border-box"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0; accent-color: #E8A33D; flex: none"><span>RSS sync</span></label><label style="display: flex; align-items: flex-start; gap: 10px; min-height: 40px; color: #C7CDD4; font-size: 13px; padding-top: 10px; box-sizing: border-box"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0; accent-color: #E8A33D; flex: none"><span>Automatic search</span></label><label style="display: flex; align-items: flex-start; gap: 10px; min-height: 40px; color: #C7CDD4; font-size: 13px; padding-top: 10px; box-sizing: border-box"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0; accent-color: #E8A33D; flex: none"><span>Interactive search</span></label></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE; flex: 1 1 200px; min-width: 0">Priority<input type="text" value="25" style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 13px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE; flex: 1 1 200px; min-width: 0">Tags<input type="text" value="none" style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 13px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE; flex: 1 1 200px; min-width: 0">Download client<select style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 13px"><option>Any</option><option>SABnzbd</option><option>NZBGet</option></select></label>
+</div>
+<details style="border-top: 1px solid #1E242C; padding-top: 10px"><summary style="cursor: pointer; font-size: 13px; color: #C7CDD4; min-height: 32px">Limits and torrent seeding <span style="color: #8B95A1">· API hits, grabs, seed ratio and time, minimum seeders</span></summary></details>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end"><button type="button" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2A313B; background: #1C232D; color: #E6E8EB; font: inherit; font-size: 13px">Cancel</button><button type="button" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 0; background: #E8A33D; color: #1A1206; font: inherit; font-size: 13px; font-weight: 700">Add indexer</button></div>
+</section>
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<section style="background: #13181F; border: 1px solid #1E242C; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
 <h2 style="margin: 0; font-size: 15px; font-weight: 600">Search behaviour</h2>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
-<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">RSS sync every<input type="text" value="15 minutes" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"></label>
-<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Max backlog searches per hour<input type="text" value="60" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"></label>
-<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Minimum age (usenet)<input type="text" value="0 minutes" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"></label>
-<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">Minimum seeders<input type="text" value="1" style="height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 14px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE; flex: 1 1 200px; min-width: 0">RSS sync every<input type="text" value="15 minutes" style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 13px"></label><label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE; flex: 1 1 200px; min-width: 0">Max backlog searches per hour<input type="text" value="60" style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 13px"></label><label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE; flex: 1 1 200px; min-width: 0">Minimum age (usenet)<input type="text" value="0 minutes" style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 13px"></label><label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE; flex: 1 1 200px; min-width: 0">Minimum seeders<input type="text" value="1" style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 13px"></label>
 </div>
-<label style="display: flex; align-items: center; gap: 8px; min-height: 40px; color: #C7CDD4"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #E8A33D">Search alternate titles and scene names for anime</label>
-<label style="display: flex; align-items: center; gap: 8px; min-height: 40px; color: #C7CDD4"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #E8A33D">Include XDCC packlists in automatic searches</label>
+<label style="display: flex; align-items: flex-start; gap: 10px; min-height: 40px; color: #C7CDD4; font-size: 13px; padding-top: 10px; box-sizing: border-box"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0; accent-color: #E8A33D; flex: none"><span>Search alternate titles and scene names for anime</span></label>
+<label style="display: flex; align-items: flex-start; gap: 10px; min-height: 40px; color: #C7CDD4; font-size: 13px; padding-top: 10px; box-sizing: border-box"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0; accent-color: #E8A33D; flex: none"><span>Include XDCC packlists in automatic searches</span></label>
+<label style="display: flex; align-items: flex-start; gap: 10px; min-height: 40px; color: #C7CDD4; font-size: 13px; padding-top: 10px; box-sizing: border-box"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0; accent-color: #E8A33D; flex: none"><span>When two sources offer the same tracker, keep the higher priority one</span></label>
 </section>
-<section style="flex: 1 1 420px; background: #13181F; border: 1px solid #1E242C; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
-<h2 style="margin: 0; font-size: 15px; font-weight: 600">Failures &amp; back-off</h2>
-<span style="font-size: 13px; color: #9AA3AE">An indexer that errors is paused with increasing back-off instead of hammered. Hit limits reported by the indexer are respected exactly.</span>
-<sc-for list="{{fails}}" as="f" hint-placeholder-count="3">
-<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 13px; padding: 8px 0; border-bottom: 1px solid #1A1F27">
-<span style="font-weight: 600">{{f.name}}</span><span style="color: #9AA3AE">{{f.what}}</span>
+<section style="background: #13181F; border: 1px solid #1E242C; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0 0 6px; font-size: 15px; font-weight: 600">Failures &amp; back-off</h2>
+<span style="font-size: 13px; color: #9AA3AE; line-height: 1.5">An indexer that errors is paused with increasing back-off instead of hammered. Limits reported by the indexer are respected exactly.</span>
+<div><div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #1A1F27"><span aria-hidden="true" style="width: 18px; font-weight: 700; color: #F0B35A; flex: none">!</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; color: #E6E8EB; line-height: 1.5">Public tracker B · back-off 15 min</span><span style="font-size: 12px; color: #8B95A1">3 timeouts in a row · retry at 14:52</span></span></div><div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #1A1F27"><span aria-hidden="true" style="width: 18px; font-weight: 700; color: #FF9B8F; flex: none">✕</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; color: #E6E8EB; line-height: 1.5">Usenet indexer E · key rejected</span><span style="font-size: 12px; color: #8B95A1">Paused until the key is fixed</span></span></div><div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #1A1F27"><span aria-hidden="true" style="width: 18px; font-weight: 700; color: #7EE2A0; flex: none">✓</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; color: #E6E8EB; line-height: 1.5">Private tracker A · Cloudflare solved</span><span style="font-size: 12px; color: #8B95A1">Through FlareSolverr (tag cloudflare)</span></span></div></div>
+</section>
 </div>
-</sc-for>
-</section>
 </div>
 </div>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1160}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2080}}'>
 class Component extends DCLogic {
   renderVals() {
-    const pill = (bg, fg) => 'padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: ' + bg + '; color: ' + fg;
-    const ok = pill('#12301D', '#7EE2A0'), warn = pill('#2E2410', '#F0B35A'), err = pill('#3A1E1C', '#FFB4AA'), off = pill('#1C232D', '#9AA3AE');
-    const r = (name, proto, from, libs, use, prio, proxy, state, style) => ({ name, proto, from, libs, use, prio, proxy, state, style });
-    return {
-      rows: [
-        r('NZBgeek', 'Newznab', 'Prowlarr', 'All', 'RSS + search', '10', '—', 'Healthy', ok),
-        r('DrunkenSlug', 'Newznab', 'Prowlarr', 'All', 'RSS + search', '15', '—', 'Healthy', ok),
-        r('Nyaa', 'Torznab', 'Prowlarr', 'Anime · Anime Movies', 'RSS + search', '10', '—', 'Healthy', ok),
-        r('AnimeTosho', 'Newznab', 'Direct', 'Anime · Anime Movies', 'RSS + search', '5', '—', 'Healthy', ok),
-        r('Private tracker A', 'Torznab', 'Prowlarr', 'Movies · TV', 'Search only', '5', 'cloudflare', 'Healthy', ok),
-        r('Public tracker B', 'Torznab', 'Prowlarr', 'TV', 'Search only', '40', 'cloudflare', 'Back-off 15 min', warn),
-        r('nibl (XDCC)', 'XDCC', 'Built in', 'Anime', 'Search', '20', 'vpn', 'Healthy', ok),
-        r('Old indexer C', 'Newznab', 'Direct', 'All', 'Disabled', '50', '—', 'Disabled', off)
-      ],
-      fails: [
-        { name: 'Public tracker B', what: '3 timeouts · retry in 15 min' },
-        { name: 'NZBgeek', what: 'API hits 212 of 2,500 today' },
-        { name: 'Private tracker A', what: 'Cloudflare solved via FlareSolverr' }
-      ]
-    };
+    return {};
   }
 }
 </script>

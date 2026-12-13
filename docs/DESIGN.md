@@ -11,7 +11,7 @@ The UI is fully mocked up. See `design/prototype.html` (open in a browser), `des
 **Out of scope, on purpose:**
 - Subtitles → Bazarr
 - Encoding/transcoding → FileFlows
-- Indexer management → Prowlarr (Curator can also take direct Newznab/Torznab feeds)
+- Indexer management → Prowlarr, Jackett or NZBHydra2. Curator syncs indexers from them and takes Newznab/Torznab feeds added by hand, but ships no tracker definitions and never logs in to or scrapes sites itself.
 
 Keep it that way. Scope creep into encoding is the main reason for not using Scryer.
 
@@ -92,6 +92,15 @@ A special under a TV or Anime series that is actually a movie belongs in **Movie
 - **CI gate:** run every TRaSH CF against a release-name corpus in real Sonarr/Radarr and in Curator; any difference fails the build.
 - **Guided builder** for common goals (block/prefer a group, block a word, codec, language, size, edition) that writes standard CF JSON; advanced editor for the rest.
 
+## Indexers
+Three ways in, usable together; every indexer, however it arrived, can be limited to libraries, tagged (proxy), reprioritised and paused, and those local changes survive the next sync.
+- **Prowlarr:** Curator registers itself in Prowlarr as a Sonarr and a Radarr app (via the compatible APIs) and Prowlarr pushes indexers. Full sync: adds, changes, removals.
+- **Jackett:** needs only Jackett's URL and API key. `GET /api/v2.0/indexers/all/results/torznab/api?apikey=…&t=indexers&configured=true` lists configured indexers (id, title, type, language, caps); each becomes its own Torznab feed at `/api/v2.0/indexers/{id}/results/torznab/`. Re-check on a schedule (default 6 h): new ones are added, removed ones disabled, not deleted. Options: one feed per indexer (default), the aggregate `all` feed, or a Jackett filter expression (`tag:anime`, `!status:failing`).
+- **NZBHydra2:** one Newznab (`/api`) and one Torznab (`/torznab/api`) feed by default. Optional one entry per Hydra indexer using Hydra's `indexers=` search parameter; listing them needs "Allow stats access via API" in Hydra (verify the endpoint, see open items).
+- **By hand:** Newznab or Torznab with presets, URL, API path, key; categories and search capabilities read from `t=caps`; libraries; RSS / automatic / interactive; priority; tags; download client; API-hit and grab limits; torrent seed goals and minimum seeders.
+- **Duplicates:** the same tracker from two sources (e.g. Nyaa via Prowlarr and Jackett) is detected and only the higher-priority copy is used; the other shows as "Duplicate · paused" with the reason.
+- Failures back off with increasing delays; limits the indexer reports are respected exactly.
+
 ## Download clients
 - Usenet: SABnzbd, NZBGet. Torrent: qBittorrent, ruTorrent/rTorrent, Deluge, Transmission. Debrid: Real-Debrid, AllDebrid, Premiumize, TorBox, plus rdt-client/Decypharr as qBittorrent stand-ins. XDCC: built in.
 - All clients: categories per library, priority, tags, remote path mappings.
@@ -121,6 +130,7 @@ A special under a TV or Anime series that is actually a movie belongs in **Movie
 - Add panel pre-fills library, profile, provider and categories from routing rules.
 
 ## Sonarr/Radarr compatibility
+Base paths `/sonarr` and `/radarr` (Settings → Sonarr & Radarr API shows the URLs, connected apps by API key, and a 7-day request log; refused calls say why).
 Serve both API shapes (separate base paths) so Bazarr, Prowlarr, Jellyseerr, Recyclarr/Configarr and Notifiarr talk to Curator as if it were Sonarr and Radarr. Webhooks use Sonarr/Radarr payloads.
 
 ## Auth, remote access, proxies
@@ -145,17 +155,18 @@ Importers for Sonarr, Radarr (API), Medusa (`main.db`), Scryer: titles, provider
 - Phone layouts use bottom tabs (Library, Add, Queue, Wanted, More).
 
 ## Screen inventory (`design/screens/`)
-Library & titles: Main (series detail), Library, Film (linked film), Collections, Collection, AddTitle, Bulk, Remap ·
+Library & titles: Main (series detail), TitleDecisions (per-title decision history), Library, Film (linked film), Collections, Collection, AddTitle, Bulk, Remap ·
 Search & activity: Queue, Search (interactive), Decisions (tester), Xdcc, ManualImport, History ·
 Wanted: Wanted (missing/cutoff/blocklist), Calendar ·
-Getting started: Setup, Migrate ·
-Settings: Settings (home), Media, Naming, Categories, Profiles, Trash (custom formats), CfGuide, Providers, Indexers, Clients, Irc, Lists, ListAdd, Processing, Connections, Security, RemoteAccess, Users, System ·
-Shell & phone: Nav, PhoneQueue, PhoneAdd, PhoneSeries.
+Getting started: SetupWelcome, SetupDatabase, SetupLibraries, Setup (import existing), SetupDownloads, SetupIndexers, SetupQuality, SetupDone, Migrate ·
+Settings: Settings (home), Media, Naming, Categories, Profiles, Trash (custom formats), CfGuide, Providers, Indexers, Clients, Irc, Lists, ListAdd, Processing, Connections, Api (Sonarr & Radarr API), Security, RemoteAccess, Users, System ·
+Shell & phone: Nav, PhoneQueue, PhoneAdd, PhoneSeries, PhoneWanted, PhoneMore.
 
 All names, IDs, counts, versions and release groups in the mockups are sample data.
 
 ## Open items to verify before coding against them
 - Provider rate limits and API terms (TVDB, TMDB, AniList, AniDB, MAL, Trakt).
 - XDCC network details for Abjects and SceneP2P.
+- NZBHydra2: which endpoint (externalapi or `/api/stats`) lists configured indexers, and what auth it needs.
 - Exact .NET regex features used across current TRaSH CFs (drives the compatibility test).
 - The project name "Curator": check for conflicts.
