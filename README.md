@@ -8,7 +8,8 @@ Status: **design complete, implementation not started.**
 - `CLAUDE.md`: instructions for Claude Code
 - `design/prototype.html`: clickable UI prototype (open in a browser; sample data)
 - `design/screens/`: a screenshot of every screen
-- `design/source/`: per-screen mockup markup
+- `design/source/`: per-screen mockup markup; each file opens in a browser on its own (via `support.js`)
+- `docs/BUILD-PLAN.md`: planned package layout and milestone 1
 
 ## Highlights
 - Go, single binary; PostgreSQL or SQLite
