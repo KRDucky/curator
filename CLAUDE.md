@@ -1,11 +1,12 @@
 # CLAUDE.md
 
 ## What this is
-Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing Sonarr/Radarr. Ground-up rewrite inspired by pyMedusa. Read `docs/DESIGN.md` first; it holds every architecture decision. The UI is fully designed: open `design/prototype.html`, and see `design/screens/*.png` and `design/source/*.dc.html` for exact layout, colours and copy.
+Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing Sonarr/Radarr. Ground-up rewrite inspired by pyMedusa. Read `docs/DESIGN.md` first; it holds every architecture decision. The UI is fully designed: open `design/prototype.html` (all screens) or any `design/source/*.dc.html` straight in a browser (rendered by `design/source/support.js`), and see `design/screens/*.png`, for exact layout, colours and copy. `docs/BUILD-PLAN.md` has the planned package layout and milestone 1.
 
 ## Stack (decided, don't revisit without asking)
 - Go, single binary, UI embedded.
 - PostgreSQL + SQLite via one `DATABASE_URL`; versioned migrations tested on both engines in CI.
+- `uptrace/bun` as the query layer (one model, dialect per engine). Env settings use the `CURATOR_` prefix.
 - `dlclark/regexp2` for all release/custom-format regex (.NET semantics, case-insensitive by default).
 - ffprobe/ffmpeg run as external processes (bundled static build, path override).
 - `tsnet` for the built-in Tailscale node.
@@ -18,7 +19,13 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 - Every skip, rejection or failure records a human-readable reason.
 - Out of scope: subtitles (Bazarr), encoding (FileFlows), indexer management (Prowlarr, Jackett, NZBHydra2: Curator syncs from them and takes manual Newznab/Torznab feeds, but has no tracker definitions).
 - Mockup data is sample data. Don't hard-code it.
-- Container defaults: PUID 1000, PGID 1500. Web port 5500 when run alongside other local apps (5000 is often taken).
+- Container defaults: PUID 1000, PGID 1500. Default web port 5500 (5000 is often taken on home servers).
+
+## Layout (planned; details in docs/BUILD-PLAN.md)
+- `cmd/curator/` entrypoint. `internal/<domain>/` per responsibility: `config`, `db` (+ `db/migrations`), `jobs`, `server`, `health`, then `parser`, `metadata`, `library`, `customformat`, `decision`, `indexer`, `downloadclient`, `probe`, `naming`, `processing`, `compat/sonarr`, `compat/radarr`, `auth`, `remote`.
+- `web/` UI source + `go:embed`; `testdata/` release-name corpus and fixtures; `deploy/` Dockerfile and compose.
+- No `models`/`utils`/`common` packages. Handlers parse and render; rules and their queries live in the domain package, never in handlers.
+- Background work runs only as jobs in the DB queue.
 
 ## Suggested build order (MVP first)
 1. Repo skeleton, config, DB layer + migrations (Postgres and SQLite), job queue, health endpoint, CI running tests on both DBs.

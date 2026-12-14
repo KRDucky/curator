@@ -23,7 +23,7 @@ Keep it that way. Scope creep into encoding is the main reason for not using Scr
 | Regex | **`github.com/dlclark/regexp2`** | Port of the .NET regex engine. TRaSH-Guides custom formats are written for Sonarr/Radarr (C#/.NET), so matching must behave exactly like .NET, case-insensitive by default. Go's RE2 can't do lookarounds. |
 | Database | **PostgreSQL** primary, **SQLite** (WAL) default | One `DATABASE_URL` (`postgres://…` or `sqlite:///config/curator.db`). |
 | Migrations | Versioned, ordered, run in CI against both engines (e.g. goose) | |
-| Queries | Dialect-aware layer (sqlc per engine, or bun). No SQLite-only features: real timestamps and booleans, no `INSERT OR REPLACE`, no `rowid`. | |
+| Queries | **bun** (one model, a dialect per engine). No SQLite-only features: real timestamps and booleans, no `INSERT OR REPLACE`, no `rowid`. | |
 | Job queue | Table in the DB; Postgres uses `FOR UPDATE SKIP LOCKED`, SQLite runs one writer | Crash-safe, restartable searches and imports, no Redis |
 | Web | `net/http` + a router; UI served embedded in the binary | |
 | ffmpeg/ffprobe | Pinned static build bundled in the image, bumped by CI; path override setting | Run as a process and parse JSON output. Don't link libav. |
