@@ -145,14 +145,17 @@ Importers for Sonarr, Radarr (API), Medusa (`main.db`), Scryer: titles, provider
 ## UI notes
 - Dark theme. Inter for UI, JetBrains Mono for paths, release names and IDs. Accent amber `#E8A33D` on a `#0E1116` ground; cards `#13181F` with `#1E242C` borders; row dividers `#1A1F27`.
 - **App shell on every desktop screen** (see any file in `design/source/`, e.g. `Queue.dc.html`):
-  - Left sidebar (`#0A0D11`): logo mark, Search (Ctrl K), Libraries (TV, Anime, Movies, Anime Movies, Collections), Find (Add title, XDCC), Activity (Queue, Manual import, History), Wanted (Missing, Calendar), with icons and counts; Settings and System (health dot) pinned at the bottom with the signed-in user. Active item: `#1A2029` background, amber icon.
+  - Left sidebar (`#0A0D11`): logo mark, Search (Ctrl K), Libraries (TV, Anime, Movies, Anime Movies, Collections), Find (Add title, XDCC), Activity (Queue, Manual import, History), Wanted (Missing, Calendar), with icons and counts; Settings and System (health dot) pinned at the bottom with the signed-in user. The sidebar is sticky and full height, so those stay in view on long pages. Active item: `#1A2029` background, amber icon.
+  - Widths: 1024px and up shows the full sidebar; 640–1023px collapses it to a 64px icon rail (labels stay readable to screen readers, the health dot stays visible); under 640px the sidebar is replaced by the phone bottom tabs. Grids use `minmax(min(Npx, 100%), 1fr)` so nothing scrolls sideways at 375px.
   - Slim top bar (60px): breadcrumbs left, page actions right (36px buttons).
   - Content: full width, max 1440px, 28px/32px padding, aligned with the breadcrumb.
 - Type scale: page titles 24px/650, section titles 15px/600, body 14px, meta 12-13px.
+- Text greys must pass WCAG AA (4.5:1) on every surface they sit on. Lowest greys in use: `#7D8794` (section labels, placeholders) and `#808A96` (counts, meta). Don't go darker than `#7D8794` for text.
+- Lists that offer "Search selected" or similar bulk actions show a selection column. Every status that needs the user (failed check, error) carries its action in the row, not only a colour.
 - Hover states in the sidebar, visible focus outlines, short colour transitions.
 - **Ctrl+K command palette** (see `Nav.dc.html`): titles, actions, settings, filters; understands "kdrama romcom".
 - The first-run setup wizard has no sidebar on purpose.
-- Phone layouts use bottom tabs (Library, Add, Queue, Wanted, More).
+- Phone layouts use bottom tabs (Library, Add, Queue, Wanted, More). Every tap target is at least 44px tall; small filter chips keep their look inside a 44px hit area.
 
 ## Screen inventory (`design/screens/`)
 Library & titles: Main (series detail), TitleDecisions (per-title decision history), Library, Film (linked film), Collections, Collection, AddTitle, Bulk, Remap ·
