@@ -144,12 +144,19 @@ Importers for Sonarr, Radarr (API), Medusa (`main.db`), Scryer: titles, provider
 
 ## UI notes
 - **Identity: "Archive"** (chosen 2026-12-14): a warm, collector's-shelf dark theme, so Curator doesn't look like another cool-grey dev dashboard.
-  - Warm greys (hue about 38°) everywhere: ground `#16130E`, cards `#1E1A14` with `#2C271E` borders, row dividers `#27221A`, body text `#EEEAE3`. Accent amber `#E8A33D` (ink `#1A1206`).
+  - Warm greys (hue about 38°) everywhere: ground `#16130E`, cards `#1E1A14` with `#2C271E` borders, row dividers `#27221A`, body text `#EEEAE3`.
+  - Accent: **burnt bronze `#C47645`** (hover `#D69974`, ink on it `#1A1206`, soft tint `#251B15` with text `#F1D3BE`). Chosen 2026-12-14 to keep distance from Radarr's yellow. The accent is for actions, selection and brand only, never for status.
+  - Status scale (warm, none in the accent's family), text on tint:
+    - Good / done: `#A6CC8A` on `#1E2A17` (bars `#8DB86F`)
+    - Active (seeding, downloading to library, info): `#86BBA6` on `#15271F` (bars `#5E9C85`)
+    - Processing (FileFlows, external jobs): `#C4A8D9` on `#261D2C` (bars `#A88BC0`)
+    - Warning (needs a look, degraded): `#D8C97E` on `#2B2816`
+    - Problem (failed, rejected): `#EC8F8B` / `#F2B5B1` on `#33191A` (bars `#D9625E`)
   - Fraunces (serif) for page and section titles (h1/h2), the wordmark and phone headers. Inter for UI text, JetBrains Mono for paths, release names and IDs.
-  - Logo: an amber rounded square holding a dark open "C" with a dot (see the sidebar in any screen).
+  - Logo: a bronze rounded square holding a dark open "C" with a dot (see the sidebar in any screen).
   - Posters lead: no provider badges on poster cards (the provider shows on the title page), and title headers get a soft wash tinted from the poster.
 - **App shell on every desktop screen** (see any file in `design/source/`, e.g. `Queue.dc.html`):
-  - Left sidebar (`#100E0B`): logo mark, Search (Ctrl K), Libraries (TV, Anime, Movies, Anime Movies, Collections), Find (Add title, XDCC), Activity (Queue, Manual import, History), Wanted (Missing, Calendar), with icons and counts; Settings and System (health dot) pinned at the bottom with the signed-in user. The sidebar is sticky and full height, so those stay in view on long pages. Active item: `#28231B` background, amber icon.
+  - Left sidebar (`#100E0B`): logo mark, Search (Ctrl K), Libraries (TV, Anime, Movies, Anime Movies, Collections), Find (Add title, XDCC), Activity (Queue, Manual import, History), Wanted (Missing, Calendar), with icons and counts; Settings and System (health dot) pinned at the bottom with the signed-in user. The sidebar is sticky and full height, so those stay in view on long pages. Active item: `#28231B` background, bronze icon.
   - Widths: 1024px and up shows the full sidebar; 640–1023px collapses it to a 64px icon rail (labels stay readable to screen readers, the health dot stays visible); under 640px the sidebar is replaced by the phone bottom tabs. Grids use `minmax(min(Npx, 100%), 1fr)` so nothing scrolls sideways at 375px.
   - Slim top bar (60px): breadcrumbs left, page actions right (36px buttons).
   - Content: full width, max 1440px, 28px/32px padding, aligned with the breadcrumb.
