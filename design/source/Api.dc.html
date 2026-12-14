@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — Sonarr and Radarr API</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0E1116}
+a{color:#9DB4FF;text-decoration:none}a:hover{color:#C9D6FF}
+button,a,input,select,textarea{transition:background-color .12s,border-color .12s,color .12s}
+button{cursor:pointer}
+.sb a:hover{background:#141920;color:#E6E8EB}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid rgba(232,163,61,.55);outline-offset:1px}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:0}
+.sb{position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto}.bt{display:none}@media (max-width:1023px){.sb{flex:0 0 64px!important;max-width:64px!important;padding:16px 8px!important;gap:16px!important}.sb a,.sb button{justify-content:center!important;padding:0!important;gap:0!important;position:relative}.sb a>span:not(:first-child),.sb button>span,.sb>div>span,.sb>div>div>span:not(:first-child){position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}.sb a>span[aria-label]{position:absolute!important;top:8px;right:12px;width:7px!important;height:7px!important;clip:auto!important}.sb>div>div{justify-content:center;padding:10px 0 0!important}}@media (max-width:639px){.sb{display:none!important}.bt{display:grid!important;flex:1 1 100%;position:sticky;bottom:0;align-self:flex-end;z-index:5}}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0E1116; color: #E6E8EB; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-wrap: wrap">
+<nav class="sb" aria-label="Main" style="flex: 1 1 220px; max-width: 236px; background: #0A0D11; border-right: 1px solid #1A2028; padding: 16px 12px 16px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box">
+<a href="Library.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 2px 6px; color: #E6E8EB"><span style="width: 28px; height: 28px; border-radius: 8px; background: #E8A33D; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1A1206" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2.5"></rect><path d="M9 5v14"></path></svg></span><span style="font-weight: 700; font-size: 16px; letter-spacing: -0.01em">Curator</span></a>
+<button type="button" style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #1E242C; background: #12161C; color: #7D8794; font: inherit; font-size: 13px; text-align: left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><span style="flex: 1">Search</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 1px 5px; border-radius: 4px; border: 1px solid #262D37; color: #8B95A1">Ctrl K</span></button>
+<div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #7D8794; padding: 0 10px 6px">LIBRARIES</span><a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #AEB6C0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7D8794" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg><span style="flex: 1">TV</span><span style="font-size: 12px; color: #808A96; font-weight: 400; font-variant-numeric: tabular-nums">412</span></a><a href="Library.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #AEB6C0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7D8794" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"></path></svg><span style="flex: 1">Anime</span><span style="font-size: 12px; color: #808A96; font-weight: 400; font-variant-numeric: tabular-nums">186</span></a><a href="Collections.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #AEB6C0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7D8794" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"></path></svg><span style="flex: 1">Movies</span><span style="font-size: 12px; color: #808A96; font-weight: 400; font-variant-numeric: tabular-nums">1,204</span></a><a href="Film.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #AEB6C0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7D8794" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"></path><path d="M4 10l1.5-5h14L18 10M9 5l-1 5M14 5l-1 5"></path></svg><span style="flex: 1">Anime Movies</span><span style="font-size: 12px; color: #808A96; font-weight: 400; font-variant-numeric: tabular-nums">97</span></a><a href="Collections.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #AEB6C0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7D8794" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"></path><path d="M3 13l9 5 9-5"></path></svg><span style="flex: 1">Collections</span><span style="font-size: 12px; color: #808A96; font-weight: 400; font-variant-numeric: tabular-nums">64</span></a></div><div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #7D8794; padding: 0 10px 6px">FIND</span><a href="AddTitle.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #AEB6C0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7D8794" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg><span style="flex: 1">Add title</span></a><a href="Xdcc.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #AEB6C0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7D8794" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"></path></svg><span style="flex: 1">XDCC</span></a></div><div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #7D8794; padding: 0 10px 6px">ACTIVITY</span><a href="Queue.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #AEB6C0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7D8794" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg><span style="flex: 1">Queue</span><span style="font-size: 12px; color: #808A96; font-weight: 400; font-variant-numeric: tabular-nums">7</span></a><a href="ManualImport.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #AEB6C0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7D8794" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l3-8h10l3 8v6H4z"></path><path d="M4 13h5l1 2h4l1-2h5"></path></svg><span style="flex: 1">Manual import</span><span style="font-size: 12px; color: #808A96; font-weight: 400; font-variant-numeric: tabular-nums">2</span></a><a href="History.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #AEB6C0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7D8794" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span style="flex: 1">History</span></a></div><div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #7D8794; padding: 0 10px 6px">WANTED</span><a href="Wanted.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #AEB6C0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7D8794" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4"></circle></svg><span style="flex: 1">Missing</span><span style="font-size: 12px; color: #808A96; font-weight: 400; font-variant-numeric: tabular-nums">38</span></a><a href="Calendar.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #AEB6C0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7D8794" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg><span style="flex: 1">Calendar</span></a></div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 1px; padding-top: 12px; border-top: 1px solid #1A2028"><a href="Settings.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; background: #1A2029; color: #FFFFFF; font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E8A33D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg><span style="flex: 1">Settings</span></a><a href="System.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #AEB6C0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7D8794" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg><span style="flex: 1">System</span><span style="width: 7px; height: 7px; border-radius: 50%; background: #F0B35A" aria-label="2 warnings"></span></a>
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px 10px 0"><span style="width: 28px; height: 28px; border-radius: 50%; background: #2A2213; color: #FFE2B0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">O</span><span style="display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 600">Owner</span><span style="font-size: 11px; color: #808A96">Admin · Tailscale</span></span></div>
+</div>
+</nav>
+<div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; min-height: 60px; padding: 10px 32px; border-bottom: 1px solid #1A2028; box-sizing: border-box">
+<nav aria-label="Breadcrumb" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: #7D8794"><a href="Settings.dc.html" style="color: #7D8794">Settings</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4E5763" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><span style="color: #E6E8EB; font-weight: 500">Sonarr &amp; Radarr API</span></nav>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><a href="Security.dc.html" style="display: flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #262D37; background: #171C23; color: #E6E8EB; font-size: 13px">Manage API keys</a><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: #E8A33D; color: #1A1206; font: inherit; font-weight: 700; font-size: 13px">Save</button></div>
+</header>
+<div style="width: 100%; max-width: 1440px; box-sizing: border-box; margin: 0; padding: 28px 32px 56px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -0.02em">Sonarr &amp; Radarr API</h1>
+<p style="margin: 0; color: #9AA3AE; line-height: 1.55; max-width: 820px">Curator answers as Sonarr and as Radarr on two base paths, so Bazarr, Prowlarr, Jellyseerr, Recyclarr and Notifiarr connect without changes. Add Curator in those apps as a normal Sonarr or Radarr server and give each its own API key.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<section style="background: #13181F; border: 1px solid #1E242C; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px; flex: 1 1 420px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><h2 style="margin: 0; font-size: 16px; font-weight: 650">As Sonarr</h2><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #12301D; color: #7EE2A0">On</span><span style="margin-left: auto; font-size: 12px; color: #8B95A1">Reports Sonarr 4 · API v3</span></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">URL to paste into other apps<span style="display: flex; gap: 8px"><input type="text" readonly value="http://curator:5500/sonarr" style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 13px; font-family: 'JetBrains Mono', monospace; flex: 1; min-width: 0"><button type="button" style="height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid #2A313B; background: #1C232D; color: #E6E8EB; font: inherit; font-size: 13px">Copy</button></span></label>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="font-size: 12px; color: #9AA3AE">Shows</span><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #1C232D; color: #C7CDD4">TV</span><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #1C232D; color: #C7CDD4">Anime</span></div>
+</section>
+<section style="background: #13181F; border: 1px solid #1E242C; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px; flex: 1 1 420px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><h2 style="margin: 0; font-size: 16px; font-weight: 650">As Radarr</h2><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #12301D; color: #7EE2A0">On</span><span style="margin-left: auto; font-size: 12px; color: #8B95A1">Reports Radarr 5 · API v3</span></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #9AA3AE">URL to paste into other apps<span style="display: flex; gap: 8px"><input type="text" readonly value="http://curator:5500/radarr" style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #2A313B; background: #0E1116; color: #E6E8EB; font: inherit; font-size: 13px; font-family: 'JetBrains Mono', monospace; flex: 1; min-width: 0"><button type="button" style="height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid #2A313B; background: #1C232D; color: #E6E8EB; font: inherit; font-size: 13px">Copy</button></span></label>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="font-size: 12px; color: #9AA3AE">Shows</span><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #1C232D; color: #C7CDD4">Movies</span><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #1C232D; color: #C7CDD4">Anime Movies</span></div>
+</section>
+</div>
+<section style="background: #13181F; border: 1px solid #1E242C; border-radius: 12px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #1E242C">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Connected apps</h2>
+<span style="font-size: 12px; color: #8B95A1">Seen from their API keys in the last 7 days</span>
+</div>
+<div style="overflow-x: auto">
+<table class="t" style="width: 100%; min-width: 860px; border-collapse: separate; border-spacing: 0; overflow: clip; font-size: 13px">
+<thead><tr style="color: #8B95A1">
+<th scope="col" style="width: 18%; padding: 10px 8px 10px 16px; font-weight: 500; text-align: left">App</th>
+<th scope="col" style="width: 16%; padding: 10px 8px; font-weight: 500; text-align: left">Talks to</th>
+<th scope="col" style="width: 16%; padding: 10px 8px; font-weight: 500; text-align: left">API key</th>
+<th scope="col" style="width: 14%; padding: 10px 8px; font-weight: 500; text-align: left">Last request</th>
+<th scope="col" style="width: 36%; padding: 10px 16px 10px 8px; font-weight: 500; text-align: left">Status</th>
+</tr></thead>
+<tbody>
+<tr>
+<th scope="row" style="padding: 12px 8px 12px 16px; border-top: 1px solid #1A1F27; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Bazarr</span><span style="font-size: 12px; color: #8B95A1">Subtitles</span></div></th>
+<td style="padding: 12px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Sonarr + Radarr</td>
+<td style="padding: 12px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9AA3AE">cur_••••3f9a</td>
+<td style="padding: 12px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE; white-space: nowrap">2 min ago</td>
+<td style="padding: 12px 16px 12px 8px; border-top: 1px solid #1A1F27"><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #12301D; color: #7EE2A0">Working</span><span style="font-size: 12px; color: #8B95A1; line-height: 1.4">Reads series, movies and file paths. Gets import and rename events.</span></div></td>
+</tr>
+<tr>
+<th scope="row" style="padding: 12px 8px 12px 16px; border-top: 1px solid #1A1F27; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Prowlarr</span><span style="font-size: 12px; color: #8B95A1">Indexers</span></div></th>
+<td style="padding: 12px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Sonarr + Radarr</td>
+<td style="padding: 12px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9AA3AE">cur_••••b71c</td>
+<td style="padding: 12px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE; white-space: nowrap">14 min ago</td>
+<td style="padding: 12px 16px 12px 8px; border-top: 1px solid #1A1F27"><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #12301D; color: #7EE2A0">Working</span><span style="font-size: 12px; color: #8B95A1; line-height: 1.4">Pushed 12 indexers. They show in Settings → Indexers as From Prowlarr.</span></div></td>
+</tr>
+<tr>
+<th scope="row" style="padding: 12px 8px 12px 16px; border-top: 1px solid #1A1F27; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Jellyseerr</span><span style="font-size: 12px; color: #8B95A1">Requests</span></div></th>
+<td style="padding: 12px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Sonarr + Radarr</td>
+<td style="padding: 12px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9AA3AE">cur_••••7a10</td>
+<td style="padding: 12px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE; white-space: nowrap">1 h ago</td>
+<td style="padding: 12px 16px 12px 8px; border-top: 1px solid #1A1F27"><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #12301D; color: #7EE2A0">Working</span><span style="font-size: 12px; color: #8B95A1; line-height: 1.4">Requests from Requesters wait for approval, as set in Users.</span></div></td>
+</tr>
+<tr>
+<th scope="row" style="padding: 12px 8px 12px 16px; border-top: 1px solid #1A1F27; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Recyclarr</span><span style="font-size: 12px; color: #8B95A1">TRaSH sync</span></div></th>
+<td style="padding: 12px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Sonarr + Radarr</td>
+<td style="padding: 12px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9AA3AE">cur_••••0d2e</td>
+<td style="padding: 12px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE; white-space: nowrap">Today 06:00</td>
+<td style="padding: 12px 16px 12px 8px; border-top: 1px solid #1A1F27"><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #2E2410; color: #F0B35A">2 calls refused</span><span style="font-size: 12px; color: #8B95A1; line-height: 1.4">Quality size changes are refused: Curator keeps sizes in Profiles. Everything else synced.</span></div></td>
+</tr>
+<tr>
+<th scope="row" style="padding: 12px 8px 12px 16px; border-top: 1px solid #1A1F27; text-align: left; font-weight: 400"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Notifiarr</span><span style="font-size: 12px; color: #8B95A1">Notifications</span></div></th>
+<td style="padding: 12px 8px; border-top: 1px solid #1A1F27; color: #C7CDD4">Webhooks</td>
+<td style="padding: 12px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9AA3AE">—</td>
+<td style="padding: 12px 8px; border-top: 1px solid #1A1F27; color: #9AA3AE; white-space: nowrap">5 min ago</td>
+<td style="padding: 12px 16px 12px 8px; border-top: 1px solid #1A1F27"><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #12301D; color: #7EE2A0">Working</span><span style="font-size: 12px; color: #8B95A1; line-height: 1.4">Gets Sonarr and Radarr webhook payloads from Media servers &amp; notifications.</span></div></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<section style="flex: 1 1 420px; min-width: 0; background: #13181F; border: 1px solid #1E242C; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">How Curator looks to these apps</h2>
+<div>
+<div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #1A1F27"><span aria-hidden="true" style="width: 18px; font-weight: 700; color: #8CC4FF; flex: none">i</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; color: #E6E8EB; line-height: 1.5">Anime titles are Sonarr series of type Anime</span><span style="font-size: 12px; color: #8B95A1">Absolute numbers come from the active metadata provider</span></span></div>
+<div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #1A1F27"><span aria-hidden="true" style="width: 18px; font-weight: 700; color: #8CC4FF; flex: none">i</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; color: #E6E8EB; line-height: 1.5">Linked films are unmonitored specials in the Sonarr API</span><span style="font-size: 12px; color: #8B95A1">The same film is a normal movie in the Radarr API, so nothing searches it twice</span></span></div>
+<div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #1A1F27"><span aria-hidden="true" style="width: 18px; font-weight: 700; color: #8CC4FF; flex: none">i</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; color: #E6E8EB; line-height: 1.5">Custom formats and profiles are the ones in Settings</span><span style="font-size: 12px; color: #8B95A1">Changes made through the API show in TRaSH sync history with the app's name</span></span></div>
+<div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #1A1F27"><span aria-hidden="true" style="width: 18px; font-weight: 700; color: #8CC4FF; flex: none">i</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; color: #E6E8EB; line-height: 1.5">Each library's root folder is listed as a Sonarr or Radarr root folder</span><span style="font-size: 12px; color: #8B95A1">Apps that add titles must pick one of them</span></span></div>
+</div>
+</section>
+<section style="flex: 1 1 420px; min-width: 0; background: #13181F; border: 1px solid #1E242C; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0 0 6px; font-size: 15px; font-weight: 600">Options</h2>
+<label style="display: flex; align-items: flex-start; gap: 10px; min-height: 40px; color: #C7CDD4; font-size: 13px; padding-top: 10px; box-sizing: border-box"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0; accent-color: #E8A33D; flex: none"><span>Answer as Sonarr on /sonarr</span></label>
+<label style="display: flex; align-items: flex-start; gap: 10px; min-height: 40px; color: #C7CDD4; font-size: 13px; padding-top: 10px; box-sizing: border-box"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0; accent-color: #E8A33D; flex: none"><span>Answer as Radarr on /radarr</span></label>
+<label style="display: flex; align-items: flex-start; gap: 10px; min-height: 40px; color: #C7CDD4; font-size: 13px; padding-top: 10px; box-sizing: border-box"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0; accent-color: #E8A33D; flex: none"><span>Let apps add titles<span style="display: block; font-size: 12px; color: #8B95A1; margin-top: 2px">Added titles follow the library's routing rules and need approval for Requester keys</span></span></label>
+<label style="display: flex; align-items: flex-start; gap: 10px; min-height: 40px; color: #C7CDD4; font-size: 13px; padding-top: 10px; box-sizing: border-box"><input type="checkbox" style="width: 18px; height: 18px; margin: 0; accent-color: #E8A33D; flex: none"><span>Let apps delete titles and files<span style="display: block; font-size: 12px; color: #8B95A1; margin-top: 2px">Off by default. Deletes from the API are refused with a reason.</span></span></label>
+<label style="display: flex; align-items: flex-start; gap: 10px; min-height: 40px; color: #C7CDD4; font-size: 13px; padding-top: 10px; box-sizing: border-box"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0; accent-color: #E8A33D; flex: none"><span>Log every API request for 7 days</span></label>
+</section>
+</div>
+<section style="background: #13181F; border: 1px solid #1E242C; border-radius: 12px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #1E242C">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Recent requests</h2>
+<a href="System.dc.html" style="font-size: 13px">All logs →</a>
+</div>
+<div style="overflow-x: auto">
+<table class="t" style="width: 100%; min-width: 860px; border-collapse: separate; border-spacing: 0; overflow: clip; font-size: 13px">
+<thead><tr style="color: #8B95A1">
+<th scope="col" style="width: 10%; padding: 10px 8px 10px 16px; font-weight: 500; text-align: left">Time</th>
+<th scope="col" style="width: 12%; padding: 10px 8px; font-weight: 500; text-align: left">App</th>
+<th scope="col" style="width: 40%; padding: 10px 8px; font-weight: 500; text-align: left">Request</th>
+<th scope="col" style="width: 8%; padding: 10px 8px; font-weight: 500; text-align: left">Result</th>
+<th scope="col" style="width: 30%; padding: 10px 16px 10px 8px; font-weight: 500; text-align: left">What happened</th>
+</tr></thead>
+<tbody>
+<tr>
+<td style="padding: 9px 8px 9px 16px; border-top: 1px solid #1A1F27; color: #9AA3AE; white-space: nowrap">14:31</td>
+<td style="padding: 9px 8px; border-top: 1px solid #1A1F27">Bazarr</td>
+<td style="padding: 9px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C7CDD4; overflow-wrap: anywhere"><span style="color: #8B95A1">GET</span> /sonarr/api/v3/episodefile?seriesId=1042</td>
+<td style="padding: 9px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #7EE2A0">200</td>
+<td style="padding: 9px 16px 9px 8px; border-top: 1px solid #1A1F27; font-size: 12px; color: #9AA3AE">12 files returned</td>
+</tr>
+<tr>
+<td style="padding: 9px 8px 9px 16px; border-top: 1px solid #1A1F27; color: #9AA3AE; white-space: nowrap">14:20</td>
+<td style="padding: 9px 8px; border-top: 1px solid #1A1F27">Prowlarr</td>
+<td style="padding: 9px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C7CDD4; overflow-wrap: anywhere"><span style="color: #8B95A1">PUT</span> /sonarr/api/v3/indexer/7</td>
+<td style="padding: 9px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #7EE2A0">202</td>
+<td style="padding: 9px 16px 9px 8px; border-top: 1px solid #1A1F27; font-size: 12px; color: #9AA3AE">Updated Nyaa · categories 5070</td>
+</tr>
+<tr>
+<td style="padding: 9px 8px 9px 16px; border-top: 1px solid #1A1F27; color: #9AA3AE; white-space: nowrap">13:28</td>
+<td style="padding: 9px 8px; border-top: 1px solid #1A1F27">Jellyseerr</td>
+<td style="padding: 9px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C7CDD4; overflow-wrap: anywhere"><span style="color: #8B95A1">POST</span> /radarr/api/v3/movie</td>
+<td style="padding: 9px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #7EE2A0">201</td>
+<td style="padding: 9px 16px 9px 8px; border-top: 1px solid #1A1F27; font-size: 12px; color: #9AA3AE">Sample Movie (2025) added to Movies · waiting for approval</td>
+</tr>
+<tr>
+<td style="padding: 9px 8px 9px 16px; border-top: 1px solid #1A1F27; color: #9AA3AE; white-space: nowrap">06:00</td>
+<td style="padding: 9px 8px; border-top: 1px solid #1A1F27">Recyclarr</td>
+<td style="padding: 9px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C7CDD4; overflow-wrap: anywhere"><span style="color: #8B95A1">PUT</span> /sonarr/api/v3/qualitydefinition/update</td>
+<td style="padding: 9px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #F0B35A">409</td>
+<td style="padding: 9px 16px 9px 8px; border-top: 1px solid #1A1F27; font-size: 12px; color: #9AA3AE">Refused: quality sizes are managed in Profiles</td>
+</tr>
+<tr>
+<td style="padding: 9px 8px 9px 16px; border-top: 1px solid #1A1F27; color: #9AA3AE; white-space: nowrap">06:00</td>
+<td style="padding: 9px 8px; border-top: 1px solid #1A1F27">Recyclarr</td>
+<td style="padding: 9px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C7CDD4; overflow-wrap: anywhere"><span style="color: #8B95A1">PUT</span> /sonarr/api/v3/customformat/18</td>
+<td style="padding: 9px 8px; border-top: 1px solid #1A1F27; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #7EE2A0">202</td>
+<td style="padding: 9px 16px 9px 8px; border-top: 1px solid #1A1F27; font-size: 12px; color: #9AA3AE">Anime Web Tier 01 score kept at your override (+1300)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+</div>
+<nav class="bt" aria-label="Main (narrow screens)" style="grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid #1E242C; background: #12161C; padding: 6px 4px 10px"><a href="Library.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; color: #9AA3AE; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14"></path></svg>Library</a><a href="AddTitle.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; color: #9AA3AE; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add</a><a href="Queue.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; color: #9AA3AE; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Queue</a><a href="Wanted.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; color: #9AA3AE; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3v4M16 3v4M4 9h16M5 5h14v15H5z"></path></svg>Wanted</a><a href="Settings.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; color: #FFE2B0; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg>More</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1520}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

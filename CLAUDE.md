@@ -16,7 +16,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 - User configuration is data edited through forms. No scripting/rules language.
 - Keep Sonarr/Radarr API, TRaSH JSON, Sonarr naming tokens and webhook payloads compatible.
 - Every skip, rejection or failure records a human-readable reason.
-- Out of scope: subtitles (Bazarr), encoding (FileFlows), indexer management (Prowlarr).
+- Out of scope: subtitles (Bazarr), encoding (FileFlows), indexer management (Prowlarr, Jackett, NZBHydra2: Curator syncs from them and takes manual Newznab/Torznab feeds, but has no tracker definitions).
 - Mockup data is sample data. Don't hard-code it.
 - Container defaults: PUID 1000, PGID 1500. Web port 5500 when run alongside other local apps (5000 is often taken).
 
@@ -26,7 +26,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 3. Metadata: TMDB + TVDB + AniList with DB caching; internal IDs and provider-ID mapping.
 4. Libraries, series/movie models, linked films, root folders, adopt-in-place import, reverse parsing.
 5. Custom formats with regexp2 + TRaSH import/sync; quality profiles; decision engine with stored traces; release tester.
-6. Prowlarr sync + Newznab/Torznab; SABnzbd + qBittorrent; move-after-seeding.
+6. Prowlarr, Jackett and NZBHydra2 sync + manual Newznab/Torznab; SABnzbd + qBittorrent; move-after-seeding.
 7. ffprobe integration; naming token engine; rename.
 8. FileFlows round trip.
 9. Sonarr-compatible API subset that Bazarr needs; Radarr-compatible subset.
