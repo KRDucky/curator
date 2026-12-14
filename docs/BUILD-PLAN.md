@@ -1,6 +1,6 @@
 # Build plan: layout and milestone 1
 
-Written before any Go code exists, so the first build session starts from agreed structure. `docs/DESIGN.md` wins where the two differ. Items marked **(proposal)** are not yet decided; change them freely before milestone 1 starts.
+Written before any Go code exists, so the first build session starts from agreed structure. `docs/DESIGN.md` wins where the two differ. Items marked **(proposal)** are not yet decided; change them freely before milestone 1 starts. Ian's decisions are recorded at the end.
 
 ## Repository layout
 
@@ -49,15 +49,15 @@ Rules for the layout:
 | Postgres driver | `github.com/jackc/pgx/v5` via `database/sql` (`pgx/v5/stdlib`) | Same `*sql.DB` type for both engines |
 | SQLite driver | `modernc.org/sqlite` | Pure Go, so `CGO_ENABLED=0` and a static binary still work |
 | Migrations | `github.com/pressly/goose/v3`, SQL files embedded with `embed.FS` | Named in DESIGN.md; supports both engines |
-| Query layer | **(proposal)** `bun` | DESIGN.md leaves sqlc-per-engine or bun open. sqlc would generate two packages and need a wrapper over them. bun has one model with a dialect per engine. Milestone 1 needs only a handful of queries, so this can stay plain `database/sql` until milestone 3. |
+| Query layer | `github.com/uptrace/bun` (decided by Ian, 2026-12-14) | One model with a dialect per engine (`pgdialect`, `sqlitedialect`) over the same `*sql.DB`; sqlc would have needed two generated packages and a wrapper. Use it from task 2 on. |
 | Router | **(proposal)** standard library `http.ServeMux` (method + path patterns) | Enough for health and the API shapes; add a router later only if Sonarr-compatible paths need it |
 | Logging | `log/slog`, JSON in the container, text in dev | |
 
-## Configuration (proposal)
+## Configuration
 
 | Variable | Default | Notes |
 |---|---|---|
-| `DATABASE_URL` | `sqlite:///config/curator.db` | `postgres://…` selects Postgres |
+| `DATABASE_URL` | `sqlite:///config/curator.db` | `postgres://…` selects Postgres. Kept unprefixed: it is the conventional name |
 | `CURATOR_PORT` | `5500` | 5000 is often taken on home servers |
 | `CURATOR_BIND` | `0.0.0.0` | |
 | `CURATOR_CONFIG_DIR` | `/config` | SQLite file, tsnet state, logs |
@@ -110,6 +110,7 @@ Dependency order: config → db → migrations → jobs → server/health → em
 ### Task 8: Container (S)
 - `deploy/Dockerfile` (static binary, non-root, `PUID`/`PGID` 1000/1500, port 5500, `/config` volume) and an example `compose.yaml` with Postgres.
 - Accept: `docker compose up` on mediamouse gives a healthy `/api/v1/health` against both SQLite and Postgres.
+- Build the image locally only. CI starts publishing images once the web UI does enough to be worth testing (Ian, 2026-12-14), not in milestone 1.
 
 **Checkpoint B (end of milestone 1):** all of the above is green in CI. Then pick up build step 2 (release-name parser), which has no dependency on metadata and can start straight away.
 
@@ -119,10 +120,9 @@ Dependency order: config → db → migrations → jobs → server/health → em
 |---|---|---|
 | SQLite write contention once jobs and HTTP both write | Medium | One writer connection plus `busy_timeout`. Load-test the queue in task 4 before more writers arrive |
 | Migrations that drift between engines | High | Use one SQL set. Put an engine-specific file in a subfolder only when unavoidable, and CI runs every migration on both |
-| Choosing the query layer late | Medium | Decide bun vs sqlc before milestone 3 (metadata), when the query count starts to grow |
 | `modernc.org/sqlite` speed vs CGO sqlite | Low | Fine for a single-user home server; benchmark in task 4 |
 
-## Open questions for Ian
-- Query layer: bun (recommended) or sqlc per engine?
-- Env variable names above: keep the `CURATOR_` prefix?
-- Should CI also build and push a container image from milestone 1, or wait until there is something to run?
+## Decisions (Ian, 2026-12-14)
+- Query layer: **bun**.
+- Env variables keep the **`CURATOR_` prefix** (except `DATABASE_URL`, `PUID`, `PGID`, which are conventional names).
+- Container image: **no published image yet.** CI starts building and pushing one when the web UI has enough function to be worth testing.

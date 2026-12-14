@@ -6,6 +6,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 ## Stack (decided, don't revisit without asking)
 - Go, single binary, UI embedded.
 - PostgreSQL + SQLite via one `DATABASE_URL`; versioned migrations tested on both engines in CI.
+- `uptrace/bun` as the query layer (one model, dialect per engine). Env settings use the `CURATOR_` prefix.
 - `dlclark/regexp2` for all release/custom-format regex (.NET semantics, case-insensitive by default).
 - ffprobe/ffmpeg run as external processes (bundled static build, path override).
 - `tsnet` for the built-in Tailscale node.
