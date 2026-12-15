@@ -8,13 +8,18 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"os"
 	"os/signal"
 	"runtime/debug"
+	"sync"
 	"syscall"
 
 	"github.com/KRDucky/curator/internal/config"
 	"github.com/KRDucky/curator/internal/db"
+	"github.com/KRDucky/curator/internal/health"
+	"github.com/KRDucky/curator/internal/jobs"
+	"github.com/KRDucky/curator/internal/server"
 )
 
 // version is set at build time with -ldflags "-X main.version=v1.2.3".
@@ -46,16 +51,21 @@ func run(args []string, stdout, stderr io.Writer) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err := serve(ctx, cfg, log); err != nil {
+	if err := serve(ctx, cfg, log, nil); err != nil {
 		log.Error("curator stopped", "error", err)
 		return 1
 	}
 	return 0
 }
 
-// serve opens and migrates the database, then runs until ctx is cancelled.
-// Job workers and the HTTP server join here in later milestone-1 tasks.
-func serve(ctx context.Context, cfg config.Config, log *slog.Logger) error {
+// serve opens and migrates the database, then runs the job runner and the
+// HTTP server until ctx is cancelled. onListen, if set, is told the address
+// the server listens on (tests use port 0).
+//
+// Shutdown order: stop accepting HTTP requests and job claims together, let
+// in-flight requests and running jobs finish (each with its own timeout),
+// and only then close the database both of them use.
+func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen func(net.Addr)) error {
 	log.Info("starting curator", "version", Version(), "database", cfg.Database.Redacted())
 
 	d, err := db.Open(ctx, cfg.Database)
@@ -66,6 +76,7 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		if err := d.Close(); err != nil {
 			log.Warn("close database", "error", err)
 		}
+		log.Info("database closed")
 	}()
 
 	m, err := db.NewMigrator(d)
@@ -81,12 +92,46 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 	}
 	log.Info("database ready", "schema_version", cur, "postgres", d.ServerVersion)
 
-	<-ctx.Done()
-	log.Info("shutting down")
-	if errors.Is(context.Cause(ctx), context.Canceled) {
-		return nil
+	// Listen before starting any work, so a port that is already taken stops
+	// startup with a clear message instead of after jobs have begun.
+	ln, err := net.Listen("tcp", cfg.Addr())
+	if err != nil {
+		return fmt.Errorf("listen on %s: %w; another program uses this port: change CURATOR_PORT or the host side of the compose ports: mapping", cfg.Addr(), err)
 	}
-	return context.Cause(ctx)
+	if onListen != nil {
+		onListen(ln.Addr())
+	}
+
+	runner := jobs.NewRunner(d, log, jobs.Config{})
+	handler := server.Handler(server.Deps{Log: log, Health: health.NewChecker(d, m, Version())})
+
+	// Either part failing stops the other; both are joined before the
+	// deferred database close runs.
+	rctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var wg sync.WaitGroup
+	errs := make([]error, 2)
+	wg.Go(func() {
+		defer cancel()
+		errs[0] = runner.Run(rctx)
+	})
+	wg.Go(func() {
+		defer cancel()
+		errs[1] = server.Run(rctx, ln, handler, log)
+	})
+
+	<-rctx.Done()
+	if ctx.Err() != nil {
+		log.Info("shutting down")
+	}
+	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
+		return err
+	}
+	if c := context.Cause(ctx); c != nil && !errors.Is(c, context.Canceled) {
+		return c
+	}
+	return nil
 }
 
 func newLogger(format string, w io.Writer) *slog.Logger {

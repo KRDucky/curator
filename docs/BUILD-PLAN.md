@@ -98,6 +98,7 @@ Dependency order: config → db → migrations → jobs → server/health → em
 - `internal/server` and `internal/health`: `GET /api/v1/health` returns the DB reachable status, migration version, queue depth, oldest pending job and version. Graceful shutdown drains jobs and HTTP.
 - Accept: health returns 200 with JSON when healthy, and 503 with the failing check named when not. SIGTERM exits cleanly within a timeout.
 - Verify: `httptest` tests and a manual `curl localhost:5500/api/v1/health`.
+- **Done (2026-12-15).** `internal/health` runs three checks: `database` (ping, PostgreSQL version), `schema` (database version against the binary's latest migration) and `jobs` (pending, due, running, failed, oldest due). The response is 503 with `"failing": [names]` when any check fails; if the database is down, the other two are `skipped`. A long queue is reported but is not a failure, so Docker never restarts a container that is only busy. `internal/server` uses `http.ServeMux`, a panic recoverer, and `ReadHeaderTimeout` with no `WriteTimeout` (SSE comes later). `main` listens before it starts any work, so a busy port fails at startup and names `CURATOR_PORT`. On SIGTERM it stops HTTP and job claiming together, drains both, then closes the database. Tests: `httptest` for routes and codes, a real-socket drain test, health against PostgreSQL, and a subprocess test that sends SIGTERM to a real `curator`.
 
 ### Task 6: Embedded UI placeholder (XS)
 - `web/embed.go` serves a static placeholder page at `/` from `go:embed`. The real UI is built in step 10 of CLAUDE.md.
@@ -111,6 +112,8 @@ Dependency order: config → db → migrations → jobs → server/health → em
 - `deploy/Dockerfile` (static binary, non-root, `PUID`/`PGID` 1000/1500, port 5500, `/config` volume) and an example `compose.yaml` with Postgres.
 - Docker first: the image also carries a pinned static ffmpeg/ffprobe, CA certificates and tzdata, and a `HEALTHCHECK`; logs go to stdout.
 - Accept: `docker compose up` on mediamouse gives a healthy `/api/v1/health` against the bundled Postgres.
+- `PUID`/`PGID` (Ian, 2026-12-15): the entrypoint starts as root, creates or adjusts the user and group to those IDs, makes `/config` theirs, then drops privileges (`setpriv`/`su-exec`) before running `curator`, as linuxserver.io images do. Without them it runs as 1000:1500.
+- Stop grace: the job runner drains for up to 30 s and HTTP for up to 10 s, but Docker kills after 10 s by default. The example compose file sets `stop_grace_period: 45s`.
 - Build the image locally only. CI starts publishing images once the web UI does enough to be worth testing (Ian, 2026-12-14), not in milestone 1.
 
 **Checkpoint B (end of milestone 1):** all of the above is green in CI. Then pick up build step 2 (release-name parser), which has no dependency on metadata and can start straight away.
