@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — Pipeline (phone)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#16130E}
+a{color:#D69974;text-decoration:none}a:hover,a:focus-visible{text-decoration:underline;text-underline-offset:2px}
+button,a,input,select,textarea{transition:background-color .12s,border-color .12s,color .12s}
+button{cursor:pointer}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #D69974;outline-offset:2px}
+.fw:focus-within{outline:2px solid #D69974;outline-offset:2px}
+h1,h2{font-family:'Fraunces',Georgia,serif;font-optical-sizing:auto}h1{letter-spacing:-0.015em!important}
+</style>
+</helmet>
+<div style="width: 390px; max-width: 100%; height: 844px; box-sizing: border-box; background: #16130E; color: #EEEAE3; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column; overflow: hidden">
+<!-- Phone Pipeline: same content as the desktop Pipeline, one column. Needs you first; every row that needs the user carries its action (44px). Live marker beside the title; "Reconnecting…" replaces it when the stream drops. -->
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 10px"><div style="display: flex; align-items: center; gap: 8px"><svg width="22" height="22" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="6" fill="#C47645"></rect><path d="M23 11.5a8 8 0 1 0 0 11" fill="none" stroke="#1A1206" stroke-width="3.2" stroke-linecap="round"></path><circle cx="23.5" cy="17" r="2.2" fill="#1A1206"></circle></svg><h1 style="margin: 0; font-weight: 650; font-size: 19px">Pipeline</h1><span role="status" style="display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px; background: #15271F; color: #86BBA6; font-size: 11px"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #86BBA6"></span>Live</span></div><a href="Nav.dc.html" aria-label="Find anything" style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 10px; border: 1px solid #3D3528; background: #231F17; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#DAD1C1" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></a></header>
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 20px; display: flex; flex-direction: column; gap: 14px">
+<div role="group" aria-label="Lanes" style="flex: none; display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px">
+<sc-for list="{{lanes}}" as="l" hint-placeholder-count="7">
+<button type="button" style="flex: none; min-height: 52px; padding: 6px 12px; border-radius: 10px; border: 1px solid #2C271E; background: #1E1A14; color: #EEEAE3; font: inherit; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 1px"><span style="display: flex; align-items: center; gap: 5px; font-size: 11px; color: #ADA69B"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: {{l.dot}}"></span>{{l.name}}</span><span style="font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums">{{l.count}}</span></button>
+</sc-for>
+</div>
+<div role="group" aria-label="Show" style="flex: none; display: flex; gap: 6px; overflow-x: auto; margin: -6px -16px 0; padding: 0 16px">
+<sc-for list="{{pills}}" as="p" hint-placeholder-count="6">
+<button type="button" aria-pressed="{{p.on}}" style="flex: none; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: inherit; display: inline-flex; align-items: center"><span style="{{p.style}}">{{p.label}}<span style="color: {{p.countColor}}">{{p.count}}</span></span></button>
+</sc-for>
+</div>
+
+<section aria-labelledby="pn" style="flex: none; display: flex; flex-direction: column; gap: 8px">
+<h2 id="pn" style="margin: 0; display: flex; align-items: center; gap: 8px; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 600">Needs you<span style="padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 400; background: #2B2816; color: #D8C97E">3</span></h2>
+<sc-for list="{{needs}}" as="r" hint-placeholder-count="3">
+<div style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; gap: 10px; align-items: flex-start"><span aria-hidden="true" style="flex: none; width: 30px; height: 45px; border-radius: 4px; background: {{r.tint}}"></span><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px"><a href="{{r.href}}" style="color: #EEEAE3; font-weight: 600">{{r.title}}</a><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #DAD1C1">{{r.item}}</span><span style="{{r.pill}}">{{r.status}}</span></span><span style="font-size: 13px; color: #DAD1C1; line-height: 1.4">{{r.why}}</span></div></div>
+<div style="display: flex; gap: 8px"><a href="{{r.actHref}}" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; height: 44px; border-radius: 10px; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font-weight: 600; font-size: 14px; text-decoration: none">{{r.act}}</a><sc-if value="{{r.act2}}"><button type="button" style="height: 44px; padding: 0 14px; border-radius: 10px; border: 0; background: transparent; color: #DAD1C1; font: inherit">{{r.act2}}</button></sc-if><button type="button" aria-label="More actions for {{r.title}} {{r.item}}" style="width: 44px; height: 44px; border-radius: 10px; border: 0; background: transparent; color: #ADA69B; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button></div>
+</div>
+</sc-for>
+<a href="Unmatched.dc.html" style="display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #1E1A14; border: 1px solid #2C271E; color: #DAD1C1; font-size: 13px; text-decoration: none">2 unmatched files<span style="color: #D69974">Open</span></a>
+</section>
+
+<section aria-labelledby="pf" style="flex: none; display: flex; flex-direction: column; gap: 8px">
+<h2 id="pf" style="margin: 0; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 600">In flight <span style="font-size: 13px; font-weight: 400; color: #978E7F">6 · 41 MB/s</span></h2>
+<sc-for list="{{flight}}" as="r" hint-placeholder-count="4">
+<div style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px; padding: 10px 4px 10px 12px; display: flex; gap: 10px; align-items: center">
+<span aria-hidden="true" style="flex: none; width: 30px; height: 45px; border-radius: 4px; background: {{r.tint}}"></span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+<span style="display: flex; gap: 8px; align-items: baseline; min-width: 0"><a href="{{r.href}}" style="color: #EEEAE3; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.title}}</a><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #DAD1C1">{{r.item}}</span></span>
+<span role="progressbar" aria-label="{{r.stage}} progress" aria-valuenow="{{r.pctNum}}" aria-valuemin="0" aria-valuemax="100" style="display: block; height: 4px; border-radius: 2px; background: #2C261D"><span style="display: block; width: {{r.pct}}; height: 4px; border-radius: 2px; background: {{r.bar}}"></span></span>
+<span style="display: flex; gap: 8px; align-items: center; font-size: 12px; color: #978E7F"><span style="{{r.pill}}">{{r.stage}}</span>{{r.progress}}</span>
+</div>
+<button type="button" aria-label="More actions for {{r.title}} {{r.item}}" style="flex: none; width: 44px; height: 44px; border-radius: 10px; border: 0; background: transparent; color: #ADA69B; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+</div>
+</sc-for>
+</section>
+
+<section aria-labelledby="pw" style="flex: none; display: flex; flex-direction: column; gap: 8px">
+<h2 id="pw" style="margin: 0; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 600">Wanted <span style="font-size: 13px; font-weight: 400; color: #978E7F">38</span></h2>
+<sc-for list="{{wanted}}" as="r" hint-placeholder-count="2">
+<div style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px; padding: 10px 4px 10px 12px; display: flex; gap: 10px; align-items: center">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="display: flex; gap: 8px; align-items: baseline"><a href="{{r.href}}" style="color: #EEEAE3; font-weight: 600">{{r.title}}</a><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #DAD1C1">{{r.item}}</span></span><span style="font-size: 12px; color: #ADA69B; line-height: 1.4">{{r.why}}</span></div>
+<button type="button" aria-label="Search {{r.title}} {{r.item}}" style="flex: none; width: 44px; height: 44px; border-radius: 10px; border: 1px solid #3D3528; background: #231F17; color: #DAD1C1; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button>
+</div>
+</sc-for>
+<button type="button" style="height: 44px; border-radius: 10px; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font: inherit">Search missing · 38</button>
+</section>
+</main>
+<nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid #2C271E; background: #1C1812; padding: 6px 4px 18px"><a href="PhoneSeries.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14"></path></svg>Shelf</a><a href="PhoneAdd.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>Add</a><a href="PhonePipeline.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #F1D3BE; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11M4 12h16M4 17h7"></path><path d="M15 4l3 3-3 3"></path></svg>Pipeline</a><a href="PhoneUpcoming.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Upcoming</a><a href="PhoneMore.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg>More</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  // Sample data. Tints are stored poster colours (data).
+  renderVals() {
+    const pill = (bg, fg) => 'padding: 2px 8px; border-radius: 999px; font-size: 11px; white-space: nowrap; background: ' + bg + '; color: ' + fg;
+    const ACT = pill('#15271F', '#86BBA6'), PROC = pill('#261D2C', '#C4A8D9'), WARN = pill('#2B2816', '#D8C97E'), PROB = pill('#33191A', '#F2B5B1');
+    const chip = (on) => 'display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; white-space: nowrap; ' + (on ? 'border: 1px solid #C47645; background: #251B15; color: #F1D3BE; font-weight: 600' : 'border: 1px solid #3D3528; color: #DAD1C1');
+    const p = (label, count, on) => ({ label, count, on: on ? 'true' : 'false', style: chip(on), countColor: on ? '#D69974' : '#978E7F' });
+    return {
+      lanes: [{ name: 'Wanted', count: '38', dot: '#ADA69B' }, { name: 'Searching', count: '1', dot: '#86BBA6' }, { name: 'Downloading', count: '2', dot: '#86BBA6' }, { name: 'Seeding', count: '1', dot: '#86BBA6' }, { name: 'Processing', count: '1', dot: '#A88BC0' }, { name: 'Importing', count: '1', dot: '#86BBA6' }, { name: 'Done today', count: '14', dot: '#A6CC8A' }],
+      pills: [p('All', '', true), p('Needs you', '3'), p('In flight', '6'), p('Wanted', '38'), p('Upgrades', '112'), p('Never grab', '22')],
+      needs: [
+        { title: 'Sample Series D', item: 'S01E03', href: 'Main.dc.html', tint: '#3B2A2E', status: 'Failed', pill: PROB, why: 'FileFlows output 11:02 vs source 23:40. Original kept.', act: 'Review', actHref: 'Files.dc.html', act2: 'Retry' },
+        { title: 'Sample Movie', item: '(2023)', href: 'Movie.dc.html', tint: '#2A3340', status: 'Needs you', pill: WARN, why: '6 releases found, all rejected (CAM or below minimum format score).', act: 'Choose a release', actHref: 'ChooseRelease.dc.html', act2: '' },
+        { title: 'Sample Series B', item: 'S01E13', href: 'Main.dc.html', tint: '#2E3A2C', status: 'Stalled', pill: WARN, why: 'No seeds for 2 h at 64%.', act: 'Remove and search again', actHref: 'PhonePipeline.dc.html', act2: '' }
+      ],
+      flight: [
+        { title: '[Series title]', item: 'S01E12', href: 'Main.dc.html', tint: '#40302A', stage: 'Seeding', pill: ACT, pct: '62%', pctNum: '62', bar: '#86BBA6', progress: 'ratio 0.62 of 1.0' },
+        { title: '[Series title]', item: 'S01E11', href: 'Main.dc.html', tint: '#40302A', stage: 'Processing', pill: PROC, pct: '38%', pctNum: '38', bar: '#A88BC0', progress: 'FileFlows · 6 min' },
+        { title: 'Sample Movie', item: '(2024)', href: 'Movie.dc.html', tint: '#2B3036', stage: 'Downloading', pill: ACT, pct: '71%', pctNum: '71', bar: '#86BBA6', progress: '41 of 58 GB · 7 min' },
+        { title: 'Sample Series C', item: '64', href: 'Main.dc.html', tint: '#2C3432', stage: 'Importing', pill: ACT, pct: '80%', pctNum: '80', bar: '#86BBA6', progress: 'probing' }
+      ],
+      wanted: [
+        { title: 'Sample Series K', item: 'S03E07', href: 'Main.dc.html', why: 'Searched 3× · nothing above minimum format score · next search 02:00' },
+        { title: 'Sample Series H', item: 'S01E01–06', href: 'Main.dc.html', why: 'No releases under any known title · next search 02:00' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

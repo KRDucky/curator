@@ -1,0 +1,73 @@
+[
+ {"group": "Shelf", "screens": [
+  {"name": "Library", "label": "Library grid (template for TV, Anime, Movies, Anime Movies)"},
+  {"name": "Main", "label": "Title page — Episodes"},
+  {"name": "TitleDecisions", "label": "Title page — Decisions"},
+  {"name": "Movie", "label": "Movie page (Movies)"},
+  {"name": "Film", "label": "Linked film (Anime Movies)"},
+  {"name": "Collections", "label": "Collections"},
+  {"name": "Collection", "label": "Collection detail"},
+  {"name": "Upcoming", "label": "Upcoming (agenda and week)"},
+  {"name": "EditSelected", "label": "Edit selected"},
+  {"name": "ChangeSource", "label": "Change metadata source (preview)"},
+  {"name": "ChooseRelease", "label": "Choose a release (one episode)"}
+ ]},
+ {"group": "Find", "screens": [
+  {"name": "AddTitle", "label": "Add title"},
+  {"name": "Xdcc", "label": "XDCC"},
+  {"name": "TestRelease", "label": "Test a release"}
+ ]},
+ {"group": "Pipeline", "screens": [
+  {"name": "Pipeline", "label": "Pipeline (in flight, wanted, upgrades, never grab)"},
+  {"name": "Unmatched", "label": "Unmatched files"},
+  {"name": "Log", "label": "Log"}
+ ]},
+ {"group": "Getting started", "screens": [
+  {"name": "SignIn", "label": "Sign in (local, OIDC, Tailscale)"},
+  {"name": "SetupCheck", "label": "Setup 1 — Check container and database"},
+  {"name": "SetupAccount", "label": "Setup 2 — Admin account"},
+  {"name": "SetupLibraries", "label": "Setup 3 — Libraries"},
+  {"name": "SetupMigrate", "label": "Setup 4 — Migrate (optional)"},
+  {"name": "SetupDownloads", "label": "Setup 5 — Downloads"},
+  {"name": "SetupIndexers", "label": "Setup 6 — Indexers"},
+  {"name": "SetupQuality", "label": "Setup 7 — Quality"},
+  {"name": "SetupDone", "label": "Setup 8 — Done"}
+ ]},
+ {"group": "Settings", "screens": [
+  {"name": "Settings", "label": "Settings — home"},
+  {"name": "General", "label": "General"},
+  {"name": "Files", "label": "Files & folders"},
+  {"name": "Naming", "label": "Naming"},
+  {"name": "Categories", "label": "Categories"},
+  {"name": "Profiles", "label": "Quality profiles"},
+  {"name": "Trash", "label": "Custom formats & TRaSH sync"},
+  {"name": "CfGuide", "label": "New custom format (guided)"},
+  {"name": "Providers", "label": "Metadata providers"},
+  {"name": "Indexers", "label": "Indexers"},
+  {"name": "Clients", "label": "Download clients"},
+  {"name": "Irc", "label": "Download clients — IRC & XDCC"},
+  {"name": "Lists", "label": "Import lists"},
+  {"name": "ListAdd", "label": "Import lists — add a list"},
+  {"name": "Processing", "label": "External processing (FileFlows)"},
+  {"name": "Connections", "label": "Media servers & notifications"},
+  {"name": "Api", "label": "Sonarr & Radarr API"},
+  {"name": "Security", "label": "Security & proxies"},
+  {"name": "RemoteAccess", "label": "Remote access (Tailscale)"},
+  {"name": "Users", "label": "Users & access"},
+  {"name": "Tags", "label": "Tags"}
+ ]},
+ {"group": "System", "screens": [
+  {"name": "System", "label": "System (health, database, updates, logs)"},
+  {"name": "Migrate", "label": "Migrate from Sonarr, Radarr, Medusa, Scryer"}
+ ]},
+ {"group": "Shell, patterns & phone", "screens": [
+  {"name": "Nav", "label": "Find anything (Ctrl K), account menu, shortcuts"},
+  {"name": "States", "label": "Loading, empty and error states"},
+  {"name": "Dialogs", "label": "Undo, confirm and preview patterns"},
+  {"name": "PhoneSeries", "label": "Phone — Shelf", "phone": true},
+  {"name": "PhoneAdd", "label": "Phone — Add title", "phone": true},
+  {"name": "PhonePipeline", "label": "Phone — Pipeline", "phone": true},
+  {"name": "PhoneUpcoming", "label": "Phone — Upcoming", "phone": true},
+  {"name": "PhoneMore", "label": "Phone — More", "phone": true}
+ ]}
+]

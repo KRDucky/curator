@@ -1,0 +1,235 @@
+package db_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/uptrace/bun"
+
+	"github.com/KRDucky/curator/internal/config"
+	"github.com/KRDucky/curator/internal/db"
+	"github.com/KRDucky/curator/internal/db/dbtest"
+)
+
+var quiet = slog.New(slog.DiscardHandler)
+
+func TestOpenAndPing(t *testing.T) {
+	d := dbtest.Open(t)
+	if err := d.Ping(context.Background()); err != nil {
+		t.Fatalf("ping: %v", err)
+	}
+	if d.ServerVersion/10000 < db.MinServerVersion {
+		t.Errorf("server version %d is below the minimum %d", d.ServerVersion, db.MinServerVersion)
+	}
+}
+
+func TestOpenUnreachableHidesPassword(t *testing.T) {
+	d := config.Database{URL: "postgres://curator:hunter2@127.0.0.1:1/curator?connect_timeout=2"}
+	_, err := db.Open(context.Background(), d)
+	if err == nil {
+		t.Fatal("expected a connection error")
+	}
+	if strings.Contains(err.Error(), "hunter2") {
+		t.Errorf("error leaks the password: %v", err)
+	}
+}
+
+func TestNewIDIsSortableV7(t *testing.T) {
+	a, b := db.NewID(), db.NewID()
+	if a.Version() != 7 || b.Version() != 7 {
+		t.Fatalf("versions %d, %d; want 7", a.Version(), b.Version())
+	}
+	if a.String() >= b.String() {
+		t.Errorf("IDs do not sort by creation: %s then %s", a, b)
+	}
+}
+
+// uuid, jsonb, timestamptz and boolean values survive a bun round trip, and
+// ON CONFLICT upserts work.
+func TestTypesRoundTrip(t *testing.T) {
+	d := dbtest.Open(t)
+	ctx := context.Background()
+	if _, err := d.SQL.ExecContext(ctx, `CREATE TABLE type_probe (
+		id uuid PRIMARY KEY, flag boolean NOT NULL, at timestamptz NOT NULL, doc jsonb NOT NULL, note text)`); err != nil {
+		t.Fatal(err)
+	}
+	type probe struct {
+		bun.BaseModel `bun:"table:type_probe"`
+		ID            uuid.UUID       `bun:"id,pk,type:uuid"`
+		Flag          bool            `bun:"flag,notnull"`
+		At            time.Time       `bun:"at,notnull"`
+		Doc           json.RawMessage `bun:"doc,type:jsonb,notnull"`
+		Note          *string         `bun:"note"`
+	}
+	at := time.Date(2026, 12, 15, 10, 30, 45, 123456000, time.UTC)
+	idA, idB := db.NewID(), db.NewID()
+	in := []probe{
+		{ID: idA, Flag: true, At: at, Doc: json.RawMessage(`{"tvdb": 81189}`)},
+		{ID: idB, Flag: false, At: at.Add(time.Second), Doc: json.RawMessage(`[]`)},
+	}
+	if _, err := d.Bun.NewInsert().Model(&in).Exec(ctx); err != nil {
+		t.Fatalf("insert: %v", err)
+	}
+
+	note := "updated"
+	up := probe{ID: idA, Flag: false, At: at, Doc: json.RawMessage(`{"tvdb": 81189}`), Note: &note}
+	if _, err := d.Bun.NewInsert().Model(&up).On("CONFLICT (id) DO UPDATE").Set("flag = EXCLUDED.flag, note = EXCLUDED.note").Exec(ctx); err != nil {
+		t.Fatalf("upsert: %v", err)
+	}
+
+	var later []probe
+	if err := d.Bun.NewSelect().Model(&later).Where("at > ?", at).Scan(ctx); err != nil {
+		t.Fatalf("select: %v", err)
+	}
+	if len(later) != 1 || later[0].ID != idB {
+		t.Fatalf("time comparison in SQL gave %+v", later)
+	}
+	var a probe
+	if err := d.Bun.NewSelect().Model(&a).Where("doc->>'tvdb' = ?", "81189").Scan(ctx); err != nil {
+		t.Fatalf("jsonb query: %v", err)
+	}
+	if a.ID != idA || a.Flag || a.Note == nil || *a.Note != "updated" || !a.At.Equal(at) {
+		t.Errorf("round trip gave %+v (at %s), want id=%s flag=false note=updated at=%s", a, a.At, idA, at)
+	}
+	if err := d.Bun.NewSelect().Model(&a).Where("id = ?", db.NewID()).Scan(ctx); !db.IsNoRows(err) {
+		t.Errorf("missing row: got %v, want no rows", err)
+	}
+}
+
+func TestMigrationsEachFileUpAndDown(t *testing.T) {
+	d := dbtest.Open(t)
+	ctx := context.Background()
+	m, err := db.NewMigrator(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	versions := m.Versions()
+	if len(versions) == 0 {
+		t.Fatal("no migrations embedded")
+	}
+	// Each file goes up, down and up again on top of the ones before it, so
+	// every Down is proven to undo its Up.
+	prev := int64(0)
+	for _, v := range versions {
+		if err := m.UpTo(ctx, v); err != nil {
+			t.Fatalf("up to %d: %v", v, err)
+		}
+		if err := m.DownTo(ctx, prev); err != nil {
+			t.Fatalf("down from %d to %d: %v", v, prev, err)
+		}
+		if err := m.UpTo(ctx, v); err != nil {
+			t.Fatalf("up to %d again: %v", v, err)
+		}
+		if cur, _ := m.Current(ctx); cur != v {
+			t.Fatalf("after %d the database is at %d", v, cur)
+		}
+		prev = v
+	}
+
+	if err := m.Up(ctx, quiet); err != nil {
+		t.Fatalf("second Up should be a no-op: %v", err)
+	}
+	if cur, _ := m.Current(ctx); cur != m.Latest() {
+		t.Fatalf("current %d, latest %d", cur, m.Latest())
+	}
+
+	if err := m.DownTo(ctx, 0); err != nil {
+		t.Fatal(err)
+	}
+	var tables int
+	if err := d.SQL.QueryRowContext(ctx, `SELECT count(*) FROM information_schema.tables
+		WHERE table_schema = current_schema() AND table_name <> 'goose_db_version'`).Scan(&tables); err != nil {
+		t.Fatal(err)
+	}
+	if tables != 0 {
+		t.Errorf("%d tables left after migrating down to 0", tables)
+	}
+}
+
+// Two Curator processes starting at once must not both apply a migration.
+func TestConcurrentMigrateIsSafe(t *testing.T) {
+	cfg := dbtest.Config(t)
+	ctx := context.Background()
+	var wg sync.WaitGroup
+	errs := make(chan error, 4)
+	for range 4 {
+		wg.Go(func() {
+			d, err := db.Open(ctx, cfg)
+			if err != nil {
+				errs <- err
+				return
+			}
+			defer d.Close()
+			m, err := db.NewMigrator(d)
+			if err == nil {
+				err = m.Up(ctx, quiet)
+			}
+			errs <- err
+		})
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Errorf("concurrent Up: %v", err)
+		}
+	}
+}
+
+func TestMigrateRefusesNewerSchema(t *testing.T) {
+	d := dbtest.Migrated(t)
+	ctx := context.Background()
+	m, err := db.NewMigrator(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	future := m.Latest() + 1000
+	if _, err := d.Bun.ExecContext(ctx, `INSERT INTO goose_db_version (version_id, is_applied) VALUES (?, TRUE)`, future); err != nil {
+		t.Fatalf("simulate newer schema: %v", err)
+	}
+	err = m.Up(ctx, quiet)
+	if !errors.Is(err, db.ErrSchemaTooNew) {
+		t.Fatalf("Up on a newer schema: got %v, want ErrSchemaTooNew", err)
+	}
+	if !strings.Contains(err.Error(), "restore a backup") {
+		t.Errorf("error does not say what to do: %v", err)
+	}
+}
+
+func TestJobConstraints(t *testing.T) {
+	d := dbtest.Migrated(t)
+	ctx := context.Background()
+	now := time.Now()
+	insert := func(state string, lease *time.Time, lastErr *string) error {
+		_, err := d.Bun.ExecContext(ctx, `INSERT INTO jobs (id, kind, state, lease_until, last_error)
+			VALUES (?, 'probe', ?, ?, ?)`, db.NewID(), state, lease, lastErr)
+		return err
+	}
+	reason := "boom"
+	for name, err := range map[string]error{
+		"pending":            insert("pending", nil, nil),
+		"running with lease": insert("running", &now, nil),
+		"failed with reason": insert("failed", nil, &reason),
+	} {
+		if err != nil {
+			t.Errorf("valid %s job rejected: %v", name, err)
+		}
+	}
+	for name, err := range map[string]error{
+		"unknown state":           insert("sleeping", nil, nil),
+		"running without lease":   insert("running", nil, nil),
+		"pending with lease":      insert("pending", &now, nil),
+		"failed without a reason": insert("failed", nil, nil),
+	} {
+		if err == nil {
+			t.Errorf("%s: accepted, want a constraint error", name)
+		}
+	}
+}

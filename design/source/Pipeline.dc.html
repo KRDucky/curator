@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — Pipeline</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#16130E}
+a{color:#D69974;text-decoration:none}a:hover,a:focus-visible{text-decoration:underline;text-underline-offset:2px}
+button,a,input,select,textarea{transition:background-color .12s,border-color .12s,color .12s}
+button{cursor:pointer}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #D69974;outline-offset:2px}
+.fw:focus-within{outline:2px solid #D69974;outline-offset:2px}
+h1,h2{font-family:'Fraunces',Georgia,serif;font-optical-sizing:auto}h1{letter-spacing:-0.015em!important}
+.sb a:hover,.sb button:hover{background:#1F1B15;color:#EEEAE3;text-decoration:none}
+.sb{position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto}.bt{display:none}@media (max-width:1023px){.sb{flex:0 0 64px!important;max-width:64px!important;padding:16px 8px!important;gap:16px!important}.sb a,.sb button{justify-content:center!important;padding:0!important;gap:0!important;position:relative}.sb a>span:not(:first-child),.sb button>span:not(:first-child),.sb>div>span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}.sb a>span[data-dot]{position:absolute!important;top:8px;right:12px;width:7px!important;height:7px!important;clip:auto!important}}@media (max-width:639px){.sb{display:none!important}.bt{display:grid!important;flex:1 1 100%;position:sticky;bottom:0;align-self:flex-end;z-index:5}}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lanes{display:flex;overflow-x:auto;padding:2px 2px 4px}
+.lane{position:relative;flex:1 0 132px;min-height:86px;margin-left:-6px;padding:12px 14px 12px 24px;border:0;background:transparent;color:#EEEAE3;font:inherit;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0}
+.lane:first-child{margin-left:0;padding-left:16px}
+.lane>i{position:absolute;inset:0;background:#1E1A14;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%,12px 50%)}
+.lane:first-child>i{clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%);border-radius:10px 0 0 10px}
+.lane:last-child>i{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,12px 50%);border-radius:0 10px 10px 0}
+.lane>span{position:relative}
+.lane:hover>i{background:#231F17}
+.lane[aria-pressed=true]>i{background:#251B15}
+.lane[aria-pressed=true]{color:#F1D3BE}
+.pr{display:grid;grid-template-columns:16px 32px minmax(0,1fr) minmax(150px,210px) minmax(140px,270px) 30px;gap:8px 14px;align-items:center;padding:12px 16px;border-top:1px solid #27221A}
+.pr:hover{background:#231F17}
+.pm{grid-column:-2;grid-row:1}
+@media (max-width:900px){.pr{grid-template-columns:16px 32px minmax(0,1fr) 30px}.pr>.pw{grid-column:3/4;justify-content:flex-start!important}.pn>.pw{grid-column:2/4}}
+.mi{display:flex;align-items:center;justify-content:space-between;min-height:34px;padding:0 10px;border:0;border-radius:6px;background:transparent;color:#EEEAE3;font:inherit;font-size:13px;text-align:left;text-decoration:none}
+.mi:hover{background:#2C261D;text-decoration:none}
+.mk{font-family:'JetBrains Mono',monospace;font-size:11px;color:#978E7F}
+.toast{position:fixed;left:256px;bottom:24px;z-index:6}
+@media (max-width:1023px){.toast{left:88px}}
+@media (max-width:639px){.toast{left:16px;right:16px;bottom:84px}}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #16130E; color: #EEEAE3; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-wrap: wrap">
+<nav class="sb" aria-label="Main" style="flex: 0 0 232px; max-width: 232px; background: #100E0B; border-right: 1px solid #27221A; padding: 16px 12px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box">
+<a href="Library.dc.html" aria-label="Curator, go to the shelf" style="display: flex; align-items: center; gap: 10px; padding: 2px 6px; color: #EEEAE3; text-decoration: none"><span style="width: 28px; height: 28px; border-radius: 8px; background: #C47645; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16.5 7.2a6.6 6.6 0 1 0 0 9.6" stroke="#1A1206" stroke-width="2.6" stroke-linecap="round"></path><circle cx="16.9" cy="12" r="1.8" fill="#1A1206"></circle></svg></span><span style="font-family: 'Fraunces', Georgia, serif; font-weight: 650; font-size: 18px; letter-spacing: -0.01em">Curator</span></a>
+<a href="Nav.dc.html" aria-keyshortcuts="Control+K Meta+K" style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #2C271E; background: #1C1812; color: #ADA69B; font-size: 13px; text-decoration: none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><span style="flex: 1">Find anything</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 1px 5px; border-radius: 4px; border: 1px solid #3D3528; color: #ADA69B">Ctrl K</span></a>
+<div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948C7D; padding: 0 10px 6px">SHELF</span><a href="Library.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg><span style="flex: 1">TV</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">412</span></a><a href="Library.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"></path></svg><span style="flex: 1">Anime</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">186</span></a><a href="Library.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"></path></svg><span style="flex: 1">Movies</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">1,204</span></a><a href="Library.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"></path><path d="M4 10l1.5-5h14L18 10M9 5l-1 5M14 5l-1 5"></path></svg><span style="flex: 1">Anime Movies</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">97</span></a><a href="Collections.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"></path><path d="M3 13l9 5 9-5"></path></svg><span style="flex: 1">Collections</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">64</span></a><a href="Upcoming.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg><span style="flex: 1">Upcoming</span></a></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948C7D; padding: 0 10px 6px">FIND</span><a href="AddTitle.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg><span style="flex: 1">Add title</span></a><a href="Xdcc.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"></path></svg><span style="flex: 1">XDCC</span></a><a href="TestRelease.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L5 19a1 1 0 0 0 .9 1.5h12.2A1 1 0 0 0 19 19l-5-10V3"></path><path d="M7.5 14h9"></path></svg><span style="flex: 1">Test a release</span></a></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948C7D; padding: 0 10px 6px">PIPELINE</span><a href="Pipeline.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; background: #28231B; color: #EEEAE3; font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C47645" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11M4 12h16M4 17h7"></path><path d="M15 4l3 3-3 3"></path></svg><span style="flex: 1">Pipeline</span><span data-dot aria-label="3 need you" style="font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: #2B2816; color: #D8C97E; font-variant-numeric: tabular-nums">3</span></a><a href="Unmatched.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l3-8h10l3 8v6H4z"></path><path d="M4 13h5l1 2h4l1-2h5"></path></svg><span style="flex: 1">Unmatched files</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">2</span></a><a href="Log.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span style="flex: 1">Log</span></a></div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 1px; padding-top: 12px; border-top: 1px solid #27221A"><a href="Settings.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg><span style="flex: 1">Settings</span></a><a href="System.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg><span style="flex: 1">System</span><span data-dot aria-label="2 warnings" style="width: 7px; height: 7px; border-radius: 50%; background: #D8C97E"></span></a><button type="button" aria-haspopup="menu" aria-label="Account: Owner, Admin. Open menu" style="display: flex; align-items: center; gap: 10px; margin-top: 8px; min-height: 44px; padding: 0 10px; border-radius: 8px; border: 0; background: transparent; color: #EEEAE3; font: inherit; text-align: left"><span style="width: 28px; height: 28px; flex: none; border-radius: 50%; background: #251B15; color: #F1D3BE; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">O</span><span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 600">Owner</span><span style="font-size: 11px; color: #978E7F">Admin · via Tailscale</span></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#978E7F" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"></path></svg></button></div>
+</nav>
+<div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+<!--
+  Pipeline = everything not on the shelf yet (was Queue + Wanted, Ian 2026-12-15).
+  Data: one request (GET /api/pipeline?filter=…) paints the page; the shell's SSE stream (/api/events)
+  then pushes lane counts, progress and row moves. No Refresh button.
+  Live marker states: "Live" (Active) while the stream is open; "Reconnecting…" (Warning) when it drops,
+  rows stay on screen frozen with "Showing data from 09:14"; after 60 s it becomes the offline state.
+  Wanted / Upgrades / Never grab use keyset pagination on (sort key, id): "Load more" fetches the next 50, never OFFSET.
+  Skeleton: lane cards keep their size with grey count bars; each section shows 4 grey rows the height of a real row
+  (poster block + two text bars). Switch the "state" prop to see empty, skeleton and reconnecting.
+  Keyboard: j/k move, x select, Shift+x range, s search selected, c choose a release, Enter open, / filter.
+-->
+<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; min-height: 60px; padding: 10px 32px; border-bottom: 1px solid #27221A; box-sizing: border-box">
+<nav aria-label="Breadcrumb" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px"><span aria-current="page" style="color: #EEEAE3; font-weight: 600">Pipeline</span></nav>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<sc-if value="{{live}}"><span role="status" style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 999px; background: #15271F; color: #86BBA6; font-size: 12px; margin-right: 4px"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #86BBA6"></span>Live</span></sc-if>
+<sc-if value="{{reconnecting}}"><span role="status" style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 999px; background: #2B2816; color: #D8C97E; font-size: 12px; margin-right: 4px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"></path></svg>Reconnecting…</span></sc-if>
+<button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"></path></svg>Pause downloads</button>
+<button type="button" onclick="{{queueSearch}}" aria-live="polite" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 8px"><sc-if value="{{queued}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A6CC8A" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg></sc-if>{{searchLabel}}</button>
+</div>
+</header>
+
+<div style="width: 100%; max-width: 1440px; box-sizing: border-box; margin: 0; padding: 28px 32px 56px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline">
+<h1 style="margin: 0; font-size: 24px; font-weight: 650">Pipeline</h1>
+<span style="font-size: 13px; color: #ADA69B">{{summary}}</span>
+</div>
+
+<!-- Lanes: one button per stage, left to right in the order things travel. Clicking a lane filters the list below (aria-pressed). -->
+<div role="group" aria-label="Pipeline lanes" class="lanes">
+<sc-for list="{{lanes}}" as="l" hint-placeholder-count="7">
+<button type="button" class="lane" aria-pressed="{{l.pressed}}"><i aria-hidden="true"></i>
+<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #ADA69B"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: {{l.dot}}"></span>{{l.name}}</span>
+<sc-if value="{{l.ready}}"><span style="font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2">{{l.count}}</span>
+<span style="font-size: 12px; color: #978E7F; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{l.note}}</span></sc-if>
+<sc-if value="{{skeleton}}"><span aria-hidden="true" style="display: block; width: 34px; height: 20px; margin: 3px 0; border-radius: 5px; background: #2C261D"></span><span aria-hidden="true" style="display: block; width: 70%; height: 10px; border-radius: 4px; background: #231F17"></span></sc-if>
+</button>
+</sc-for>
+</div>
+
+<sc-if value="{{reconnecting}}"><div role="status" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-radius: 10px; background: #2B2816; color: #D8C97E; font-size: 13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 16h.01"></path><circle cx="12" cy="12" r="9"></circle></svg><span>Lost the live connection. Showing data from 09:14; progress is paused on screen, not in your clients. Retrying in 4 s.</span><button type="button" style="margin-left: auto; height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #D8C97E; font: inherit; font-size: 13px; text-decoration: underline">Retry now</button></div></sc-if>
+
+<!-- Filters (status pills) + page filter. Selected pill = bronze outline. -->
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<div role="group" aria-label="Show" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{pills}}" as="p" hint-placeholder-count="6">
+<button type="button" aria-pressed="{{p.on}}" style="{{p.style}}">{{p.label}}<span style="color: {{p.countColor}}; font-variant-numeric: tabular-nums">{{p.count}}</span></button>
+</sc-for>
+</div>
+<label class="fw" style="margin-left: auto; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #3D3528; background: #16130E; color: #948C7D; flex: 0 1 260px; min-width: 0; box-sizing: border-box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><span class="vh">Filter the pipeline</span><input type="search" placeholder="Filter by title or release" aria-keyshortcuts="/" style="flex: 1; min-width: 0; border: 0; background: transparent; color: #EEEAE3; font: inherit; font-size: 13px; outline: none"><span aria-hidden="true" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 0 5px; border-radius: 4px; border: 1px solid #3D3528; color: #ADA69B">/</span></label>
+</div>
+
+<!-- Bulk bar: appears as soon as one row is selected; every action enqueues a job and returns at once. -->
+<sc-if value="{{rowsReady}}">
+<div role="toolbar" aria-label="Selected items" style="position: sticky; top: 8px; z-index: 3; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px 8px 14px; border-radius: 10px; background: #231F17; border: 1px solid #3D3528; box-shadow: 0 6px 18px rgba(0,0,0,.35)">
+<span style="font-size: 13px; font-weight: 600; margin-right: 8px">2 selected</span>
+<button type="button" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #3D3528; background: #1E1A14; color: #EEEAE3; font: inherit; font-size: 13px">Pause</button>
+<button type="button" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #3D3528; background: #1E1A14; color: #EEEAE3; font: inherit; font-size: 13px">Resume</button>
+<button type="button" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #3D3528; background: #1E1A14; color: #EEEAE3; font: inherit; font-size: 13px" aria-keyshortcuts="s">Search selected</button>
+<button type="button" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #3D3528; background: #1E1A14; color: #EEEAE3; font: inherit; font-size: 13px">Remove and search again</button>
+<button type="button" aria-haspopup="dialog" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #4A2526; background: #33191A; color: #F2B5B1; font: inherit; font-size: 13px">Remove…</button>
+<button type="button" style="margin-left: auto; height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #DAD1C1; font: inherit; font-size: 13px">Clear selection</button>
+</div>
+
+<!-- NEEDS YOU: always first. Each row carries the one action that resolves it. -->
+<section aria-labelledby="h-needs" style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 14px 16px">
+<h2 id="h-needs" style="margin: 0; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 600">Needs you</h2>
+<span style="padding: 3px 9px; border-radius: 999px; font-size: 12px; background: #2B2816; color: #D8C97E">3</span>
+<span style="font-size: 13px; color: #978E7F">Curator stopped and is waiting for a decision. Everything else keeps moving.</span>
+</div>
+<sc-for list="{{needs}}" as="r" hint-placeholder-count="3">
+<div class="pr">
+<input type="checkbox" aria-label="Select {{r.title}} {{r.item}}" style="width: 16px; height: 16px; margin: 0; accent-color: #C47645">
+<span aria-hidden="true" style="width: 32px; height: 48px; border-radius: 4px; background: {{r.tint}}"></span>
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px"><a href="{{r.href}}" style="color: #EEEAE3; font-weight: 600">{{r.title}}</a><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #DAD1C1">{{r.item}}</span><span style="display: inline-flex; align-items: center; height: 18px; padding: 0 5px; border-radius: 5px; background: #2C261D; color: #DAD1C1; font-size: 11px; font-weight: 600"><span aria-hidden="true">{{r.lib}}</span><span class="vh">{{r.libName}}</span></span></span>
+<span style="font-size: 13px; color: #DAD1C1; line-height: 1.4">{{r.why}}</span>
+<span style="font-size: 12px; color: #978E7F">{{r.meta}}</span>
+</div>
+<div class="pw" style="display: flex; align-items: center"><span style="{{r.pill}}">{{r.status}}</span></div>
+<div class="pw" style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: flex-end">
+<sc-if value="{{r.actHref}}"><a href="{{r.actHref}}" style="display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font-size: 13px; font-weight: 500; white-space: nowrap; text-decoration: none">{{r.act}}</a></sc-if><sc-if value="{{r.actBtn}}"><button type="button" style="height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap">{{r.act}}</button></sc-if>
+<sc-if value="{{r.act2}}"><button type="button" style="height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #DAD1C1; font: inherit; font-size: 13px; white-space: nowrap">{{r.act2}}</button></sc-if>
+</div>
+<button type="button" class="pm" aria-label="More actions for {{r.title}} {{r.item}}" aria-haspopup="menu" style="width: 30px; height: 30px; border-radius: 6px; border: 0; background: transparent; color: #ADA69B; display: inline-flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+</div>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 12px 16px; border-top: 1px solid #27221A; font-size: 13px; color: #ADA69B">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l3-8h10l3 8v6H4z"></path><path d="M4 13h5l1 2h4l1-2h5"></path></svg>
+<span>Also 2 downloaded files Curator couldn't place.</span><a href="Unmatched.dc.html">Open Unmatched files</a>
+</div>
+</section>
+
+<!-- IN FLIGHT: Searching → Importing. Progress comes over SSE. -->
+<section aria-labelledby="h-flight" style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 14px 16px">
+<h2 id="h-flight" style="margin: 0; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 600">In flight</h2>
+<span style="font-size: 13px; color: #978E7F; font-variant-numeric: tabular-nums">6 · 41 MB/s down · 3.2 MB/s up</span>
+<label style="margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #ADA69B">Sort<select style="height: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font: inherit; font-size: 13px"><option>Stage</option><option>Time left</option><option>Added</option><option>Title</option></select></label>
+</div>
+<sc-for list="{{flight}}" as="r" hint-placeholder-count="7">
+<div class="pr" style="background: {{r.rowBg}}">
+<input type="checkbox" checked="{{r.sel}}" aria-label="Select {{r.title}} {{r.item}}" style="width: 16px; height: 16px; margin: 0; accent-color: #C47645">
+<span aria-hidden="true" style="width: 32px; height: 48px; border-radius: 4px; background: {{r.tint}}"></span>
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px"><a href="{{r.href}}" style="color: #EEEAE3; font-weight: 600">{{r.title}}</a><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #DAD1C1">{{r.item}}</span><span style="display: inline-flex; align-items: center; height: 18px; padding: 0 5px; border-radius: 5px; background: #2C261D; color: #DAD1C1; font-size: 11px; font-weight: 600"><span aria-hidden="true">{{r.lib}}</span><span class="vh">{{r.libName}}</span></span></span>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #ADA69B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.release}}</span>
+<span style="font-size: 12px; color: #978E7F">{{r.via}}</span>
+</div>
+<div class="pw" style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="{{r.pill}}">{{r.stage}}</span><span style="font-size: 12px; color: #ADA69B; font-variant-numeric: tabular-nums; white-space: nowrap">{{r.eta}}</span></span>
+<span role="progressbar" aria-label="{{r.stage}} progress" aria-valuenow="{{r.pctNum}}" aria-valuemin="0" aria-valuemax="100" style="display: block; height: 4px; border-radius: 2px; background: #2C261D"><span style="display: block; width: {{r.pct}}; height: 4px; border-radius: 2px; background: {{r.bar}}"></span></span>
+<span style="font-size: 12px; color: #978E7F; font-variant-numeric: tabular-nums">{{r.progress}}</span>
+</div>
+<div class="pw" style="font-size: 12px; color: #ADA69B; line-height: 1.4"><span style="color: #948C7D">Next </span>{{r.next}}</div>
+<div class="pm" style="position: relative">
+<button type="button" aria-label="More actions for {{r.title}} {{r.item}}" aria-haspopup="menu" aria-expanded="{{r.menu}}" style="width: 30px; height: 30px; border-radius: 6px; border: 0; background: {{r.menuBg}}; color: #ADA69B; display: inline-flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+<sc-if value="{{r.menu}}">
+<div role="menu" aria-label="Actions for {{r.title}} {{r.item}}" style="position: absolute; right: 0; top: 34px; z-index: 4; width: 248px; padding: 6px; border-radius: 10px; background: #231F17; border: 1px solid #3D3528; box-shadow: 0 12px 32px rgba(0,0,0,.5); display: flex; flex-direction: column">
+<a role="menuitem" href="Main.dc.html" class="mi">Open title</a>
+<a role="menuitem" href="ChooseRelease.dc.html" class="mi">Choose a release<span class="mk">c</span></a>
+<a role="menuitem" href="TestRelease.dc.html" class="mi">Why this release (Trace)</a>
+<button type="button" role="menuitem" class="mi">Pause</button>
+<button type="button" role="menuitem" class="mi">Move to top of client queue</button>
+<button type="button" role="menuitem" class="mi">Import now, stop seeding</button>
+<span aria-hidden="true" style="height: 1px; margin: 4px 6px; background: #3D3528"></span>
+<button type="button" role="menuitem" class="mi">Remove and search again</button>
+<button type="button" role="menuitem" class="mi">Add release to Never grab</button>
+<button type="button" role="menuitem" aria-haspopup="dialog" class="mi" style="color: #F2B5B1">Remove…</button>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-for>
+</section>
+
+<!-- WANTED: tracked, released, not on the shelf. Every row says why it's still missing and when Curator tries next. -->
+<section aria-labelledby="h-wanted" style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 14px 16px">
+<h2 id="h-wanted" style="margin: 0; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 600">Wanted</h2>
+<span style="font-size: 13px; color: #978E7F">38 released and tracked, not on the shelf · backlog search runs nightly at 02:00</span>
+</div>
+<sc-for list="{{wanted}}" as="r" hint-placeholder-count="4">
+<div class="pr">
+<input type="checkbox" aria-label="Select {{r.title}} {{r.item}}" style="width: 16px; height: 16px; margin: 0; accent-color: #C47645">
+<span aria-hidden="true" style="width: 32px; height: 48px; border-radius: 4px; background: {{r.tint}}"></span>
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px"><a href="{{r.href}}" style="color: #EEEAE3; font-weight: 600">{{r.title}}</a><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #DAD1C1">{{r.item}}</span><span style="display: inline-flex; align-items: center; height: 18px; padding: 0 5px; border-radius: 5px; background: #2C261D; color: #DAD1C1; font-size: 11px; font-weight: 600"><span aria-hidden="true">{{r.lib}}</span><span class="vh">{{r.libName}}</span></span></span>
+<span style="font-size: 13px; color: #DAD1C1; line-height: 1.4">{{r.why}}</span>
+<span style="font-size: 12px; color: #978E7F">{{r.meta}}</span>
+</div>
+<div class="pw" style="display: flex; align-items: center"><span style="{{r.pill}}">{{r.status}}</span></div>
+<div class="pw" style="display: flex; flex-wrap: wrap; gap: 2px; align-items: center; justify-content: flex-end">
+<button type="button" style="height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #DAD1C1; font: inherit; font-size: 13px; white-space: nowrap">Search</button>
+<a href="ChooseRelease.dc.html" style="display: inline-flex; align-items: center; height: 30px; padding: 0 8px; border-radius: 6px; color: #DAD1C1; font-size: 13px; white-space: nowrap">Choose a release</a>
+</div>
+<button type="button" class="pm" aria-label="More actions for {{r.title}} {{r.item}}" aria-haspopup="menu" style="width: 30px; height: 30px; border-radius: 6px; border: 0; background: transparent; color: #ADA69B; display: inline-flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+</div>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; padding: 14px 16px; border-top: 1px solid #27221A">
+<span style="font-size: 13px; color: #978E7F">Showing 4 of 38</span>
+<button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font: inherit; font-size: 13px">Load more</button>
+</div>
+</section>
+
+<!-- UPGRADES: on the shelf, below the profile's "Upgrade until". -->
+<section aria-labelledby="h-up" style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 14px 16px">
+<h2 id="h-up" style="margin: 0; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 600">Upgrades</h2>
+<span style="font-size: 13px; color: #978E7F">112 on the shelf, below their profile's "Upgrade until"</span>
+<button type="button" style="margin-left: auto; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font: inherit; font-size: 13px">Search upgrades</button>
+</div>
+<sc-for list="{{upgrades}}" as="r" hint-placeholder-count="2">
+<div class="pr">
+<input type="checkbox" aria-label="Select {{r.title}} {{r.item}}" style="width: 16px; height: 16px; margin: 0; accent-color: #C47645">
+<span aria-hidden="true" style="width: 32px; height: 48px; border-radius: 4px; background: {{r.tint}}"></span>
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px"><a href="{{r.href}}" style="color: #EEEAE3; font-weight: 600">{{r.title}}</a><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #DAD1C1">{{r.item}}</span><span style="display: inline-flex; align-items: center; height: 18px; padding: 0 5px; border-radius: 5px; background: #2C261D; color: #DAD1C1; font-size: 11px; font-weight: 600"><span aria-hidden="true">{{r.lib}}</span><span class="vh">{{r.libName}}</span></span></span>
+<span style="font-size: 13px; color: #DAD1C1; line-height: 1.4">{{r.why}}</span>
+<span style="font-size: 12px; color: #978E7F">{{r.meta}}</span>
+</div>
+<div class="pw" style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #ADA69B; font-variant-numeric: tabular-nums"><span>Format score</span><span style="color: #EEEAE3; font-weight: 600">{{r.have}}</span><span aria-hidden="true">→</span><span class="vh">upgrade until</span><span>{{r.target}}</span></div>
+<div class="pw" style="display: flex; flex-wrap: wrap; gap: 2px; align-items: center; justify-content: flex-end">
+<button type="button" style="height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #DAD1C1; font: inherit; font-size: 13px; white-space: nowrap">Search</button>
+<a href="ChooseRelease.dc.html" style="display: inline-flex; align-items: center; height: 30px; padding: 0 8px; border-radius: 6px; color: #DAD1C1; font-size: 13px; white-space: nowrap">Choose a release</a>
+</div>
+<button type="button" class="pm" aria-label="More actions for {{r.title}} {{r.item}}" aria-haspopup="menu" style="width: 30px; height: 30px; border-radius: 6px; border: 0; background: transparent; color: #ADA69B; display: inline-flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+</div>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; padding: 14px 16px; border-top: 1px solid #27221A">
+<span style="font-size: 13px; color: #978E7F">Showing 2 of 112</span>
+<button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font: inherit; font-size: 13px">Load more</button>
+</div>
+</section>
+
+<!-- NEVER GRAB (was Blocklist): Remove acts at once, toast with Undo for 10 s, Log entry. No dialog. -->
+<section aria-labelledby="h-never" style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 14px 16px">
+<h2 id="h-never" style="margin: 0; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 600">Never grab</h2>
+<span style="font-size: 13px; color: #978E7F">22 releases Curator will skip, because they failed or you said no</span>
+</div>
+<sc-for list="{{never}}" as="r" hint-placeholder-count="3">
+<div class="pr pn">
+<input type="checkbox" aria-label="Select {{r.release}}" style="width: 16px; height: 16px; margin: 0; accent-color: #C47645">
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 3px; grid-column: 2 / 4">
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #EEEAE3; overflow-wrap: anywhere">{{r.release}}</span>
+<span style="font-size: 12px; color: #978E7F"><a href="{{r.href}}">{{r.title}}</a> · {{r.when}}</span>
+</div>
+<div class="pw" style="font-size: 13px; color: #DAD1C1; line-height: 1.4">{{r.why}}</div>
+<div class="pw" style="display: flex; justify-content: flex-end"><button type="button" style="height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #DAD1C1; font: inherit; font-size: 13px">Remove</button></div>
+<span class="pm" aria-hidden="true"></span>
+</div>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; padding: 14px 16px; border-top: 1px solid #27221A">
+<span style="font-size: 13px; color: #978E7F">Showing 3 of 22</span>
+<button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font: inherit; font-size: 13px">Load more</button>
+</div>
+</section>
+
+<!-- Toast for the Never grab removal above (reversible action: Undo for 10 s). -->
+<div role="status" class="toast" style="display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 14px; border-radius: 10px; background: #231F17; border: 1px solid #3D3528; box-shadow: 0 10px 28px rgba(0,0,0,.5); font-size: 13px; color: #EEEAE3; max-width: 440px">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A6CC8A" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>
+<span style="flex: 1">Removed 1 release from Never grab. Curator may grab it again.</span>
+<button type="button" style="height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #DAD1C1; font: inherit; font-size: 13px; font-weight: 600">Undo</button>
+</div>
+</sc-if>
+
+<!-- SKELETON: same boxes as real rows, no shimmer needed; replaced row by row as the one request answers. -->
+<sc-if value="{{skeleton}}">
+<section aria-busy="true" aria-label="Loading the pipeline" style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px">
+<div style="padding: 16px"><span style="display: block; width: 120px; height: 14px; border-radius: 4px; background: #2C261D"></span></div>
+<sc-for list="{{skelRows}}" as="s" hint-placeholder-count="5">
+<div class="pr">
+<span style="width: 16px; height: 16px; border-radius: 4px; background: #231F17"></span>
+<span style="width: 32px; height: 48px; border-radius: 4px; background: #231F17"></span>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="display: block; width: {{s.w}}; height: 12px; border-radius: 4px; background: #2C261D"></span><span style="display: block; width: 45%; height: 10px; border-radius: 4px; background: #231F17"></span></div>
+<div class="pw"><span style="display: block; width: 100%; height: 4px; border-radius: 2px; background: #2C261D"></span></div>
+<div class="pw"><span style="display: block; width: 70%; height: 10px; border-radius: 4px; background: #231F17"></span></div>
+<span class="pm"></span>
+</div>
+</sc-for>
+</section>
+</sc-if>
+
+<!-- EMPTY: nothing wanted, nothing in flight. Says what the page is and when something will happen next. -->
+<sc-if value="{{empty}}">
+<section style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px; padding: 48px 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11M4 12h16M4 17h7"></path><path d="M15 4l3 3-3 3"></path></svg>
+<h2 style="margin: 0; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 600">Nothing in flight · next RSS sync in 9 min</h2>
+<p style="margin: 0; max-width: 520px; color: #ADA69B; line-height: 1.5">Everything you track is on the shelf. New episodes show up here as soon as an indexer has them; see what's due on Upcoming.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 6px">
+<a href="Upcoming.dc.html" style="display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font-size: 13px; text-decoration: none">Open Upcoming</a>
+<a href="AddTitle.dc.html" style="display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font-size: 13px; text-decoration: none">Add title</a>
+</div>
+<span style="font-size: 12px; color: #978E7F; margin-top: 4px">22 releases on Never grab · <a href="Pipeline.dc.html">Show</a></span>
+</section>
+</sc-if>
+</div>
+</div>
+<nav class="bt" aria-label="Main (narrow screens)" style="grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid #2C271E; background: #1C1812; padding: 6px 4px 10px"><a href="Library.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14"></path></svg>Shelf</a><a href="AddTitle.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>Add</a><a href="Pipeline.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #F1D3BE; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11M4 12h16M4 17h7"></path><path d="M15 4l3 3-3 3"></path></svg>Pipeline</a><a href="Upcoming.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Upcoming</a><a href="PhoneMore.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg>More</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2700},"state":{"default":"normal","options":["normal","empty","skeleton","reconnecting"]}}'>
+class Component extends DCLogic {
+  // Sample data. Poster tints are each poster's stored dominant colour (data from the server, not UI tokens).
+  renderVals() {
+    const state = this.props.state || 'normal';
+    const empty = state === 'empty', skeleton = state === 'skeleton', reconnecting = state === 'reconnecting';
+    const pill = (bg, fg) => 'padding: 3px 9px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: ' + bg + '; color: ' + fg;
+    const ACTIVE = pill('#15271F', '#86BBA6'), PROC = pill('#261D2C', '#C4A8D9'), WARN = pill('#2B2816', '#D8C97E'),
+      PROB = pill('#33191A', '#F2B5B1'), NEUT = pill('#2C261D', '#ADA69B');
+    const lane = (name, count, note, dot) => ({ name, count: empty ? (name === 'Done today' ? count : '0') : count, note: empty ? (name === 'Done today' ? note : '—') : note, dot, pressed: 'false', ready: !skeleton });
+    const pillStyle = (on) => 'display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 13px; ' +
+      (on ? 'border: 1px solid #C47645; background: #251B15; color: #F1D3BE; font-weight: 600' : 'border: 1px solid #3D3528; background: transparent; color: #DAD1C1');
+    const p = (label, count, on, keep) => ({ label, count: empty && !keep ? '0' : count, on: on ? 'true' : 'false', style: pillStyle(on), countColor: on ? '#D69974' : '#978E7F' });
+    const L = { T: 'TV', A: 'Anime', M: 'Movies', AM: 'Anime Movies' };
+    const row = (o) => Object.assign({ libName: L[o.lib], href: (o.lib === 'M' || o.lib === 'AM') ? 'Movie.dc.html' : 'Main.dc.html' }, o);
+    return {
+      empty, skeleton, reconnecting, live: !reconnecting, rowsReady: !empty && !skeleton,
+      queued: !!this.state.queued,
+      searchLabel: this.state.queued ? 'Queued · 38 searches' : 'Search missing',
+      queueSearch: () => this.setState({ queued: true }),
+      summary: empty ? 'Nothing waiting. Everything you track is on the shelf.' : reconnecting ? 'Showing data from 09:14 · reconnecting' : '3 need you · 6 in flight · 38 wanted · 14 done today',
+      lanes: [
+        lane('Wanted', '38', 'next search 02:00', '#ADA69B'),
+        lane('Searching', '1', '9 indexers', '#86BBA6'),
+        lane('Downloading', '2', '41 MB/s', '#86BBA6'),
+        lane('Seeding', '1', 'until ratio or time', '#86BBA6'),
+        lane('Processing', '1', 'FileFlows', '#A88BC0'),
+        lane('Importing', '1', 'probe, check, rename', '#86BBA6'),
+        lane('Done today', '14', 'last at 09:02', '#A6CC8A')
+      ],
+      pills: [p('All', '', true), p('Needs you', '3'), p('In flight', '6'), p('Wanted', '38'), p('Upgrades', '112'), p('Never grab', '22', false, true)],
+      needs: [
+        row({ title: 'Sample Series D', item: 'S01E03', lib: 'A', tint: '#3B2A2E', status: 'Failed', pill: PROB,
+          why: 'FileFlows output failed the duration check: 11:02 against a 23:40 source. The original file is kept.',
+          meta: 'Processing · FileFlows "Anime AV1" · 08:12', act: 'Review', actHref: 'Files.dc.html', act2: 'Retry' }),
+        row({ title: 'Sample Movie', item: '(2023)', lib: 'M', tint: '#2A3340', status: 'Needs you', pill: WARN,
+          why: 'Found 6 releases, all rejected: 4 are CAM, 2 are below the minimum format score (−50 vs 0).',
+          meta: 'Searching · last search 07:30 · 9 indexers answered', act: 'Choose a release', actHref: 'ChooseRelease.dc.html', act2: '' }),
+        row({ title: 'Sample Series B', item: 'S01E13', lib: 'T', tint: '#2E3A2C', status: 'Stalled', pill: WARN,
+          why: 'No seeds for 2 h, stuck at 64% of 1.4 GB.',
+          meta: 'Downloading · qBittorrent · grabbed 06:58', act: 'Remove and search again', actHref: '', actBtn: true, act2: 'Retry' })
+      ],
+      flight: [
+        row({ title: '[Series title]', item: 'S01E12', lib: 'A', tint: '#40302A', release: '[SubsPlease] Series Title - 12 (1080p) [ABCD1234].mkv', via: 'qBittorrent · Nyaa via Prowlarr · format score 1400',
+          stage: 'Seeding', pill: ACTIVE, pct: '62%', pctNum: '62', bar: '#86BBA6', progress: 'Ratio 0.62 of 1.0', eta: '≈ 3 h', next: 'Move to library, rename', sel: true, menu: true, menuBg: '#2C261D', rowBg: '#1E1A14' }),
+        row({ title: '[Series title]', item: 'S01E11', lib: 'A', tint: '#40302A', release: '[SubsPlease] Series Title - 11 (1080p) [EF567890].mkv', via: 'FileFlows · flow "Anime AV1" · job 7f3a',
+          stage: 'Processing', pill: PROC, pct: '38%', pctNum: '38', bar: '#A88BC0', progress: 'Encoding 38%', eta: '6 min', next: 'Probe output, then import', sel: true, menu: false, menuBg: 'transparent', rowBg: 'transparent' }),
+        row({ title: 'Sample Movie', item: '(2024)', lib: 'M', tint: '#2B3036', release: 'Sample.Movie.2024.2160p.UHD.BluRay.REMUX.DV.HDR.TrueHD.Atmos-GRP', via: 'SABnzbd · NZBgeek · format score 2150',
+          stage: 'Downloading', pill: ACTIVE, pct: '71%', pctNum: '71', bar: '#86BBA6', progress: '41.2 of 58.0 GB · 38 MB/s', eta: '7 min', next: 'Move, then FileFlows "4K DoVi"', sel: false, menu: false, menuBg: 'transparent', rowBg: 'transparent' }),
+        row({ title: 'Sample Series F', item: 'S02E04', lib: 'T', tint: '#33302A', release: 'Sample.Series.F.S02E04.1080p.WEB-DL.DDP5.1.H.264-GRP', via: 'Real-Debrid · cached',
+          stage: 'Downloading', pill: ACTIVE, pct: '90%', pctNum: '90', bar: '#86BBA6', progress: 'Fetching to local · 3 MB/s', eta: '1 min', next: 'Move to library', sel: false, menu: false, menuBg: 'transparent', rowBg: 'transparent' }),
+        row({ title: 'Sample Series C', item: '64', lib: 'A', tint: '#2C3432', release: '#nibl · [Group] Series C - 64 [1080p].mkv', via: 'XDCC · Rizon · bot Sample|Bot',
+          stage: 'Importing', pill: ACTIVE, pct: '80%', pctNum: '80', bar: '#86BBA6', progress: 'Probing with ffprobe', eta: '< 1 min', next: 'Rename to Anime format', sel: false, menu: false, menuBg: 'transparent', rowBg: 'transparent' }),
+        row({ title: 'Sample Series K', item: 'S03E08', lib: 'T', tint: '#352B33', release: 'Searching 9 indexers…', via: 'Started 09:12 · 6 of 9 answered',
+          stage: 'Searching', pill: ACTIVE, pct: '66%', pctNum: '66', bar: '#86BBA6', progress: '14 results so far', eta: '', next: 'Grab the best release above minimum', sel: false, menu: false, menuBg: 'transparent', rowBg: 'transparent' })
+      ],
+      wanted: [
+        row({ title: 'Sample Series K', item: 'S03E07', lib: 'T', tint: '#352B33', status: 'Wanted', pill: NEUT,
+          why: 'Searched 3× · nothing above minimum format score · next search 02:00', meta: 'Aired Dec 8 · profile HD-1080p' }),
+        row({ title: 'Sample Series H', item: 'S01E01–06', lib: 'A', tint: '#2F2C3A', status: 'Wanted', pill: NEUT,
+          why: 'No releases found under any known title · next search 02:00', meta: 'Aired 2024 · tip: add the AniDB romaji title as an alias' }),
+        row({ title: 'Sample Series J', item: 'S02E13', lib: 'A', tint: '#3A322A', status: 'Waiting', pill: WARN,
+          why: 'Delay profile: waiting for a Blu-ray release until Jan 4 · then takes the best WEB', meta: 'Aired 2023 · profile Anime BD-first' }),
+        row({ title: 'Sample Movie', item: '(2022)', lib: 'AM', tint: '#2A2E3A', status: 'Wanted', pill: NEUT,
+          why: 'Last grab failed (incomplete, missing 4 par blocks) · release added to Never grab · next search 02:00', meta: 'Released Mar 2025 · profile Anime Movies 1080p' })
+      ],
+      upgrades: [
+        row({ title: 'Sample Series B', item: 'S01E01–12', lib: 'T', tint: '#2E3A2C', have: '850', target: '1400',
+          why: 'Have WEB-DL 1080p · upgrade until Bluray-1080p · next search 02:00', meta: '12 episodes · profile HD-1080p' }),
+        row({ title: 'Sample Movie', item: '(2019)', lib: 'M', tint: '#3A2F28', have: '1200', target: '2150',
+          why: 'Have WEB-DL 2160p · upgrade until Remux-2160p · searched 2× · nothing better yet', meta: 'Profile UHD Remux' })
+      ],
+      never: [
+        { release: '[Group] Sample Series D - 03 (1080p).mkv', title: 'Sample Series D · S01E03', href: 'Main.dc.html', when: 'Today 08:12 · automatic', why: 'FileFlows output failed the duration check' },
+        { release: 'Sample.Movie.2022.1080p.BluRay.x264-BADGRP', title: 'Sample Movie (2022)', href: 'Movie.dc.html', when: 'Nov 3 · automatic', why: 'Download failed: incomplete, missing 4 par blocks' },
+        { release: 'Sample.Movie.2023.HDCAM.x264', title: 'Sample Movie (2023)', href: 'Movie.dc.html', when: 'Mar 4 · by Owner', why: 'Added by you: wrong film' }
+      ],
+      skelRows: [{ w: '58%' }, { w: '44%' }, { w: '62%' }, { w: '38%' }, { w: '50%' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

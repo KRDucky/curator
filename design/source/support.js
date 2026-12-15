@@ -3,7 +3,7 @@
  *
  * Each *.dc.html loads ./support.js. On the design canvas the canvas serves its
  * own runtime; this file lets the same files open straight from disk (file://)
- * or any static server, so `open design/source/Queue.dc.html` shows the screen.
+ * or any static server, so `open design/source/Pipeline.dc.html` shows the screen.
  *
  * It renders the <x-dc> template with the values from the file's
  * <script type="text/x-dc"> Component, the same way design/prototype.html does:

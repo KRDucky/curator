@@ -1,12 +1,14 @@
 # CLAUDE.md
 
 ## What this is
-Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing Sonarr/Radarr. Ground-up rewrite inspired by pyMedusa. Read `docs/DESIGN.md` first; it holds every architecture decision. The UI is fully designed: open `design/prototype.html` (all screens) or any `design/source/*.dc.html` straight in a browser (rendered by `design/source/support.js`), and see `design/screens/*.png`, for exact layout, colours and copy. `docs/BUILD-PLAN.md` has the planned package layout and milestone 1.
+Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing Sonarr/Radarr. Ground-up rewrite inspired by pyMedusa. Read `docs/DESIGN.md` first; it holds every architecture decision. The UI is fully designed: open `design/prototype.html` (all screens) or any `design/source/*.dc.html` straight in a browser (rendered by `design/source/support.js`), and see `design/screens/*.png`, for exact layout, colours and copy. The binding UI rules (Curator's own wording, status colours, tokens, buttons, autosave, destructive actions, states, speed) are in DESIGN.md "UI rules". `docs/BUILD-PLAN.md` has the planned package layout and milestone 1.
+- Edit screens only in `design/source/`. `python3 -I design/shell.py` stamps the shared sidebar, phone tabs and base CSS into every screen; `python3 -I design/build_prototype.py` rebuilds `prototype.html` from `design/screens.json`. Both have `--check`; test them with `python3 -I -m unittest discover -s design -p 'test_*.py'`.
 
 ## Stack (decided, don't revisit without asking)
+- **Docker first** (Ian, 2026-12-15): the container image is the product. Updates are image pulls (no self-updater); errors name the env var or compose lines to change; paths shown are container paths; logs go to stdout. See DESIGN.md "Docker first".
 - Go, single binary, UI embedded.
-- PostgreSQL + SQLite via one `DATABASE_URL`; versioned migrations tested on both engines in CI.
-- `uptrace/bun` as the query layer (one model, dialect per engine). Env settings use the `CURATOR_` prefix.
+- PostgreSQL only (15 or newer), via `DATABASE_URL`; no SQLite (Ian, 2026-12-15). Versioned goose migrations tested in CI.
+- `uptrace/bun` as the query layer (`pgdialect`). Env settings use the `CURATOR_` prefix.
 - `dlclark/regexp2` for all release/custom-format regex (.NET semantics, case-insensitive by default).
 - ffprobe/ffmpeg run as external processes (bundled static build, path override).
 - `tsnet` for the built-in Tailscale node.
@@ -28,7 +30,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 - Background work runs only as jobs in the DB queue.
 
 ## Suggested build order (MVP first)
-1. Repo skeleton, config, DB layer + migrations (Postgres and SQLite), job queue, health endpoint, CI running tests on both DBs.
+1. Repo skeleton, config, DB layer + migrations (PostgreSQL), job queue, health endpoint, CI running tests against PostgreSQL.
 2. Release-name parser with a test corpus (scene, anime absolute, fansub, CRC32, batches).
 3. Metadata: TMDB + TVDB + AniList with DB caching; internal IDs and provider-ID mapping.
 4. Libraries, series/movie models, linked films, root folders, adopt-in-place import, reverse parsing.
@@ -42,5 +44,30 @@ Later: remaining clients, debrid, XDCC, import lists, collections, categories, u
 
 ## Testing
 - Parser and CF matching: table-driven tests over a release-name corpus; CF results must match real Sonarr/Radarr (compatibility suite in CI).
-- Every migration tested on both engines.
+- Every migration tested up, down and up again against PostgreSQL (`TEST_DATABASE_URL`; DB tests skip locally without it and fail in CI).
+- Primary keys are `uuid` holding UUIDv7 from `db.NewID()`; timestamps `timestamptz`; structured data `jsonb`.
 - Imports and renames tested against temp directories, including hardlinks and missing files.
+
+<!-- handoff:learnings:begin -->
+## Session Learnings (auto-updated by handoff)
+
+### Implicit Rules
+- Go 1.27 module github.com/KRDucky/curator; pgx v5 stdlib + uptrace/bun pgdialect; goose v3 Provider API; regexp2 for release regex
+- Env: DATABASE_URL required (postgres://), CURATOR_PORT 5500, CURATOR_BIND, CURATOR_CONFIG_DIR /config, CURATOR_LOG_FORMAT text|json; TEST_DATABASE_URL for DB tests (skip locally without, fail in CI)
+- Test Postgres containers: docker --context default, label curator-test=1, remove after; never touch existing Postgres containers
+- Scratch/build dirs in /mnt/tank/claude-vms/scratch, never /tmp
+- Edit UI only in design/source/*.dc.html, then python3 -I design/shell.py and design/build_prototype.py (both --check); tests: python3 -I -m unittest discover -s design -p 'test_*.py'; screenshots via /mnt/tank/claude-vms/scratch/curator-ui/shoot.sh (Playwright chromium-1259)
+- Commit only when user asks; messages end with Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- Mockup data is sample data; untracked .agents/, .claude/, skills-lock.json intentionally left alone
+
+### Key Decisions
+- Decision: PostgreSQL 15+ only, no SQLite — Reason: owner choice 2026-12-15; startup checks server_version_num
+- Decision: uuid PKs holding UUIDv7 via db.NewID() — Reason: sortable, owner choice
+- Decision: Docker first — Reason: owner; image is product, updates by image pull (no self-updater), errors name env var/compose lines, container paths, logs to stdout
+- Decision: Curator's own UI vocabulary, Shelf/Find/Pipeline sidebar, Queue+Wanted merged into Pipeline, Sonarr terms only as Ctrl K aliases and in compat API — Reason: owner wants non-copy UI
+- Decision: settings autosave per field with Undo; big-effect changes preview first — Reason: owner choice
+- Decision: no request approval in Curator; roles Admin/Viewer/Service — Reason: owner, Jellyseerr handles requests via Service key
+- Decision: design/shell.py stamps sidebar/phone tabs/base CSS into every design/source/*.dc.html; build_prototype.py rebuilds prototype.html from screens.json with per-screen CSS via style#screen-css — Reason: single source, no drift
+- Decision: shell.py owns helmet lines by exact match (owned_lines = FONTS+BASE_CSS+SHELL_CSS lines + LEGACY_LINES from pre-2026-12-15 helmets) — Reason: prefix match deleted screen rules like .sb-note, a{...}, h1,h2{...}
+
+<!-- handoff:learnings:end -->

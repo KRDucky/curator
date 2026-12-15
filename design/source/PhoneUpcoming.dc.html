@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — Upcoming (phone)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#16130E}
+a{color:#D69974;text-decoration:none}a:hover,a:focus-visible{text-decoration:underline;text-underline-offset:2px}
+button,a,input,select,textarea{transition:background-color .12s,border-color .12s,color .12s}
+button{cursor:pointer}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #D69974;outline-offset:2px}
+.fw:focus-within{outline:2px solid #D69974;outline-offset:2px}
+h1,h2{font-family:'Fraunces',Georgia,serif;font-optical-sizing:auto}h1{letter-spacing:-0.015em!important}
+</style>
+</helmet>
+<div style="width: 390px; max-width: 100%; height: 844px; box-sizing: border-box; background: #16130E; color: #EEEAE3; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column; overflow: hidden">
+<!-- Phone Upcoming: the agenda (no week grid on phone). Library = neutral letter tag. Rows tinted from the poster. Not tracked rows carry Track (44px). -->
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 10px"><div style="display: flex; align-items: center; gap: 8px"><svg width="22" height="22" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="6" fill="#C47645"></rect><path d="M23 11.5a8 8 0 1 0 0 11" fill="none" stroke="#1A1206" stroke-width="3.2" stroke-linecap="round"></path><circle cx="23.5" cy="17" r="2.2" fill="#1A1206"></circle></svg><h1 style="margin: 0; font-weight: 650; font-size: 19px">Upcoming</h1></div><div style="display: flex; gap: 8px"><button type="button" aria-label="Library: all" style="height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 10px; border: 1px solid #3D3528; background: #231F17; color: #DAD1C1; font: inherit; font-size: 13px">All libraries</button><a href="Nav.dc.html" aria-label="Find anything" style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 10px; border: 1px solid #3D3528; background: #231F17; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#DAD1C1" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></a></div></header>
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 20px; display: flex; flex-direction: column; gap: 18px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<section aria-labelledby="{{g.id}}" style="flex: none; display: flex; flex-direction: column; gap: 8px">
+<h2 id="{{g.id}}" style="margin: 0; display: flex; align-items: baseline; gap: 8px; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 600">{{g.label}}<span style="font-size: 12px; font-weight: 400; color: #978E7F">{{g.date}}</span></h2>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+<div style="display: flex; gap: 10px; align-items: center; padding: 10px 8px 10px 10px; border-radius: 12px; border: 1px solid #2C271E; background: linear-gradient(90deg, {{r.tint}} 0%, #1E1A14 55%)">
+<span aria-hidden="true" style="flex: none; width: 34px; height: 51px; border-radius: 4px; background: {{r.tint}}; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06)"></span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #EEEAE3">{{r.time}}</span><span style="display: inline-flex; align-items: center; height: 17px; padding: 0 4px; border-radius: 4px; background: #2C261D; color: #DAD1C1; font-size: 11px; font-weight: 600"><span aria-hidden="true">{{r.lib}}</span><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">{{r.libName}}</span></span><span style="{{r.pill}}">{{r.status}}</span></span>
+<a href="{{r.href}}" style="color: #EEEAE3; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.title}} <span style="font-family: 'JetBrains Mono', monospace; font-weight: 400; font-size: 12px; color: #DAD1C1">{{r.ep}}</span></a>
+<span style="font-size: 12px; color: #978E7F; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.note}}</span>
+</div>
+<sc-if value="{{r.act}}"><button type="button" style="flex: none; height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font: inherit; font-size: 14px">{{r.act}}</button></sc-if>
+</div>
+</sc-for>
+</section>
+</sc-for>
+<a href="Upcoming.dc.html" style="flex: none; display: flex; align-items: center; justify-content: center; min-height: 44px; font-size: 13px">Subscribe with iCal</a>
+</main>
+<nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid #2C271E; background: #1C1812; padding: 6px 4px 18px"><a href="PhoneSeries.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14"></path></svg>Shelf</a><a href="PhoneAdd.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>Add</a><a href="PhonePipeline.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11M4 12h16M4 17h7"></path><path d="M15 4l3 3-3 3"></path></svg>Pipeline</a><a href="PhoneUpcoming.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #F1D3BE; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Upcoming</a><a href="PhoneMore.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg>More</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  // Sample data. Tints are stored poster colours (data).
+  renderVals() {
+    const pill = (bg, fg) => 'padding: 1px 7px; border-radius: 999px; font-size: 11px; white-space: nowrap; background: ' + bg + '; color: ' + fg;
+    const GOOD = pill('#1E2A17', '#A6CC8A'), ACT = pill('#15271F', '#86BBA6'), WARN = pill('#2B2816', '#D8C97E'), NEUT = pill('#2C261D', '#ADA69B');
+    const L = { T: 'TV', A: 'Anime', M: 'Movies', AM: 'Anime Movies' };
+    const r = (lib, time, title, ep, note, status, p, tint, act) => ({ lib, libName: L[lib], time, title, ep, note, status, pill: p, tint, act: act || '', href: (lib === 'M' || lib === 'AM') ? 'Movie.dc.html' : 'Main.dc.html' });
+    return {
+      groups: [
+        { id: 'u1', label: 'Tonight', date: 'Tue Dec 15', rows: [
+          r('A', '10:30', 'Sample Series D', 'S01E04', 'Crunchyroll simulcast', 'Downloaded', GOOD, '#3B2A2E'),
+          r('A', '17:00', '[Series title]', 'S01E13', 'Groups usually post within 2 h', 'Searching', ACT, '#40302A'),
+          r('T', '21:00', 'Sample Series B', 'S01E14', 'Sample Network', 'Unaired', NEUT, '#2E3A2C') ] },
+        { id: 'u2', label: 'Tomorrow', date: 'Wed Dec 16', rows: [
+          r('A', '13:30', 'Sample Series L', 'S02E02', 'Waits for BD until Jan 4', 'Waiting', WARN, '#2F2C3A'),
+          r('T', '20:00', 'Sample Series K', 'S03E09', 'Whole season drops at once', 'Unaired', NEUT, '#352B33') ] },
+        { id: 'u3', label: 'This week', date: 'Dec 17 – 20', rows: [
+          r('M', 'Thu', 'Sample Movie', '(2025)', 'Digital release', 'Unaired', NEUT, '#2B3036'),
+          r('A', 'Sun', 'Sample Series F', 'S01E12', 'Season finale', 'Not tracked', NEUT, '#33302A', 'Track') ] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

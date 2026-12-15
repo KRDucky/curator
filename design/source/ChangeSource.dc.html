@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — Change metadata source</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#16130E}
+a{color:#D69974;text-decoration:none}a:hover,a:focus-visible{text-decoration:underline;text-underline-offset:2px}
+button,a,input,select,textarea{transition:background-color .12s,border-color .12s,color .12s}
+button{cursor:pointer}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #D69974;outline-offset:2px}
+.fw:focus-within{outline:2px solid #D69974;outline-offset:2px}
+h1,h2{font-family:'Fraunces',Georgia,serif;font-optical-sizing:auto}h1{letter-spacing:-0.015em!important}
+.sb a:hover,.sb button:hover{background:#1F1B15;color:#EEEAE3;text-decoration:none}
+.sb{position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto}.bt{display:none}@media (max-width:1023px){.sb{flex:0 0 64px!important;max-width:64px!important;padding:16px 8px!important;gap:16px!important}.sb a,.sb button{justify-content:center!important;padding:0!important;gap:0!important;position:relative}.sb a>span:not(:first-child),.sb button>span:not(:first-child),.sb>div>span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}.sb a>span[data-dot]{position:absolute!important;top:8px;right:12px;width:7px!important;height:7px!important;clip:auto!important}}@media (max-width:639px){.sb{display:none!important}.bt{display:grid!important;flex:1 1 100%;position:sticky;bottom:0;align-self:flex-end;z-index:5}}
+.bp{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:0;background:#C47645;color:#1A1206;font:inherit;font-size:13px;font-weight:600;white-space:nowrap;box-sizing:border-box;text-decoration:none!important}
+.bp:hover{background:#D69974}
+.bs{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid #3D3528;background:#231F17;color:#EEEAE3;font:inherit;font-size:13px;white-space:nowrap;box-sizing:border-box;text-decoration:none!important}
+.bs:hover{background:#2C261D}
+.bgh{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;min-width:30px;padding:0 8px;border-radius:6px;border:0;background:transparent;color:#DAD1C1;font:inherit;font-size:13px;white-space:nowrap;box-sizing:border-box;text-decoration:none!important}
+.bgh:hover{background:#2C261D;color:#EEEAE3}
+.bdg{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid #4A2526;background:#33191A;color:#F2B5B1;font:inherit;font-size:13px;white-space:nowrap;box-sizing:border-box}
+.cmp{height:30px!important;padding:0 10px!important}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;line-height:1.35;white-space:nowrap}
+.good{background:#1E2A17;color:#A6CC8A}
+.act{background:#15271F;color:#86BBA6}
+.proc{background:#261D2C;color:#C4A8D9}
+.warn{background:#2B2816;color:#D8C97E}
+.prob{background:#33191A;color:#EC8F8B}
+.neu{background:#2C261D;color:#ADA69B}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:#2C261D;color:#DAD1C1;font-size:12px;line-height:1.35;white-space:nowrap}
+.fp{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;border:1px solid #3D3528;background:transparent;color:#DAD1C1;font:inherit;font-size:13px;white-space:nowrap}
+.fp span{color:#978E7F;font-variant-numeric:tabular-nums}
+.fp:hover{background:#231F17}
+.fp[aria-pressed="true"]{border-color:#C47645;background:#251B15;color:#F1D3BE}
+.fp[aria-pressed="true"] span{color:#F1D3BE}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:8px;background:#1E1A14;border:1px solid #2C271E}
+.seg button{height:28px;padding:0 10px;border-radius:6px;border:0;background:transparent;color:#DAD1C1;font:inherit;font-size:13px}
+.seg button[aria-pressed="true"]{background:#2C261D;color:#EEEAE3;font-weight:600}
+.lbl{font-family:Inter,system-ui,sans-serif!important;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#948C7D}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
+.crumb a{color:#ADA69B}
+.card{background:#1E1A14;border:1px solid #2C271E;border-radius:12px}
+.h2{margin:0;font-family:Inter,system-ui,sans-serif!important;font-size:15px;font-weight:600}
+.mono{font-family:'JetBrains Mono',monospace}
+.fld{height:36px;padding:0 10px;border-radius:8px;border:1px solid #3D3528;background:#16130E;color:#EEEAE3;font:inherit;font-size:13px;box-sizing:border-box}
+.toast{position:fixed;left:24px;bottom:24px;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-radius:10px;background:#231F17;border:1px solid #3D3528;color:#EEEAE3;font-size:13px;box-shadow:0 8px 24px #100E0B}
+.chip.mono{white-space:normal;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box}
+.cr td{border-top:1px solid #27221A;padding:10px 8px;vertical-align:middle}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #16130E; color: #EEEAE3; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-wrap: wrap">
+<nav class="sb" aria-label="Main" style="flex: 0 0 232px; max-width: 232px; background: #100E0B; border-right: 1px solid #27221A; padding: 16px 12px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box">
+<a href="Library.dc.html" aria-label="Curator, go to the shelf" style="display: flex; align-items: center; gap: 10px; padding: 2px 6px; color: #EEEAE3; text-decoration: none"><span style="width: 28px; height: 28px; border-radius: 8px; background: #C47645; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16.5 7.2a6.6 6.6 0 1 0 0 9.6" stroke="#1A1206" stroke-width="2.6" stroke-linecap="round"></path><circle cx="16.9" cy="12" r="1.8" fill="#1A1206"></circle></svg></span><span style="font-family: 'Fraunces', Georgia, serif; font-weight: 650; font-size: 18px; letter-spacing: -0.01em">Curator</span></a>
+<a href="Nav.dc.html" aria-keyshortcuts="Control+K Meta+K" style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #2C271E; background: #1C1812; color: #ADA69B; font-size: 13px; text-decoration: none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><span style="flex: 1">Find anything</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 1px 5px; border-radius: 4px; border: 1px solid #3D3528; color: #ADA69B">Ctrl K</span></a>
+<div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948C7D; padding: 0 10px 6px">SHELF</span><a href="Library.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg><span style="flex: 1">TV</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">412</span></a><a href="Library.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; background: #28231B; color: #EEEAE3; font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C47645" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"></path></svg><span style="flex: 1">Anime</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">186</span></a><a href="Library.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"></path></svg><span style="flex: 1">Movies</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">1,204</span></a><a href="Library.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"></path><path d="M4 10l1.5-5h14L18 10M9 5l-1 5M14 5l-1 5"></path></svg><span style="flex: 1">Anime Movies</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">97</span></a><a href="Collections.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"></path><path d="M3 13l9 5 9-5"></path></svg><span style="flex: 1">Collections</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">64</span></a><a href="Upcoming.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg><span style="flex: 1">Upcoming</span></a></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948C7D; padding: 0 10px 6px">FIND</span><a href="AddTitle.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg><span style="flex: 1">Add title</span></a><a href="Xdcc.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"></path></svg><span style="flex: 1">XDCC</span></a><a href="TestRelease.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L5 19a1 1 0 0 0 .9 1.5h12.2A1 1 0 0 0 19 19l-5-10V3"></path><path d="M7.5 14h9"></path></svg><span style="flex: 1">Test a release</span></a></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948C7D; padding: 0 10px 6px">PIPELINE</span><a href="Pipeline.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11M4 12h16M4 17h7"></path><path d="M15 4l3 3-3 3"></path></svg><span style="flex: 1">Pipeline</span><span data-dot aria-label="3 need you" style="font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: #2B2816; color: #D8C97E; font-variant-numeric: tabular-nums">3</span></a><a href="Unmatched.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l3-8h10l3 8v6H4z"></path><path d="M4 13h5l1 2h4l1-2h5"></path></svg><span style="flex: 1">Unmatched files</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">2</span></a><a href="Log.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span style="flex: 1">Log</span></a></div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 1px; padding-top: 12px; border-top: 1px solid #27221A"><a href="Settings.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg><span style="flex: 1">Settings</span></a><a href="System.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg><span style="flex: 1">System</span><span data-dot aria-label="2 warnings" style="width: 7px; height: 7px; border-radius: 50%; background: #D8C97E"></span></a><button type="button" aria-haspopup="menu" aria-label="Account: Owner, Admin. Open menu" style="display: flex; align-items: center; gap: 10px; margin-top: 8px; min-height: 44px; padding: 0 10px; border-radius: 8px; border: 0; background: transparent; color: #EEEAE3; font: inherit; text-align: left"><span style="width: 28px; height: 28px; flex: none; border-radius: 50%; background: #251B15; color: #F1D3BE; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">O</span><span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 600">Owner</span><span style="font-size: 11px; color: #978E7F">Admin · via Tailscale</span></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#978E7F" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"></path></svg></button></div>
+</nav>
+<main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; min-height: 60px; padding: 10px 32px; border-bottom: 1px solid #27221A; box-sizing: border-box">
+<nav aria-label="Breadcrumb" class="crumb"><a href="Library.dc.html">Shelf</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#615B50" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><a href="Library.dc.html">Anime</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#615B50" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><a href="Main.dc.html">[Series title]</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#615B50" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><span aria-current="page" style="color: #EEEAE3; font-weight: 600">Change metadata source</span></nav>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"></div>
+</header>
+
+<div style="width: 100%; max-width: 1440px; box-sizing: border-box; padding: 28px 32px 56px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 650">Change metadata source</h1>
+<p style="margin: 0; color: #ADA69B; line-height: 1.55; max-width: 760px">Providers number episodes differently. Check where each file lands before you apply. Nothing changes until then, and Apply can be undone from the toast or the Log.</p>
+</div>
+
+<section aria-label="Source" class="card" style="display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: flex-end; padding: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; color: #ADA69B">From</span>
+<span style="display: flex; align-items: center; gap: 8px; height: 36px"><span style="font-weight: 600">TVDB</span><span class="pill warn">dropped this title</span></span>
+</div>
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#978E7F" stroke-width="2" aria-hidden="true" style="margin-bottom: 7px"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #ADA69B">To<select class="fld" style="min-width: 240px"><option>AniList (2 linked entries)</option><option>AniDB</option><option>TMDB</option><option>MyAnimeList</option></select></label>
+<span style="flex: 1"></span>
+<div role="group" aria-label="Show" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{pills}}" as="p" hint-placeholder-count="5">
+<button type="button" class="fp" aria-pressed="{{p.on}}" onClick="{{p.pick}}">{{p.label}} <span>{{p.count}}</span></button>
+</sc-for>
+</div>
+</section>
+
+<section aria-label="Preview" class="card" style="overflow: hidden">
+<div style="overflow-x: auto">
+<table style="width: 100%; min-width: 720px; border-collapse: collapse; font-size: 13px">
+<thead><tr style="color: #978E7F; text-align: left">
+<th scope="col" style="padding: 10px 8px 10px 16px; font-weight: 500">File</th>
+<th scope="col" style="padding: 10px 8px; font-weight: 500">TVDB now</th>
+<th scope="col" style="padding: 10px 8px; font-weight: 500">AniList after</th>
+<th scope="col" style="padding: 10px 16px 10px 8px; font-weight: 500">Result</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+<tr class="cr" style="background: {{r.bg}}">
+<td class="mono" style="padding-left: 16px; color: #DAD1C1; white-space: nowrap">{{r.file}}</td>
+<td class="mono" style="color: #ADA69B">{{r.from}}</td>
+<td class="mono">{{r.to}}</td>
+<td style="padding-right: 16px"><div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><span class="pill {{r.pc}}">{{r.result}}</span>
+<sc-if value="{{r.needs}}" hint-placeholder-val="{{ false }}"><select class="fld" aria-label="Resolve {{r.file}}" style="height: 30px; border-color: #D8C97E"><option>Choose what happens…</option><option>Leave in place, not linked to an episode</option><option>Map to an episode by hand…</option><option>Keep TVDB numbering for this file</option></select></sc-if>
+</div></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 16px; border-top: 1px solid #2C271E; font-size: 12px; color: #978E7F">{{footer}}</div>
+</section>
+
+<div class="card" style="position: sticky; bottom: 16px; z-index: 3; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 14px 16px; box-shadow: 0 8px 24px #100E0B">
+<div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 4px">
+<label style="display: flex; align-items: center; gap: 10px; color: #DAD1C1"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 0; accent-color: #C47645">Also rename files to the Anime naming format (optional)</label>
+<span class="mono" style="font-size: 12px; color: #978E7F; padding-left: 28px; overflow-wrap: anywhere">e.g. S02E13.mkv → [Series title] - S02E12 - Episode 24 [WEB 1080p].mkv</span>
+</div>
+<span style="font-size: 13px; color: #ADA69B">2 files renumbered · <span style="color: #D8C97E">1 needs you</span></span>
+<sc-if value="{{idle}}" hint-placeholder-val="{{ true }}"><button type="button" class="bp" onClick="{{apply}}">Apply</button></sc-if>
+<sc-if value="{{queued}}" hint-placeholder-val="{{ false }}"><span class="pill act" role="status">Queued · applying in the background</span></sc-if>
+</div>
+</div>
+<sc-if value="{{queued}}" hint-placeholder-val="{{ false }}">
+<div class="toast" role="status"><span>Metadata source changed to AniList</span><button type="button" class="bgh" onClick="{{undo}}" style="color: #D69974">Undo</button></div>
+</sc-if>
+</main>
+<nav class="bt" aria-label="Main (narrow screens)" style="grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid #2C271E; background: #1C1812; padding: 6px 4px 10px"><a href="Library.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #F1D3BE; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14"></path></svg>Shelf</a><a href="AddTitle.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>Add</a><a href="Pipeline.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11M4 12h16M4 17h7"></path><path d="M15 4l3 3-3 3"></path></svg>Pipeline</a><a href="Upcoming.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Upcoming</a><a href="PhoneMore.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg>More</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const show = st.show || 'all';
+    const R = (file, from, to, k) => ({ file, from, to, k });
+    const K = { same: ['Unchanged', 'neu'], moved: ['Renumbered', 'act'], linked: ['Stays linked', 'neu'], needs: ['Needs you', 'warn'] };
+    const all = [
+      R('S00E03.mkv', 'S00E03', '— no match on AniList', 'needs'),
+      R('S02E13.mkv', 'S02E13 · absolute 25', 'Season 2 entry · E12', 'moved'),
+      R('S00E01.mkv', 'S00E01', 'Season 2 entry · E13 (OVA)', 'moved'),
+      R('S00E02.mkv', 'S00E02', 'Anime Movies · linked film', 'linked'),
+      R('S01E01.mkv', 'S01E01', 'Season 1 · E01', 'same'),
+      R('S01E12.mkv', 'S01E12', 'Season 1 · E12', 'same'),
+      R('S02E01.mkv', 'S02E01 · absolute 13', 'Season 2 entry · E01', 'same')
+    ];
+    const rows = all.filter((r) => show === 'all' || r.k === show).map((r) => Object.assign({}, r, {
+      result: K[r.k][0], pc: K[r.k][1], needs: r.k === 'needs', bg: r.k === 'needs' ? '#2B2816' : 'transparent'
+    }));
+    const counts = { all: 26, needs: 1, moved: 2, linked: 1, same: 22 };
+    const pill = (id, label) => ({ label, count: counts[id], on: id === show ? 'true' : 'false', pick: () => this.setState({ show: id }) });
+    return {
+      pills: [pill('all', 'All files'), pill('needs', 'Needs you'), pill('moved', 'Renumbered'), pill('linked', 'Stays linked'), pill('same', 'Unchanged')],
+      rows, footer: 'Showing ' + rows.length + ' of ' + counts[show] + ' files' + (show === 'all' ? ' · the other 19 are unchanged' : ''),
+      idle: !st.queued, queued: !!st.queued,
+      apply: () => this.setState({ queued: true }), undo: () => this.setState({ queued: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

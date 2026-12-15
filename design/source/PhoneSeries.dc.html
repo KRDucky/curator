@@ -2,41 +2,111 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Curator — Anime</title>
+<title>Curator — Shelf · [Series title]</title>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,650&amp;family=Inter:wght@400;500;600;650;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#16130E}
-a{color:#94C6B2;text-decoration:none}a:hover{color:#C6E0D5}
+a{color:#D69974;text-decoration:none}a:hover,a:focus-visible{text-decoration:underline;text-underline-offset:2px}
 button,a,input,select,textarea{transition:background-color .12s,border-color .12s,color .12s}
 button{cursor:pointer}
-.sb a:hover{background:#1F1B15;color:#EEEAE3}
-input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid rgba(196,118,69,.55);outline-offset:1px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #D69974;outline-offset:2px}
+.fw:focus-within{outline:2px solid #D69974;outline-offset:2px}
 h1,h2{font-family:'Fraunces',Georgia,serif;font-optical-sizing:auto}h1{letter-spacing:-0.015em!important}
+.bp{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:0;background:#C47645;color:#1A1206;font:inherit;font-size:13px;font-weight:600;white-space:nowrap;box-sizing:border-box;text-decoration:none!important}
+.bp:hover{background:#D69974}
+.bs{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid #3D3528;background:#231F17;color:#EEEAE3;font:inherit;font-size:13px;white-space:nowrap;box-sizing:border-box;text-decoration:none!important}
+.bs:hover{background:#2C261D}
+.bgh{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;min-width:30px;padding:0 8px;border-radius:6px;border:0;background:transparent;color:#DAD1C1;font:inherit;font-size:13px;white-space:nowrap;box-sizing:border-box;text-decoration:none!important}
+.bgh:hover{background:#2C261D;color:#EEEAE3}
+.bdg{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid #4A2526;background:#33191A;color:#F2B5B1;font:inherit;font-size:13px;white-space:nowrap;box-sizing:border-box}
+.cmp{height:30px!important;padding:0 10px!important}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;line-height:1.35;white-space:nowrap}
+.good{background:#1E2A17;color:#A6CC8A}
+.act{background:#15271F;color:#86BBA6}
+.proc{background:#261D2C;color:#C4A8D9}
+.warn{background:#2B2816;color:#D8C97E}
+.prob{background:#33191A;color:#EC8F8B}
+.neu{background:#2C261D;color:#ADA69B}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:#2C261D;color:#DAD1C1;font-size:12px;line-height:1.35;white-space:nowrap}
+.fp{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;border:1px solid #3D3528;background:transparent;color:#DAD1C1;font:inherit;font-size:13px;white-space:nowrap}
+.fp span{color:#978E7F;font-variant-numeric:tabular-nums}
+.fp:hover{background:#231F17}
+.fp[aria-pressed="true"]{border-color:#C47645;background:#251B15;color:#F1D3BE}
+.fp[aria-pressed="true"] span{color:#F1D3BE}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:8px;background:#1E1A14;border:1px solid #2C271E}
+.seg button{height:28px;padding:0 10px;border-radius:6px;border:0;background:transparent;color:#DAD1C1;font:inherit;font-size:13px}
+.seg button[aria-pressed="true"]{background:#2C261D;color:#EEEAE3;font-weight:600}
+.lbl{font-family:Inter,system-ui,sans-serif!important;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#948C7D}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
+.crumb a{color:#ADA69B}
+.card{background:#1E1A14;border:1px solid #2C271E;border-radius:12px}
+.h2{margin:0;font-family:Inter,system-ui,sans-serif!important;font-size:15px;font-weight:600}
+.mono{font-family:'JetBrains Mono',monospace}
+.fld{height:36px;padding:0 10px;border-radius:8px;border:1px solid #3D3528;background:#16130E;color:#EEEAE3;font:inherit;font-size:13px;box-sizing:border-box}
+.toast{position:fixed;left:24px;bottom:24px;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-radius:10px;background:#231F17;border:1px solid #3D3528;color:#EEEAE3;font-size:13px;box-shadow:0 8px 24px #100E0B}
+.chip.mono{white-space:normal;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box}
+.lib{display:flex;align-items:center;min-height:44px;flex:none}
+.lib span.in{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid #3D3528;color:#DAD1C1;font-size:13px;white-space:nowrap}
+.lib span.in b{font-weight:400;color:#978E7F}
+.lib[aria-current="page"] span.in{border-color:#C47645;background:#251B15;color:#F1D3BE;font-weight:600}
+.lib[aria-current="page"] span.in b{color:#F1D3BE}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #16130E; color: #EEEAE3; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column; overflow: hidden">
-<div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 10px">
-<div style="display: flex; align-items: center; gap: 8px"><svg width="22" height="22" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="6" fill="#C47645"></rect><path d="M23 11.5a8 8 0 1 0 0 11" fill="none" stroke="#1A1206" stroke-width="3.2" stroke-linecap="round"></path><circle cx="23.5" cy="17" r="2.2" fill="#1A1206"></circle></svg><h1 style="margin: 0; font-weight: 650; font-size: 19px; letter-spacing: -0.01em">Anime</h1></div>
-<button type="button" aria-label="Search" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid #383125; background: #231F17; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#DAD1C1" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></button>
+<div style="width: 390px; max-width: 100%; height: 844px; box-sizing: border-box; background: #16130E; color: #EEEAE3; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column; overflow: hidden">
+<header style="display: flex; flex-direction: column; gap: 2px; padding: 12px 16px 4px; border-bottom: 1px solid #27221A">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 8px"><svg width="22" height="22" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="6" fill="#C47645"></rect><path d="M23 11.5a8 8 0 1 0 0 11" fill="none" stroke="#1A1206" stroke-width="3.2" stroke-linecap="round"></path><circle cx="23.5" cy="17" r="2.2" fill="#1A1206"></circle></svg><h1 style="margin: 0; font-weight: 650; font-size: 19px">Shelf</h1></div>
+<a href="Nav.dc.html" aria-label="Find anything" style="width: 44px; height: 44px; border-radius: 10px; border: 1px solid #3D3528; background: #231F17; display: flex; align-items: center; justify-content: center; box-sizing: border-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#DAD1C1" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg></a>
 </div>
-<div style="flex: 1; min-height: 0; overflow: hidden; padding: 4px 16px 12px; display: flex; flex-direction: column; gap: 10px">
-<div style="display: flex; gap: 12px"><div data-picture-slot style="width: 92px; aspect-ratio: 2 / 3; border-radius: 8px; background: #2C261D; color: #A0998B; font-size: 11px; display: flex; align-items: center; justify-content: center; flex: none">Poster</div><div style="display: flex; flex-direction: column; gap: 6px; min-width: 0"><span style="font-size: 18px; font-weight: 700; line-height: 1.25">[Series title] (2021)</span><span style="font-size: 12px; color: #ADA69B">Anime · AniList · 25 of 25</span><span style="font-size: 11px; color: #DAD1C1">Fantasy · Isekai · Shounen</span><div style="display: flex; gap: 6px; margin-top: 2px"><button type="button" style="height: 40px; padding: 0 12px; border-radius: 8px; border: 0; background: #C47645; color: #1A1206; font: inherit; font-size: 13px; font-weight: 700">Search</button><button type="button" style="height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid #383125; background: #231F17; color: #EEEAE3; font: inherit; font-size: 13px">Edit</button></div></div></div><span style="font-size: 13px; font-weight: 700; margin-top: 4px">Season 1</span><div style="display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #1E1A14; border: 1px solid #2C271E"><span>S01E10 · Episode 10</span><span style="font-size: 12px; color: #A6CC8A">Downloaded</span></div><div style="display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #1E1A14; border: 1px solid #2C271E"><span>S01E11 · Episode 11</span><span style="font-size: 12px; color: #C4A8D9">FileFlows</span></div><div style="display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #1E1A14; border: 1px solid #2C271E"><span>S01E12 · Episode 12</span><span style="font-size: 12px; color: #86BBA6">Seeding</span></div><span style="font-size: 13px; font-weight: 700; margin-top: 4px">Specials</span><div style="display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; background: #1A1710; border: 1px solid #342820"><span style="font-weight: 600">[Series title] the Movie</span><span style="font-size: 12px; color: #BEA895">Linked film · lives in Anime Movies</span></div>
-</div>
-<nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid #2C271E; background: #1C1812; padding: 6px 4px 18px">
-<a href="PhoneSeries.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; color: #F1D3BE; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14"></path></svg>Library</a><a href="PhoneAdd.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add</a><a href="PhoneQueue.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Queue</a><a href="PhoneWanted.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3v4M16 3v4M4 9h16M5 5h14v15H5z"></path></svg>Wanted</a><a href="PhoneMore.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg>More</a>
+<nav aria-label="Library" style="display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 0 16px">
+<a class="lib" href="Library.dc.html"><span class="in">TV <b>412</b></span></a>
+<a class="lib" href="PhoneSeries.dc.html" aria-current="page"><span class="in">Anime <b>186</b></span></a>
+<a class="lib" href="Library.dc.html"><span class="in">Movies <b>1,204</b></span></a>
+<a class="lib" href="Library.dc.html"><span class="in">Anime Movies <b>97</b></span></a>
 </nav>
+</header>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 10px">
+<a href="Library.dc.html" style="display: flex; align-items: center; gap: 6px; min-height: 44px; color: #ADA69B; font-size: 13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>All anime</a>
+<div style="display: flex; gap: 12px">
+<div data-picture-slot style="width: 92px; aspect-ratio: 2 / 3; border-radius: 8px; background: #2B2440; color: #978E7F; font-size: 11px; display: flex; align-items: center; justify-content: center; flex: none">Poster</div>
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<h2 style="margin: 0; font-size: 20px; font-weight: 650; line-height: 1.25">[Series title] (2021)</h2>
+<span style="font-size: 12px; color: #ADA69B">Tracked · Airing · from AniList</span>
+<span style="font-size: 12px; color: #978E7F">25 episodes · 1 wanted · next airs Sat</span>
+<div style="display: flex; gap: 8px; margin-top: 4px"><button type="button" class="bp" style="height: 44px">Search missing</button><button type="button" class="bs" style="height: 44px">Edit</button></div>
+</div>
+</div>
+<h3 style="margin: 6px 0 0; font-size: 13px; font-weight: 600">Season 2 <span style="font-weight: 400; color: #978E7F">· 5 of 8 aired downloaded</span></h3>
+<sc-for list="{{eps}}" as="e" hint-placeholder-count="5">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px; border-radius: 10px; background: #1E1A14; border: 1px solid #2C271E; color: #EEEAE3; box-sizing: border-box">
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span><span class="mono" style="font-size: 12px; color: #DAD1C1">{{e.ep}}</span> · {{e.title}}</span><span style="font-size: 12px; color: #978E7F">{{e.reason}}</span></span>
+<span class="pill {{e.pc}}">{{e.status}}</span>
+</div>
+</sc-for>
+<button type="button" style="display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid #2C271E; background: transparent; color: #EEEAE3; font: inherit; text-align: left"><span><b style="font-weight: 600">Season 1</b> <span style="color: #978E7F; font-size: 12px">· 12 of 12 downloaded</span></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ADA69B" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
+<a href="Film.dc.html" style="display: flex; flex-direction: column; gap: 3px; min-height: 44px; justify-content: center; padding: 8px 12px; border-radius: 10px; border: 1px solid #2C271E; color: #EEEAE3; box-sizing: border-box"><span style="font-weight: 600">[Series title] the Movie</span><span style="font-size: 12px; color: #ADA69B">Linked film · lives in Anime Movies</span></a>
+</div>
+<nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid #2C271E; background: #1C1812; padding: 6px 4px 18px"><a href="PhoneSeries.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #F1D3BE; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14"></path></svg>Shelf</a><a href="PhoneAdd.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>Add</a><a href="PhonePipeline.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11M4 12h16M4 17h7"></path><path d="M15 4l3 3-3 3"></path></svg>Pipeline</a><a href="PhoneUpcoming.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Upcoming</a><a href="PhoneMore.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg>More</a></nav>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
-    return {};
+    return {
+      eps: [
+        { ep: 'S02E11', title: 'Episode 23', status: 'Unaired', pc: 'neu', reason: 'Airs Sat 21 Dec' },
+        { ep: 'S02E09', title: 'Episode 21', status: 'Wanted', pc: 'warn', reason: 'Searched 3 times · next in 2 h' },
+        { ep: 'S02E08', title: 'Episode 20', status: 'Seeding', pc: 'act', reason: 'Ratio 0.62 of 1.0' },
+        { ep: 'S02E07', title: 'Episode 19', status: 'Processing', pc: 'proc', reason: 'FileFlows · 38%' },
+        { ep: 'S02E06', title: 'Episode 18', status: 'Downloaded', pc: 'good', reason: 'Upgrade possible · 400 of 1400' }
+      ]
+    };
   }
 }
 </script>

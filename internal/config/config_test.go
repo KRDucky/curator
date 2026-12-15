@@ -1,0 +1,95 @@
+package config
+
+import (
+	"strings"
+	"testing"
+)
+
+const pgURL = "postgres://curator:secret@db:5432/curator?sslmode=disable"
+
+func env(m map[string]string) LookupFunc {
+	return func(k string) (string, bool) { v, ok := m[k]; return v, ok }
+}
+
+func TestLoadDefaults(t *testing.T) {
+	cfg, err := LoadFrom(env(map[string]string{"DATABASE_URL": pgURL}))
+	if err != nil {
+		t.Fatalf("LoadFrom: %v", err)
+	}
+	if cfg.Port != 5500 || cfg.Bind.String() != "0.0.0.0" || cfg.ConfigDir != "/config" || cfg.LogFormat != "text" {
+		t.Errorf("unexpected defaults: %+v", cfg)
+	}
+	if cfg.Database.URL != pgURL {
+		t.Errorf("database URL = %q", cfg.Database.URL)
+	}
+	if cfg.Addr() != "0.0.0.0:5500" {
+		t.Errorf("Addr() = %q", cfg.Addr())
+	}
+}
+
+func TestLoad(t *testing.T) {
+	tests := []struct {
+		name    string
+		env     map[string]string
+		check   func(t *testing.T, c Config)
+		wantErr []string // substrings that must all appear
+	}{
+		{
+			name: "redacted url hides the password",
+			env:  map[string]string{"DATABASE_URL": pgURL},
+			check: func(t *testing.T, c Config) {
+				if got := c.Database.Redacted(); strings.Contains(got, "secret") || !strings.Contains(got, "db:5432") {
+					t.Errorf("Redacted() = %q", got)
+				}
+			},
+		},
+		{
+			name: "postgresql scheme, config dir, port, ipv6 bind and json logs",
+			env: map[string]string{"DATABASE_URL": "postgresql://db/curator", "CURATOR_CONFIG_DIR": "/data/curator/",
+				"CURATOR_PORT": "8080", "CURATOR_BIND": "::", "CURATOR_LOG_FORMAT": "JSON"},
+			check: func(t *testing.T, c Config) {
+				if c.Addr() != "[::]:8080" || c.LogFormat != "json" || c.ConfigDir != "/data/curator" {
+					t.Errorf("addr=%q log=%q dir=%q", c.Addr(), c.LogFormat, c.ConfigDir)
+				}
+			},
+		},
+		{name: "database url missing", env: nil, wantErr: []string{"DATABASE_URL is not set", "PostgreSQL"}},
+		{name: "sqlite says why", env: map[string]string{"DATABASE_URL": "sqlite:///config/curator.db"}, wantErr: []string{"SQLite is not supported"}},
+		{name: "unknown scheme", env: map[string]string{"DATABASE_URL": "mysql://x/y"}, wantErr: []string{"DATABASE_URL", "mysql", "not supported"}},
+		{name: "no scheme hides password", env: map[string]string{"DATABASE_URL": "user:hunter2@db/curator"}, wantErr: []string{"no scheme"}},
+		{name: "postgres without host", env: map[string]string{"DATABASE_URL": "postgres://"}, wantErr: []string{"no host"}},
+		{name: "port not a number", env: map[string]string{"DATABASE_URL": pgURL, "CURATOR_PORT": "web"}, wantErr: []string{"CURATOR_PORT", "1 to 65535"}},
+		{name: "port out of range", env: map[string]string{"DATABASE_URL": pgURL, "CURATOR_PORT": "70000"}, wantErr: []string{"CURATOR_PORT"}},
+		{name: "bind not an ip", env: map[string]string{"DATABASE_URL": pgURL, "CURATOR_BIND": "localhost"}, wantErr: []string{"CURATOR_BIND", "IP address"}},
+		{name: "relative config dir", env: map[string]string{"DATABASE_URL": pgURL, "CURATOR_CONFIG_DIR": "config"}, wantErr: []string{"absolute"}},
+		{name: "set but empty", env: map[string]string{"DATABASE_URL": " "}, wantErr: []string{"DATABASE_URL is set but empty"}},
+		{
+			name:    "all problems reported at once",
+			env:     map[string]string{"CURATOR_PORT": "0", "CURATOR_BIND": "x", "CURATOR_LOG_FORMAT": "xml"},
+			wantErr: []string{"DATABASE_URL", "CURATOR_PORT", "CURATOR_BIND", "CURATOR_LOG_FORMAT"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg, err := LoadFrom(env(tt.env))
+			if len(tt.wantErr) > 0 {
+				if err == nil {
+					t.Fatalf("expected an error, got config %+v", cfg)
+				}
+				for _, s := range tt.wantErr {
+					if !strings.Contains(err.Error(), s) {
+						t.Errorf("error %q does not mention %q", err, s)
+					}
+				}
+				if strings.Contains(err.Error(), "hunter2") {
+					t.Errorf("error leaks a password: %q", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("LoadFrom: %v", err)
+			}
+			tt.check(t, cfg)
+		})
+	}
+}

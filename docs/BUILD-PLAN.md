@@ -11,7 +11,7 @@ cmd/curator/              main: read config, open DB, run migrations, start jobs
 internal/
   config/                 settings from env (and later the settings table); defaults live here
   db/                     open by DATABASE_URL scheme, dialect differences, transactions
-    migrations/           goose SQL files, embedded; each one must run on Postgres and SQLite
+    migrations/           goose SQL files, embedded, PostgreSQL
   jobs/                   DB-backed job queue: enqueue, claim, heartbeat, retry, fail with a reason
   server/                 net/http server, router, middleware, serves the embedded UI
   health/                 health checks; feeds /api/v1/health and the System screen
@@ -46,10 +46,9 @@ Rules for the layout:
 | Need | Choice | Why |
 |---|---|---|
 | Go | Current stable (1.27 at the time of writing), pinned in `go.mod` | |
-| Postgres driver | `github.com/jackc/pgx/v5` via `database/sql` (`pgx/v5/stdlib`) | Same `*sql.DB` type for both engines |
-| SQLite driver | `modernc.org/sqlite` | Pure Go, so `CGO_ENABLED=0` and a static binary still work |
-| Migrations | `github.com/pressly/goose/v3`, SQL files embedded with `embed.FS` | Named in DESIGN.md; supports both engines |
-| Query layer | `github.com/uptrace/bun` (decided by Ian, 2026-12-14) | One model with a dialect per engine (`pgdialect`, `sqlitedialect`) over the same `*sql.DB`; sqlc would have needed two generated packages and a wrapper. Use it from task 2 on. |
+| Postgres driver | `github.com/jackc/pgx/v5` via `database/sql` (`pgx/v5/stdlib`) | bun and goose both take a `*sql.DB`; pure Go, so `CGO_ENABLED=0` |
+| Migrations | `github.com/pressly/goose/v3`, SQL files embedded with `embed.FS`, `Provider` API with a Postgres session lock | Named in DESIGN.md; no package globals |
+| Query layer | `github.com/uptrace/bun` with `pgdialect` (decided by Ian, 2026-12-14) | Use it from task 2 on. |
 | Router | **(proposal)** standard library `http.ServeMux` (method + path patterns) | Enough for health and the API shapes; add a router later only if Sonarr-compatible paths need it |
 | Logging | `log/slog`, JSON in the container, text in dev | |
 
@@ -57,17 +56,18 @@ Rules for the layout:
 
 | Variable | Default | Notes |
 |---|---|---|
-| `DATABASE_URL` | `sqlite:///config/curator.db` | `postgres://…` selects Postgres. Kept unprefixed: it is the conventional name |
+| `DATABASE_URL` | none, required | `postgres://…` or `postgresql://…`. Kept unprefixed: it is the conventional name |
 | `CURATOR_PORT` | `5500` | 5000 is often taken on home servers |
 | `CURATOR_BIND` | `0.0.0.0` | |
-| `CURATOR_CONFIG_DIR` | `/config` | SQLite file, tsnet state, logs |
+| `CURATOR_CONFIG_DIR` | `/config` | tsnet state, logs |
+| `CURATOR_LOG_FORMAT` | `text` | `json` in the container |
 | `PUID` / `PGID` | `1000` / `1500` | Handled by the container entrypoint, not by Go |
 
 Everything else a user configures lives in the database and is edited through forms.
 
 ## Milestone 1: skeleton that runs on both databases
 
-Goal: `curator` starts and migrates either database. It runs jobs that survive a restart, answers `/api/v1/health`, and CI proves all of this on Postgres and SQLite. There is no media logic yet.
+Goal: `curator` starts and migrates PostgreSQL. It runs jobs that survive a restart, answers `/api/v1/health`, and CI proves all of this against PostgreSQL. There is no media logic yet.
 
 Dependency order: config → db → migrations → jobs → server/health → embedded UI → CI → container. CI is useful from task 3 onwards, so it can be pulled earlier.
 
@@ -77,22 +77,22 @@ Dependency order: config → db → migrations → jobs → server/health → em
 - Verify: `go build ./...` passes. Table-driven tests for config parsing.
 
 ### Task 2: Database open and dialect (S)
-- `internal/db`: choose the driver by URL scheme. On SQLite, turn on WAL, `busy_timeout` and `foreign_keys`, and use one writer connection. Add a small `Dialect` that holds the few real differences, such as the locking clause and upsert syntax.
-- Accept: the same test opens and pings both engines. No SQLite-only features: no `INSERT OR REPLACE`, no `rowid`, and timestamps and booleans use real types.
-- Verify: `go test ./internal/db/...` with `TEST_DATABASE_URL` set to each engine.
+- `internal/db`: open PostgreSQL through pgx, check the server is 15 or newer, and hand out bun. `db.NewID()` makes UUIDv7 primary keys.
+- Accept: tests open and ping the server; uuid, jsonb, timestamptz and boolean values round-trip; an unreachable server's error hides the password.
+- Verify: `go test ./internal/db/...` with `TEST_DATABASE_URL` set.
 
 ### Task 3: Migrations (S)
 - goose with embedded SQL in `internal/db/migrations`, run at startup. The first migration creates `jobs` and `settings`.
-- Accept: running up and then down on an empty DB works on both engines. Running it again is a no-op. Startup refuses a DB that is newer than the binary and says why.
-- Verify: a migration test iterates every file on both engines.
+- Accept: running up and then down on an empty DB works. Running it again is a no-op. Two processes starting at once don't both migrate. Startup refuses a DB that is newer than the binary and says why.
+- Verify: a migration test runs every file up, down and up again.
 
-**Checkpoint A:** build, vet and tests pass on both engines locally. Review with Ian before the queue.
+**Checkpoint A:** build, vet and tests pass against PostgreSQL locally. Review with Ian before the queue.
 
 ### Task 4: Job queue (M)
 - `internal/jobs`: `Enqueue(kind, payload, runAt)`, workers that claim with a lease, heartbeat, and complete or fail. Failures are retried with backoff and record a human-readable `last_error`. A claim whose lease has expired is reclaimed after a crash.
-- Postgres claims with `FOR UPDATE SKIP LOCKED`. SQLite claims in a single `BEGIN IMMEDIATE` writer transaction.
+- Workers claim with `FOR UPDATE SKIP LOCKED`.
 - Accept: a job survives a restart mid-run and runs again. Two workers on Postgres never claim the same job. Every failed job has a reason.
-- Verify: tests on both engines, including a concurrent-claim test on Postgres and a kill-and-restart test.
+- Verify: tests against PostgreSQL, including a concurrent-claim test and a kill-and-restart test.
 
 ### Task 5: HTTP server and health (S)
 - `internal/server` and `internal/health`: `GET /api/v1/health` returns the DB reachable status, migration version, queue depth, oldest pending job and version. Graceful shutdown drains jobs and HTTP.
@@ -104,12 +104,13 @@ Dependency order: config → db → migrations → jobs → server/health → em
 - Accept: the single binary serves the page with no files next to it.
 
 ### Task 7: CI (S)
-- GitHub Actions: `gofmt` check, `go vet`, `staticcheck`, and `go test -race`, run as a matrix with `sqlite` and `postgres` (a service container).
-- Accept: a red migration or a test failing on either engine fails the PR.
+- GitHub Actions: `gofmt` check, `go vet`, `staticcheck`, and `go test -race`, against PostgreSQL service containers: the minimum supported version (15) and the newest.
+- Accept: a red migration or a failing test on either PostgreSQL version fails the PR.
 
 ### Task 8: Container (S)
 - `deploy/Dockerfile` (static binary, non-root, `PUID`/`PGID` 1000/1500, port 5500, `/config` volume) and an example `compose.yaml` with Postgres.
-- Accept: `docker compose up` on mediamouse gives a healthy `/api/v1/health` against both SQLite and Postgres.
+- Docker first: the image also carries a pinned static ffmpeg/ffprobe, CA certificates and tzdata, and a `HEALTHCHECK`; logs go to stdout.
+- Accept: `docker compose up` on mediamouse gives a healthy `/api/v1/health` against the bundled Postgres.
 - Build the image locally only. CI starts publishing images once the web UI does enough to be worth testing (Ian, 2026-12-14), not in milestone 1.
 
 **Checkpoint B (end of milestone 1):** all of the above is green in CI. Then pick up build step 2 (release-name parser), which has no dependency on metadata and can start straight away.
@@ -118,11 +119,20 @@ Dependency order: config → db → migrations → jobs → server/health → em
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| SQLite write contention once jobs and HTTP both write | Medium | One writer connection plus `busy_timeout`. Load-test the queue in task 4 before more writers arrive |
-| Migrations that drift between engines | High | Use one SQL set. Put an engine-specific file in a subfolder only when unavoidable, and CI runs every migration on both |
-| `modernc.org/sqlite` speed vs CGO sqlite | Low | Fine for a single-user home server; benchmark in task 4 |
+| A Down migration that doesn't undo its Up | Medium | CI runs every file up, down and up again |
+| Home users who don't run PostgreSQL yet | Medium | The example compose file bundles a `postgres` service; first-run setup explains it |
 
 ## Decisions (Ian, 2026-12-14)
 - Query layer: **bun**.
 - Env variables keep the **`CURATOR_` prefix** (except `DATABASE_URL`, `PUID`, `PGID`, which are conventional names).
 - Container image: **no published image yet.** CI starts building and pushing one when the web UI has enough function to be worth testing.
+
+## Checkpoint A: choices made in tasks 1–3 (for review, 2026-12-15)
+Tasks 1–3 are done on branch `m1-skeleton`. `go build`, `go vet`, `staticcheck` and `go test -race` pass against PostgreSQL 15 and 18. These choices go beyond the plan above:
+- **PostgreSQL only (Ian, 2026-12-15).** SQLite was dropped after tasks 1–3 first ran on both. `DATABASE_URL` is required, a `sqlite://` URL is refused with a reason, and startup refuses a server older than 15.
+- **Primary keys are `uuid` holding UUIDv7 (Ian, 2026-12-15)** from `db.NewID()`, with no database default. `uuidv7()` needs PostgreSQL 18, and `gen_random_uuid()` makes unsorted v4 IDs.
+- **Migrations run under a Postgres advisory lock**, so two Curator processes starting together don't both migrate. A waiting process retries every second for up to five minutes.
+- **An env variable that is set but empty is an error**, not the default. That's almost always a broken compose file. Every config problem is reported at once, and passwords are hidden in errors and logs.
+- **`jobs` table:** `state` is `pending`/`running`/`done`/`failed`, with partial indexes for due and expired work. CHECKs make a running job hold a lease and a failed job carry `last_error`. Payload is `jsonb`.
+- **Tests:** `TEST_DATABASE_URL=postgres://…` gives each test a fresh schema via `search_path`. Without it, DB tests skip locally and fail in CI (`CI` set).
+- **Design follow-up (done 2026-12-15):** the setup flow now starts with `design/source/SetupCheck.dc.html` (container + PostgreSQL check, no database choice); the admin account comes second.

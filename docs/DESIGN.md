@@ -21,10 +21,10 @@ Keep it that way. Scope creep into encoding is the main reason for not using Scr
 |---|---|---|
 | Language | **Go** | Single static binary, good concurrency for many clients/providers at once, fast to learn |
 | Regex | **`github.com/dlclark/regexp2`** | Port of the .NET regex engine. TRaSH-Guides custom formats are written for Sonarr/Radarr (C#/.NET), so matching must behave exactly like .NET, case-insensitive by default. Go's RE2 can't do lookarounds. |
-| Database | **PostgreSQL** primary, **SQLite** (WAL) default | One `DATABASE_URL` (`postgres://…` or `sqlite:///config/curator.db`). |
-| Migrations | Versioned, ordered, run in CI against both engines (e.g. goose) | |
-| Queries | **bun** (one model, a dialect per engine). No SQLite-only features: real timestamps and booleans, no `INSERT OR REPLACE`, no `rowid`. | |
-| Job queue | Table in the DB; Postgres uses `FOR UPDATE SKIP LOCKED`, SQLite runs one writer | Crash-safe, restartable searches and imports, no Redis |
+| Database | **PostgreSQL** only, 15 or newer (Ian, 2026-12-15) | `DATABASE_URL=postgres://…`, required. SQLite was dropped: one engine means native types (`uuid`, `jsonb`, `timestamptz`), `SKIP LOCKED` queues and one test matrix. |
+| Migrations | goose, versioned SQL embedded in the binary, run at startup under an advisory lock; CI runs every file up and down | |
+| Queries | **bun** with `pgdialect`. Primary keys are `uuid` (UUIDv7 made by Curator), timestamps `timestamptz`, structured data `jsonb`. | |
+| Job queue | Table in the DB, claimed with `FOR UPDATE SKIP LOCKED` | Crash-safe, restartable searches and imports, no Redis |
 | Web | `net/http` + a router; UI served embedded in the binary | |
 | ffmpeg/ffprobe | Pinned static build bundled in the image, bumped by CI; path override setting | Run as a process and parse JSON output. Don't link libav. |
 | Tailscale | **`tsnet`** | Curator joins a tailnet as its own node, no sidecar |
@@ -37,6 +37,8 @@ Keep it that way. Scope creep into encoding is the main reason for not using Scr
 3. **Everything a user configures is data, edited through forms.** No rules language (no Rego, no scripting) for normal use.
 4. **Compatibility first:** Sonarr/Radarr API shapes, TRaSH JSON, Sonarr naming tokens, Sonarr/Radarr webhook payloads. Existing tools (Bazarr, Prowlarr, Jellyseerr, Recyclarr, Configarr, Notifiarr) should work unchanged.
 5. **Explain everything.** Every decision, skip and failure has a readable reason the user can see.
+6. **Docker first (Ian, 2026-12-15).** The container image is the product; a bare binary is for development. See "Docker first" below.
+7. **Snappy.** Every screen paints from one request, lists page by keyset and stream updates live. Speed is a design rule, not a later optimisation (see "UI rules").
 
 ## Libraries and data model
 
@@ -129,12 +131,21 @@ Three ways in, usable together; every indexer, however it arrived, can be limite
 - Genre/category chips combine; filters for type, year, origin, status, sort, hide owned.
 - Add panel pre-fills library, profile, provider and categories from routing rules.
 
+## Docker first
+Curator ships as one container image and is designed around it (Ian, 2026-12-15):
+- **Image contents:** the static Curator binary, a pinned static ffmpeg/ffprobe, CA certificates and tzdata. Non-root, `PUID`/`PGID` (1000/1500), port 5500, `/config` volume. A `HEALTHCHECK` calls `/api/v1/health`.
+- **Configuration:** the few startup settings come from env vars (`DATABASE_URL`, `CURATOR_*`). Everything else is data in PostgreSQL, edited in the UI. The example `compose.yaml` bundles a `postgres` service, so a new user runs one command.
+- **Updates:** by pulling a newer image. Curator never updates itself. System shows the running image tag, the newest release and its notes, and the exact command to update. Migrations run on start.
+- **Paths are container paths.** Every path field shows the container path and, when it can tell, which volume it sits on. Setup checks that the media and download paths are on the same filesystem (hardlinks and atomic moves need that) and says how to fix the compose mounts when they aren't.
+- **Errors name the fix in Docker terms:** the env var to set or the compose lines to change, ready to copy.
+- **Logs go to stdout** (JSON with `CURATOR_LOG_FORMAT=json`) for `docker logs`; System also shows a live tail.
+
 ## Sonarr/Radarr compatibility
 Base paths `/sonarr` and `/radarr` (Settings → Sonarr & Radarr API shows the URLs, connected apps by API key, and a 7-day request log; refused calls say why).
 Serve both API shapes (separate base paths) so Bazarr, Prowlarr, Jellyseerr, Recyclarr/Configarr and Notifiarr talk to Curator as if it were Sonarr and Radarr. Webhooks use Sonarr/Radarr payloads.
 
 ## Auth, remote access, proxies
-- Local users (argon2id), roles (Admin, Requester, Viewer, Service), access by library or category, per-user API keys, request approval.
+- Local users (argon2id), roles (Admin, Viewer, Service), access by library or category, per-user API keys. **No request approval in Curator** (Ian, 2026-12-15): Jellyseerr/Overseerr handle requests and talk to Curator through the Sonarr/Radarr API with a Service key.
 - OIDC, and header SSO from Authelia/Authentik **only from a trusted-proxy IP list**.
 - Remote access: built-in Tailscale node (tsnet; Tailscale or Headscale control server; tailnet HTTPS cert; optional auto sign-in as the tailnet user mapped to roles). Listen on and trust NetBird, ZeroTier, WireGuard interfaces. On trusted networks: any hostname accepted, websockets work, links use the address you came in on. Rate limiting stays on; remote sign-ins logged.
 - Proxies: FlareSolverr, Byparr, HTTP, SOCKS5; assigned to indexers, providers and clients by tag.
@@ -155,8 +166,8 @@ Importers for Sonarr, Radarr (API), Medusa (`main.db`), Scryer: titles, provider
   - Fraunces (serif) for page and section titles (h1/h2), the wordmark and phone headers. Inter for UI text, JetBrains Mono for paths, release names and IDs.
   - Logo: a bronze rounded square holding a dark open "C" with a dot (see the sidebar in any screen).
   - Posters lead: no provider badges on poster cards (the provider shows on the title page), and title headers get a soft wash tinted from the poster.
-- **App shell on every desktop screen** (see any file in `design/source/`, e.g. `Queue.dc.html`):
-  - Left sidebar (`#100E0B`): logo mark, Search (Ctrl K), Libraries (TV, Anime, Movies, Anime Movies, Collections), Find (Add title, XDCC), Activity (Queue, Manual import, History), Wanted (Missing, Calendar), with icons and counts; Settings and System (health dot) pinned at the bottom with the signed-in user. The sidebar is sticky and full height, so those stay in view on long pages. Active item: `#28231B` background, bronze icon.
+- **App shell on every desktop screen** (see any file in `design/source/`, e.g. `Pipeline.dc.html`):
+  - Left sidebar (`#100E0B`, fixed 232px): logo mark, "Find anything" (Ctrl K / ⌘K), **Shelf** (TV, Anime, Movies, Anime Movies, Collections, Upcoming), **Find** (Add title, XDCC, Test a release), **Pipeline** (Pipeline, Unmatched files, Log), with icons and counts; Settings and System (health dot) pinned at the bottom above the account button (opens: Your API key, Change password, Sign out). The sidebar is sticky and full height, so those stay in view on long pages. Active item: `#28231B` background, bronze icon.
   - Widths: 1024px and up shows the full sidebar; 640–1023px collapses it to a 64px icon rail (labels stay readable to screen readers, the health dot stays visible); under 640px the sidebar is replaced by the phone bottom tabs. Grids use `minmax(min(Npx, 100%), 1fr)` so nothing scrolls sideways at 375px.
   - Slim top bar (60px): breadcrumbs left, page actions right (36px buttons).
   - Content: full width, max 1440px, 28px/32px padding, aligned with the breadcrumb.
@@ -166,15 +177,100 @@ Importers for Sonarr, Radarr (API), Medusa (`main.db`), Scryer: titles, provider
 - Hover states in the sidebar, visible focus outlines, short colour transitions.
 - **Ctrl+K command palette** (see `Nav.dc.html`): titles, actions, settings, filters; understands "kdrama romcom".
 - The first-run setup wizard has no sidebar on purpose.
-- Phone layouts use bottom tabs (Library, Add, Queue, Wanted, More). Every tap target is at least 44px tall; small filter chips keep their look inside a 44px hit area.
+- Phone layouts use bottom tabs (Shelf, Add, Pipeline, Upcoming, More), with the same icons and labels as the desktop sidebar. The Shelf tab's header switches between the four libraries. Every tap target is at least 44px tall; small filter chips keep their look inside a 44px hit area.
 
-## Screen inventory (`design/screens/`)
-Library & titles: Main (series detail), TitleDecisions (per-title decision history), Library, Film (linked film), Collections, Collection, AddTitle, Bulk, Remap ·
-Search & activity: Queue, Search (interactive), Decisions (tester), Xdcc, ManualImport, History ·
-Wanted: Wanted (missing/cutoff/blocklist), Calendar ·
-Getting started: SetupWelcome, SetupDatabase, SetupLibraries, Setup (import existing), SetupDownloads, SetupIndexers, SetupQuality, SetupDone, Migrate ·
-Settings: Settings (home), Media, Naming, Categories, Profiles, Trash (custom formats), CfGuide, Providers, Indexers, Clients, Irc, Lists, ListAdd, Processing, Connections, Api (Sonarr & Radarr API), Security, RemoteAccess, Users, System ·
-Shell & phone: Nav, PhoneQueue, PhoneAdd, PhoneSeries, PhoneWanted, PhoneMore.
+## UI rules (review 2026-12-15)
+These come from the UI review of 2026-12-15 and Ian's decisions that day. They win over the older notes above where the two differ. Every screen in `design/source/` follows them.
+
+### Navigation and names
+Curator uses its own structure and words, not Sonarr's (Ian, 2026-12-15). Sonarr's terms stay as **aliases in the Ctrl K palette**, so typing "cutoff unmet" still finds Upgrades, and they stay unchanged in the Sonarr/Radarr-compatible API.
+
+| Curator says | Not | Notes |
+|---|---|---|
+| **Shelf** (sidebar section) | Libraries, Series | TV, Anime, Movies, Anime Movies, Collections, Upcoming |
+| **Pipeline** | Queue + Wanted | One screen for everything not on the shelf yet (Ian: merge). Lanes: Wanted → Searching → Downloading → Seeding → Processing → Importing → Done today |
+| **Needs you** | Needs attention, Attention, Needs your call, need a choice | Always with a count |
+| **Wanted** (pipeline lane) | Missing | Episodes and films that should be on the shelf and aren't |
+| **Upgrades** | Cutoff unmet | "Upgrade until" in profiles |
+| **Never grab** | Blocklist | |
+| **Unmatched files** | Manual import | Downloads Curator couldn't place by itself |
+| **Log** | History | |
+| **Upcoming** | Calendar | Shelf item; agenda first, week grid second |
+| **Choose a release** | Interactive search | |
+| **Test a release** | Release decisions, decision tester | A tool under Find. One stored decision is a **Trace** |
+| **Tracked / Not tracked** | Monitored / Unmonitored | |
+| **Files & folders** | Media management | Settings |
+| **Migrate** | Import from another manager, Import existing | Bring titles in from Sonarr, Radarr, Medusa, Scryer |
+| **Adopt folder** | Import existing folder | Record files where they are |
+| **Edit selected** | Bulk editor, Edit many | Starts from a selection |
+| **Change metadata source** | Switch provider, remap | |
+| **Format score** | CF score | "Custom format" stays as the Settings name (TRaSH term) |
+| **In library** (titles), **Downloaded** (episodes) | Owned, complete | |
+| **Search missing** | Search all, Search all missing | |
+| **Find anything** | Search (palette trigger) | |
+
+- **Breadcrumbs:** sidebar section › item › object › sub-page, e.g. `Shelf › Anime › [title] › S01E12 › Choose a release`. Every crumb but the last is a link; the last has `aria-current="page"`. No "← Back" links; the breadcrumb is the way back.
+- **One home per place.** System is only the pinned sidebar item (no Settings tile); Migrate and backups live in System. IRC is part of Download clients. Settings home gains **Users & access**, **Tags** and **General**.
+- **Every screen has a way in.** Library has a selection column whose bar opens Edit selected. The title page's `⋯` menu and the "Metadata from" control open Change metadata source. The palette opens from the sidebar trigger, Ctrl K / ⌘K, and `/` on pages without a filter.
+- **Account:** the sidebar's user block is a button with Your API key, Change password and Sign out. A Sign in screen covers local accounts, OIDC and "signed in through Tailscale".
+- **First-run setup:** 1 Check (container and database: no choices, Docker fixes on failure) → 2 Admin account → 3 Libraries → 4 Migrate (with the map-to-libraries table) → 5 Downloads → 6 Indexers → 7 Quality → 8 Done. Future steps aren't clickable; Done has no Back. No theme picker (one theme); English only for now.
+
+### Status and colour
+- **Bronze is never status.** It marks actions, selection and the brand. Anything that needs a look is Warning.
+- One colour per status everywhere:
+
+| Status | Colour |
+|---|---|
+| In library, Downloaded, Imported, Upgraded, Grabbed | Good |
+| Searching, Downloading, Seeding, Importing, Live | Active |
+| Processing (FileFlows, external jobs) | Processing |
+| Needs you, Wanted (missing), Waiting (delay profile), Override, Degraded | Warning |
+| Failed, Rejected (rule said no) | Problem |
+| Not needed (not an upgrade, same score), Not tracked, Unaired | Neutral grey text on `#2C261D` |
+
+- Decision verdicts: **Grabbed** · **Not needed** · **Waiting** · **Rejected** · **Override**. Red is only for Rejected and Failed; "not an upgrade" is Not needed, never red.
+- **Categories aren't statuses.** Protocol (Usenet, Torrent, Debrid, XDCC), role and library chips are neutral chips with an icon or letter, no hue. Calendar entries carry a library letter (T, A, M, AM), not a colour.
+- Never colour alone: every status also has a word or icon.
+- **Tokens** (no other hex values in screens): ground `#16130E`, surface `#1E1A14`, surface-2 `#231F17`, chip `#2C261D`, border `#2C271E`, border-strong `#3D3528`, divider `#27221A`, sidebar `#100E0B`, sidebar active `#28231B`; text `#EEEAE3`, text-2 `#DAD1C1`, text-3 `#ADA69B`, text-4 `#978E7F`, label `#948C7D`; accent `#C47645`, accent-hover `#D69974`, accent-ink `#1A1206`, accent-tint `#251B15` / `#F1D3BE`; the five status pairs above.
+- **Links** use accent-hover `#D69974`, underlined on hover and focus. Teal is only for Active status.
+- **Focus ring:** `outline: 2px solid #D69974; outline-offset: 2px`; on bronze buttons add a ground-coloured gap (`box-shadow: 0 0 0 2px #16130E, 0 0 0 4px #D69974`). Never `outline: none` without a `:focus-within` ring on the wrapper.
+
+### Controls
+- **Buttons:** three sizes: 36px (default, header and forms), 30px (compact, in table rows), 44px (phone, and a side panel's full-width submit). Four variants: **Primary** (solid bronze), **Secondary** (`#231F17`, border `#3D3528`), **Ghost** (text, hover background, 30px hit box, for in-row verbs), **Danger** (Problem text on its tint).
+- **Header:** right slot holds page actions, at most one Primary. Section actions sit in the section header as Secondary.
+- **Filters:** pill chips (with counts, selected = bronze outline) for status filters; a segmented control only for view modes; a select for dimensions with more than 5 values.
+- **Type:** page title 24/650 Fraunces; detail title (a title, film or collection page) 28/650 Fraunces; editor title (object in a side panel) 18/650 Inter; section title 15/600 Inter; body 14; meta 12–13; section labels Inter 11/600 uppercase, `.08em`, `#948C7D`.
+- **Grids** use `repeat(auto-fit, minmax(min(280px, 100%), 1fr))`, never a fixed column count.
+
+### Saving and destructive actions
+- **Settings autosave per field** (Ian, 2026-12-15): on change for toggles and selects, on blur for text, debounced. The field shows "Saved" with Undo for 10 s; errors show inline under the field. No page Save buttons. A setting with a large effect (a naming format that renames files, a root folder move) asks first with a preview: "This renames 4,912 files · Preview · Rename now · Only new files".
+- **Reversible actions** (untrack, unlink, remove from Never grab, apply a TRaSH update, rename) act at once and show a toast with Undo for 10 s plus a Log entry. No dialog.
+- **Irreversible actions** (delete files, restore a backup, revoke an API key, delete a user) use a dialog that names the exact effect ("Deletes 25 files, 31.4 GB, from /data/anime/…"), preselects the safe option ("Keep files"), and asks for the title to be typed before deleting files.
+- **Test buttons** show both outcomes: success with what was read, failure with the cause and the fix.
+
+### States
+Every list, grid and panel has a designed **skeleton**, **empty** state (what it is and the next action), **error** state (what failed, what to do) and, for live views, a **Reconnecting…** state. Required at minimum: empty shelf (Add title, Adopt folder, Migrate), empty pipeline ("Nothing in flight · next RSS sync in 9 min"), no search results (per-source summary and why), provider down, database unreachable (full page, Docker fix), offline.
+
+### Speed
+- **One request per screen.** The shell loads from one cached `/api/shell` call (counts, health, user, libraries) plus a single **SSE stream** `/api/events` for live counts, progress, health and job results. No Refresh buttons; a small "Live / Reconnecting…" marker in the top bar.
+- **Keyset pagination** on `(sort key, id)` everywhere; never OFFSET. Grids and long lists are **virtualised** (fetch 120 at a time) and keep scroll position on Back. Logs and history load older pages at the bottom and offer a date jump.
+- **Posters** are resized on the server to two WebP sizes with immutable URLs, lazy-loaded, and their **dominant colour** is stored so the tinted placeholder shows instantly.
+- **Title pages** render the open season only; others collapse to one summary line. Tabs swap only their panel under a header that never changes height.
+- **Choose a release streams** results in as each source answers, with a per-source strip (pending, count, timed out, error), sorted by score as they arrive. It opens on the last cached results so it's never empty.
+- **Bulk actions return at once:** they enqueue a job and the button becomes "Queued · 38 searches". Likely-to-succeed changes (track, category, profile) update optimistically and roll back with an error toast.
+- **Fonts are self-hosted**, embedded in the binary as subset WOFF2: Inter 400/500/600, Fraunces 650, JetBrains Mono 400. `font-display: swap`. No request ever leaves the server for the UI.
+- **Prefetch** a route on hover or focus of its link.
+- **Keyboard:** Ctrl K / ⌘K palette; `/` focuses the page filter; `g` then `s` Shelf, `p` Pipeline, `u` Upcoming, `l` Log, `,` Settings; in lists `j`/`k` move, `x` select, `Shift+x` range, `s` search selected, `c` choose a release, `Enter` open; `?` shows all shortcuts. The palette and tooltips show shortcuts.
+
+## Screen inventory (`design/screens/`, listed in `design/screens.json`)
+Shelf: Library (Library grid (template for TV, Anime, Movies, Anime Movies)), Main (Title page — Episodes), TitleDecisions (Title page — Decisions), Movie (Movie page (Movies)), Film (Linked film (Anime Movies)), Collections, Collection (Collection detail), Upcoming (Upcoming (agenda and week)), EditSelected (Edit selected), ChangeSource (Change metadata source (preview)), ChooseRelease (Choose a release (one episode)) ·
+Find: AddTitle (Add title), Xdcc (XDCC), TestRelease (Test a release) ·
+Pipeline: Pipeline (Pipeline (in flight, wanted, upgrades, never grab)), Unmatched (Unmatched files), Log ·
+Getting started: SignIn (Sign in (local, OIDC, Tailscale)), SetupCheck (Setup 1 — Check container and database), SetupAccount (Setup 2 — Admin account), SetupLibraries (Setup 3 — Libraries), SetupMigrate (Setup 4 — Migrate (optional)), SetupDownloads (Setup 5 — Downloads), SetupIndexers (Setup 6 — Indexers), SetupQuality (Setup 7 — Quality), SetupDone (Setup 8 — Done) ·
+Settings: Settings (Settings — home), General, Files (Files & folders), Naming, Categories, Profiles (Quality profiles), Trash (Custom formats & TRaSH sync), CfGuide (New custom format (guided)), Providers (Metadata providers), Indexers, Clients (Download clients), Irc (Download clients — IRC & XDCC), Lists (Import lists), ListAdd (Import lists — add a list), Processing (External processing (FileFlows)), Connections (Media servers & notifications), Api (Sonarr & Radarr API), Security (Security & proxies), RemoteAccess (Remote access (Tailscale)), Users (Users & access), Tags ·
+System: System (System (health, database, updates, logs)), Migrate (Migrate from Sonarr, Radarr, Medusa, Scryer) ·
+Shell, patterns & phone: Nav (Find anything (Ctrl K), account menu, shortcuts), States (Loading, empty and error states), Dialogs (Undo, confirm and preview patterns), PhoneSeries (Phone — Shelf), PhoneAdd (Phone — Add title), PhonePipeline (Phone — Pipeline), PhoneUpcoming (Phone — Upcoming), PhoneMore (Phone — More).
+Old file names (before 2026-12-15): Queue+Wanted→Pipeline, Calendar→Upcoming, ManualImport→Unmatched, History→Log, Decisions→TestRelease, Search→ChooseRelease, Bulk→EditSelected, Remap→ChangeSource, Media→Files, SetupDatabase→SetupCheck, SetupWelcome→SetupAccount, Setup→SetupMigrate, PhoneQueue→PhonePipeline, PhoneWanted→PhoneUpcoming. The Identity* explorations are in `design/explorations/`.
 
 All names, IDs, counts, versions and release groups in the mockups are sample data.
 

@@ -1,0 +1,1 @@
+2026-12-15T11:41:33.100Z | curator, m1-skeleton, shell.py, ui rules, job queue, postgres, docker first, prototype | Curator: self-hosted Go media manager replacing Sonarr/Radarr. Goal: milestone 1 skeleton (config, PostgreSQL layer, mig | 2026-12-15/handoff-2026-12-15T11-41-33-100Z.md
