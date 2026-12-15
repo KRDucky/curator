@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — Choose a release</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#16130E}
+a{color:#D69974;text-decoration:none}a:hover,a:focus-visible{text-decoration:underline;text-underline-offset:2px}
+button,a,input,select,textarea{transition:background-color .12s,border-color .12s,color .12s}
+button{cursor:pointer}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #D69974;outline-offset:2px}
+.fw:focus-within{outline:2px solid #D69974;outline-offset:2px}
+h1,h2{font-family:'Fraunces',Georgia,serif;font-optical-sizing:auto}h1{letter-spacing:-0.015em!important}
+.sb a:hover,.sb button:hover{background:#1F1B15;color:#EEEAE3;text-decoration:none}
+.sb{position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto}.bt{display:none}@media (max-width:1023px){.sb{flex:0 0 64px!important;max-width:64px!important;padding:16px 8px!important;gap:16px!important}.sb a,.sb button{justify-content:center!important;padding:0!important;gap:0!important;position:relative}.sb a>span:not(:first-child),.sb button>span:not(:first-child),.sb>div>span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}.sb a>span[data-dot]{position:absolute!important;top:8px;right:12px;width:7px!important;height:7px!important;clip:auto!important}}@media (max-width:639px){.sb{display:none!important}.bt{display:grid!important;flex:1 1 100%;position:sticky;bottom:0;align-self:flex-end;z-index:5}}
+@keyframes crspin{to{transform:rotate(360deg)}}.crspin{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid #3D3528;border-top-color:#86BBA6;animation:crspin .8s linear infinite}@media (prefers-reduced-motion:reduce){.crspin{animation:none;border-top-color:#86BBA6}}
+.crrow{transition:background-color .4s}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #16130E; color: #EEEAE3; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-wrap: wrap">
+<nav class="sb" aria-label="Main" style="flex: 0 0 232px; max-width: 232px; background: #100E0B; border-right: 1px solid #27221A; padding: 16px 12px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box">
+<a href="Library.dc.html" aria-label="Curator, go to the shelf" style="display: flex; align-items: center; gap: 10px; padding: 2px 6px; color: #EEEAE3; text-decoration: none"><span style="width: 28px; height: 28px; border-radius: 8px; background: #C47645; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16.5 7.2a6.6 6.6 0 1 0 0 9.6" stroke="#1A1206" stroke-width="2.6" stroke-linecap="round"></path><circle cx="16.9" cy="12" r="1.8" fill="#1A1206"></circle></svg></span><span style="font-family: 'Fraunces', Georgia, serif; font-weight: 650; font-size: 18px; letter-spacing: -0.01em">Curator</span></a>
+<a href="Nav.dc.html" aria-keyshortcuts="Control+K Meta+K" style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #2C271E; background: #1C1812; color: #ADA69B; font-size: 13px; text-decoration: none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><span style="flex: 1">Find anything</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 1px 5px; border-radius: 4px; border: 1px solid #3D3528; color: #ADA69B">Ctrl K</span></a>
+<div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948C7D; padding: 0 10px 6px">SHELF</span><a href="Library.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg><span style="flex: 1">TV</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">412</span></a><a href="Library.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; background: #28231B; color: #EEEAE3; font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C47645" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"></path></svg><span style="flex: 1">Anime</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">186</span></a><a href="Library.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"></path></svg><span style="flex: 1">Movies</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">1,204</span></a><a href="Library.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"></path><path d="M4 10l1.5-5h14L18 10M9 5l-1 5M14 5l-1 5"></path></svg><span style="flex: 1">Anime Movies</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">97</span></a><a href="Collections.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"></path><path d="M3 13l9 5 9-5"></path></svg><span style="flex: 1">Collections</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">64</span></a><a href="Upcoming.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg><span style="flex: 1">Upcoming</span></a></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948C7D; padding: 0 10px 6px">FIND</span><a href="AddTitle.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg><span style="flex: 1">Add title</span></a><a href="Xdcc.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"></path></svg><span style="flex: 1">XDCC</span></a><a href="TestRelease.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L5 19a1 1 0 0 0 .9 1.5h12.2A1 1 0 0 0 19 19l-5-10V3"></path><path d="M7.5 14h9"></path></svg><span style="flex: 1">Test a release</span></a></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948C7D; padding: 0 10px 6px">PIPELINE</span><a href="Pipeline.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11M4 12h16M4 17h7"></path><path d="M15 4l3 3-3 3"></path></svg><span style="flex: 1">Pipeline</span><span data-dot aria-label="3 need you" style="font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: #2B2816; color: #D8C97E; font-variant-numeric: tabular-nums">3</span></a><a href="Unmatched.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l3-8h10l3 8v6H4z"></path><path d="M4 13h5l1 2h4l1-2h5"></path></svg><span style="flex: 1">Unmatched files</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">2</span></a><a href="Log.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span style="flex: 1">Log</span></a></div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 1px; padding-top: 12px; border-top: 1px solid #27221A"><a href="Settings.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg><span style="flex: 1">Settings</span></a><a href="System.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg><span style="flex: 1">System</span><span data-dot aria-label="2 warnings" style="width: 7px; height: 7px; border-radius: 50%; background: #D8C97E"></span></a><button type="button" aria-haspopup="menu" aria-label="Account: Owner, Admin. Open menu" style="display: flex; align-items: center; gap: 10px; margin-top: 8px; min-height: 44px; padding: 0 10px; border-radius: 8px; border: 0; background: transparent; color: #EEEAE3; font: inherit; text-align: left"><span style="width: 28px; height: 28px; flex: none; border-radius: 50%; background: #251B15; color: #F1D3BE; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">O</span><span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 600">Owner</span><span style="font-size: 11px; color: #978E7F">Admin · via Tailscale</span></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#978E7F" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"></path></svg></button></div>
+</nav>
+<div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; min-height: 60px; padding: 10px 32px; border-bottom: 1px solid #27221A; box-sizing: border-box">
+<nav aria-label="Breadcrumb" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: #ADA69B"><a href="Library.dc.html" style="color: #ADA69B">Shelf</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#615B50" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><a href="Library.dc.html" style="color: #ADA69B">Anime</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#615B50" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><a href="Main.dc.html" style="color: #ADA69B">[Series title]</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#615B50" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><a href="Main.dc.html" style="color: #ADA69B">S01E12</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#615B50" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><span aria-current="page" style="color: #EEEAE3; font-weight: 600">Choose a release</span></nav>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><button type="button" onClick="{{again}}" style="height: 36px; padding: 0 14px; border-radius: 8px; background: #231F17; border: 1px solid #3D3528; color: #EEEAE3; font: inherit; font-size: 13px; font-weight: 500">Search again</button></div>
+</header>
+
+<div style="width: 100%; max-width: 1440px; box-sizing: border-box; margin: 0; padding: 28px 32px 56px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 650">Choose a release · [Series title] S01E12 <span style="color: #ADA69B; font-weight: 650">(absolute 12)</span></h1>
+<span style="color: #ADA69B; line-height: 1.5">You have: <span style="color: #DAD1C1">WEB 1080p</span> · format score <span style="font-family: 'JetBrains Mono', monospace; color: #DAD1C1">1400</span> (seeding) · profile Anime 1080p, upgrade until <span style="font-family: 'JetBrains Mono', monospace; color: #DAD1C1">1600</span></span>
+</div>
+
+<section aria-label="Sources" style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #948C7D">Sources</span>
+<span role="status" aria-live="polite" style="font-size: 13px; color: #DAD1C1">{{progress}}</span>
+<span style="font-size: 12px; color: #978E7F; margin-left: auto">{{cacheNote}}</span>
+</div>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{sources}}" as="s" hint-placeholder-count="9">
+<li title="{{s.title}}" style="{{s.style}}"><span aria-hidden="true" style="display: inline-flex; width: 12px; justify-content: center; color: #ADA69B; font-size: 11px">{{s.proto}}</span><span style="color: #EEEAE3">{{s.name}}</span><sc-if value="{{s.pending}}" hint-placeholder-val="{{ false }}"><span class="crspin" aria-hidden="true"></span></sc-if><span style="{{s.stateStyle}}">{{s.state}}</span><sc-if value="{{s.fix}}" hint-placeholder-val="{{ false }}"><a href="Indexers.dc.html" style="font-size: 12px">Fix</a></sc-if></li>
+</sc-for>
+</ul>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+<button type="button" onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">{{f.label}} <span style="color: {{f.countColor}}; font-variant-numeric: tabular-nums">{{f.n}}</span></button>
+</sc-for>
+<span aria-hidden="true" style="width: 1px; height: 20px; background: #3D3528; margin: 0 6px"></span>
+<sc-for list="{{protos}}" as="p" hint-placeholder-count="4">
+<button type="button" aria-pressed="false" style="height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid #3D3528; background: transparent; color: #DAD1C1; font: inherit; font-size: 13px"><span aria-hidden="true" style="color: #ADA69B">{{p.icon}}</span> {{p.label}} <span style="color: #978E7F; font-variant-numeric: tabular-nums">{{p.n}}</span></button>
+</sc-for>
+<span style="margin-left: auto; font-size: 13px; color: #ADA69B">Sorted by format score as results arrive</span>
+</div>
+
+<section aria-label="Releases" style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px; overflow: hidden"><div style="overflow-x: auto">
+<table style="width: 100%; min-width: 1000px; border-collapse: collapse; font-size: 13px">
+<thead><tr style="color: #ADA69B; text-align: left">
+<th scope="col" style="padding: 12px 16px; font-weight: 500">Release</th>
+<th scope="col" style="padding: 12px 8px; font-weight: 500">Protocol · source</th>
+<th scope="col" style="padding: 12px 8px; font-weight: 500">Size · peers</th>
+<th scope="col" style="padding: 12px 8px; font-weight: 500">Quality</th>
+<th scope="col" style="padding: 12px 8px; font-weight: 500; text-align: right; white-space: nowrap">Format score <button type="button" aria-label="What is format score?" title="The scores of every custom format this release matches, added up. Higher is better." style="width: 18px; height: 18px; padding: 0; border-radius: 999px; border: 1px solid #3D3528; background: #231F17; color: #ADA69B; font: inherit; font-size: 10px; font-weight: 600; vertical-align: 1px">?</button></th>
+<th scope="col" style="padding: 12px 8px; font-weight: 500">Verdict</th>
+<th scope="col" style="padding: 12px 16px; font-weight: 500"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Actions</span></th>
+</tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<tr class="crrow" style="border-top: 1px solid #27221A; {{r.rowStyle}}">
+<td style="padding: 11px 16px; min-width: 240px; max-width: 420px"><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: {{r.nameColor}}; overflow-wrap: anywhere">{{r.name}}</span><sc-if value="{{r.tag}}" hint-placeholder-val="{{ false }}"><span style="padding: 1px 7px; border-radius: 999px; background: #2C261D; color: #ADA69B; font-size: 11px">{{r.tag}}</span></sc-if></div></td>
+<td style="padding: 11px 8px; white-space: nowrap"><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; background: #2C261D; color: #DAD1C1; font-size: 12px"><span aria-hidden="true" style="color: #ADA69B">{{r.icon}}</span>{{r.proto}}</span><span style="font-size: 12px; color: #ADA69B">{{r.src}}</span></div></td>
+<td style="padding: 11px 8px; white-space: nowrap"><div style="display: flex; flex-direction: column; gap: 2px"><span style="color: #DAD1C1">{{r.size}}</span><span style="font-size: 12px; color: #ADA69B">{{r.peers}}</span></div></td>
+<td style="padding: 11px 8px; white-space: nowrap; color: #DAD1C1">{{r.quality}}</td>
+<td style="padding: 11px 8px; text-align: right; font-family: 'JetBrains Mono', monospace; color: #EEEAE3">{{r.scoreText}}</td>
+<td style="padding: 11px 8px; min-width: 170px"><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="{{r.pill}}">{{r.verdict}}</span><span style="font-size: 12px; color: #ADA69B">{{r.why}}</span></div></td>
+<td style="padding: 11px 16px; text-align: right; white-space: nowrap"><a href="TestRelease.dc.html" style="display: inline-flex; align-items: center; height: 30px; padding: 0 8px; border-radius: 6px; font-size: 13px">Why</a> <button type="button" style="{{r.btn}}">{{r.action}}</button></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div></section>
+
+<p style="margin: 0; font-size: 13px; color: #ADA69B; line-height: 1.5">“Grab anyway…” asks you to confirm, then records an <span style="padding: 1px 7px; border-radius: 999px; background: #2B2816; color: #D8C97E; font-size: 12px">Override</span> with its reason in the <a href="Log.dc.html">Log</a>. Your rules stay as they are.</p>
+</div>
+</div>
+<nav class="bt" aria-label="Main (narrow screens)" style="grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid #2C271E; background: #1C1812; padding: 6px 4px 10px"><a href="Library.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #F1D3BE; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14"></path></svg>Shelf</a><a href="AddTitle.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>Add</a><a href="Pipeline.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11M4 12h16M4 17h7"></path><path d="M15 4l3 3-3 3"></path></svg>Pipeline</a><a href="Upcoming.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Upcoming</a><a href="PhoneMore.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg>More</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  // Simulates results streaming in: each source answers at its own time.
+  // #cached freezes the opening state, #done shows the finished search.
+  run() {
+    const hash = (typeof location !== 'undefined' && location.hash) || '';
+    if (hash === '#cached') return;
+    if (hash === '#done') { this.setState({ t: 99999 }); return; }
+    [400, 500, 800, 900, 1200, 1500, 2600, 2800, 6000].forEach((ms) => setTimeout(() => this.setState({ t: ms }), ms));
+  }
+  renderVals() {
+    if (!this._started) { this._started = true; setTimeout(() => this.run(), 0); }
+    const st = this.state || {};
+    const t = st.t || 0;
+    const filter = st.filter || 'all';
+    const P = { torrent: ['⇅', 'Torrent'], usenet: ['▤', 'Usenet'], debrid: ['☁', 'Debrid'], xdcc: ['#', 'XDCC'] };
+    // Sample data only. at = ms after the search starts; late = answered after 2 s.
+    const SOURCES = [
+      { name: 'SubsPlease packlist', p: 'xdcc', at: 400, n: 1 },
+      { name: 'Real-Debrid cache', p: 'debrid', at: 500, n: 1 },
+      { name: 'Nyaa', p: 'torrent', at: 800, n: 3 },
+      { name: 'nibl', p: 'xdcc', at: 900, n: 0 },
+      { name: 'NZBgeek', p: 'usenet', at: 1200, n: 2 },
+      { name: 'Indexer C (Jackett)', p: 'torrent', at: 1500, err: '401 from Jackett: check the API key' },
+      { name: 'Public tracker B', p: 'torrent', at: 2600, n: 1 },
+      { name: 'Private tracker A', p: 'torrent', at: 2800, timeout: true },
+      { name: 'NZBHydra2', p: 'usenet', at: 6000, n: 0 }
+    ];
+    const ROWS = [
+      { name: '[Group] Series Title - 12 (BD 1080p HEVC 10bit FLAC)', src: 'Nyaa', p: 'torrent', cached: true, size: '2.1 GB', peers: '48 seeders', quality: 'Bluray-1080p', score: 1550, verdict: 'Accepted', why: 'Upgrade from 1400' },
+      { name: '[NewGroup] Series Title - 12 (1080p WEB)', src: 'NZBgeek', p: 'usenet', size: '1.3 GB', peers: '20 min old', quality: 'WEB 1080p', score: 1500, verdict: 'Waiting', why: 'Delay profile: Usenet waits 2 h · 1 h 40 min left' },
+      { name: '[SubsPlease] Series Title - 12 (1080p) [ABCD1234]', src: 'Nyaa', p: 'torrent', cached: true, size: '1.4 GB', peers: '512 seeders', quality: 'WEB 1080p', score: 1400, verdict: 'Not needed', why: 'Same score as the file you have' },
+      { name: '[SubsPlease] Series Title - 12 (1080p)', src: 'SubsPlease packlist · Rizon', p: 'xdcc', size: '1.4 GB', peers: 'bot online', quality: 'WEB 1080p', score: 1400, verdict: 'Not needed', why: 'Same score as the file you have' },
+      { name: 'Series Title - 12 [1080p]', src: 'Real-Debrid cache', p: 'debrid', cached: true, size: '1.4 GB', peers: 'cached · instant', quality: 'WEB 1080p', score: 1400, verdict: 'Not needed', why: 'Same score as the file you have' },
+      { name: 'Series.Title.S01E12.1080p.WEB-DL.AAC2.0.H.264-Group', src: 'NZBgeek', p: 'usenet', cached: true, size: '1.3 GB', peers: '2 h old', quality: 'WEB 1080p', score: 1200, verdict: 'Not needed', why: 'Lower score than the file you have' },
+      { name: '[Group] Series Title - 12 [720p]', src: 'Nyaa', p: 'torrent', cached: true, size: '350 MB', peers: '90 seeders', quality: 'WEB 720p', score: 300, verdict: 'Rejected', why: "720p isn't allowed in Anime 1080p" },
+      { name: 'Series Title 12 RAW 1080p', src: 'Public tracker B', p: 'torrent', size: '1.9 GB', peers: '12 seeders', quality: 'WEB 1080p', score: -10000, verdict: 'Rejected', why: 'Matches Anime Raws (−10000)' }
+    ];
+    const srcOf = (name) => SOURCES.find((s) => name.indexOf(s.name) === 0);
+    const answered = (s) => t >= s.at;
+    const pill = (bg, fg) => 'padding: 3px 9px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: ' + bg + '; color: ' + fg;
+    const V = { 'Accepted': pill('#1E2A17', '#A6CC8A'), 'Waiting': pill('#2B2816', '#D8C97E'), 'Not needed': pill('#2C261D', '#ADA69B'), 'Rejected': pill('#33191A', '#EC8F8B') };
+    const primary = 'height: 30px; padding: 0 12px; border-radius: 8px; border: 0; background: #C47645; color: #1A1206; font: inherit; font-size: 13px; font-weight: 600';
+    const secondary = 'height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font: inherit; font-size: 13px';
+    const ghost = 'height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #DAD1C1; font: inherit; font-size: 13px';
+
+    const visible = ROWS.filter((r) => r.cached || answered(srcOf(r.src)))
+      .map((r) => { const s = srcOf(r.src); const fresh = answered(s); return { ...r, fresh, late: fresh && s.at > 2000 }; })
+      .sort((a, b) => b.score - a.score);
+    const top = visible.find((r) => r.verdict === 'Accepted');
+    const shown = visible.filter((r) => filter === 'all' || r.verdict === filter);
+    const done = SOURCES.filter(answered).length;
+    const pending = SOURCES.length - done;
+    const pillStyle = (on) => 'height: 30px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 13px; ' + (on ? 'border: 1px solid #C47645; background: #251B15; color: #F1D3BE; font-weight: 600' : 'border: 1px solid #3D3528; background: transparent; color: #DAD1C1');
+    const F = (id, label) => ({ label, on: filter === id, n: id === 'all' ? visible.length : visible.filter((r) => r.verdict === id).length,
+      countColor: filter === id ? '#F1D3BE' : '#978E7F', style: pillStyle(filter === id), pick: () => this.setState({ filter: id }) });
+    const chip = 'display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 4px 10px; border-radius: 12px; font-size: 12px; max-width: 100%; box-sizing: border-box; ';
+
+    return {
+      again: () => { this.setState({ t: 0 }); this.run(); },
+      progress: pending ? 'Searching · ' + done + ' of ' + SOURCES.length + ' sources answered' : 'Done · all ' + SOURCES.length + ' sources answered or gave up',
+      cacheNote: t === 0 ? 'Showing results from 3 min ago while sources answer' : 'Opened on results from 3 min ago',
+      sources: SOURCES.map((s) => {
+        const a = answered(s);
+        let state, stateStyle = 'color: #ADA69B', bg = 'background: #2C261D', title = '';
+        if (!a) { state = 'searching…'; title = 'Waiting for an answer'; }
+        else if (s.err) { state = 'error · ' + s.err; stateStyle = 'color: #F2B5B1'; bg = 'background: #33191A'; title = s.err; }
+        else if (s.timeout) { state = 'timed out (5 s limit)'; stateStyle = 'color: #D8C97E'; bg = 'background: #2B2816'; title = 'No answer within 5 s. Raise the limit in Settings › Indexers.'; }
+        else { state = s.n ? s.n + ' found' : 'none'; title = 'Answered in ' + (s.at / 1000).toFixed(1) + ' s'; }
+        return { name: s.name, proto: P[s.p][0], state, stateStyle, title, pending: !a, fix: a && !!s.err, style: chip + bg };
+      }),
+      filters: [F('all', 'All'), F('Accepted', 'Accepted'), F('Waiting', 'Waiting'), F('Not needed', 'Not needed'), F('Rejected', 'Rejected')],
+      protos: ['torrent', 'usenet', 'debrid', 'xdcc'].map((k) => ({ icon: P[k][0], label: P[k][1], n: visible.filter((r) => r.p === k).length })),
+      rows: shown.map((r) => {
+        const ok = r.verdict === 'Accepted', wait = r.verdict === 'Waiting';
+        return { ...r, icon: P[r.p][0], proto: P[r.p][1],
+          scoreText: r.score < 0 ? '−' + Math.abs(r.score) : String(r.score),
+          tag: r.fresh ? (r.late ? 'late' : '') : 'from 3 min ago',
+          nameColor: r.fresh ? '#EEEAE3' : '#ADA69B',
+          rowStyle: r === top ? 'background: #231F17' : '',
+          pill: V[r.verdict],
+          action: ok ? 'Grab' : wait ? 'Grab now' : 'Grab anyway…',
+          btn: r === top ? primary : (ok || wait) ? secondary : ghost };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

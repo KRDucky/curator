@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — Setup: Check</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#16130E}
+a{color:#D69974;text-decoration:none}a:hover,a:focus-visible{text-decoration:underline;text-underline-offset:2px}
+button,a,input,select,textarea{transition:background-color .12s,border-color .12s,color .12s}
+button{cursor:pointer}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #D69974;outline-offset:2px}
+.fw:focus-within{outline:2px solid #D69974;outline-offset:2px}
+h1,h2{font-family:'Fraunces',Georgia,serif;font-optical-sizing:auto}h1{letter-spacing:-0.015em!important}
+.pri:hover{background:#D69974!important;text-decoration:none!important}.pri:focus-visible{outline:0!important;box-shadow:0 0 0 2px #16130E,0 0 0 4px #D69974}
+.sec:hover{background:#2C261D!important;text-decoration:none!important}.gh:hover{background:#231F17!important;text-decoration:none!important}
+.vh{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+.st{display:flex;flex-wrap:nowrap;gap:6px;list-style:none;margin:0;padding:0}.st a:hover{background:#2C261D!important;text-decoration:none!important}
+@media (max-width:759px){.st .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.st [aria-current] .lb{position:static;width:auto;height:auto;clip:auto}}
+@media (max-width:639px){.wz{height:44px!important}.wzm{padding:20px 16px 40px!important}.wzh{padding:12px 16px!important}}
+@media (max-width:479px){.st [aria-current] .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.st li>*{padding:0 5px!important}.st{gap:4px}}
+.hint{position:relative}.hint .tip{display:none;position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:260px;padding:10px 12px;border-radius:8px;background:#231F17;border:1px solid #3D3528;color:#DAD1C1;font-size:12px;font-weight:400;line-height:1.5;text-align:left;z-index:10;white-space:normal}.hint:hover .tip,.hint:focus-visible .tip{display:block}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #16130E; color: #EEEAE3; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+<header class="wzh" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 28px; border-bottom: 1px solid #2C271E">
+<div style="display: flex; align-items: center; gap: 10px"><svg width="26" height="26" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="6" fill="#C47645"></rect><path d="M23 11.5a8 8 0 1 0 0 11" fill="none" stroke="#1A1206" stroke-width="3.2" stroke-linecap="round"></path><circle cx="23.5" cy="17" r="2.2" fill="#1A1206"></circle></svg><span style="font-family: 'Fraunces', Georgia, serif; font-weight: 650; font-size: 19px">Curator</span><span style="color: #ADA69B">/ Setup</span></div>
+<span style="font-size: 13px; color: #ADA69B">Step 1 of 8 · Check</span>
+</header>
+<main class="wzm" style="max-width: 1440px; margin: 0 auto; padding: 28px 32px 56px; box-sizing: border-box">
+<div style="max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+<nav aria-label="Setup progress"><ol class="st"><li><span aria-current="step" style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 6px; border-radius: 999px; font-size: 13px; white-space: nowrap; box-sizing: border-box; background: #251B15; color: #F1D3BE; font-weight: 600; border: 1px solid #C47645"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; font-size: 11px; font-weight: 600; flex: none; background: #C47645; color: #1A1206">1</span><span class="lb">Check</span><span class="vh">, step 1 of 8, current</span></span></li><li><span style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 6px; border-radius: 999px; font-size: 13px; white-space: nowrap; box-sizing: border-box; color: #978E7F; border: 1px solid #2C271E"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; font-size: 11px; font-weight: 600; flex: none; border: 1px solid #3D3528; box-sizing: border-box">2</span><span class="lb">Admin account</span><span class="vh">, step 2, not reached yet</span></span></li><li><span style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 6px; border-radius: 999px; font-size: 13px; white-space: nowrap; box-sizing: border-box; color: #978E7F; border: 1px solid #2C271E"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; font-size: 11px; font-weight: 600; flex: none; border: 1px solid #3D3528; box-sizing: border-box">3</span><span class="lb">Libraries</span><span class="vh">, step 3, not reached yet</span></span></li><li><span style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 6px; border-radius: 999px; font-size: 13px; white-space: nowrap; box-sizing: border-box; color: #978E7F; border: 1px solid #2C271E"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; font-size: 11px; font-weight: 600; flex: none; border: 1px solid #3D3528; box-sizing: border-box">4</span><span class="lb">Migrate</span><span class="vh">, step 4, not reached yet</span></span></li><li><span style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 6px; border-radius: 999px; font-size: 13px; white-space: nowrap; box-sizing: border-box; color: #978E7F; border: 1px solid #2C271E"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; font-size: 11px; font-weight: 600; flex: none; border: 1px solid #3D3528; box-sizing: border-box">5</span><span class="lb">Downloads</span><span class="vh">, step 5, not reached yet</span></span></li><li><span style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 6px; border-radius: 999px; font-size: 13px; white-space: nowrap; box-sizing: border-box; color: #978E7F; border: 1px solid #2C271E"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; font-size: 11px; font-weight: 600; flex: none; border: 1px solid #3D3528; box-sizing: border-box">6</span><span class="lb">Indexers</span><span class="vh">, step 6, not reached yet</span></span></li><li><span style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 6px; border-radius: 999px; font-size: 13px; white-space: nowrap; box-sizing: border-box; color: #978E7F; border: 1px solid #2C271E"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; font-size: 11px; font-weight: 600; flex: none; border: 1px solid #3D3528; box-sizing: border-box">7</span><span class="lb">Quality</span><span class="vh">, step 7, not reached yet</span></span></li><li><span style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 6px; border-radius: 999px; font-size: 13px; white-space: nowrap; box-sizing: border-box; color: #978E7F; border: 1px solid #2C271E"><span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; font-size: 11px; font-weight: 600; flex: none; border: 1px solid #3D3528; box-sizing: border-box">8</span><span class="lb">Done</span><span class="vh">, step 8, not reached yet</span></span></li></ol></nav>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 650">Curator checks its container and database</h1>
+<p style="margin: 0; color: #ADA69B; line-height: 1.55; font-size: 14px; max-width: 72ch">Welcome. Before anything else, Curator checks the container it runs in and the PostgreSQL database it will use. There's nothing to choose here. If a check fails, Curator says which environment variable or compose lines to change; change them, restart the container and press Check again.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><span style="{{sumStyle}}">{{summary}}</span></div>
+<section style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0"><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><h2 style="margin: 0; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 600">Container</h2><span style="font-size: 13px; color: #ADA69B; line-height: 1.5">Read from the container's environment and mounts.</span></div><div><sc-for list="{{container}}" as="r" hint-placeholder-count="5">
+<div style="display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #27221A">
+<span aria-hidden="true" style="width: 18px; text-align: center; font-weight: 700; color: {{r.c}}; flex: none">{{r.i}}</span>
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px"><span style="font-size: 13px; color: #EEEAE3; line-height: 1.5"><span class="vh">{{r.w}}: </span>{{r.t}}</span><span style="font-size: 12px; color: #978E7F; line-height: 1.5; overflow-wrap: anywhere">{{r.d}}</span></span>
+<span style="margin-left: auto; flex: none"><span style="{{r.ps}}">{{r.p}}</span></span>
+</div>
+</sc-for></div><sc-if value="{{f.fs}}" hint-placeholder-val="{{ false }}"><div role="alert" style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding: 14px 16px; border-radius: 10px; background: #231F17; border: 1px solid #3D3528; border-left: 3px solid {{fixbar}}">
+<span style="font-weight: 600; font-size: 14px">Media and downloads are on different filesystems</span>
+<span style="font-size: 13px; color: #DAD1C1; line-height: 1.55">Hardlinks and instant moves only work inside one filesystem. As mounted now, every import is a full copy and seeding torrents take double the space. Mount one parent folder that holds both, and give your download clients the same path:</span>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12px; color: #978E7F; font-family: 'JetBrains Mono', monospace">compose.yaml</span><button type="button" class="gh" style="height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #DAD1C1; font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path></svg>Copy</button></div><pre style="margin: 0; padding: 12px 14px; background: #16130E; border: 1px solid #2C271E; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; color: #DAD1C1; overflow-x: auto; white-space: pre">services:
+  curator:
+    volumes:
+      - /mnt/tank/data:/data      # holds media/ and downloads/
+  qbittorrent:
+    volumes:
+      - /mnt/tank/data:/data</pre></div>
+<span style="font-size: 12px; color: #978E7F">You can continue anyway; imports will copy files until this is fixed.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><button type="button" class="sec" style="height: 36px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; white-space: nowrap; text-decoration: none; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font-weight: 500">Check again</button><span style="font-size: 12px; color: #978E7F">Restart the container after changing compose: <span style="font-family: 'JetBrains Mono', monospace">docker compose up -d</span></span></div>
+</div>
+</sc-if></section>
+<section style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0"><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><h2 style="margin: 0; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 600">Database</h2><span style="font-size: 13px; color: #ADA69B; line-height: 1.5">PostgreSQL 15 or newer, from <span style="font-family: 'JetBrains Mono', monospace">DATABASE_URL</span>. Nothing to choose: Curator tests what the container gives it.</span></div><div><sc-for list="{{db}}" as="r" hint-placeholder-count="5">
+<div style="display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #27221A">
+<span aria-hidden="true" style="width: 18px; text-align: center; font-weight: 700; color: {{r.c}}; flex: none">{{r.i}}</span>
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px"><span style="font-size: 13px; color: #EEEAE3; line-height: 1.5"><span class="vh">{{r.w}}: </span>{{r.t}}</span><span style="font-size: 12px; color: #978E7F; line-height: 1.5; overflow-wrap: anywhere">{{r.d}}</span></span>
+<span style="margin-left: auto; flex: none"><span style="{{r.ps}}">{{r.p}}</span></span>
+</div>
+</sc-for></div><sc-if value="{{f.nourl}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding: 14px 16px; border-radius: 10px; background: #231F17; border: 1px solid #3D3528; border-left: 3px solid {{fixbar}}">
+<span style="font-weight: 600; font-size: 14px">Set DATABASE_URL</span>
+<span style="font-size: 13px; color: #DAD1C1; line-height: 1.55">Curator stores everything in PostgreSQL 15 or newer and reads where it is from <span style="font-family: 'JetBrains Mono', monospace">DATABASE_URL</span>. The example compose file runs PostgreSQL next to Curator; add these lines if yours doesn't.</span>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12px; color: #978E7F; font-family: 'JetBrains Mono', monospace">compose.yaml</span><button type="button" class="gh" style="height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #DAD1C1; font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path></svg>Copy</button></div><pre style="margin: 0; padding: 12px 14px; background: #16130E; border: 1px solid #2C271E; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; color: #DAD1C1; overflow-x: auto; white-space: pre">services:
+  curator:
+    # image, ports and other volumes as before
+    environment:
+      DATABASE_URL: postgres://curator:${POSTGRES_PASSWORD}@postgres:5432/curator
+    depends_on:
+      postgres:
+        condition: service_healthy
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: curator
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}   # set it in .env
+      POSTGRES_DB: curator
+    volumes:
+      - ./postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [&quot;CMD&quot;, &quot;pg_isready&quot;, &quot;-U&quot;, &quot;curator&quot;]
+      interval: 5s</pre></div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><button type="button" class="sec" style="height: 36px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; white-space: nowrap; text-decoration: none; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font-weight: 500">Check again</button><span style="font-size: 12px; color: #978E7F">Restart the container after changing compose: <span style="font-family: 'JetBrains Mono', monospace">docker compose up -d</span></span></div>
+</div>
+</sc-if><sc-if value="{{f.unreach}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding: 14px 16px; border-radius: 10px; background: #231F17; border: 1px solid #3D3528; border-left: 3px solid {{fixbar}}">
+<span style="font-weight: 600; font-size: 14px">Can't reach postgres:5432</span>
+<span style="font-size: 13px; color: #DAD1C1; line-height: 1.55">Check that the postgres container is running and on the same Docker network as Curator. Inside a container, <span style="font-family: 'JetBrains Mono', monospace">localhost</span> is the container itself: the host in DATABASE_URL must be the service name.</span>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12px; color: #978E7F; font-family: 'JetBrains Mono', monospace">Run on the Docker host</span><button type="button" class="gh" style="height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #DAD1C1; font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path></svg>Copy</button></div><pre style="margin: 0; padding: 12px 14px; background: #16130E; border: 1px solid #2C271E; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; color: #DAD1C1; overflow-x: auto; white-space: pre">docker compose ps postgres
+docker compose logs postgres --tail 50</pre></div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><button type="button" class="sec" style="height: 36px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; white-space: nowrap; text-decoration: none; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font-weight: 500">Check again</button><span style="font-size: 12px; color: #978E7F">Restart the container after changing compose: <span style="font-family: 'JetBrains Mono', monospace">docker compose up -d</span></span></div>
+</div>
+</sc-if><sc-if value="{{f.auth}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding: 14px 16px; border-radius: 10px; background: #231F17; border: 1px solid #3D3528; border-left: 3px solid {{fixbar}}">
+<span style="font-weight: 600; font-size: 14px">PostgreSQL refused the password for user curator</span>
+<span style="font-size: 13px; color: #DAD1C1; line-height: 1.55">The password in DATABASE_URL must match POSTGRES_PASSWORD. PostgreSQL only reads POSTGRES_PASSWORD the first time it creates its data folder, so changing it later has no effect. Set the password inside PostgreSQL instead:</span>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12px; color: #978E7F; font-family: 'JetBrains Mono', monospace">Run on the Docker host, then update DATABASE_URL to match</span><button type="button" class="gh" style="height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #DAD1C1; font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path></svg>Copy</button></div><pre style="margin: 0; padding: 12px 14px; background: #16130E; border: 1px solid #2C271E; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; color: #DAD1C1; overflow-x: auto; white-space: pre">docker compose exec postgres psql -U curator -c &quot;ALTER USER curator PASSWORD &#x27;new-password&#x27;;&quot;</pre></div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><button type="button" class="sec" style="height: 36px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; white-space: nowrap; text-decoration: none; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font-weight: 500">Check again</button><span style="font-size: 12px; color: #978E7F">Restart the container after changing compose: <span style="font-family: 'JetBrains Mono', monospace">docker compose up -d</span></span></div>
+</div>
+</sc-if><sc-if value="{{f.old}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding: 14px 16px; border-radius: 10px; background: #231F17; border: 1px solid #3D3528; border-left: 3px solid {{fixbar}}">
+<span style="font-weight: 600; font-size: 14px">PostgreSQL 13.14 is too old</span>
+<span style="font-size: 13px; color: #DAD1C1; line-height: 1.55">Curator needs PostgreSQL 15 or newer. Curator hasn't written anything yet, so the simplest fix is a new postgres:17 service with its own data folder. To keep the data in this server, dump it, change the image and restore:</span>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12px; color: #978E7F; font-family: 'JetBrains Mono', monospace">Run on the Docker host</span><button type="button" class="gh" style="height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #DAD1C1; font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path></svg>Copy</button></div><pre style="margin: 0; padding: 12px 14px; background: #16130E; border: 1px solid #2C271E; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; color: #DAD1C1; overflow-x: auto; white-space: pre">docker compose exec postgres pg_dumpall -U curator &gt; all.sql
+docker compose down postgres
+# in compose.yaml: image: postgres:17, and a new empty data folder
+docker compose up -d postgres
+docker compose exec -T postgres psql -U curator &lt; all.sql</pre></div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><button type="button" class="sec" style="height: 36px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; white-space: nowrap; text-decoration: none; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font-weight: 500">Check again</button><span style="font-size: 12px; color: #978E7F">Restart the container after changing compose: <span style="font-family: 'JetBrains Mono', monospace">docker compose up -d</span></span></div>
+</div>
+</sc-if><sc-if value="{{f.notempty}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding: 14px 16px; border-radius: 10px; background: #231F17; border: 1px solid #3D3528; border-left: 3px solid {{fixbar}}">
+<span style="font-weight: 600; font-size: 14px">The database curator already belongs to another app</span>
+<span style="font-size: 13px; color: #DAD1C1; line-height: 1.55">It has 37 tables Curator didn't create (owner: authentik). Curator never writes to a database it didn't create. Give it its own database on the same server and point DATABASE_URL at it:</span>
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12px; color: #978E7F; font-family: 'JetBrains Mono', monospace">Run on the Docker host</span><button type="button" class="gh" style="height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #DAD1C1; font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path></svg>Copy</button></div><pre style="margin: 0; padding: 12px 14px; background: #16130E; border: 1px solid #2C271E; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; color: #DAD1C1; overflow-x: auto; white-space: pre">docker compose exec postgres createdb -U postgres -O curator curator
+# DATABASE_URL: postgres://curator:${POSTGRES_PASSWORD}@postgres:5432/curator</pre></div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><button type="button" class="sec" style="height: 36px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; white-space: nowrap; text-decoration: none; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font-weight: 500">Check again</button><span style="font-size: 12px; color: #978E7F">Restart the container after changing compose: <span style="font-family: 'JetBrains Mono', monospace">docker compose up -d</span></span></div>
+</div>
+</sc-if></section>
+<section style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0"><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><h2 style="margin: 0; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 600">Backups</h2></div><span style="font-size: 13px; color: #DAD1C1; line-height: 1.55">Everything Curator knows lives in this database, so a <span style="font-family: 'JetBrains Mono', monospace">pg_dump</span> of it is a full backup. After setup, System → Backups runs <span style="font-family: 'JetBrains Mono', monospace">pg_dump</span> on a schedule and shows the restore command.</span></section>
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid #27221A">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center">
+<span style="font-size: 13px; color: #ADA69B">{{footnote}}</span>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<sc-if value="{{canGo}}" hint-placeholder-val="{{ true }}"><button type="button" class="sec wz" style="height: 36px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; white-space: nowrap; text-decoration: none; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font-weight: 500">Check again</button></sc-if>
+<sc-if value="{{canGo}}" hint-placeholder-val="{{ true }}"><a href="SetupAccount.dc.html" class="pri wz" style="height: 36px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; white-space: nowrap; text-decoration: none; border: 0; background: #C47645; color: #1A1206; font-weight: 600">{{goLabel}}</a></sc-if>
+<sc-if value="{{blocked}}" hint-placeholder-val="{{ false }}"><button type="button" disabled aria-disabled="true" class="wz" style="height: 36px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; white-space: nowrap; text-decoration: none; border: 1px solid #2C271E; background: #1E1A14; color: #978E7F; font-weight: 600; cursor: not-allowed">Continue</button></sc-if>
+</div></div></div>
+<aside aria-label="Mockup states" style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px dashed #3D3528; border-radius: 12px"><span style="font-size: 12px; color: #978E7F">Mockup only, not part of the screen: show a state</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><button type="button" onclick="{{pick.ok}}" aria-pressed="{{pp.ok}}" style="{{ps.ok}}">All passed</button><button type="button" onclick="{{pick.nourl}}" aria-pressed="{{pp.nourl}}" style="{{ps.nourl}}">DATABASE_URL not set</button><button type="button" onclick="{{pick.unreach}}" aria-pressed="{{pp.unreach}}" style="{{ps.unreach}}">Unreachable</button><button type="button" onclick="{{pick.auth}}" aria-pressed="{{pp.auth}}" style="{{ps.auth}}">Auth failed</button><button type="button" onclick="{{pick.old}}" aria-pressed="{{pp.old}}" style="{{ps.old}}">Version too old</button><button type="button" onclick="{{pick.notempty}}" aria-pressed="{{pp.notempty}}" style="{{ps.notempty}}">Database not empty</button><button type="button" onclick="{{pick.fs}}" aria-pressed="{{pp.fs}}" style="{{ps.fs}}">Different filesystems</button></div></aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state.s || (/^#[a-z-]+$/.test(location.hash) ? location.hash.slice(1) : '') || 'ok';
+    const KEYS = ['ok', 'nourl', 'unreach', 'auth', 'old', 'notempty', 'fs'];
+
+    const pill = (on) => 'height: 30px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 13px; border: 1px solid ' + (on ? '#C47645; background: #251B15; color: #F1D3BE' : '#3D3528; background: transparent; color: #DAD1C1');
+    const pick = {}, ps = {}, pp = {};
+    for (const k of KEYS) { pick[k] = () => this.setState({ s: k }); ps[k] = pill(s === k); pp[k] = String(s === k); }
+
+    const C = { good: '#A6CC8A', problem: '#EC8F8B', warn: '#D8C97E', neutral: '#978E7F', active: '#86BBA6' };
+    const I = { good: '✓', problem: '✕', warn: '!', neutral: '–', active: 'i' };
+    const W = { good: 'Passed', problem: 'Failed', warn: 'Needs you', neutral: 'Not checked yet', active: 'Info' };
+    const P = { problem: ['Failed', '#EC8F8B', '#33191A'], warn: ['Needs you', '#D8C97E', '#2B2816'] };
+    const r = (k, t, d) => {
+      const p = P[k];
+      return { i: I[k], c: C[k], w: W[k], t, d, p: p ? p[0] : '', ps: p ? 'padding: 3px 9px; border-radius: 999px; font-size: 12px; white-space: nowrap; color: ' + p[1] + '; background: ' + p[2] : 'display: none' };
+    };
+    const fs = s === 'fs';
+    const container = [
+      r('good', 'Running as PUID 1000 / PGID 1500', 'Files Curator writes belong to this user and group. Change with PUID and PGID.'),
+      r('good', '/config is writable', 'Logs and the poster cache. Settings live in the database.'),
+      fs ? r('warn', '/data/media and /data/downloads are on different filesystems', '/data/media is on /mnt/tank/media, /data/downloads is on /mnt/scratch/downloads') :
+           r('good', 'Media and downloads share one filesystem', '/data/media and /data/downloads are both on volume /data, so hardlinks and moves are instant'),
+      r('good', 'ffprobe 7.1 found', 'Bundled static build at /usr/local/bin/ffprobe. Override with CURATOR_FFPROBE.'),
+      r('good', 'Time zone Europe/London', 'From TZ. Used for schedules and Upcoming.'),
+      r('good', 'Web UI on port 5500', 'Change with CURATOR_PORT')
+    ];
+    const url = 'postgres://curator:••••@postgres:5432/curator';
+    const skip = (t) => r('neutral', t, 'Checked once the step above passes');
+    let db;
+    if (s === 'nourl') db = [r('problem', 'DATABASE_URL is not set', 'The container has no DATABASE_URL environment variable'), skip('Connect'), skip('Server version'), skip('Empty database')];
+    else if (s === 'unreach') db = [r('good', 'DATABASE_URL found', url), r('problem', "Can't connect to postgres:5432", 'Connection refused after 5 s'), skip('Server version'), skip('Empty database')];
+    else if (s === 'auth') db = [r('good', 'DATABASE_URL found', url), r('problem', 'Sign-in refused', 'password authentication failed for user "curator"'), skip('Server version'), skip('Empty database')];
+    else if (s === 'old') db = [r('good', 'DATABASE_URL found', url), r('good', 'Connected', 'postgres:5432 · 3 ms'), r('problem', 'PostgreSQL 13.14', 'Curator needs 15 or newer'), skip('Empty database')];
+    else if (s === 'notempty') db = [r('good', 'DATABASE_URL found', url), r('good', 'Connected', 'postgres:5432 · 3 ms'), r('good', 'PostgreSQL 16.4', 'Needs 15 or newer'), r('problem', 'Database curator is not empty', '37 tables owned by authentik')];
+    else db = [r('good', 'DATABASE_URL found', url), r('good', 'Connected', 'postgres:5432 · database curator · 3 ms'), r('good', 'PostgreSQL 16.4', 'Needs 15 or newer'), r('good', 'Empty database, owned by curator', 'Write and read back worked'), r('active', '42 migrations will run when you continue', 'About 5 seconds')];
+    const blocked = ['nourl', 'unreach', 'auth', 'old', 'notempty'].includes(s);
+    const f = {}; for (const k of KEYS) f[k] = s === k;
+    return {
+      pick, ps, pp, container, db, f, blocked, canGo: !blocked,
+      fixbar: fs ? '#D8C97E' : '#D9625E',
+      goLabel: fs ? 'Continue anyway' : 'Continue',
+      sumStyle: 'padding: 3px 9px; border-radius: 999px; font-size: 12px; white-space: nowrap; ' + (blocked ? 'color: #EC8F8B; background: #33191A' : fs ? 'color: #D8C97E; background: #2B2816' : 'color: #A6CC8A; background: #1E2A17'),
+      summary: blocked ? '1 check failed · fix it and press Check again' : (fs ? 'Needs you · 1 · hardlinks won’t work' : 'All 11 checks passed'),
+      footnote: blocked ? 'Continue unlocks when every check passes.' : 'Checked 4 s ago.'
+    };
+  }
+}
+</script>
+</body>
+</html>

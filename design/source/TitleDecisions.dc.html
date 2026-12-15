@@ -2,199 +2,269 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Curator — Series decisions</title>
+<title>Curator — [Series title] · Decisions</title>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,650&amp;family=Inter:wght@400;500;600;650;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#16130E}
-a{color:#94C6B2;text-decoration:none}a:hover{color:#C6E0D5}
+a{color:#D69974;text-decoration:none}a:hover,a:focus-visible{text-decoration:underline;text-underline-offset:2px}
 button,a,input,select,textarea{transition:background-color .12s,border-color .12s,color .12s}
 button{cursor:pointer}
-.sb a:hover{background:#1F1B15;color:#EEEAE3}
-input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid rgba(196,118,69,.55);outline-offset:1px}
-.t tbody tr:last-child td{border-bottom:0}
-.sb{position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto}.bt{display:none}@media (max-width:1023px){.sb{flex:0 0 64px!important;max-width:64px!important;padding:16px 8px!important;gap:16px!important}.sb a,.sb button{justify-content:center!important;padding:0!important;gap:0!important;position:relative}.sb a>span:not(:first-child),.sb button>span,.sb>div>span,.sb>div>div>span:not(:first-child){position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}.sb a>span[aria-label]{position:absolute!important;top:8px;right:12px;width:7px!important;height:7px!important;clip:auto!important}.sb>div>div{justify-content:center;padding:10px 0 0!important}}@media (max-width:639px){.sb{display:none!important}.bt{display:grid!important;flex:1 1 100%;position:sticky;bottom:0;align-self:flex-end;z-index:5}}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #D69974;outline-offset:2px}
+.fw:focus-within{outline:2px solid #D69974;outline-offset:2px}
 h1,h2{font-family:'Fraunces',Georgia,serif;font-optical-sizing:auto}h1{letter-spacing:-0.015em!important}
+.sb a:hover,.sb button:hover{background:#1F1B15;color:#EEEAE3;text-decoration:none}
+.sb{position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto}.bt{display:none}@media (max-width:1023px){.sb{flex:0 0 64px!important;max-width:64px!important;padding:16px 8px!important;gap:16px!important}.sb a,.sb button{justify-content:center!important;padding:0!important;gap:0!important;position:relative}.sb a>span:not(:first-child),.sb button>span:not(:first-child),.sb>div>span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}.sb a>span[data-dot]{position:absolute!important;top:8px;right:12px;width:7px!important;height:7px!important;clip:auto!important}}@media (max-width:639px){.sb{display:none!important}.bt{display:grid!important;flex:1 1 100%;position:sticky;bottom:0;align-self:flex-end;z-index:5}}
+.bp{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:0;background:#C47645;color:#1A1206;font:inherit;font-size:13px;font-weight:600;white-space:nowrap;box-sizing:border-box;text-decoration:none!important}
+.bp:hover{background:#D69974}
+.bs{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid #3D3528;background:#231F17;color:#EEEAE3;font:inherit;font-size:13px;white-space:nowrap;box-sizing:border-box;text-decoration:none!important}
+.bs:hover{background:#2C261D}
+.bgh{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;min-width:30px;padding:0 8px;border-radius:6px;border:0;background:transparent;color:#DAD1C1;font:inherit;font-size:13px;white-space:nowrap;box-sizing:border-box;text-decoration:none!important}
+.bgh:hover{background:#2C261D;color:#EEEAE3}
+.bdg{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid #4A2526;background:#33191A;color:#F2B5B1;font:inherit;font-size:13px;white-space:nowrap;box-sizing:border-box}
+.cmp{height:30px!important;padding:0 10px!important}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:12px;line-height:1.35;white-space:nowrap}
+.good{background:#1E2A17;color:#A6CC8A}
+.act{background:#15271F;color:#86BBA6}
+.proc{background:#261D2C;color:#C4A8D9}
+.warn{background:#2B2816;color:#D8C97E}
+.prob{background:#33191A;color:#EC8F8B}
+.neu{background:#2C261D;color:#ADA69B}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:#2C261D;color:#DAD1C1;font-size:12px;line-height:1.35;white-space:nowrap}
+.fp{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;border:1px solid #3D3528;background:transparent;color:#DAD1C1;font:inherit;font-size:13px;white-space:nowrap}
+.fp span{color:#978E7F;font-variant-numeric:tabular-nums}
+.fp:hover{background:#231F17}
+.fp[aria-pressed="true"]{border-color:#C47645;background:#251B15;color:#F1D3BE}
+.fp[aria-pressed="true"] span{color:#F1D3BE}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:8px;background:#1E1A14;border:1px solid #2C271E}
+.seg button{height:28px;padding:0 10px;border-radius:6px;border:0;background:transparent;color:#DAD1C1;font:inherit;font-size:13px}
+.seg button[aria-pressed="true"]{background:#2C261D;color:#EEEAE3;font-weight:600}
+.lbl{font-family:Inter,system-ui,sans-serif!important;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#948C7D}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
+.crumb a{color:#ADA69B}
+.card{background:#1E1A14;border:1px solid #2C271E;border-radius:12px}
+.h2{margin:0;font-family:Inter,system-ui,sans-serif!important;font-size:15px;font-weight:600}
+.mono{font-family:'JetBrains Mono',monospace}
+.fld{height:36px;padding:0 10px;border-radius:8px;border:1px solid #3D3528;background:#16130E;color:#EEEAE3;font:inherit;font-size:13px;box-sizing:border-box}
+.toast{position:fixed;left:24px;bottom:24px;z-index:20;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-radius:10px;background:#231F17;border:1px solid #3D3528;color:#EEEAE3;font-size:13px;box-shadow:0 8px 24px #100E0B}
+.chip.mono{white-space:normal;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box}
+.dr td{border-top:1px solid #27221A;padding:10px 8px;vertical-align:top}
+.dr:hover td{background:#231F17}
+.dr.on td{background:#251B15}
 </style>
 </helmet>
 <div style="min-height: 100vh; background: #16130E; color: #EEEAE3; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-wrap: wrap">
-
-<nav class="sb" aria-label="Main" style="flex: 1 1 220px; max-width: 236px; background: #100E0B; border-right: 1px solid #28231A; padding: 16px 12px 16px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box">
-<a href="Library.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 2px 6px; color: #EEEAE3"><span style="width: 28px; height: 28px; border-radius: 8px; background: #C47645; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16.5 7.2a6.6 6.6 0 1 0 0 9.6" stroke="#1A1206" stroke-width="2.6" stroke-linecap="round"></path><circle cx="16.9" cy="12" r="1.8" fill="#1A1206"></circle></svg></span><span style="font-family: 'Fraunces', Georgia, serif; font-weight: 650; font-size: 18px; letter-spacing: -0.01em">Curator</span></a>
-<button type="button" style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #2C271E; background: #1C1812; color: #948C7D; font: inherit; font-size: 13px; text-align: left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><span style="flex: 1">Search</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 1px 5px; border-radius: 4px; border: 1px solid #383125; color: #A0998B">Ctrl K</span></button>
-<div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948C7D; padding: 0 10px 6px">LIBRARIES</span><a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #BEB9B0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg><span style="flex: 1">TV</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">412</span></a><a href="Library.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; background: #28231B; color: #FFFFFF; font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C47645" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"></path></svg><span style="flex: 1">Anime</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">186</span></a><a href="Collections.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #BEB9B0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"></path></svg><span style="flex: 1">Movies</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">1,204</span></a><a href="Film.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #BEB9B0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"></path><path d="M4 10l1.5-5h14L18 10M9 5l-1 5M14 5l-1 5"></path></svg><span style="flex: 1">Anime Movies</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">97</span></a><a href="Collections.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #BEB9B0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"></path><path d="M3 13l9 5 9-5"></path></svg><span style="flex: 1">Collections</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">64</span></a></div><div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948C7D; padding: 0 10px 6px">FIND</span><a href="AddTitle.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #BEB9B0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg><span style="flex: 1">Add title</span></a><a href="Xdcc.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #BEB9B0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"></path></svg><span style="flex: 1">XDCC</span></a></div><div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948C7D; padding: 0 10px 6px">ACTIVITY</span><a href="Queue.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #BEB9B0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg><span style="flex: 1">Queue</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">7</span></a><a href="ManualImport.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #BEB9B0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l3-8h10l3 8v6H4z"></path><path d="M4 13h5l1 2h4l1-2h5"></path></svg><span style="flex: 1">Manual import</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">2</span></a><a href="History.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #BEB9B0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span style="flex: 1">History</span></a></div><div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948C7D; padding: 0 10px 6px">WANTED</span><a href="Wanted.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #BEB9B0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4"></circle></svg><span style="flex: 1">Missing</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">38</span></a><a href="Calendar.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #BEB9B0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg><span style="flex: 1">Calendar</span></a></div>
-<div style="margin-top: auto; display: flex; flex-direction: column; gap: 1px; padding-top: 12px; border-top: 1px solid #28231A"><a href="Settings.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #BEB9B0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg><span style="flex: 1">Settings</span></a><a href="System.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #BEB9B0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg><span style="flex: 1">System</span><span style="width: 7px; height: 7px; border-radius: 50%; background: #D8C97E" aria-label="2 warnings"></span></a>
-<div style="display: flex; align-items: center; gap: 10px; padding: 10px 10px 0"><span style="width: 28px; height: 28px; border-radius: 50%; background: #261E17; color: #F1D3BE; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">O</span><span style="display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 600">Owner</span><span style="font-size: 11px; color: #978E7F">Admin · Tailscale</span></span></div>
-</div>
+<nav class="sb" aria-label="Main" style="flex: 0 0 232px; max-width: 232px; background: #100E0B; border-right: 1px solid #27221A; padding: 16px 12px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box">
+<a href="Library.dc.html" aria-label="Curator, go to the shelf" style="display: flex; align-items: center; gap: 10px; padding: 2px 6px; color: #EEEAE3; text-decoration: none"><span style="width: 28px; height: 28px; border-radius: 8px; background: #C47645; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16.5 7.2a6.6 6.6 0 1 0 0 9.6" stroke="#1A1206" stroke-width="2.6" stroke-linecap="round"></path><circle cx="16.9" cy="12" r="1.8" fill="#1A1206"></circle></svg></span><span style="font-family: 'Fraunces', Georgia, serif; font-weight: 650; font-size: 18px; letter-spacing: -0.01em">Curator</span></a>
+<a href="Nav.dc.html" aria-keyshortcuts="Control+K Meta+K" style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #2C271E; background: #1C1812; color: #ADA69B; font-size: 13px; text-decoration: none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><span style="flex: 1">Find anything</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 1px 5px; border-radius: 4px; border: 1px solid #3D3528; color: #ADA69B">Ctrl K</span></a>
+<div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948C7D; padding: 0 10px 6px">SHELF</span><a href="Library.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg><span style="flex: 1">TV</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">412</span></a><a href="Library.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; background: #28231B; color: #EEEAE3; font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C47645" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"></path></svg><span style="flex: 1">Anime</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">186</span></a><a href="Library.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"></path></svg><span style="flex: 1">Movies</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">1,204</span></a><a href="Library.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"></path><path d="M4 10l1.5-5h14L18 10M9 5l-1 5M14 5l-1 5"></path></svg><span style="flex: 1">Anime Movies</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">97</span></a><a href="Collections.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"></path><path d="M3 13l9 5 9-5"></path></svg><span style="flex: 1">Collections</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">64</span></a><a href="Upcoming.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg><span style="flex: 1">Upcoming</span></a></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948C7D; padding: 0 10px 6px">FIND</span><a href="AddTitle.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg><span style="flex: 1">Add title</span></a><a href="Xdcc.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"></path></svg><span style="flex: 1">XDCC</span></a><a href="TestRelease.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L5 19a1 1 0 0 0 .9 1.5h12.2A1 1 0 0 0 19 19l-5-10V3"></path><path d="M7.5 14h9"></path></svg><span style="flex: 1">Test a release</span></a></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948C7D; padding: 0 10px 6px">PIPELINE</span><a href="Pipeline.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11M4 12h16M4 17h7"></path><path d="M15 4l3 3-3 3"></path></svg><span style="flex: 1">Pipeline</span><span data-dot aria-label="3 need you" style="font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: #2B2816; color: #D8C97E; font-variant-numeric: tabular-nums">3</span></a><a href="Unmatched.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l3-8h10l3 8v6H4z"></path><path d="M4 13h5l1 2h4l1-2h5"></path></svg><span style="flex: 1">Unmatched files</span><span style="font-size: 12px; color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">2</span></a><a href="Log.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span style="flex: 1">Log</span></a></div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 1px; padding-top: 12px; border-top: 1px solid #27221A"><a href="Settings.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg><span style="flex: 1">Settings</span></a><a href="System.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: #DAD1C1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#948C7D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg><span style="flex: 1">System</span><span data-dot aria-label="2 warnings" style="width: 7px; height: 7px; border-radius: 50%; background: #D8C97E"></span></a><button type="button" aria-haspopup="menu" aria-label="Account: Owner, Admin. Open menu" style="display: flex; align-items: center; gap: 10px; margin-top: 8px; min-height: 44px; padding: 0 10px; border-radius: 8px; border: 0; background: transparent; color: #EEEAE3; font: inherit; text-align: left"><span style="width: 28px; height: 28px; flex: none; border-radius: 50%; background: #251B15; color: #F1D3BE; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">O</span><span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 600">Owner</span><span style="font-size: 11px; color: #978E7F">Admin · via Tailscale</span></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#978E7F" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"></path></svg></button></div>
 </nav>
-
-<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
-<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; min-height: 60px; padding: 10px 32px; border-bottom: 1px solid #28231A; box-sizing: border-box">
-<nav aria-label="Breadcrumb" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: #948C7D"><span>Anime</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#615B50" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><a href="Main.dc.html" style="color: #948C7D">[Series title]</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#615B50" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><span style="color: #EEEAE3; font-weight: 500">Decisions</span></nav>
-<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><a href="Search.dc.html" style="display: flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #383125; background: #231F17; color: #EEEAE3; font-size: 13px">Interactive search</a><button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: #C47645; color: #1A1206; font: inherit; font-size: 13px; font-weight: 700">Search all</button></div>
+<main style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; min-height: 60px; padding: 10px 32px; border-bottom: 1px solid #27221A; box-sizing: border-box">
+<nav aria-label="Breadcrumb" class="crumb"><a href="Library.dc.html">Shelf</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#615B50" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><a href="Library.dc.html">Anime</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#615B50" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><a href="Main.dc.html">[Series title]</a><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#615B50" stroke-width="2.4" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><span aria-current="page" style="color: #EEEAE3; font-weight: 600">Decisions</span></nav>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><button type="button" class="bp">Search missing</button></div>
 </header>
 
-<div style="padding: 28px 32px 56px; display: flex; flex-direction: column; gap: 22px">
-
-<section style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
-<div data-picture-slot style="width: 150px; aspect-ratio: 2 / 3; border-radius: 10px; background: #2C261D; color: #A0998B; font-size: 12px; display: flex; align-items: center; justify-content: center">Poster</div>
+<div style="width: 100%; max-width: 1440px; box-sizing: border-box; padding: 28px 32px 56px; display: flex; flex-direction: column; gap: 20px">
+<!-- Title header: identical on every tab of a title (Episodes, Decisions, Log). Only the panel below the tabs changes, so the header never changes height. -->
+<section aria-label="[Series title]" style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; margin: -28px -32px 0; padding: 28px 32px 20px; background: linear-gradient(180deg, #2B2440 0%, #16130E 100%)">
+<div data-picture-slot style="width: 150px; flex: none; aspect-ratio: 2 / 3; border-radius: 10px; background: #2C261D; color: #978E7F; font-size: 12px; display: flex; align-items: center; justify-content: center">Poster</div>
 <div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
-<h1 style="margin: 0; font-size: 28px; font-weight: 650; letter-spacing: -0.02em">[Series title] (2021)</h1>
-<div style="display: flex; flex-wrap: wrap; gap: 8px">
-<span style="padding: 4px 10px; border-radius: 999px; background: #2C261D; font-size: 12px; color: #DAD1C1">2 seasons · 25 episodes</span>
-<span style="padding: 4px 10px; border-radius: 999px; background: #2C261D; font-size: 12px; color: #DAD1C1">Profile: Anime 1080p (TRaSH)</span>
-<span style="padding: 4px 10px; border-radius: 999px; background: #2C261D; font-size: 12px; color: #DAD1C1">Monitored</span>
-<span style="padding: 4px 10px; border-radius: 999px; background: #2C261D; font-size: 12px; font-family: 'JetBrains Mono', monospace; color: #DAD1C1">/data/anime/[Series title] [anilist-00000]</span>
+<h1 style="margin: 0; font-size: 28px; font-weight: 650">[Series title] (2021)</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<span class="chip">Anime</span><span class="chip">2 seasons · 25 episodes</span><span class="chip">Airing · Saturdays</span><span class="chip">Profile: Anime 1080p</span><span class="chip mono">/data/anime/[Series title] [anilist-00000]</span>
 </div>
-<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px; padding: 12px 14px">
-<span style="font-size: 12px; color: #A0998B">Metadata from</span>
-<button type="button" style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #C47645; background: #1E1A12; color: #F1D3BE; font: inherit; font-size: 13px; font-weight: 600">AniList<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
-<span style="font-size: 12px; color: #A0998B">Also mapped:</span>
-<span style="font-size: 12px; font-family: 'JetBrains Mono', monospace; color: #DAD1C1">tvdb ✕ removed</span>
-<span style="font-size: 12px; font-family: 'JetBrains Mono', monospace; color: #DAD1C1">anidb 00000</span>
-<span style="font-size: 12px; font-family: 'JetBrains Mono', monospace; color: #DAD1C1">tmdb 00000</span>
-<span style="font-size: 12px; font-family: 'JetBrains Mono', monospace; color: #DAD1C1">mal 00000</span>
-<span style="margin-left: auto; font-size: 12px; color: #D8C97E">TVDB dropped this title · switched 3 days ago</span>
+<div class="card" style="display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 12px">
+<span style="font-size: 12px; color: #ADA69B">Metadata from</span>
+<span style="font-weight: 600">AniList</span>
+<span style="font-size: 12px; color: #978E7F">Also mapped</span>
+<span class="mono" style="font-size: 12px; color: #DAD1C1">anidb 00000 · tmdb 00000 · mal 00000</span>
+<span class="pill warn">TVDB dropped this title 3 days ago</span>
+<span style="flex: 1"></span>
+<a href="ChangeSource.dc.html" class="bgh" style="color: #D69974">Change metadata source</a>
+</div>
+<p style="margin: 0; max-width: 760px; line-height: 1.55; color: #DAD1C1">Overview from AniList appears here: two or three lines about the series, cut off with a "More" link when it runs long.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<button type="button" class="bs" aria-pressed="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A6CC8A" stroke-width="2.4" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>Tracked</button>
+<button type="button" class="bs">Edit</button>
+<button type="button" class="bs">Refresh metadata</button>
+<button type="button" class="bs">Rename files</button>
+<span style="position: relative">
+<button type="button" class="bs" aria-label="More actions" aria-haspopup="menu" aria-expanded="{{menuOpen}}" onClick="{{toggleMenu}}" style="width: 36px; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+<sc-if value="{{menuShown}}" hint-placeholder-val="{{ false }}">
+<span role="menu" aria-label="More actions" style="position: absolute; top: 42px; left: 0; z-index: 6; width: 250px; display: flex; flex-direction: column; padding: 6px; border-radius: 10px; background: #231F17; border: 1px solid #3D3528; box-shadow: 0 8px 24px #100E0B">
+<a role="menuitem" href="ChangeSource.dc.html" class="bgh" style="justify-content: flex-start; height: 34px">Change metadata source</a>
+<a role="menuitem" href="TestRelease.dc.html" class="bgh" style="justify-content: flex-start; height: 34px">Test a release for this title</a>
+<button type="button" role="menuitem" class="bgh" style="justify-content: flex-start; height: 34px">Move to another library…</button>
+<span aria-hidden="true" style="height: 1px; margin: 4px 0; background: #2C271E"></span>
+<button type="button" role="menuitem" class="bgh" style="justify-content: flex-start; height: 34px; color: #F2B5B1">Delete title…</button>
+</span>
+</sc-if>
+</span>
 </div>
 </div>
 </section>
-<div role="tablist" aria-label="Series sections" style="display: flex; gap: 4px; border-bottom: 1px solid #2C271E"><a href="Main.dc.html" role="tab" aria-selected="false" style="padding: 10px 14px; background: none; border: 0; color: #ADA69B">Episodes</a><a href="#" role="tab" aria-selected="false" style="padding: 10px 14px; background: none; border: 0; color: #ADA69B">Files</a><a href="TitleDecisions.dc.html" role="tab" aria-selected="true" style="padding: 10px 14px; background: none; border: 0; border-bottom: 2px solid #C47645; color: #FFFFFF; font-weight: 600">Decisions</a><a href="History.dc.html" role="tab" aria-selected="false" style="padding: 10px 14px; background: none; border: 0; color: #ADA69B">History</a></div>
-<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
-<div style="display: flex; flex-wrap: wrap; gap: 6px"><button type="button" aria-pressed="true" style="height: 32px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12px; background: #251B15; color: #F1D3BE; border: 1px solid #C47645; font-weight: 600">All 214</button><button type="button" aria-pressed="false" style="height: 32px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12px; background: #1E1A14; color: #DAD1C1; border: 1px solid #383125">Grabbed 13</button><button type="button" aria-pressed="false" style="height: 32px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12px; background: #1E1A14; color: #DAD1C1; border: 1px solid #383125">Rejected 197</button><button type="button" aria-pressed="false" style="height: 32px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12px; background: #1E1A14; color: #DAD1C1; border: 1px solid #383125">Overrides 2</button><button type="button" aria-pressed="false" style="height: 32px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12px; background: #1E1A14; color: #DAD1C1; border: 1px solid #383125">Skipped 2</button></div>
-<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto">
-<select aria-label="Episode" style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #3D3528; background: #16130E; color: #EEEAE3; font: inherit; font-size: 13px; height: 36px"><option>All episodes</option><option>S01E12</option><option>S01E11</option></select>
-<select aria-label="Source" style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #3D3528; background: #16130E; color: #EEEAE3; font: inherit; font-size: 13px; height: 36px"><option>All sources</option><option>Usenet</option><option>Torrent</option><option>XDCC</option><option>Debrid</option></select>
-<input type="search" aria-label="Filter release names" placeholder="Filter release names" style="height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid #3D3528; background: #16130E; color: #EEEAE3; font: inherit; font-size: 13px; height: 36px; width: 220px">
+<nav aria-label="Title sections" style="display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid #2C271E">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<a href="{{t.href}}" aria-current="{{t.cur}}" style="{{t.style}}">{{t.label}}<span style="color: #978E7F; font-weight: 400; font-variant-numeric: tabular-nums">{{t.count}}</span></a>
+</sc-for>
+</nav>
+
+<div role="search" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<div role="group" aria-label="Verdict" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{pills}}" as="p" hint-placeholder-count="6">
+<button type="button" class="fp" aria-pressed="{{p.on}}" onClick="{{p.pick}}">{{p.label}} <span>{{p.count}}</span></button>
+</sc-for>
 </div>
+<span style="flex: 1"></span>
+<select class="fld" aria-label="Episode"><option>All episodes</option><option>S02E08</option><option>S02E07</option><option>S02E06</option><option>Season 1 batch</option></select>
+<select class="fld" aria-label="Source"><option>All sources</option><option>Usenet</option><option>Torrent</option><option>XDCC</option><option>Debrid</option></select>
+<label class="fw" style="display: flex; align-items: center; gap: 8px; width: 220px; max-width: 100%; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #3D3528; background: #16130E; color: #978E7F; box-sizing: border-box"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input type="search" aria-label="Filter release names" aria-keyshortcuts="/" placeholder="Filter release names" style="flex: 1; min-width: 0; border: 0; background: transparent; color: #EEEAE3; font: inherit; font-size: 13px; outline: none"></label>
 </div>
+
 <div style="display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start">
-<section style="flex: 999 1 640px; min-width: 0; background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px; overflow: hidden">
-<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; padding: 14px 16px; border-bottom: 1px solid #2C271E">
-<h2 style="margin: 0; font-size: 15px; font-weight: 600">Releases considered <span style="color: #A0998B; font-weight: 400">· last 30 days</span></h2>
-<span style="font-size: 12px; color: #A0998B">Every RSS, backlog and interactive search is stored with its full trace</span>
+<section aria-labelledby="rc-h" class="card" style="flex: 999 1 640px; min-width: 0; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; padding: 14px 16px">
+<h2 id="rc-h" class="h2">Releases considered</h2>
+<span style="font-size: 12px; color: #978E7F">Every RSS sync, search and Choose a release is stored with its trace</span>
 </div>
 <div style="overflow-x: auto">
-<table class="t" style="width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; overflow: clip; font-size: 13px">
-<thead><tr style="color: #A0998B">
-<th scope="col" style="width: 12%; padding: 10px 8px 10px 16px; font-weight: 500; text-align: left">When</th>
-<th scope="col" style="width: 9%; padding: 10px 8px; font-weight: 500; text-align: left">Episode</th>
-<th scope="col" style="width: 37%; padding: 10px 8px; font-weight: 500; text-align: left">Release</th>
-<th scope="col" style="width: 8%; padding: 10px 8px; font-weight: 500; text-align: right">Score</th>
-<th scope="col" style="width: 27%; padding: 10px 8px; font-weight: 500; text-align: left">Verdict</th>
-<th scope="col" style="width: 7%; padding: 10px 16px 10px 8px; font-weight: 500; text-align: right"><br></th>
+<table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 13px">
+<thead><tr style="color: #978E7F; text-align: left">
+<th scope="col" style="width: 12%; padding: 8px 8px 8px 16px; font-weight: 500">When</th>
+<th scope="col" style="width: 10%; padding: 8px; font-weight: 500">Episode</th>
+<th scope="col" style="width: 38%; padding: 8px; font-weight: 500">Release</th>
+<th scope="col" style="width: 9%; padding: 8px; font-weight: 500; text-align: right">Format score</th>
+<th scope="col" style="width: 25%; padding: 8px; font-weight: 500">Verdict</th>
+<th scope="col" style="width: 6%; padding: 8px 16px 8px 8px; font-weight: 500"><span style="position: absolute; left: -9999px">Trace</span></th>
 </tr></thead>
 <tbody>
-<tr>
-<td style="padding: 11px 8px 11px 16px; border-top: 1px solid #27221A; background: #1A1710; color: #ADA69B; white-space: nowrap">Today 14:02</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; background: #1A1710; font-family: 'JetBrains Mono', monospace; color: #DAD1C1; white-space: nowrap">S01E12</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; background: #1A1710;"><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #EEEAE3; overflow-wrap: anywhere">[SubsPlease] Series Title - 12 (1080p) [HEVC 10bit] [ABCD1234].mkv</span><span style="font-size: 12px; color: #A0998B">Nyaa · torrent</span></div></td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; background: #1A1710; font-family: 'JetBrains Mono', monospace; color: #A6CC8A; text-align: right">1400</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; background: #1A1710;"><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #33191A; color: #F2B5B1">Rejected</span><span style="font-size: 12px; color: #ADA69B; line-height: 1.4">Not an upgrade: 1400 equals the copy seeding</span></div></td>
-<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #27221A; background: #1A1710; text-align: right"><a href="Decisions.dc.html" style="font-size: 13px; white-space: nowrap">Trace</a></td>
-</tr><tr>
-<td style="padding: 11px 8px 11px 16px; border-top: 1px solid #27221A; color: #ADA69B; white-space: nowrap">Today 13:40</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; font-family: 'JetBrains Mono', monospace; color: #DAD1C1; white-space: nowrap">S01E12</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A;"><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #EEEAE3; overflow-wrap: anywhere">[Erai-raws] Series Title - 12 [1080p][Multiple Subtitle].mkv</span><span style="font-size: 12px; color: #A0998B">AnimeTosho · usenet</span></div></td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; font-family: 'JetBrains Mono', monospace; color: #DAD1C1; text-align: right">900</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A;"><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #33191A; color: #F2B5B1">Rejected</span><span style="font-size: 12px; color: #ADA69B; line-height: 1.4">Below the copy seeding (1400)</span></div></td>
-<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #27221A; text-align: right"><a href="Decisions.dc.html" style="font-size: 13px; white-space: nowrap">Trace</a></td>
-</tr><tr>
-<td style="padding: 11px 8px 11px 16px; border-top: 1px solid #27221A; color: #ADA69B; white-space: nowrap">Today 09:15</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; font-family: 'JetBrains Mono', monospace; color: #DAD1C1; white-space: nowrap">S01E12</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A;"><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #EEEAE3; overflow-wrap: anywhere">[SubsPlease] Series Title - 12 (1080p) [HEVC 10bit] [ABCD1234].mkv</span><span style="font-size: 12px; color: #A0998B">Nyaa · torrent</span></div></td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; font-family: 'JetBrains Mono', monospace; color: #A6CC8A; text-align: right">1400</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A;"><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #1E2A17; color: #A6CC8A">Grabbed</span><span style="font-size: 12px; color: #ADA69B; line-height: 1.4">Best of 6 releases · Anime Web Tier 01</span></div></td>
-<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #27221A; text-align: right"><a href="Decisions.dc.html" style="font-size: 13px; white-space: nowrap">Trace</a></td>
-</tr><tr>
-<td style="padding: 11px 8px 11px 16px; border-top: 1px solid #27221A; color: #ADA69B; white-space: nowrap">Today 09:15</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; font-family: 'JetBrains Mono', monospace; color: #DAD1C1; white-space: nowrap">S01E12</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A;"><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #EEEAE3; overflow-wrap: anywhere">Series.Title.S01E12.1080p.WEB.H264-GRP</span><span style="font-size: 12px; color: #A0998B">NZBgeek · usenet</span></div></td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; font-family: 'JetBrains Mono', monospace; color: #EC8F8B; text-align: right">-10000</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A;"><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #33191A; color: #F2B5B1">Rejected</span><span style="font-size: 12px; color: #ADA69B; line-height: 1.4">Blocked group (custom format: Anime LQ Groups)</span></div></td>
-<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #27221A; text-align: right"><a href="Decisions.dc.html" style="font-size: 13px; white-space: nowrap">Trace</a></td>
-</tr><tr>
-<td style="padding: 11px 8px 11px 16px; border-top: 1px solid #27221A; color: #ADA69B; white-space: nowrap">Today 09:15</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; font-family: 'JetBrains Mono', monospace; color: #DAD1C1; white-space: nowrap">S01E12</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A;"><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #EEEAE3; overflow-wrap: anywhere">[Judas] Series Title - S01E12 [1080p][HEVC x265 10bit]</span><span style="font-size: 12px; color: #A0998B">nibl · XDCC</span></div></td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; font-family: 'JetBrains Mono', monospace; color: #EC8F8B; text-align: right">-10000</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A;"><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #33191A; color: #F2B5B1">Rejected</span><span style="font-size: 12px; color: #ADA69B; line-height: 1.4">Re-encode blocked (Anime LQ Groups)</span></div></td>
-<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #27221A; text-align: right"><a href="Decisions.dc.html" style="font-size: 13px; white-space: nowrap">Trace</a></td>
-</tr><tr>
-<td style="padding: 11px 8px 11px 16px; border-top: 1px solid #27221A; color: #ADA69B; white-space: nowrap">Dec 12 22:30</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; font-family: 'JetBrains Mono', monospace; color: #DAD1C1; white-space: nowrap">S01E11</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A;"><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #EEEAE3; overflow-wrap: anywhere">[SubsPlease] Series Title - 11 (1080p) [HEVC 10bit] [9F21C0DE].mkv</span><span style="font-size: 12px; color: #A0998B">nibl · XDCC</span></div></td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; font-family: 'JetBrains Mono', monospace; color: #A6CC8A; text-align: right">1400</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A;"><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #1E2A17; color: #A6CC8A">Grabbed</span><span style="font-size: 12px; color: #ADA69B; line-height: 1.4">Best of 4 · XDCC was fastest</span></div></td>
-<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #27221A; text-align: right"><a href="Decisions.dc.html" style="font-size: 13px; white-space: nowrap">Trace</a></td>
-</tr><tr>
-<td style="padding: 11px 8px 11px 16px; border-top: 1px solid #27221A; color: #ADA69B; white-space: nowrap">Dec 10 18:04</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; font-family: 'JetBrains Mono', monospace; color: #DAD1C1; white-space: nowrap">S01E01–12</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A;"><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #EEEAE3; overflow-wrap: anywhere">[Group] Series Title (01-12) [BD 1080p HEVC FLAC]</span><span style="font-size: 12px; color: #A0998B">Nyaa · torrent</span></div></td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; font-family: 'JetBrains Mono', monospace; color: #A6CC8A; text-align: right">1500</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A;"><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #2C261D; color: #ADA69B">Skipped</span><span style="font-size: 12px; color: #ADA69B; line-height: 1.4">Batch held by delay profile: waiting 24 h for a BD tier 01 group</span></div></td>
-<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #27221A; text-align: right"><a href="Decisions.dc.html" style="font-size: 13px; white-space: nowrap">Trace</a></td>
-</tr><tr>
-<td style="padding: 11px 8px 11px 16px; border-top: 1px solid #27221A; color: #ADA69B; white-space: nowrap">Dec 6 21:00</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; font-family: 'JetBrains Mono', monospace; color: #DAD1C1; white-space: nowrap">S01E10</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A;"><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #EEEAE3; overflow-wrap: anywhere">[Group] Series Title - 10 [1080p].mkv</span><span style="font-size: 12px; color: #A0998B">Nyaa · torrent</span></div></td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; font-family: 'JetBrains Mono', monospace; color: #DAD1C1; text-align: right">300</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A;"><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #2B2816; color: #D8C97E">Override</span><span style="font-size: 12px; color: #ADA69B; line-height: 1.4">Grabbed by hand below minimum score · logged by Owner</span></div></td>
-<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #27221A; text-align: right"><a href="Decisions.dc.html" style="font-size: 13px; white-space: nowrap">Trace</a></td>
-</tr><tr>
-<td style="padding: 11px 8px 11px 16px; border-top: 1px solid #27221A; color: #ADA69B; white-space: nowrap">Dec 5 07:12</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; font-family: 'JetBrains Mono', monospace; color: #DAD1C1; white-space: nowrap">S01E10</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A;"><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #EEEAE3; overflow-wrap: anywhere">Series Title - 10 [720p].mkv</span><span style="font-size: 12px; color: #A0998B">Public tracker B · torrent</span></div></td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A; font-family: 'JetBrains Mono', monospace; color: #DAD1C1; text-align: right">-</td>
-<td style="padding: 11px 8px; border-top: 1px solid #27221A;"><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #33191A; color: #F2B5B1">Rejected</span><span style="font-size: 12px; color: #ADA69B; line-height: 1.4">Quality 720p not allowed in Anime 1080p</span></div></td>
-<td style="padding: 11px 16px 11px 8px; border-top: 1px solid #27221A; text-align: right"><a href="Decisions.dc.html" style="font-size: 13px; white-space: nowrap">Trace</a></td>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+<tr class="{{r.cls}}">
+<td style="padding-left: 16px; color: #ADA69B; white-space: nowrap">{{r.when}}</td>
+<td class="mono" style="color: #DAD1C1; white-space: nowrap">{{r.ep}}</td>
+<td><div style="display: flex; flex-direction: column; gap: 3px"><span class="mono" style="font-size: 12px; color: #EEEAE3; overflow-wrap: anywhere">{{r.name}}</span><span style="font-size: 12px; color: #978E7F">{{r.src}}</span></div></td>
+<td class="mono" style="text-align: right; color: {{r.scoreColor}}">{{r.score}}</td>
+<td><div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><span class="pill {{r.pc}}">{{r.verdict}}</span><span style="font-size: 12px; color: #ADA69B; line-height: 1.4">{{r.why}}</span></div></td>
+<td style="padding-right: 16px; text-align: right"><button type="button" class="bgh" aria-pressed="{{r.onStr}}" onClick="{{r.pick}}" style="color: #D69974">Trace</button></td>
 </tr>
+</sc-for>
 </tbody>
 </table>
 </div>
-<div style="padding: 12px 16px; border-top: 1px solid #2C271E; font-size: 12px; color: #A0998B">Showing 9 of 214 · traces are kept 90 days, grabs and overrides forever</div>
-</section>
-<aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
-<section style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
-<h2 style="margin: 0; font-size: 14px; font-weight: 600">Selected · Today 14:02</h2>
-<div style="font-size: 12px; font-family: 'JetBrains Mono', monospace; color: #DAD1C1; word-break: break-all">[SubsPlease] Series Title - 12 (1080p) [HEVC 10bit] [ABCD1234].mkv</div>
-<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px">
-<div style="display: flex; justify-content: space-between"><span style="color: #ADA69B">Found by</span><span>RSS sync · Nyaa</span></div>
-<div style="display: flex; justify-content: space-between"><span style="color: #ADA69B">Anime Web Tier 01</span><span style="font-family: 'JetBrains Mono', monospace; color: #A6CC8A">+1300</span></div>
-<div style="display: flex; justify-content: space-between"><span style="color: #ADA69B">10bit</span><span style="font-family: 'JetBrains Mono', monospace; color: #A6CC8A">+100</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 16px; border-top: 1px solid #2C271E">
+<button type="button" class="bs cmp">Load older</button>
+<span style="font-size: 12px; color: #978E7F">{{footer}} · traces are kept 90 days, grabs and overrides forever</span>
 </div>
-<div><div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #27221A"><span aria-hidden="true" style="width: 18px; font-weight: 700; color: #A6CC8A; flex: none">✓</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; color: #EEEAE3; line-height: 1.5">Title identified</span><span style="font-size: 12px; color: #A0998B">AniList ID mapping</span></span></div><div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #27221A"><span aria-hidden="true" style="width: 18px; font-weight: 700; color: #A6CC8A; flex: none">✓</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; color: #EEEAE3; line-height: 1.5">Episode monitored</span><span style="font-size: 12px; color: #A0998B">S01E12 · Anime 1080p</span></span></div><div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #27221A"><span aria-hidden="true" style="width: 18px; font-weight: 700; color: #A6CC8A; flex: none">✓</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; color: #EEEAE3; line-height: 1.5">Quality allowed</span><span style="font-size: 12px; color: #A0998B">WEB 1080p</span></span></div><div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #27221A"><span aria-hidden="true" style="width: 18px; font-weight: 700; color: #A6CC8A; flex: none">✓</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; color: #EEEAE3; line-height: 1.5">Not blocklisted</span></span></div><div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #27221A"><span aria-hidden="true" style="width: 18px; font-weight: 700; color: #A6CC8A; flex: none">✓</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; color: #EEEAE3; line-height: 1.5">Above minimum score</span><span style="font-size: 12px; color: #A0998B">1400 ≥ 0</span></span></div><div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #27221A"><span aria-hidden="true" style="width: 18px; font-weight: 700; color: #EC8F8B; flex: none">✕</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px; color: #EEEAE3; line-height: 1.5">Upgrades existing file</span><span style="font-size: 12px; color: #A0998B">1400 is not higher than 1400 (seeding, import pending)</span></span></div></div>
-<div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #2C271E; padding-top: 10px; gap: 8px; flex-wrap: wrap">
-<span style="font-weight: 600; color: #EC8F8B">Rejected · 1400</span>
-<a href="Decisions.dc.html" style="font-size: 13px">Open in tester →</a>
-</div>
-<button type="button" style="height: 36px; border-radius: 8px; border: 1px solid #443428; background: transparent; color: #F1D3BE; font: inherit; font-size: 13px">Grab anyway…</button>
-<span style="font-size: 12px; color: #A0998B; line-height: 1.5">Grabbing a rejected release asks you to confirm and logs an override. Your rules don't change.</span>
 </section>
-<section style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
-<h2 style="margin: 0; font-size: 14px; font-weight: 600">Most common reasons</h2>
+
+<aside aria-label="Trace" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<section aria-labelledby="tr-h" class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px"><h2 id="tr-h" class="h2">Trace</h2><span style="font-size: 12px; color: #978E7F">{{cur.ep}} · {{cur.when}}</span></div>
+<div class="mono" style="font-size: 12px; color: #DAD1C1; overflow-wrap: anywhere">{{cur.name}}</div>
 <div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px">
-<div style="display: flex; justify-content: space-between; gap: 8px"><span style="color: #DAD1C1">Not an upgrade</span><span style="font-family: 'JetBrains Mono', monospace; color: #ADA69B">118</span></div>
-<div style="display: flex; justify-content: space-between; gap: 8px"><span style="color: #DAD1C1">Blocked group (Anime LQ Groups)</span><span style="font-family: 'JetBrains Mono', monospace; color: #ADA69B">41</span></div>
-<div style="display: flex; justify-content: space-between; gap: 8px"><span style="color: #DAD1C1">Quality not allowed</span><span style="font-family: 'JetBrains Mono', monospace; color: #ADA69B">26</span></div>
-<div style="display: flex; justify-content: space-between; gap: 8px"><span style="color: #DAD1C1">Wrong episode or batch</span><span style="font-family: 'JetBrains Mono', monospace; color: #ADA69B">12</span></div>
+<div style="display: flex; justify-content: space-between; gap: 8px"><span style="color: #ADA69B">Found by</span><span>{{cur.found}}</span></div>
+<sc-for list="{{cur.cfs}}" as="c" hint-placeholder-count="2">
+<div style="display: flex; justify-content: space-between; gap: 8px"><span style="color: #ADA69B">{{c.n}}</span><span class="mono" style="color: {{c.color}}">{{c.v}}</span></div>
+</sc-for>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0">
+<sc-for list="{{cur.checks}}" as="k" hint-placeholder-count="6">
+<li style="display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-top: 1px solid #27221A"><span aria-hidden="true" style="width: 16px; flex: none; font-weight: 600; color: {{k.color}}">{{k.mark}}</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 13px">{{k.label}} <span style="position: absolute; left: -9999px">{{k.sr}}</span></span><span style="font-size: 12px; color: #978E7F">{{k.note}}</span></span></li>
+</sc-for>
+</ol>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid #2C271E; padding-top: 10px">
+<span class="pill {{cur.pc}}">{{cur.verdict}} · {{cur.score}}</span>
+<a href="TestRelease.dc.html" style="font-size: 13px">Open in Test a release</a>
+</div>
+<sc-if value="{{cur.canGrab}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="bs">Grab anyway…</button>
+<span style="font-size: 12px; color: #978E7F; line-height: 1.5">Asks you to confirm, then logs an Override. Your rules don't change.</span>
+</sc-if>
+</section>
+<section aria-labelledby="mr-h" class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<h2 id="mr-h" class="h2">Most common reasons</h2>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+<div style="display: flex; justify-content: space-between; gap: 8px"><span style="color: #DAD1C1"><span class="pill neu" style="margin-right: 6px">Not needed</span>Not an upgrade</span><span class="mono" style="color: #ADA69B">118</span></div>
+<div style="display: flex; justify-content: space-between; gap: 8px"><span style="color: #DAD1C1"><span class="pill prob" style="margin-right: 6px">Rejected</span>Blocked group</span><span class="mono" style="color: #ADA69B">41</span></div>
+<div style="display: flex; justify-content: space-between; gap: 8px"><span style="color: #DAD1C1"><span class="pill prob" style="margin-right: 6px">Rejected</span>Quality not allowed</span><span class="mono" style="color: #ADA69B">26</span></div>
+<div style="display: flex; justify-content: space-between; gap: 8px"><span style="color: #DAD1C1"><span class="pill prob" style="margin-right: 6px">Rejected</span>Wrong episode or batch</span><span class="mono" style="color: #ADA69B">12</span></div>
 </div>
 </section>
 </aside>
 </div>
 </div>
 </main>
-<nav class="bt" aria-label="Main (narrow screens)" style="grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid #2C271E; background: #1C1812; padding: 6px 4px 10px"><a href="Library.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; color: #F1D3BE; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14"></path></svg>Library</a><a href="AddTitle.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add</a><a href="Queue.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Queue</a><a href="Wanted.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3v4M16 3v4M4 9h16M5 5h14v15H5z"></path></svg>Wanted</a><a href="Settings.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg>More</a></nav>
+<nav class="bt" aria-label="Main (narrow screens)" style="grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid #2C271E; background: #1C1812; padding: 6px 4px 10px"><a href="Library.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #F1D3BE; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM9 5v14"></path></svg>Shelf</a><a href="AddTitle.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8 12h8"></path></svg>Add</a><a href="Pipeline.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11M4 12h16M4 17h7"></path><path d="M15 4l3 3-3 3"></path></svg>Pipeline</a><a href="Upcoming.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Upcoming</a><a href="PhoneMore.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; justify-content: center; font-size: 11px; text-decoration: none; color: #ADA69B; font-weight: 400"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg>More</a></nav>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1360}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
 class Component extends DCLogic {
   renderVals() {
-    return {};
+    const st = this.state || {};
+    const show = st.show || 'all';
+    const pickIdx = st.pick == null ? 0 : st.pick;
+    const tab = (label, href, count, cur) => ({ label, href, count: count ? ' ' + count : '', cur: cur ? 'page' : 'false',
+      style: 'display: inline-flex; gap: 6px; align-items: center; height: 40px; padding: 0 12px; margin-bottom: -1px; text-decoration: none; ' + (cur ? 'border-bottom: 2px solid #C47645; color: #EEEAE3; font-weight: 600' : 'border-bottom: 2px solid transparent; color: #ADA69B') });
+    // Verdicts: Grabbed (Good) · Not needed (Neutral) · Waiting (Warning) · Rejected (Problem) · Override (Warning).
+    const V = { grabbed: ['Grabbed', 'good'], notneeded: ['Not needed', 'neu'], waiting: ['Waiting', 'warn'], rejected: ['Rejected', 'prob'], override: ['Override', 'warn'] };
+    const R = (when, ep, name, src, score, v, why, fail, found) => ({ when, ep, name, src, score, v, why, fail, found });
+    const sp20 = '[SubsPlease] Series Title - 20 (1080p) [HEVC 10bit] [ABCD1234].mkv';
+    const all = [
+      R('Today 14:02', 'S02E08', sp20, 'Nyaa · torrent', '1400', 'notneeded', 'Not an upgrade: 1400 equals the copy seeding', 'upgrade', 'RSS sync · Nyaa'),
+      R('Today 13:40', 'S02E08', '[Erai-raws] Series Title - 20 [1080p][Multiple Subtitle].mkv', 'AnimeTosho · usenet', '900', 'notneeded', 'Below the copy seeding (1400)', 'upgrade', 'RSS sync · AnimeTosho'),
+      R('Today 09:15', 'S02E08', sp20, 'Nyaa · torrent', '1400', 'grabbed', 'Best of 6 releases · Anime Web Tier 01', null, 'Search · 6 sources'),
+      R('Today 09:15', 'S02E08', 'Series.Title.S02E08.1080p.WEB.H264-GRP', 'NZBgeek · usenet', '-10000', 'rejected', 'Blocked group (custom format: Anime LQ Groups)', 'score', 'Search · 6 sources'),
+      R('Today 09:15', 'S02E08', '[Judas] Series Title - S02E08 [1080p][HEVC x265 10bit]', 'nibl · XDCC', '-10000', 'rejected', 'Re-encode blocked (Anime LQ Groups)', 'score', 'Search · 6 sources'),
+      R('Dec 7 22:30', 'S02E07', '[SubsPlease] Series Title - 19 (1080p) [HEVC 10bit] [9F21C0DE].mkv', 'nibl · XDCC', '1400', 'grabbed', 'Best of 4 · XDCC answered first', null, 'RSS sync · nibl'),
+      R('Dec 5 18:04', 'S01E01–12', '[Group] Series Title S1 (01-12) [BD 1080p HEVC FLAC]', 'Nyaa · torrent', '1500', 'waiting', 'Delay profile: waiting 24 h for a BD tier 01 group', 'delay', 'RSS sync · Nyaa'),
+      R('Nov 30 21:00', 'S02E06', '[Group] Series Title - 18 [720p].mkv', 'Nyaa · torrent', '400', 'override', 'Grabbed by hand below the minimum score · by Owner', 'override', 'Choose a release · Owner'),
+      R('Nov 29 07:12', 'S02E06', 'Series Title - 18 [480p].mkv', 'Public tracker B · torrent', '—', 'rejected', 'Quality 480p isn\'t allowed in Anime 1080p', 'quality', 'RSS sync · Public tracker B')
+    ];
+    const rows = all.map((r, i) => Object.assign({}, r, {
+      verdict: V[r.v][0], pc: V[r.v][1], cls: 'dr' + (i === pickIdx ? ' on' : ''), onStr: i === pickIdx ? 'true' : 'false',
+      scoreColor: r.score.charAt(0) === '-' ? '#EC8F8B' : '#DAD1C1', pick: () => this.setState({ pick: i })
+    })).filter((r) => show === 'all' || r.v === show);
+    const c = all[pickIdx];
+    const ok = ['✓', '#A6CC8A', 'passed'];
+    const mark = (key) => {
+      if (c.fail !== key) return ok;
+      if (key === 'upgrade') return ['–', '#ADA69B', 'not needed'];
+      if (key === 'delay') return ['…', '#D8C97E', 'waiting'];
+      if (key === 'override') return ['!', '#D8C97E', 'overridden'];
+      return ['✕', '#EC8F8B', 'failed'];
+    };
+    const ck = (key, label, note) => { const m = mark(key); return { label, note, mark: m[0], color: m[1], sr: '(' + m[2] + ')' }; };
+    const upNote = c.fail === 'upgrade' ? c.score + ' is not higher than 1400 (seeding, import pending)' : 'Nothing on disk yet';
+    const cur = Object.assign({}, c, {
+      verdict: V[c.v][0], pc: V[c.v][1], canGrab: c.v !== 'grabbed' && c.v !== 'override',
+      cfs: c.score === '1400' ? [{ n: 'Anime Web Tier 01', v: '+1300', color: '#A6CC8A' }, { n: '10bit', v: '+100', color: '#A6CC8A' }]
+        : c.score === '-10000' ? [{ n: 'Anime LQ Groups', v: '-10000', color: '#EC8F8B' }] : [{ n: 'Format score', v: c.score, color: '#DAD1C1' }],
+      checks: [
+        ck('-', 'Title identified', 'AniList ID mapping'),
+        ck('-', 'Episode tracked', c.ep + ' · Anime 1080p'),
+        ck('quality', 'Quality allowed', c.fail === 'quality' ? '480p is not in Anime 1080p' : 'WEB 1080p'),
+        ck('-', 'Not on Never grab', ''),
+        ck(c.fail === 'override' ? 'override' : 'score', 'Above the minimum score', c.fail === 'score' || c.fail === 'override' ? c.score + ' is below 0' : c.score + ' ≥ 0'),
+        ck(c.fail === 'delay' ? 'delay' : 'upgrade', c.fail === 'delay' ? 'Delay profile' : 'Upgrades the file on disk', c.fail === 'delay' ? 'Held 24 h for a preferred group · 9 h left' : upNote)
+      ]
+    });
+    const counts = { all: 214, grabbed: 13, notneeded: 118, rejected: 79, waiting: 2, override: 2 };
+    const pill = (id, label) => ({ label, count: counts[id], on: id === show ? 'true' : 'false', pick: () => this.setState({ show: id }) });
+    return {
+      tabs: [tab('Episodes', 'Main.dc.html', '25', false), tab('Decisions', 'TitleDecisions.dc.html', '214', true), tab('Log', 'Log.dc.html', '', false)],
+      menuOpen: st.menu ? 'true' : 'false', menuShown: !!st.menu, toggleMenu: () => this.setState({ menu: !st.menu }),
+      pills: [pill('all', 'All'), pill('grabbed', 'Grabbed'), pill('notneeded', 'Not needed'), pill('rejected', 'Rejected'), pill('waiting', 'Waiting'), pill('override', 'Override')],
+      rows, cur, footer: 'Showing ' + rows.length + ' of ' + counts[show]
+    };
   }
 }
 </script>

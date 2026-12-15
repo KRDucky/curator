@@ -109,6 +109,7 @@ Dependency order: config → db → migrations → jobs → server/health → em
 
 ### Task 8: Container (S)
 - `deploy/Dockerfile` (static binary, non-root, `PUID`/`PGID` 1000/1500, port 5500, `/config` volume) and an example `compose.yaml` with Postgres.
+- Docker first: the image also carries a pinned static ffmpeg/ffprobe, CA certificates and tzdata, and a `HEALTHCHECK`; logs go to stdout.
 - Accept: `docker compose up` on mediamouse gives a healthy `/api/v1/health` against the bundled Postgres.
 - Build the image locally only. CI starts publishing images once the web UI does enough to be worth testing (Ian, 2026-12-14), not in milestone 1.
 
@@ -134,4 +135,4 @@ Tasks 1–3 are done on branch `m1-skeleton`. `go build`, `go vet`, `staticcheck
 - **An env variable that is set but empty is an error**, not the default. That's almost always a broken compose file. Every config problem is reported at once, and passwords are hidden in errors and logs.
 - **`jobs` table:** `state` is `pending`/`running`/`done`/`failed`, with partial indexes for due and expired work. CHECKs make a running job hold a lease and a failed job carry `last_error`. Payload is `jsonb`.
 - **Tests:** `TEST_DATABASE_URL=postgres://…` gives each test a fresh schema via `search_path`. Without it, DB tests skip locally and fail in CI (`CI` set).
-- **Design follow-up:** `design/source/SetupDatabase.dc.html` and `design/prototype.html` still offer SQLite vs PostgreSQL and moving between them. That screen needs redesigning before it's built (step 10).
+- **Design follow-up (done 2026-12-15):** the setup flow now starts with `design/source/SetupCheck.dc.html` (container + PostgreSQL check, no database choice); the admin account comes second.

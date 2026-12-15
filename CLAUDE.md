@@ -1,9 +1,11 @@
 # CLAUDE.md
 
 ## What this is
-Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing Sonarr/Radarr. Ground-up rewrite inspired by pyMedusa. Read `docs/DESIGN.md` first; it holds every architecture decision. The UI is fully designed: open `design/prototype.html` (all screens) or any `design/source/*.dc.html` straight in a browser (rendered by `design/source/support.js`), and see `design/screens/*.png`, for exact layout, colours and copy. `docs/BUILD-PLAN.md` has the planned package layout and milestone 1.
+Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing Sonarr/Radarr. Ground-up rewrite inspired by pyMedusa. Read `docs/DESIGN.md` first; it holds every architecture decision. The UI is fully designed: open `design/prototype.html` (all screens) or any `design/source/*.dc.html` straight in a browser (rendered by `design/source/support.js`), and see `design/screens/*.png`, for exact layout, colours and copy. The binding UI rules (Curator's own wording, status colours, tokens, buttons, autosave, destructive actions, states, speed) are in DESIGN.md "UI rules".
+- Edit screens only in `design/source/`. `python3 -I design/shell.py` stamps the shared sidebar, phone tabs and base CSS into every screen; `python3 -I design/build_prototype.py` rebuilds `prototype.html` from `design/screens.json`. Both have `--check`. `docs/BUILD-PLAN.md` has the planned package layout and milestone 1.
 
 ## Stack (decided, don't revisit without asking)
+- **Docker first** (Ian, 2026-12-15): the container image is the product. Updates are image pulls (no self-updater); errors name the env var or compose lines to change; paths shown are container paths; logs go to stdout. See DESIGN.md "Docker first".
 - Go, single binary, UI embedded.
 - PostgreSQL only (15 or newer), via `DATABASE_URL`; no SQLite (Ian, 2026-12-15). Versioned goose migrations tested in CI.
 - `uptrace/bun` as the query layer (`pgdialect`). Env settings use the `CURATOR_` prefix.

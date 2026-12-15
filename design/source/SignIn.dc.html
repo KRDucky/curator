@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curator — Sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#16130E}
+a{color:#D69974;text-decoration:none}a:hover,a:focus-visible{text-decoration:underline;text-underline-offset:2px}
+button,a,input,select,textarea{transition:background-color .12s,border-color .12s,color .12s}
+button{cursor:pointer}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid #D69974;outline-offset:2px}
+.fw:focus-within{outline:2px solid #D69974;outline-offset:2px}
+h1,h2{font-family:'Fraunces',Georgia,serif;font-optical-sizing:auto}h1{letter-spacing:-0.015em!important}
+.pri:hover{background:#D69974!important;text-decoration:none!important}.pri:focus-visible{outline:0!important;box-shadow:0 0 0 2px #16130E,0 0 0 4px #D69974}
+.sec:hover{background:#2C261D!important;text-decoration:none!important}.gh:hover{background:#231F17!important;text-decoration:none!important}
+.vh{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+.st{display:flex;flex-wrap:nowrap;gap:6px;list-style:none;margin:0;padding:0}.st a:hover{background:#2C261D!important;text-decoration:none!important}
+@media (max-width:759px){.st .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.st [aria-current] .lb{position:static;width:auto;height:auto;clip:auto}}
+@media (max-width:639px){.wz{height:44px!important}.wzm{padding:20px 16px 40px!important}.wzh{padding:12px 16px!important}}
+@media (max-width:479px){.st [aria-current] .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.st li>*{padding:0 5px!important}.st{gap:4px}}
+.hint{position:relative}.hint .tip{display:none;position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:260px;padding:10px 12px;border-radius:8px;background:#231F17;border:1px solid #3D3528;color:#DAD1C1;font-size:12px;font-weight:400;line-height:1.5;text-align:left;z-index:10;white-space:normal}.hint:hover .tip,.hint:focus-visible .tip{display:block}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #16130E; color: #EEEAE3; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column; align-items: center; padding: 48px 16px 40px; box-sizing: border-box; gap: 24px">
+<main style="width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: center; gap: 10px; justify-content: center"><svg width="26" height="26" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="6" fill="#C47645"></rect><path d="M23 11.5a8 8 0 1 0 0 11" fill="none" stroke="#1A1206" stroke-width="3.2" stroke-linecap="round"></path><circle cx="23.5" cy="17" r="2.2" fill="#1A1206"></circle></svg><span style="font-family: 'Fraunces', Georgia, serif; font-weight: 650; font-size: 21px">Curator</span></div>
+<section style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 24px; font-weight: 650">Sign in</h1><span style="font-size: 13px; color: #ADA69B">media.home.arpa</span></div>
+<sc-if value="{{form}}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{locked}}" hint-placeholder-val="{{ false }}"><div role="alert" style="display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 10px; background: #33191A; border: 1px solid #4A2526"><span style="font-weight: 600; color: #F2B5B1">✕ This account is locked for 14 minutes</span><span style="font-size: 13px; color: #DAD1C1; line-height: 1.5">5 wrong passwords in a row. Wait, or ask an admin to unlock it in Settings → Users &amp; access.</span></div></sc-if>
+<form action="Library.dc.html" style="display: flex; flex-direction: column; gap: 14px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #ADA69B; flex: 1 1 auto; min-width: 0">Username<input type="text" value="owner" autocomplete="username" style="height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #3D3528; background: #16130E; color: #EEEAE3; font: inherit; font-size: 13px; box-sizing: border-box; width: 100%; min-width: 0"></label>
+<sc-if value="{{okpw}}" hint-placeholder-val="{{ true }}"><label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #ADA69B; flex: 1 1 auto; min-width: 0">Password<input type="password" value="••••••••••••" autocomplete="current-password" style="height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #3D3528; background: #16130E; color: #EEEAE3; font: inherit; font-size: 13px; box-sizing: border-box; width: 100%; min-width: 0"></label></sc-if>
+<sc-if value="{{wrong}}" hint-placeholder-val="{{ false }}"><label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #ADA69B; flex: 1 1 auto; min-width: 0">Password<input type="password" value="•••••••••" aria-invalid="true" autocomplete="current-password" style="height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #D9625E; background: #16130E; color: #EEEAE3; font: inherit; font-size: 13px; box-sizing: border-box; width: 100%; min-width: 0"><span role="alert" style="font-size: 12px; color: #F2B5B1; line-height: 1.5">⚠ Wrong username or password. 2 tries left before a 15-minute lock.</span></label></sc-if>
+<label style="display: flex; align-items: center; gap: 10px; color: #DAD1C1; font-size: 13px; min-height: 36px"><input type="checkbox" checked style="width: 18px; height: 18px; margin: 1px 0 0; accent-color: #C47645; flex: none; margin: 0">Keep me signed in on this device for 30 days</label>
+<button type="submit" class="pri" style="height: 44px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; white-space: nowrap; text-decoration: none; border: 0; background: #C47645; color: #1A1206; font-weight: 600; width: 100%">Sign in</button>
+</form>
+<div style="display: flex; align-items: center; gap: 10px; color: #978E7F; font-size: 12px"><span style="flex: 1; height: 1px; background: #2C271E"></span>or<span style="flex: 1; height: 1px; background: #2C271E"></span></div>
+<a href="Library.dc.html" class="sec" style="height: 44px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; white-space: nowrap; text-decoration: none; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font-weight: 500; width: 100%">Sign in with Authentik</a>
+<span style="font-size: 12px; color: #978E7F; line-height: 1.5">Forgot the password? Reset it from the Docker host: <span style="font-family: 'JetBrains Mono', monospace; color: #DAD1C1">docker exec curator curator user reset-password owner</span></span>
+</sc-if>
+<sc-if value="{{ts}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 10px; background: #231F17; border: 1px solid #3D3528">
+<span style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><span style="padding: 3px 9px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #15271F; color: #86BBA6">Tailscale</span><span style="padding: 3px 9px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: #2C261D; color: #DAD1C1">Admin</span></span>
+<span style="font-size: 14px; line-height: 1.5">You're signed in through Tailscale as <span style="font-family: 'JetBrains Mono', monospace">owner@</span> on the device <span style="font-family: 'JetBrains Mono', monospace">laptop</span>.</span>
+<span style="font-size: 12px; color: #978E7F; line-height: 1.5">Your tailnet user is mapped to the Curator account owner in Settings → Remote access.</span>
+</div>
+<a href="Library.dc.html" class="pri" style="height: 44px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; white-space: nowrap; text-decoration: none; border: 0; background: #C47645; color: #1A1206; font-weight: 600; width: 100%">Continue as owner</a>
+<button type="button" class="gh" style="height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #DAD1C1; font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none; align-self: center">Use another account</button>
+</sc-if>
+</section>
+<p style="margin: 0; font-size: 12px; color: #978E7F; line-height: 1.5; text-align: center">Sign-ins from outside your local network are logged with the address and time. Admins see them in the Log.</p>
+</main>
+<div style="width: 100%; max-width: 640px"><aside aria-label="Mockup states" style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px dashed #3D3528; border-radius: 12px"><span style="font-size: 12px; color: #978E7F">Mockup only, not part of the screen: show a state</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><button type="button" onclick="{{pick.local}}" aria-pressed="{{pp.local}}" style="{{ps.local}}">Sign in</button><button type="button" onclick="{{pick.wrong}}" aria-pressed="{{pp.wrong}}" style="{{ps.wrong}}">Wrong password</button><button type="button" onclick="{{pick.locked}}" aria-pressed="{{pp.locked}}" style="{{ps.locked}}">Account locked</button><button type="button" onclick="{{pick.tailscale}}" aria-pressed="{{pp.tailscale}}" style="{{ps.tailscale}}">Through Tailscale</button></div></aside></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state.s || (/^#[a-z-]+$/.test(location.hash) ? location.hash.slice(1) : '') || 'local';
+    const KEYS = ['local', 'wrong', 'locked', 'tailscale'];
+
+    const pill = (on) => 'height: 30px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 13px; border: 1px solid ' + (on ? '#C47645; background: #251B15; color: #F1D3BE' : '#3D3528; background: transparent; color: #DAD1C1');
+    const pick = {}, ps = {}, pp = {};
+    for (const k of KEYS) { pick[k] = () => this.setState({ s: k }); ps[k] = pill(s === k); pp[k] = String(s === k); }
+
+    return { pick, ps, pp, form: s !== 'tailscale', ts: s === 'tailscale', wrong: s === 'wrong', okpw: s !== 'wrong', locked: s === 'locked' };
+  }
+}
+</script>
+</body>
+</html>
