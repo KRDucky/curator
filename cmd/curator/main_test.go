@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"net/netip"
 	"os"
 	"os/exec"
@@ -167,5 +168,43 @@ func TestPortInUseFailsWithAFix(t *testing.T) {
 	err = serve(ctx, cfg, slog.New(slog.DiscardHandler), nil)
 	if err == nil || !strings.Contains(err.Error(), "CURATOR_PORT") {
 		t.Fatalf("err = %v, want one naming CURATOR_PORT", err)
+	}
+}
+
+func TestHealthURL(t *testing.T) {
+	for bind, want := range map[string]string{
+		"0.0.0.0":  "http://127.0.0.1:5500/api/v1/health",
+		"::":       "http://[::1]:5500/api/v1/health",
+		"10.1.2.3": "http://10.1.2.3:5500/api/v1/health",
+	} {
+		cfg := config.Config{Port: 5500, Bind: netip.MustParseAddr(bind)}
+		if got := healthURL(cfg); got != want {
+			t.Errorf("bind %s: healthURL = %q, want %q", bind, got, want)
+		}
+	}
+}
+
+func TestCheckHealth(t *testing.T) {
+	status := http.StatusOK
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(status)
+		io.WriteString(w, `{"status":"failing","failing":["database"]}`)
+	}))
+	defer srv.Close()
+
+	var errOut bytes.Buffer
+	if code := checkHealth(srv.URL, &errOut); code != 0 {
+		t.Fatalf("healthy: exit %d, stderr %q", code, errOut.String())
+	}
+	status = http.StatusServiceUnavailable
+	if code := checkHealth(srv.URL, &errOut); code != 1 {
+		t.Fatalf("failing: exit %d, want 1", code)
+	}
+	if !strings.Contains(errOut.String(), "database") {
+		t.Errorf("stderr %q does not say which check failed", errOut.String())
+	}
+	srv.Close()
+	if code := checkHealth(srv.URL, &errOut); code != 1 {
+		t.Fatalf("server down: exit %d, want 1", code)
 	}
 }
