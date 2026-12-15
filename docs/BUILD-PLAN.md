@@ -103,6 +103,7 @@ Dependency order: config → db → migrations → jobs → server/health → em
 ### Task 6: Embedded UI placeholder (XS)
 - `web/embed.go` serves a static placeholder page at `/` from `go:embed`. The real UI is built in step 10 of CLAUDE.md.
 - Accept: the single binary serves the page with no files next to it.
+- **Done (2026-12-15).** `web/dist/` (index, CSS and a script that shows live health) is embedded by `web/embed.go` and mounted at `GET /`, with a strict CSP, `nosniff`, and `no-cache` on the index. Unknown `/api/…` paths get a JSON 404, never the page. Checked by running the binary from an empty folder.
 
 ### Task 7: CI (S)
 - GitHub Actions: `gofmt` check, `go vet`, `staticcheck`, and `go test -race`, against PostgreSQL service containers: the minimum supported version (15) and the newest.

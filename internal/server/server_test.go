@@ -84,6 +84,7 @@ func TestHealthRouting(t *testing.T) {
 		{"HEAD", "/api/v1/health", http.StatusOK},
 		{"POST", "/api/v1/health", http.StatusMethodNotAllowed},
 		{"GET", "/api/v1/nope", http.StatusNotFound},
+		{"GET", "/", http.StatusNotFound}, // no UI configured
 	} {
 		if rec := get(t, h, c.method, c.path); rec.Code != c.want {
 			t.Errorf("%s %s = %d, want %d", c.method, c.path, rec.Code, c.want)
@@ -158,5 +159,22 @@ func TestRunDrainsInFlightRequests(t *testing.T) {
 	}
 	if _, err := net.DialTimeout("tcp", ln.Addr().String(), time.Second); err == nil {
 		t.Error("listener still accepts connections after Run returned")
+	}
+}
+
+func TestUIAndAPIFallback(t *testing.T) {
+	ui := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, "ui") })
+	h := Handler(Deps{Log: quiet, Health: fakeChecker{healthy()}, UI: ui})
+	if rec := get(t, h, "GET", "/"); rec.Code != http.StatusOK || rec.Body.String() != "ui" {
+		t.Errorf("GET / = %d %q", rec.Code, rec.Body)
+	}
+	for _, p := range []string{"/api", "/api/", "/api/v1/nope"} {
+		rec := get(t, h, "GET", p)
+		if rec.Code != http.StatusNotFound || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
+			t.Errorf("GET %s = %d %s, want JSON 404", p, rec.Code, rec.Header().Get("Content-Type"))
+		}
+	}
+	if rec := get(t, h, "GET", "/api/v1/health"); rec.Code != http.StatusOK {
+		t.Errorf("health shadowed by UI: %d", rec.Code)
 	}
 }

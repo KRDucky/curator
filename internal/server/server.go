@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/KRDucky/curator/internal/health"
@@ -30,12 +31,14 @@ type HealthChecker interface {
 type Deps struct {
 	Log    *slog.Logger
 	Health HealthChecker
+	UI     http.Handler // the embedded web UI; nil serves no UI
 }
 
 // Handler returns the full handler chain: routes wrapped in middleware.
 func Handler(d Deps) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /api/v1/health", healthHandler(d.Health))
+	mux.Handle("GET /", uiHandler(d.UI))
 	return recoverer(d.Log, mux)
 }
 
@@ -91,6 +94,18 @@ func healthHandler(c HealthChecker) http.Handler {
 			code = http.StatusServiceUnavailable
 		}
 		writeJSON(w, code, rep)
+	})
+}
+
+// uiHandler serves the web UI, but answers unknown /api/ paths with a JSON
+// 404 so API clients never receive an HTML page.
+func uiHandler(ui http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if ui == nil || r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/") {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "no such endpoint: " + r.URL.Path})
+			return
+		}
+		ui.ServeHTTP(w, r)
 	})
 }
 

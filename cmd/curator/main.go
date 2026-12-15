@@ -20,6 +20,7 @@ import (
 	"github.com/KRDucky/curator/internal/health"
 	"github.com/KRDucky/curator/internal/jobs"
 	"github.com/KRDucky/curator/internal/server"
+	"github.com/KRDucky/curator/web"
 )
 
 // version is set at build time with -ldflags "-X main.version=v1.2.3".
@@ -103,7 +104,7 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen fu
 	}
 
 	runner := jobs.NewRunner(d, log, jobs.Config{})
-	handler := server.Handler(server.Deps{Log: log, Health: health.NewChecker(d, m, Version())})
+	handler := server.Handler(server.Deps{Log: log, Health: health.NewChecker(d, m, Version()), UI: web.Handler()})
 
 	// Either part failing stops the other; both are joined before the
 	// deferred database close runs.
