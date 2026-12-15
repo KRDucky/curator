@@ -5,8 +5,8 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 
 ## Stack (decided, don't revisit without asking)
 - Go, single binary, UI embedded.
-- PostgreSQL + SQLite via one `DATABASE_URL`; versioned migrations tested on both engines in CI.
-- `uptrace/bun` as the query layer (one model, dialect per engine). Env settings use the `CURATOR_` prefix.
+- PostgreSQL only (15 or newer), via `DATABASE_URL`; no SQLite (Ian, 2026-12-15). Versioned goose migrations tested in CI.
+- `uptrace/bun` as the query layer (`pgdialect`). Env settings use the `CURATOR_` prefix.
 - `dlclark/regexp2` for all release/custom-format regex (.NET semantics, case-insensitive by default).
 - ffprobe/ffmpeg run as external processes (bundled static build, path override).
 - `tsnet` for the built-in Tailscale node.
@@ -28,7 +28,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 - Background work runs only as jobs in the DB queue.
 
 ## Suggested build order (MVP first)
-1. Repo skeleton, config, DB layer + migrations (Postgres and SQLite), job queue, health endpoint, CI running tests on both DBs.
+1. Repo skeleton, config, DB layer + migrations (PostgreSQL), job queue, health endpoint, CI running tests against PostgreSQL.
 2. Release-name parser with a test corpus (scene, anime absolute, fansub, CRC32, batches).
 3. Metadata: TMDB + TVDB + AniList with DB caching; internal IDs and provider-ID mapping.
 4. Libraries, series/movie models, linked films, root folders, adopt-in-place import, reverse parsing.
@@ -42,5 +42,6 @@ Later: remaining clients, debrid, XDCC, import lists, collections, categories, u
 
 ## Testing
 - Parser and CF matching: table-driven tests over a release-name corpus; CF results must match real Sonarr/Radarr (compatibility suite in CI).
-- Every migration tested on both engines.
+- Every migration tested up, down and up again against PostgreSQL (`TEST_DATABASE_URL`; DB tests skip locally without it and fail in CI).
+- Primary keys are `uuid` holding UUIDv7 from `db.NewID()`; timestamps `timestamptz`; structured data `jsonb`.
 - Imports and renames tested against temp directories, including hardlinks and missing files.
