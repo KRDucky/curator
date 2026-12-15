@@ -497,6 +497,26 @@ func TestShutdownDrainsThenHandsBack(t *testing.T) {
 	}
 }
 
+// A handler that gives a Permanent verdict during shutdown is failed with its
+// reason, not handed back to fail the same way again.
+func TestPermanentErrorDuringShutdownIsKept(t *testing.T) {
+	d := dbtest.Migrated(t)
+	started := make(chan struct{})
+	r := NewRunner(d, quiet, fast(Config{DrainTimeout: 100 * time.Millisecond}))
+	r.Register("bad", func(ctx context.Context, j *Job) error {
+		close(started)
+		<-ctx.Done()
+		return Permanent(errors.New("payload names a library that does not exist"))
+	})
+	id := enqueue(t, d, "bad", nil)
+	stop := start(t, r)
+	<-started
+	stop()
+	if row := get(t, d, id); row.State != "failed" || !strings.Contains(row.reason(), "does not exist") {
+		t.Errorf("want failed with the handler's reason, got %+v (%q)", row, row.reason())
+	}
+}
+
 func TestStats(t *testing.T) {
 	d := dbtest.Migrated(t)
 	ctx := context.Background()

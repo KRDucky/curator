@@ -93,3 +93,26 @@ func TestLoad(t *testing.T) {
 		})
 	}
 }
+
+func TestRedactNeverShowsThePassword(t *testing.T) {
+	for _, c := range []struct{ in, want string }{
+		{"postgres://app:secret@db:5432/curator", "postgres://app:xxxxx@db:5432/curator"},
+		{"postgres://app:pa@ss@db:5432/curator", "postgres://app:xxxxx@db:5432/curator"},
+		{"postgres://app@db/curator?sslmode=disable&password=secret", "postgres://app@db/curator?sslmode=disable&password=xxxxx"},
+		{"postgres://app@db/curator?SSLPassword=secret", "postgres://app@db/curator?SSLPassword=xxxxx"},
+		{"postgres://db/curator", "postgres://db/curator"},
+		{"postgres:secret", "postgres:xxxxx"},
+		{"host=db password=secret", "xxxxx"},
+	} {
+		got := redact(c.in)
+		if got != c.want {
+			t.Errorf("redact(%q) = %q, want %q", c.in, got, c.want)
+		}
+		if strings.Contains(got, "secret") || strings.Contains(got, "ss@") {
+			t.Errorf("redact(%q) leaks the password: %q", c.in, got)
+		}
+	}
+	if _, err := ParseDatabaseURL("postgres:secret"); err == nil || strings.Contains(err.Error(), "secret") {
+		t.Errorf("parse error leaks the password: %v", err)
+	}
+}

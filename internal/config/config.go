@@ -147,22 +147,36 @@ func ParseDatabaseURL(raw string) (Database, error) {
 	}
 }
 
-// redact hides a password in a URL before it goes into a log or error.
+// redact hides passwords in a database URL before it goes into a log or
+// error: the userinfo password (which may itself contain '@'), password and
+// sslpassword query values, and anything after the scheme of a string that
+// isn't a URL at all, since it could be a mistyped password.
 func redact(raw string) string {
 	scheme, rest, ok := strings.Cut(raw, "://")
 	if !ok {
-		if at := strings.LastIndex(raw, "@"); at >= 0 {
-			return "…" + raw[at:]
+		if s, _, found := strings.Cut(raw, ":"); found && !strings.ContainsAny(s, " =@/") {
+			return s + ":xxxxx"
 		}
-		return raw
+		return "xxxxx"
 	}
-	userinfo, host, ok := strings.Cut(rest, "@")
-	if !ok {
-		return raw
+	base, query, hasQuery := strings.Cut(rest, "?")
+	// The host follows the last '@': a raw '@' in a password is common even
+	// though it should be written %40.
+	if at := strings.LastIndex(base, "@"); at >= 0 {
+		if user, _, hasPass := strings.Cut(base[:at], ":"); hasPass {
+			base = user + ":xxxxx" + base[at:]
+		}
 	}
-	user, _, hasPass := strings.Cut(userinfo, ":")
-	if !hasPass {
-		return raw
+	if !hasQuery {
+		return scheme + "://" + base
 	}
-	return scheme + "://" + user + ":xxxxx@" + host
+	params := strings.Split(query, "&")
+	for i, p := range params {
+		k, _, _ := strings.Cut(p, "=")
+		switch strings.ToLower(k) {
+		case "password", "sslpassword":
+			params[i] = k + "=xxxxx"
+		}
+	}
+	return scheme + "://" + base + "?" + strings.Join(params, "&")
 }
