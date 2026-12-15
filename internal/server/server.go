@@ -39,7 +39,7 @@ func Handler(d Deps) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /api/v1/health", healthHandler(d.Health))
 	mux.Handle("GET /", uiHandler(d.UI))
-	return recoverer(d.Log, mux)
+	return securityHeaders(recoverer(d.Log, mux))
 }
 
 // Run serves h on ln until ctx ends, then stops accepting connections and
@@ -120,6 +120,18 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	h.Set("Cache-Control", "no-store")
 	w.WriteHeader(code)
 	_, _ = w.Write(append(body, '\n'))
+}
+
+// securityHeaders sets the headers every response carries (DESIGN.md,
+// Security baseline). The UI handler replaces the CSP with its fuller one.
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "same-origin")
+		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		next.ServeHTTP(w, r)
+	})
 }
 
 // recoverer turns a handler panic into a logged 500 instead of a dropped

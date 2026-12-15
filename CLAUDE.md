@@ -19,6 +19,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 - User configuration is data edited through forms. No scripting/rules language.
 - Keep Sonarr/Radarr API, TRaSH JSON, Sonarr naming tokens and webhook payloads compatible.
 - Every skip, rejection or failure records a human-readable reason.
+- Security: follow DESIGN.md "Security baseline" (Ian: solid, not paranoid). Curator is a LAN app, not WAN-facing; the only WAN feature is reverse-proxy support. Signed in by default, secrets encrypted and never sent back to the UI, file operations confined to root folders, no shell for untrusted names, nothing secret in logs.
 - Out of scope: subtitles (Bazarr), encoding (FileFlows), indexer management (Prowlarr, Jackett, NZBHydra2: Curator syncs from them and takes manual Newznab/Torznab feeds, but has no tracker definitions).
 - Mockup data is sample data. Don't hard-code it.
 - Container defaults: PUID 1000, PGID 1500. Default web port 5500 (5000 is often taken on home servers).

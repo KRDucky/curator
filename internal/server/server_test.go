@@ -178,3 +178,22 @@ func TestUIAndAPIFallback(t *testing.T) {
 		t.Errorf("health shadowed by UI: %d", rec.Code)
 	}
 }
+
+func TestEveryResponseHasSecurityHeaders(t *testing.T) {
+	ui := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", "default-src 'self'")
+	})
+	h := Handler(Deps{Log: quiet, Health: fakeChecker{healthy()}, UI: ui})
+	for _, p := range []string{"/api/v1/health", "/api/nope", "/"} {
+		rec := get(t, h, "GET", p)
+		if rec.Header().Get("X-Content-Type-Options") != "nosniff" || rec.Header().Get("Referrer-Policy") != "same-origin" {
+			t.Errorf("%s: headers %v", p, rec.Header())
+		}
+	}
+	if csp := get(t, h, "GET", "/api/v1/health").Header().Get("Content-Security-Policy"); !strings.Contains(csp, "frame-ancestors 'none'") {
+		t.Errorf("API CSP %q", csp)
+	}
+	if csp := get(t, h, "GET", "/").Header().Get("Content-Security-Policy"); csp != "default-src 'self'" {
+		t.Errorf("UI CSP not kept: %q", csp)
+	}
+}
