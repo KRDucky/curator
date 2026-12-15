@@ -32,10 +32,27 @@ h1,h2{font-family:'Fraunces',Georgia,serif;font-optical-sizing:auto}h1{letter-sp
 SHELL_CSS = """.sb a:hover,.sb button:hover{background:#1F1B15;color:#EEEAE3;text-decoration:none}
 .sb{position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto}.bt{display:none}@media (max-width:1023px){.sb{flex:0 0 64px!important;max-width:64px!important;padding:16px 8px!important;gap:16px!important}.sb a,.sb button{justify-content:center!important;padding:0!important;gap:0!important;position:relative}.sb a>span:not(:first-child),.sb button>span:not(:first-child),.sb>div>span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}.sb a>span[data-dot]{position:absolute!important;top:8px;right:12px;width:7px!important;height:7px!important;clip:auto!important}}@media (max-width:639px){.sb{display:none!important}.bt{display:grid!important;flex:1 1 100%;position:sticky;bottom:0;align-self:flex-end;z-index:5}}"""
 
-# Lines from older helmets that this script now owns; anything else in a
-# helmet is screen-specific and kept.
-OWNED_PREFIXES = ("<link rel=\"preconnect\"", "<link href=\"https://fonts.googleapis.com", "body{margin:0",
-                  "a{color:", "button,a,input", "button{cursor", ".sb", "input:focus-visible", ".fw:focus-within", "h1,h2{")
+# Helmet lines this script owns, matched exactly: everything it writes now,
+# plus the shared lines of the helmets it replaced (before 2026-12-15). Any
+# other line is screen-specific and kept, even if it starts like a shell rule
+# (a screen's own ".sb-note{...}" or ".sbar{...}" survives).
+LEGACY_LINES = (
+    '<link rel="preconnect" href="https://fonts.googleapis.com">',
+    '<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,650&amp;family=Inter:wght@400;500;600;650;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">',
+    'body{margin:0;background:#16130E}',
+    'a{color:#94C6B2;text-decoration:none}a:hover{color:#C6E0D5}',
+    'button,a,input,select,textarea{transition:background-color .12s,border-color .12s,color .12s}',
+    'button{cursor:pointer}',
+    '.sb a:hover{background:#1F1B15;color:#EEEAE3}',
+    'input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid rgba(196,118,69,.55);outline-offset:1px}',
+    '.sb{position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto}.bt{display:none}@media (max-width:1023px){.sb{flex:0 0 64px!important;max-width:64px!important;padding:16px 8px!important;gap:16px!important}.sb a,.sb button{justify-content:center!important;padding:0!important;gap:0!important;position:relative}.sb a>span:not(:first-child),.sb button>span,.sb>div>span,.sb>div>div>span:not(:first-child){position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}.sb a>span[aria-label]{position:absolute!important;top:8px;right:12px;width:7px!important;height:7px!important;clip:auto!important}.sb>div>div{justify-content:center;padding:10px 0 0!important}}@media (max-width:639px){.sb{display:none!important}.bt{display:grid!important;flex:1 1 100%;position:sticky;bottom:0;align-self:flex-end;z-index:5}}',
+    "h1,h2{font-family:'Fraunces',Georgia,serif;font-optical-sizing:auto}h1{letter-spacing:-0.015em!important}",
+)
+
+
+def owned_lines():
+    return set((FONTS + "\n" + BASE_CSS + "\n" + SHELL_CSS).splitlines()) | set(LEGACY_LINES)
+
 
 ICON = {
     "tv": '<rect x="3" y="5" width="18" height="12" rx="2"></rect><path d="M8 21h8M12 17v4"></path>',
@@ -162,7 +179,8 @@ def bottom_tabs(active):
 
 
 def helmet(old, desktop):
-    keep = [l for l in old.strip().splitlines() if l.strip() and not l.startswith(OWNED_PREFIXES)
+    owned = owned_lines()
+    keep = [l for l in old.strip().splitlines() if l.strip() and l not in owned
             and l.strip() not in ("<style>", "</style>")]
     css = BASE_CSS + ("\n" + SHELL_CSS if desktop else "")
     extra = ("\n" + "\n".join(keep)) if keep else ""
