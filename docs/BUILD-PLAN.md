@@ -174,6 +174,12 @@ Daily job downloads Anime-Lists `anime-list-master.xml` and Fribb `anime-list-fu
 
 Tests: providers are tested against recorded responses served by `httptest`, so CI needs no keys. A separate live test runs only when `CURATOR_TEST_TMDB_API_KEY` / `CURATOR_TEST_TVDB_API_KEY` are set and is never run in CI.
 
+## TrueNAS SCALE 25 app (Ian, 2026-12-16)
+
+Second distribution target: the TrueNAS apps catalog, community train. Same image as the plain Docker one.
+- Done (2026-12-16): app definition in `deploy/truenas/curator/` (app metadata, install form, compose template on catalog library 2.3.23, two test value files), minimum TrueNAS version 25.04. Default port 30670, unique in the catalog. It passed the catalog's `ci.py` against a locally built image: both test files came up healthy, migrations ran, `secret.key` was created as 568:568, and provider keys and a password needing URL escaping got through.
+- Before submitting (at the MVP): publish versioned images to `ghcr.io/krducky/curator` and pin `ix_values.yaml` to `<version>@sha256:…`; set `app_version`; make an icon and screenshots; open an issue in `truenas/apps` first, as their guide asks; re-run `ci.py` against the then-current catalog and library.
+
 ## Risks
 
 | Risk | Impact | Mitigation |
