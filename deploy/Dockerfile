@@ -3,9 +3,10 @@
 # Curator container image. Build from the repository root:
 #   docker build -f deploy/Dockerfile -t curator:local .
 #
-# Base images are pinned by digest; bump the tag and digest together.
+# Every stage is Debian (Ian, 2026-12-16: no Alpine). Base images are pinned
+# by digest; bump the tag and digest together.
 
-FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine3.25@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c AS build
 ARG TARGETOS TARGETARCH
 ARG VERSION=dev
 WORKDIR /src
@@ -20,10 +21,38 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=${VERSION}" \
       -o /out/curator ./cmd/curator
 
-# Static ffmpeg and ffprobe (musl, no shared libraries).
-FROM mwader/static-ffmpeg:9.1@sha256:dd09509d8c2152bfa601c8c20e3dd166bde906d37951b9f7e8bbd922267f5ac9 AS ffmpeg
+# ffmpeg and ffprobe from BtbN's FFmpeg-Builds: the GPL build with every
+# codec, demuxer and parser plus external libraries such as dav1d and
+# aribcaption (ffplay is left out). Pin a dated
+# autobuild (never "latest") and take both checksums from its
+# checksums.sha256. The binaries need glibc, hence the Debian runtime.
+FROM --platform=$BUILDPLATFORM debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS ffmpeg
+ARG TARGETARCH
+ARG FFMPEG_RELEASE=autobuild-2026-12-15-12-47
+ARG FFMPEG_BUILD=ffmpeg-n9.1-36-g6a99270c64
+ARG FFMPEG_SERIES=9.1
+ARG FFMPEG_SHA256_AMD64=17e5b60099628f77abf8960c383f68614004693212834ecea03da6f20309af6a
+ARG FFMPEG_SHA256_ARM64=b92a15ab6fd61f35f4e67391288045bfd48184fc8dbeaa8d1324978a6b2d6a5e
+# Optional mirror holding the same tarball (the checksum is still checked).
+ARG FFMPEG_MIRROR=
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl xz-utils \
+ && rm -rf /var/lib/apt/lists/*
+RUN set -eu; \
+    case "$TARGETARCH" in \
+      amd64) arch=linux64; sum=$FFMPEG_SHA256_AMD64 ;; \
+      arm64) arch=linuxarm64; sum=$FFMPEG_SHA256_ARM64 ;; \
+      *) echo "no ffmpeg build for $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    name="$FFMPEG_BUILD-$arch-gpl-$FFMPEG_SERIES"; \
+    base="${FFMPEG_MIRROR:-https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/$FFMPEG_RELEASE}"; \
+    curl -fsSL --http1.1 --retry 5 --retry-all-errors -C - -o /tmp/ff.tar.xz "$base/$name.tar.xz"; \
+    echo "$sum  /tmp/ff.tar.xz" | sha256sum -c -; \
+    xz -dc /tmp/ff.tar.xz | tar -x -C /tmp "$name/bin/ffmpeg" "$name/bin/ffprobe" "$name/LICENSE.txt"; \
+    install -D -m 0755 "/tmp/$name/bin/ffmpeg" "/tmp/$name/bin/ffprobe" -t /out/bin; \
+    install -D -m 0644 "/tmp/$name/LICENSE.txt" /out/LICENSE.txt
 
-FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="Curator" \
       org.opencontainers.image.description="Self-hosted media manager for TV, anime and movies" \
@@ -31,10 +60,13 @@ LABEL org.opencontainers.image.title="Curator" \
       org.opencontainers.image.licenses="GPL-3.0-or-later" \
       org.opencontainers.image.version="${VERSION}"
 
-# su-exec drops from root to PUID:PGID in the entrypoint.
-RUN apk add --no-cache ca-certificates tzdata su-exec
+# setpriv (util-linux, already in the base) drops from root to PUID:PGID.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates tzdata \
+ && rm -rf /var/lib/apt/lists/*
 
-COPY --from=ffmpeg /ffmpeg /ffprobe /usr/local/bin/
+COPY --from=ffmpeg /out/bin/ /usr/local/bin/
+COPY --from=ffmpeg /out/LICENSE.txt /usr/share/doc/ffmpeg/LICENSE.txt
 COPY --from=build /out/curator /usr/local/bin/curator
 COPY --chmod=0755 deploy/entrypoint.sh /usr/local/bin/entrypoint.sh
 

@@ -39,4 +39,4 @@ mkdir -p "$dir"
 find "$dir" \( ! -user "$PUID" -o ! -group "$PGID" \) -exec chown "$PUID:$PGID" {} + ||
   die "cannot give $dir to $PUID:$PGID; check the volume for $dir in the compose file"
 
-exec su-exec "$PUID:$PGID" "$@"
+exec setpriv --reuid="$PUID" --regid="$PGID" --clear-groups --inh-caps=-all --no-new-privs -- "$@"

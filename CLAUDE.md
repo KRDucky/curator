@@ -10,7 +10,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 - PostgreSQL only (15 or newer), via `DATABASE_URL`; no SQLite (Ian, 2026-12-15). Versioned goose migrations tested in CI.
 - `uptrace/bun` as the query layer (`pgdialect`). Env settings use the `CURATOR_` prefix.
 - `dlclark/regexp2` for all release/custom-format regex (.NET semantics, case-insensitive by default).
-- ffprobe/ffmpeg run as external processes (bundled static build, path override).
+- ffprobe/ffmpeg run as external processes (bundled BtbN FFmpeg-Builds GPL build, path override). Container images are Debian-based, no Alpine (Ian, 2026-12-16).
 - `tsnet` for the built-in Tailscale node.
 
 ## Rules
