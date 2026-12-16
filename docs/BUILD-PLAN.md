@@ -108,6 +108,7 @@ Dependency order: config → db → migrations → jobs → server/health → em
 ### Task 7: CI (S)
 - GitHub Actions: `gofmt` check, `go vet`, `staticcheck`, `govulncheck` (security baseline), and `go test -race`, against PostgreSQL service containers: the minimum supported version (15) and the newest.
 - Accept: a red migration or a failing test on either PostgreSQL version fails the PR.
+- Done (2026-12-15): `.github/workflows/ci.yml`. Three jobs: checks (gofmt, `go mod tidy -diff`, vet, staticcheck, govulncheck), tests on PostgreSQL 15 and 18 (`postgres:N-alpine` services, `TEST_DATABASE_URL`; Actions sets `CI`, so DB tests fail instead of skipping), and the design tool tests plus `--check`. Actions are pinned by commit SHA; staticcheck and govulncheck by version. To make a red run block merging, mark the jobs as required checks in the branch protection for `main`.
 
 ### Task 8: Container (S)
 - `deploy/Dockerfile` (static binary, non-root, `PUID`/`PGID` 1000/1500, port 5500, `/config` volume) and an example `compose.yaml` with Postgres.
