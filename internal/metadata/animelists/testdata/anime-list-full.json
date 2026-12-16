@@ -1,0 +1,802 @@
+[
+  {
+    "type": "TV",
+    "anidb_id": 1,
+    "anilist_id": 290,
+    "animecountdown_id": 36462,
+    "animenewsnetwork_id": 14,
+    "anime-planet_id": "crest-of-the-stars",
+    "anisearch_id": 3039,
+    "imdb_id": [
+      "tt0286390"
+    ],
+    "kitsu_id": 265,
+    "livechart_id": 4157,
+    "mal_id": 290,
+    "simkl_id": 36462,
+    "themoviedb_id": {
+      "tv": 26209
+    },
+    "tvdb_id": 72025,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "OVA",
+    "anidb_id": 3,
+    "anilist_id": 1225,
+    "animecountdown_id": 40976,
+    "animenewsnetwork_id": 792,
+    "anime-planet_id": "3x3-eyes-seima-densetsu",
+    "anisearch_id": 3354,
+    "imdb_id": [
+      "tt0102847"
+    ],
+    "kitsu_id": 1102,
+    "livechart_id": 6605,
+    "mal_id": 1225,
+    "simkl_id": 40976,
+    "themoviedb_id": {
+      "tv": 62913
+    },
+    "tvdb_id": 70973,
+    "season": {
+      "tvdb": 2,
+      "tmdb": 2
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 4,
+    "anilist_id": 396,
+    "animecountdown_id": 37584,
+    "animenewsnetwork_id": 447,
+    "anime-planet_id": "banner-of-the-stars",
+    "anisearch_id": 375,
+    "imdb_id": [
+      "tt0286390"
+    ],
+    "kitsu_id": 363,
+    "livechart_id": 4531,
+    "mal_id": 396,
+    "simkl_id": 37584,
+    "themoviedb_id": {
+      "tv": 26209
+    },
+    "tvdb_id": 72025,
+    "season": {
+      "tvdb": 2,
+      "tmdb": 2
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 5,
+    "anilist_id": 397,
+    "animecountdown_id": 36399,
+    "animenewsnetwork_id": 448,
+    "anime-planet_id": "banner-of-the-stars-ii",
+    "anisearch_id": 772,
+    "imdb_id": [
+      "tt0286390"
+    ],
+    "kitsu_id": 364,
+    "livechart_id": 5589,
+    "mal_id": 397,
+    "simkl_id": 36399,
+    "themoviedb_id": {
+      "tv": 26209
+    },
+    "tvdb_id": 72025,
+    "season": {
+      "tvdb": 3,
+      "tmdb": 3
+    }
+  },
+  {
+    "type": "MOVIE",
+    "anidb_id": 7,
+    "anilist_id": 164,
+    "animecountdown_id": 36228,
+    "animenewsnetwork_id": 197,
+    "anime-planet_id": "princess-mononoke",
+    "anisearch_id": 3320,
+    "imdb_id": [
+      "tt0119698"
+    ],
+    "kitsu_id": 142,
+    "livechart_id": 3081,
+    "mal_id": 164,
+    "simkl_id": 36228,
+    "themoviedb_id": {
+      "movie": [
+        128
+      ]
+    }
+  },
+  {
+    "type": "OVA",
+    "anidb_id": 11,
+    "anilist_id": 821,
+    "animecountdown_id": 36955,
+    "animenewsnetwork_id": 1155,
+    "anime-planet_id": "initial-d-battle-stage",
+    "anisearch_id": 806,
+    "imdb_id": [
+      "tt7941838"
+    ],
+    "kitsu_id": 728,
+    "livechart_id": 8274,
+    "mal_id": 821,
+    "simkl_id": 36955,
+    "themoviedb_id": {
+      "movie": [
+        1390599
+      ]
+    },
+    "tvdb_id": 70900,
+    "season": {
+      "tvdb": 0
+    },
+    "episode_offset": {
+      "tvdb": 2
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 12,
+    "anilist_id": 59,
+    "animecountdown_id": 39931,
+    "animenewsnetwork_id": 357,
+    "anime-planet_id": "chobits",
+    "anisearch_id": 1526,
+    "imdb_id": [
+      "tt0326672"
+    ],
+    "kitsu_id": 40,
+    "livechart_id": 3672,
+    "mal_id": 59,
+    "simkl_id": 39931,
+    "themoviedb_id": {
+      "tv": 37527
+    },
+    "tvdb_id": 72070,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 19,
+    "anilist_id": 197,
+    "animecountdown_id": 41130,
+    "animenewsnetwork_id": 841,
+    "anime-planet_id": "rizelmine",
+    "anisearch_id": 3189,
+    "imdb_id": [
+      "tt0328338"
+    ],
+    "kitsu_id": 174,
+    "livechart_id": 5341,
+    "mal_id": 197,
+    "simkl_id": 41130,
+    "themoviedb_id": {
+      "tv": 34684
+    },
+    "tvdb_id": 83692
+  },
+  {
+    "type": "TV",
+    "anidb_id": 23,
+    "anilist_id": 1,
+    "animecountdown_id": 37089,
+    "animenewsnetwork_id": 13,
+    "anime-planet_id": "cowboy-bebop",
+    "anisearch_id": 1572,
+    "imdb_id": [
+      "tt0213338"
+    ],
+    "kitsu_id": 1,
+    "livechart_id": 3418,
+    "mal_id": 1,
+    "simkl_id": 37089,
+    "themoviedb_id": {
+      "tv": 30991
+    },
+    "tvdb_id": 76885,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 25,
+    "anilist_id": 379,
+    "animecountdown_id": 37993,
+    "animenewsnetwork_id": 398,
+    "anime-planet_id": "excel-saga",
+    "anisearch_id": 329,
+    "imdb_id": [
+      "tt0240493"
+    ],
+    "kitsu_id": 346,
+    "livechart_id": 4185,
+    "mal_id": 379,
+    "simkl_id": 37993,
+    "themoviedb_id": {
+      "tv": 9519
+    },
+    "tvdb_id": 72462,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "OVA",
+    "anidb_id": 49,
+    "anilist_id": 190,
+    "animecountdown_id": 39577,
+    "animenewsnetwork_id": 303,
+    "anime-planet_id": "love-hina-again",
+    "anisearch_id": 1753,
+    "imdb_id": [
+      "tt0279570"
+    ],
+    "kitsu_id": 167,
+    "livechart_id": 3471,
+    "mal_id": 190,
+    "simkl_id": 39577,
+    "themoviedb_id": {
+      "tv": 30992
+    },
+    "tvdb_id": 70861,
+    "season": {
+      "tvdb": 0,
+      "tmdb": 0
+    },
+    "episode_offset": {
+      "tvdb": 2,
+      "tmdb": 2
+    }
+  },
+  {
+    "type": "OVA",
+    "anidb_id": 62,
+    "anilist_id": 1191,
+    "animecountdown_id": 41519,
+    "animenewsnetwork_id": 211,
+    "anime-planet_id": "saber-marionette-j-again",
+    "anisearch_id": 1111,
+    "imdb_id": [
+      "tt0211605"
+    ],
+    "kitsu_id": 1071,
+    "livechart_id": 6466,
+    "mal_id": 1191,
+    "simkl_id": 41519,
+    "themoviedb_id": {
+      "tv": 25850
+    },
+    "tvdb_id": 81694,
+    "season": {
+      "tvdb": 2,
+      "tmdb": 2
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 69,
+    "anilist_id": 21,
+    "animecountdown_id": 38636,
+    "animenewsnetwork_id": 836,
+    "anime-planet_id": "one-piece",
+    "anisearch_id": 2227,
+    "imdb_id": [
+      "tt0388629"
+    ],
+    "kitsu_id": 12,
+    "livechart_id": 321,
+    "mal_id": 21,
+    "simkl_id": 38636,
+    "themoviedb_id": {
+      "tv": 37854
+    },
+    "tvdb_id": 81797
+  },
+  {
+    "type": "TV",
+    "anidb_id": 102,
+    "anilist_id": 232,
+    "animecountdown_id": 40753,
+    "animenewsnetwork_id": 126,
+    "anime-planet_id": "cardcaptor-sakura",
+    "anisearch_id": 1913,
+    "imdb_id": [
+      "tt0221735"
+    ],
+    "kitsu_id": 207,
+    "livechart_id": 3665,
+    "mal_id": 232,
+    "simkl_id": 40753,
+    "themoviedb_id": {
+      "tv": 35790
+    },
+    "tvdb_id": 70668,
+    "season": {
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "OVA",
+    "anidb_id": 104,
+    "anilist_id": 256,
+    "animecountdown_id": 37116,
+    "animenewsnetwork_id": 775,
+    "anime-planet_id": "voices-of-a-distant-star",
+    "anisearch_id": 2397,
+    "imdb_id": [
+      "tt0370754"
+    ],
+    "kitsu_id": 231,
+    "livechart_id": 3392,
+    "mal_id": 256,
+    "simkl_id": 37116,
+    "themoviedb_id": {
+      "movie": [
+        37910
+      ]
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 108,
+    "anilist_id": 383,
+    "animecountdown_id": 41455,
+    "animenewsnetwork_id": 837,
+    "anime-planet_id": "galaxy-angel",
+    "anisearch_id": 2666,
+    "imdb_id": [
+      "tt0833572"
+    ],
+    "kitsu_id": 350,
+    "livechart_id": 5454,
+    "mal_id": 383,
+    "simkl_id": 41455,
+    "themoviedb_id": {
+      "tv": 42858
+    },
+    "tvdb_id": 79289,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 113,
+    "anilist_id": 529,
+    "animecountdown_id": 40244,
+    "animenewsnetwork_id": 914,
+    "anime-planet_id": "saikano",
+    "anisearch_id": 780,
+    "imdb_id": [
+      "tt0373605"
+    ],
+    "kitsu_id": 488,
+    "livechart_id": 4041,
+    "mal_id": 529,
+    "simkl_id": 40244,
+    "themoviedb_id": {
+      "tv": 34771
+    },
+    "tvdb_id": 79798,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "ONA",
+    "anidb_id": 118,
+    "anilist_id": 1734,
+    "animecountdown_id": 40115,
+    "animenewsnetwork_id": 903,
+    "anime-planet_id": "ajimu-kaigan-monogatari",
+    "anisearch_id": 15,
+    "imdb_id": [
+      "tt3756868"
+    ],
+    "kitsu_id": 1554,
+    "livechart_id": 5935,
+    "mal_id": 1734,
+    "simkl_id": 40115,
+    "themoviedb_id": {
+      "tv": 43033
+    },
+    "tvdb_id": 115891,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "anidb_id": 159
+  },
+  {
+    "type": "OVA",
+    "anidb_id": 205,
+    "anilist_id": 539,
+    "animecountdown_id": 38389,
+    "animenewsnetwork_id": 919,
+    "anime-planet_id": "tenchi-muyo-ryo-ohki",
+    "anisearch_id": 782,
+    "imdb_id": [
+      ""
+    ],
+    "kitsu_id": 498,
+    "livechart_id": 4613,
+    "mal_id": 539,
+    "simkl_id": 38389,
+    "themoviedb_id": {
+      "tv": 43004
+    },
+    "tvdb_id": 80009,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "SPECIAL",
+    "anidb_id": 220,
+    "anilist_id": 1799,
+    "animecountdown_id": 37782,
+    "animenewsnetwork_id": 822,
+    "anime-planet_id": "fatal-fury-legend-of-the-hungry-wolf",
+    "anisearch_id": 2350,
+    "imdb_id": [
+      "tt0221169"
+    ],
+    "kitsu_id": 1619,
+    "livechart_id": 8749,
+    "mal_id": 1799,
+    "simkl_id": 37782,
+    "themoviedb_id": {
+      "movie": [
+        72015
+      ]
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 391,
+    "anilist_id": 690,
+    "animecountdown_id": 39579,
+    "animenewsnetwork_id": 336,
+    "anime-planet_id": "vampire-princess-miyu-tv",
+    "anisearch_id": 2157,
+    "imdb_id": [
+      "tt0158415"
+    ],
+    "kitsu_id": 7754,
+    "livechart_id": 5136,
+    "mal_id": 690,
+    "simkl_id": 39579,
+    "themoviedb_id": {
+      "tv": 42460
+    },
+    "tvdb_id": 70862,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    },
+    "episode_offset": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 741,
+    "anilist_id": 1502,
+    "animecountdown_id": 41086,
+    "animenewsnetwork_id": 923,
+    "anime-planet_id": "magical-girl-pretty-sammy-tv",
+    "anisearch_id": 3117,
+    "imdb_id": [
+      "tt0159198"
+    ],
+    "kitsu_id": 1348,
+    "livechart_id": 6525,
+    "mal_id": 1502,
+    "simkl_id": 41086,
+    "themoviedb_id": {
+      "tv": 34689
+    },
+    "tvdb_id": 71283,
+    "season": {
+      "tvdb": 2,
+      "tmdb": 2
+    }
+  },
+  {
+    "type": "SPECIAL",
+    "anidb_id": 754,
+    "anilist_id": 1047,
+    "animecountdown_id": 41384,
+    "animenewsnetwork_id": 879,
+    "anime-planet_id": "on-your-mark",
+    "anisearch_id": 2226,
+    "kitsu_id": 937,
+    "livechart_id": 6385,
+    "mal_id": 1047,
+    "simkl_id": 41384,
+    "themoviedb_id": {
+      "movie": [
+        10840
+      ]
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 1091,
+    "anilist_id": 2451,
+    "animecountdown_id": 36465,
+    "animenewsnetwork_id": 612,
+    "anime-planet_id": "space-adventure-cobra",
+    "anisearch_id": 3123,
+    "imdb_id": [
+      "tt0235138"
+    ],
+    "kitsu_id": 2225,
+    "livechart_id": 6657,
+    "mal_id": 2451,
+    "simkl_id": 36465,
+    "themoviedb_id": {
+      "tv": 8880
+    },
+    "tvdb_id": 82971,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "OVA",
+    "anidb_id": 1185,
+    "anilist_id": 2881,
+    "animecountdown_id": 38231,
+    "animenewsnetwork_id": 734,
+    "anime-planet_id": "silent-service",
+    "anisearch_id": 850,
+    "imdb_id": [
+      "tt0243560"
+    ],
+    "kitsu_id": 2618,
+    "mal_id": 2881,
+    "simkl_id": 38231,
+    "themoviedb_id": {
+      "movie": [
+        35755
+      ]
+    }
+  },
+  {
+    "type": "MOVIE",
+    "anidb_id": 1497,
+    "anilist_id": 20381,
+    "animecountdown_id": 41378,
+    "animenewsnetwork_id": 3303,
+    "anime-planet_id": "kimba-the-white-lion-1966",
+    "anisearch_id": 1503,
+    "imdb_id": [
+      "tt0060555"
+    ],
+    "kitsu_id": 9355,
+    "livechart_id": 8809,
+    "mal_id": 20381,
+    "simkl_id": 41378,
+    "themoviedb_id": {
+      "tv": 8853
+    },
+    "tvdb_id": 81341,
+    "season": {
+      "tvdb": 0,
+      "tmdb": 0
+    },
+    "episode_offset": {
+      "tvdb": -1
+    }
+  },
+  {
+    "type": "ONA",
+    "anidb_id": 2037,
+    "anilist_id": 10354,
+    "animecountdown_id": 39617,
+    "anime-planet_id": "kakomareta-sekai",
+    "anisearch_id": 2337,
+    "kitsu_id": 6144,
+    "livechart_id": 6668,
+    "mal_id": 10354,
+    "simkl_id": 39617
+  },
+  {
+    "type": "SPECIAL",
+    "anidb_id": 2674,
+    "anilist_id": 2616,
+    "animecountdown_id": 37766,
+    "animenewsnetwork_id": 4610,
+    "anime-planet_id": "sora-iro-no-tane",
+    "anisearch_id": 239,
+    "imdb_id": [
+      "tt2140421"
+    ],
+    "kitsu_id": 2380,
+    "livechart_id": 5832,
+    "mal_id": 2616,
+    "simkl_id": 37766
+  },
+  {
+    "type": "TV",
+    "anidb_id": 4880,
+    "anilist_id": 1735,
+    "animecountdown_id": 40053,
+    "animenewsnetwork_id": 7293,
+    "anime-planet_id": "naruto-shippuden",
+    "anisearch_id": 3972,
+    "imdb_id": [
+      "tt0988824"
+    ],
+    "kitsu_id": 1555,
+    "livechart_id": 316,
+    "mal_id": 1735,
+    "simkl_id": 40053,
+    "themoviedb_id": {
+      "tv": 31910
+    },
+    "tvdb_id": 79824
+  },
+  {
+    "type": "MOVIE",
+    "anidb_id": 4932,
+    "animecountdown_id": 39881,
+    "animenewsnetwork_id": 7472,
+    "imdb_id": [
+      "tt1155650",
+      "tt1155651",
+      "tt1155652",
+      "tt1233474",
+      "tt1278060",
+      "tt1343089",
+      "tt1345776"
+    ],
+    "simkl_id": 39881,
+    "themoviedb_id": {
+      "tv": 97825
+    },
+    "tvdb_id": 82099,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "MOVIE",
+    "anidb_id": 7439,
+    "animecountdown_id": 36891,
+    "anisearch_id": 6110,
+    "imdb_id": [
+      "tt1754177",
+      "tt2048804",
+      "tt2423504"
+    ],
+    "simkl_id": 36891,
+    "themoviedb_id": {
+      "movie": [
+        73529,
+        73530,
+        122662
+      ]
+    }
+  },
+  {
+    "type": "MOVIE",
+    "anidb_id": 8357,
+    "animecountdown_id": 36162,
+    "anisearch_id": 6334,
+    "imdb_id": [
+      "tt3138698",
+      "tt5084196",
+      "tt5084198"
+    ],
+    "simkl_id": 36162,
+    "themoviedb_id": {
+      "movie": [
+        357786,
+        362584,
+        362585
+      ]
+    },
+    "tvdb_id": 102261,
+    "season": {
+      "tvdb": 0
+    }
+  },
+  {
+    "type": "MOVIE",
+    "anidb_id": 9125,
+    "anilist_id": 17677,
+    "animecountdown_id": 41327,
+    "animenewsnetwork_id": 15179,
+    "imdb_id": [
+      "tt3392330"
+    ],
+    "simkl_id": 41327,
+    "themoviedb_id": {
+      "tv": 240745
+    },
+    "season": {
+      "tmdb": 1
+    },
+    "episode_offset": {
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "TV",
+    "anidb_id": 9304,
+    "anilist_id": 14719,
+    "animecountdown_id": 38049,
+    "animenewsnetwork_id": 14445,
+    "anime-planet_id": "jojos-bizarre-adventure-2012",
+    "anisearch_id": 7946,
+    "imdb_id": [
+      "tt2359704"
+    ],
+    "kitsu_id": 7158,
+    "livechart_id": 945,
+    "mal_id": 14719,
+    "simkl_id": 38049,
+    "themoviedb_id": {
+      "tv": 45790
+    },
+    "tvdb_id": 262954,
+    "season": {
+      "tvdb": 1,
+      "tmdb": 1
+    }
+  },
+  {
+    "type": "UNKNOWN",
+    "anidb_id": 19827,
+    "anisearch_id": 21191
+  },
+  {
+    "type": "SPECIAL",
+    "anilist_id": 138257,
+    "anime-planet_id": "calpis-hakkou-monogatari",
+    "anisearch_id": 18573,
+    "kitsu_id": 41893,
+    "mal_id": 38045
+  },
+  {
+    "type": "SPECIAL",
+    "anilist_id": 142051,
+    "anime-planet_id": "raise-a-suilen-nvade-show",
+    "kitsu_id": 47450,
+    "mal_id": 51478
+  },
+  {
+    "type": "ONA",
+    "anilist_id": 169087,
+    "anime-planet_id": "ayakai-shima-e-youkoso-mitaman-no-ayakashima-kankou-annai",
+    "kitsu_id": 47667,
+    "livechart_id": 12190,
+    "mal_id": 55754
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "status": "success",
+  "data": {
+    "series": {"id": 121361, "name": "Game of Thrones", "defaultSeasonType": 1, "year": "2011"},
+    "episodes": [
+      {"id": 4161695, "seriesId": 121361, "name": "The North Remembers", "aired": "2012-04-01", "runtime": 53, "overview": "Tyrion arrives at King's Landing.", "image": "https://artworks.thetvdb.com/banners/episodes/121361/4161695.jpg", "number": 1, "absoluteNumber": 11, "seasonNumber": 2, "finaleType": "midseason"},
+      {"id": 4161696, "seriesId": 121361, "name": "Valar Morghulis", "aired": "2012-06-03", "runtime": 64, "overview": "Tyrion awakens.", "image": "", "number": 10, "absoluteNumber": 20, "seasonNumber": 2, "finaleType": "season"}
+    ]
+  },
+  "links": {"prev": "https://api4.thetvdb.com/v4/series/121361/episodes/default/eng?page=0", "self": "https://api4.thetvdb.com/v4/series/121361/episodes/default/eng?page=1", "next": null, "total_items": 5, "page_size": 3}
+}

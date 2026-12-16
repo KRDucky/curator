@@ -1,0 +1,171 @@
+{
+ "data": {
+  "Media": {
+   "id": 150672,
+   "idMal": 52034,
+   "type": "ANIME",
+   "format": "TV",
+   "status": "FINISHED",
+   "title": {
+    "romaji": "[Oshi no Ko]",
+    "english": "OSHI NO KO",
+    "native": "【推しの子】"
+   },
+   "synonyms": [
+    "Favorite Girl",
+    "My Idol's Child",
+    "[Mein*Star]",
+    "เกิดใหม่เป็นลูกโอชิ",
+    "Anak Idola",
+    "【OSHI NO KO】",
+    "【推しの子】Mother and Children",
+    "[Oshi no Ko] Mother and Children",
+    "我推的孩子",
+    "【최애의 아이】",
+    "Đứa Con Của Thần Tượng",
+    "[OSHI NO KO]",
+    "[MOJA GWIAZDA]"
+   ],
+   "description": "When a pregnant young starlet appears in Gorou Amemiya’s countryside medical clinic, the doctor takes it upon himself to safely (and secretly) deliver Ai Hoshino’s child so she can make a scandal-free return to the stage. But no good deed goes unpunished, and on the eve of her delivery, he finds himself slain at the hands of Ai’s deluded stalker — and subsequently reborn as Ai’s child, Aquamarine Hoshino! The glitz and glamor of showbiz hide the dark underbelly of the entertainment industry, threatening to dull the shine of his favorite star. Can he help his new mother rise to the top of the charts? And what will he do when unthinkable disaster strikes? <br>\n<br>\n(Source: HIDIVE)\n<br><br>\n\n<i>Note: Episode 1<b>【推しの子】Mother and Children</b> was pre-screened in advance in Japanese theaters on March 17, 2023. The regular TV broadcast began on April 12, 2023. The first episode has an extended runtime of ~82 minutes.</i>",
+   "startDate": {
+    "year": 2023,
+    "month": 4,
+    "day": 12
+   },
+   "episodes": 11,
+   "duration": 24,
+   "genres": [
+    "Drama",
+    "Mystery",
+    "Psychological",
+    "Supernatural"
+   ],
+   "countryOfOrigin": "JP",
+   "isAdult": false,
+   "updatedAt": 1797415212,
+   "studios": {
+    "edges": [
+     {
+      "isMain": true,
+      "node": {
+       "name": "Doga Kobo",
+       "isAnimationStudio": true
+      }
+     },
+     {
+      "isMain": false,
+      "node": {
+       "name": "KADOKAWA",
+       "isAnimationStudio": false
+      }
+     },
+     {
+      "isMain": false,
+      "node": {
+       "name": "Shueisha",
+       "isAnimationStudio": false
+      }
+     },
+     {
+      "isMain": false,
+      "node": {
+       "name": "Doga Kobo",
+       "isAnimationStudio": true
+      }
+     },
+     {
+      "isMain": false,
+      "node": {
+       "name": "CyberAgent",
+       "isAnimationStudio": false
+      }
+     }
+    ]
+   },
+   "coverImage": {
+    "extraLarge": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx150672-WqmmwZ4nMzAy.png",
+    "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx150672-WqmmwZ4nMzAy.png"
+   },
+   "bannerImage": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/150672-ISwoA0eS722H.jpg",
+   "relations": {
+    "edges": [
+     {
+      "relationType": "SOURCE",
+      "node": {
+       "id": 117195,
+       "type": "MANGA",
+       "format": "MANGA",
+       "title": {
+        "romaji": "[Oshi no Ko]",
+        "english": "[Oshi no Ko]"
+       }
+      }
+     },
+     {
+      "relationType": "CHARACTER",
+      "node": {
+       "id": 164117,
+       "type": "ANIME",
+       "format": "MUSIC",
+       "title": {
+        "romaji": "Idol",
+        "english": "Idol"
+       }
+      }
+     },
+     {
+      "relationType": "SEQUEL",
+      "node": {
+       "id": 166531,
+       "type": "ANIME",
+       "format": "TV",
+       "title": {
+        "romaji": "[Oshi no Ko] 2nd Season",
+        "english": "OSHI NO KO Season 2"
+       }
+      }
+     },
+     {
+      "relationType": "OTHER",
+      "node": {
+       "id": 101921,
+       "type": "ANIME",
+       "format": "TV",
+       "title": {
+        "romaji": "Kaguya-sama wa Kokurasetai: Tensaitachi no Renai Zunousen",
+        "english": "Kaguya-sama: Love is War"
+       }
+      }
+     }
+    ]
+   },
+   "externalLinks": [
+    {
+     "site": "Twitter",
+     "url": "https://twitter.com/anime_oshinoko",
+     "type": "SOCIAL"
+    },
+    {
+     "site": "Official Site",
+     "url": "https://ichigoproduction.com/Season1/",
+     "type": "INFO"
+    },
+    {
+     "site": "HIDIVE",
+     "url": "https://www.hidive.com/tv/oshi-no-ko",
+     "type": "STREAMING"
+    },
+    {
+     "site": "Twitter",
+     "url": "https://twitter.com/oshinoko_global",
+     "type": "SOCIAL"
+    },
+    {
+     "site": "YouTube",
+     "url": "https://www.youtube.com/playlist?list=PLxSscENEp7Jhas5i3D5PMB2HNS6Z6HJF2",
+     "type": "STREAMING"
+    }
+   ]
+  }
+ }
+}

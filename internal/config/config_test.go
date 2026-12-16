@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -114,5 +115,39 @@ func TestRedactNeverShowsThePassword(t *testing.T) {
 	}
 	if _, err := ParseDatabaseURL("postgres:secret"); err == nil || strings.Contains(err.Error(), "secret") {
 		t.Errorf("parse error leaks the password: %v", err)
+	}
+}
+
+func TestSecretOverrides(t *testing.T) {
+	const val = "tok-123456-secret-value"
+	cfg, err := LoadFrom(env(map[string]string{
+		"DATABASE_URL":         pgURL,
+		"CURATOR_TMDB_API_KEY": " " + val + " ",
+		"CURATOR_TVDB_PIN":     "4321-pin",
+	}))
+	if err != nil {
+		t.Fatalf("LoadFrom: %v", err)
+	}
+	if cfg.SecretOverrides["CURATOR_TMDB_API_KEY"] != val || cfg.SecretOverrides["CURATOR_TVDB_PIN"] != "4321-pin" {
+		t.Fatalf("overrides = %d entries", len(cfg.SecretOverrides))
+	}
+	if _, ok := cfg.SecretOverrides["CURATOR_TVDB_API_KEY"]; ok {
+		t.Error("an unset variable became an override")
+	}
+	for _, out := range []string{
+		fmt.Sprintf("%v", cfg), fmt.Sprintf("%+v", cfg), fmt.Sprintf("%#v", cfg.SecretOverrides),
+		fmt.Sprint(cfg.SecretOverrides), cfg.SecretOverrides.LogValue().String(),
+	} {
+		if strings.Contains(out, val) || strings.Contains(out, "4321") {
+			t.Errorf("printing the config shows a secret: %s", out)
+		}
+	}
+	if got := cfg.SecretOverrides.String(); got != "[CURATOR_TMDB_API_KEY CURATOR_TVDB_PIN]" {
+		t.Errorf("String() = %q", got)
+	}
+
+	_, err = LoadFrom(env(map[string]string{"DATABASE_URL": pgURL, "CURATOR_TVDB_API_KEY": "  "}))
+	if err == nil || !strings.Contains(err.Error(), "CURATOR_TVDB_API_KEY is set but empty") {
+		t.Fatalf("empty override: %v", err)
 	}
 }

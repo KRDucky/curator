@@ -1,0 +1,19 @@
+{
+  "status": "success",
+  "data": [
+    {
+      "series": {
+        "id": 121361,
+        "name": "Game of Thrones",
+        "slug": "game-of-thrones",
+        "image": "https://artworks.thetvdb.com/banners/posters/121361-1.jpg",
+        "firstAired": "2011-04-17",
+        "originalCountry": "usa",
+        "originalLanguage": "eng",
+        "overview": "Seven noble families fight for control of the mythical land of Westeros.",
+        "year": "2011",
+        "status": {"id": 2, "name": "Ended"}
+      }
+    }
+  ]
+}

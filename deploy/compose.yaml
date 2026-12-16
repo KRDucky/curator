@@ -22,6 +22,11 @@ services:
       PUID: "1000"
       PGID: "1500"
       TZ: Etc/UTC
+      # Metadata provider keys (your own; AniList needs none). Put the values
+      # in .env and uncomment. Set here, they win over keys saved in Settings.
+      # CURATOR_TMDB_API_KEY: ${CURATOR_TMDB_API_KEY}
+      # CURATOR_TVDB_API_KEY: ${CURATOR_TVDB_API_KEY}
+      # CURATOR_TVDB_PIN: ${CURATOR_TVDB_PIN}
     ports:
       - "5500:5500"
     volumes:

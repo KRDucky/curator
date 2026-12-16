@@ -1,0 +1,23 @@
+fragment media on Media {
+  id
+  idMal
+  type
+  format
+  status(version: 2)
+  title { romaji english native }
+  synonyms
+  description(asHtml: false)
+  startDate { year month day }
+  episodes
+  duration
+  genres
+  tags { name rank isGeneralSpoiler isMediaSpoiler }
+  countryOfOrigin
+  isAdult
+  updatedAt
+  studios { edges { isMain node { name isAnimationStudio } } }
+  coverImage { extraLarge large }
+  bannerImage
+  relations { edges { relationType(version: 2) node { id type format title { romaji english } } } }
+  externalLinks { site url type }
+}

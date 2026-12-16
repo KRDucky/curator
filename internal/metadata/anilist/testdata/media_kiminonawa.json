@@ -1,0 +1,196 @@
+{
+ "data": {
+  "Media": {
+   "id": 21519,
+   "idMal": 32281,
+   "type": "ANIME",
+   "format": "MOVIE",
+   "status": "FINISHED",
+   "title": {
+    "romaji": "Kimi no Na wa.",
+    "english": "Your Name.",
+    "native": "君の名は。"
+   },
+   "synonyms": [
+    "Your Name. - Gestern, heute und für immer",
+    "Mi a Neved?",
+    "你的名字。",
+    "너의 이름은.",
+    "Tu nombre",
+    "Твоё имя",
+    "หลับตาฝันถึงชื่อเธอ",
+    "Il tuo nome",
+    "השם שלך.",
+    "Twoje imię",
+    "Tên cậu là gì",
+    "Tvoje meno.",
+    "Tvoje jméno."
+   ],
+   "description": "Mitsuha Miyamizu, a high school girl, yearns to live the life of a boy in the bustling city of Tokyo—a dream that stands in stark contrast to her present life in the countryside. Meanwhile in the city, Taki Tachibana lives a busy life as a high school student while juggling his part-time job and hopes for a future in architecture.<br>\n<br>\nOne day, Mitsuha awakens in a room that is not her own and suddenly finds herself living the dream life in Tokyo—but in Taki's body! Elsewhere, Taki finds himself living Mitsuha's life in the humble countryside. In pursuit of an answer to this strange phenomenon, they begin to search for one another.<br>\n<br>\n<i>Kimi no Na wa.</i> revolves around Mitsuha and Taki's actions, which begin to have a dramatic impact on each other's lives, weaving them into a fabric held together by fate and circumstance.<br>\n<br>\n(Source: MAL Rewrite)",
+   "startDate": {
+    "year": 2016,
+    "month": 8,
+    "day": 26
+   },
+   "episodes": 1,
+   "duration": 107,
+   "genres": [
+    "Drama",
+    "Romance",
+    "Supernatural"
+   ],
+   "countryOfOrigin": "JP",
+   "isAdult": false,
+   "updatedAt": 1797417450,
+   "studios": {
+    "edges": [
+     {
+      "isMain": true,
+      "node": {
+       "name": "CoMix Wave",
+       "isAnimationStudio": true
+      }
+     },
+     {
+      "isMain": false,
+      "node": {
+       "name": "Kadokawa Pictures Japan",
+       "isAnimationStudio": false
+      }
+     },
+     {
+      "isMain": false,
+      "node": {
+       "name": "Funimation",
+       "isAnimationStudio": false
+      }
+     },
+     {
+      "isMain": false,
+      "node": {
+       "name": "NYAV Post",
+       "isAnimationStudio": false
+      }
+     },
+     {
+      "isMain": false,
+      "node": {
+       "name": "Toho",
+       "isAnimationStudio": false
+      }
+     },
+     {
+      "isMain": false,
+      "node": {
+       "name": "Madman Entertainment",
+       "isAnimationStudio": false
+      }
+     },
+     {
+      "isMain": false,
+      "node": {
+       "name": "Selecta Visión",
+       "isAnimationStudio": false
+      }
+     }
+    ]
+   },
+   "coverImage": {
+    "extraLarge": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21519-SUo3ZQuCbYhJ.png",
+    "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21519-SUo3ZQuCbYhJ.png"
+   },
+   "bannerImage": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/21519-1ayMXgNlmByb.jpg",
+   "relations": {
+    "edges": [
+     {
+      "relationType": "CHARACTER",
+      "node": {
+       "id": 97962,
+       "type": "ANIME",
+       "format": "SPECIAL",
+       "title": {
+        "romaji": "Suntory Minami Alps no Tennen Mizu",
+        "english": null
+       }
+      }
+     },
+     {
+      "relationType": "ADAPTATION",
+      "node": {
+       "id": 97337,
+       "type": "MANGA",
+       "format": "MANGA",
+       "title": {
+        "romaji": "Kimi no Na wa.",
+        "english": "your name."
+       }
+      }
+     },
+     {
+      "relationType": "SIDE_STORY",
+      "node": {
+       "id": 97789,
+       "type": "MANGA",
+       "format": "NOVEL",
+       "title": {
+        "romaji": "Kimi no Na wa. Another Side: Earthbound",
+        "english": "your name. Another Side: Earthbound"
+       }
+      }
+     },
+     {
+      "relationType": "CHARACTER",
+      "node": {
+       "id": 106286,
+       "type": "ANIME",
+       "format": "MOVIE",
+       "title": {
+        "romaji": "Tenki no Ko",
+        "english": "Weathering With You"
+       }
+      }
+     },
+     {
+      "relationType": "CHARACTER",
+      "node": {
+       "id": 16782,
+       "type": "ANIME",
+       "format": "MOVIE",
+       "title": {
+        "romaji": "Kotonoha no Niwa",
+        "english": "The Garden of Words"
+       }
+      }
+     }
+    ]
+   },
+   "externalLinks": [
+    {
+     "site": "Official Site",
+     "url": "http://www.kiminona.com/",
+     "type": "INFO"
+    },
+    {
+     "site": "Netflix",
+     "url": "https://www.netflix.com/title/80161371",
+     "type": "STREAMING"
+    },
+    {
+     "site": "Crunchyroll",
+     "url": "https://www.crunchyroll.com/your-name",
+     "type": "STREAMING"
+    },
+    {
+     "site": "Amazon Prime Video",
+     "url": "https://www.primevideo.com/detail/0LQ7ANJUT17XBYKOFOUCQ1PORE",
+     "type": "STREAMING"
+    },
+    {
+     "site": "Max",
+     "url": "https://play.max.com/movie/e95b27d7-7fba-4b3b-bed9-a134dd1bc6ba",
+     "type": "STREAMING"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,8 @@
+{
+  "status": "success",
+  "data": [
+    {"recordType": "series", "recordId": 305288, "methodInt": 2, "method": "update", "userId": 3, "timeStamp": 1765000300, "entityType": "series"},
+    {"recordType": "series", "recordId": 0, "methodInt": 2, "method": "update", "userId": 3, "timeStamp": 1765000400, "entityType": "series"}
+  ],
+  "links": {"prev": "https://api4.thetvdb.com/v4/updates?since=1765000000&type=series&action=update&page=0", "self": "https://api4.thetvdb.com/v4/updates?since=1765000000&type=series&action=update&page=1", "next": null, "total_items": 4, "page_size": 3}
+}

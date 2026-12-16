@@ -1,0 +1,108 @@
+{
+ "data": {
+  "Page": {
+   "media": [
+    {
+     "id": 154587,
+     "format": "TV",
+     "isAdult": false,
+     "countryOfOrigin": "JP",
+     "title": {
+      "romaji": "Sousou no Frieren",
+      "english": "Frieren: Beyond Journey’s End",
+      "native": "葬送のフリーレン"
+     },
+     "startDate": {
+      "year": 2023,
+      "month": 9,
+      "day": 29
+     },
+     "description": "The adventure is over but life goes on for an elf mage just beginning to learn what living is all about. Elf mage Frieren and her courageous fellow adventurers have defeated the Demon King and brought peace to the land. But Frieren will long outlive the rest of her former party. How will she come to understand what life means to the people around her? Decades after their victory, the funeral of one her friends confronts Frieren with her own near immortality. Frieren sets out to fulfill the last wishes of her comrades and finds herself beginning a new adventure…\n<br><br>\n(Source: Crunchyroll)",
+     "coverImage": {
+      "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx154587-qQTzQnEJJ3oB.jpg"
+     }
+    },
+    {
+     "id": 209939,
+     "format": "TV",
+     "isAdult": false,
+     "countryOfOrigin": "JP",
+     "title": {
+      "romaji": "Sousou no Frieren 3rd Season",
+      "english": null,
+      "native": "葬送のフリーレン 第3期"
+     },
+     "startDate": {
+      "year": 2027,
+      "month": 10,
+      "day": null
+     },
+     "description": "The third season of <i>Sousou no Frieren</i>.",
+     "coverImage": {
+      "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx209939-g2Njkml1rheG.jpg"
+     }
+    },
+    {
+     "id": 170068,
+     "format": "ONA",
+     "isAdult": false,
+     "countryOfOrigin": "JP",
+     "title": {
+      "romaji": "Sousou no Frieren: ●● no Mahou",
+      "english": null,
+      "native": "葬送のフリーレン ～●●の魔法～"
+     },
+     "startDate": {
+      "year": 2023,
+      "month": 10,
+      "day": 11
+     },
+     "description": "Chibi shorts posted on the official YouTube account of TOHO animation and Twitter account of the main series.<br><br>\n<i>Note: Includes \"Tokubetsu-hen:「Shokutaku o Shiawase ni Suru Mahou」/ Mizkan Ajipon Collaboration\"</i>",
+     "coverImage": {
+      "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx170068-ijY3tCP8KoWP.jpg"
+     }
+    },
+    {
+     "id": 182255,
+     "format": "TV",
+     "isAdult": false,
+     "countryOfOrigin": "JP",
+     "title": {
+      "romaji": "Sousou no Frieren 2nd Season",
+      "english": "Frieren: Beyond Journey’s End Season 2",
+      "native": "葬送のフリーレン 第2期"
+     },
+     "startDate": {
+      "year": 2026,
+      "month": 1,
+      "day": 16
+     },
+     "description": "Following the First-Class Mage Exam, the trio—elven mage Frieren, warrior Stark, and first-class mage Fern—gains access to the dangerous Northern Plateau. As the party presses onward toward Aureole, formidable adversaries force Stark to confront his insecurities, solidifying his resolve and his role as the party's frontliner. Meanwhile, Fern continues to cherish the gifts she has been blessed with throughout her life, each a reminder of those she holds dear.<br><br>\n\nFrieren—still honoring her vow to understand humanity—revisits memories of her journey with the Hero's party and her fleeting encounter with a legendary figure. As she reflects on the passage of time, the elven mage quietly questions whether she has truly changed, yet in the small, almost subtle choices that she makes, there are signs that she might have become more human than she realizes.<br><br>\n\n(Source: MAL Rewrite)",
+     "coverImage": {
+      "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx182255-butzrqd4I0aC.jpg"
+     }
+    },
+    {
+     "id": 189513,
+     "format": "ONA",
+     "isAdult": false,
+     "countryOfOrigin": "JP",
+     "title": {
+      "romaji": "Sousou no Frieren: ●● no Mahou Part 2",
+      "english": null,
+      "native": "葬送のフリーレン ～●●の魔法～ 2クール"
+     },
+     "startDate": {
+      "year": 2025,
+      "month": 4,
+      "day": 2
+     },
+     "description": "A second batch of the <i>●● no Mahou</i> shorts released monthly in the lead up to the TV anime's second season, starting with #12. Posted on the official YouTube account of TOHO animation, Frieren Twitter, and Frieren TikTok account.<br><br>\n\n<b>Includes:</b><br>\n• Shinchou ga Nobiru Mahou (身長が伸びる魔法), released Apr 2, 2025. <br>\n• Onaka-ippai ni Naru Mahou (おなかいっぱいになる魔法), released May 7, 2025. <br>\n• Daitai Nan demo Kiru Mahou (大体なんでも切る魔法), released Jun 4, 2025. <br>\n• Kousoku de Idou Suru Mahou (高速で移動する魔法), released Jul 2, 2025. <br>\n• Karada no Mawari wo Suzushiku Suru Mahou (体のまわりを涼しくする魔法), released Aug 6, 2025. <br>\n• Tokui Waza wo Fuujiru Mahou (得意技を封じる魔法), released Sep 3, 2025.<br>",
+     "coverImage": {
+      "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx189513-1R9Sryve0K53.png"
+     }
+    }
+   ]
+  }
+ }
+}

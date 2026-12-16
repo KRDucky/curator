@@ -1,0 +1,14 @@
+query ($search: String, $formats: [MediaFormat], $isAdult: Boolean, $perPage: Int) {
+  Page(page: 1, perPage: $perPage) {
+    media(search: $search, type: ANIME, format_in: $formats, isAdult: $isAdult, sort: SEARCH_MATCH) {
+      id
+      format
+      isAdult
+      countryOfOrigin
+      title { romaji english native }
+      startDate { year month day }
+      description(asHtml: false)
+      coverImage { large }
+    }
+  }
+}

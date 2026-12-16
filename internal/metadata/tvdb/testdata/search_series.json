@@ -1,0 +1,56 @@
+{
+  "status": "success",
+  "data": [
+    {
+      "objectID": "series-121361",
+      "aliases": ["GoT", "Game of Thrones (2011)"],
+      "country": "usa",
+      "id": "series-121361",
+      "image_url": "https://artworks.thetvdb.com/banners/posters/121361-1.jpg",
+      "name": "Game of Thrones",
+      "first_air_time": "2011-04-17",
+      "overview": "Seven noble families fight for control of the mythical land of Westeros.",
+      "primary_language": "eng",
+      "primary_type": "series",
+      "status": "Ended",
+      "type": "series",
+      "tvdb_id": "121361",
+      "year": "2011",
+      "slug": "game-of-thrones",
+      "overviews": {
+        "eng": "Seven noble families fight for control of the mythical land of Westeros.",
+        "deu": "Sieben Adelsfamilien kämpfen um die Herrschaft über das sagenhafte Land Westeros."
+      },
+      "translations": {"eng": "Game of Thrones", "deu": "Game of Thrones – Das Lied von Eis und Feuer", "fra": "Le Trône de fer"},
+      "network": "HBO",
+      "remote_ids": [{"id": "tt0944947", "type": 2, "sourceName": "IMDB"}],
+      "thumbnail": "https://artworks.thetvdb.com/banners/posters/121361-1_t.jpg"
+    },
+    {
+      "objectID": "series-999001",
+      "id": "series-999001",
+      "image_url": "javascript:alert(1)",
+      "thumbnail": "/banners/posters/999001-1_t.jpg",
+      "name": "Game of Thrones: Conquest & Rebellion",
+      "primary_language": "eng",
+      "type": "series",
+      "tvdb_id": "999001",
+      "first_air_time": "2017-12-08"
+    },
+    {
+      "objectID": "series-bad",
+      "id": "series-bad",
+      "name": "Entry without a usable id",
+      "type": "series",
+      "tvdb_id": "../../login"
+    },
+    {
+      "objectID": "movie-12345",
+      "id": "movie-12345",
+      "name": "A movie in a series search",
+      "type": "movie",
+      "tvdb_id": "12345"
+    }
+  ],
+  "links": {"prev": null, "self": "https://api4.thetvdb.com/v4/search?query=game%20of%20thrones&page=0", "next": null, "total_items": 4, "page_size": 20}
+}

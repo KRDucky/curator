@@ -64,7 +64,14 @@ A special under a TV or Anime series that is actually a movie belongs in **Movie
 - Priority list per library. **Active provider can be switched per title.**
 - Switching provider remaps episode numbering (providers disagree), so it goes through a **preview**: unchanged / renumbered / stays linked / needs you, then apply. Renames optional.
 - If a provider drops a title, flag it and suggest a provider that still has it.
-- Cache aggressively in the DB. Respect rate limits (AniDB is strict). Each install calls providers directly with its own keys (TVDB v4 needs a paid key). A shared metadata proxy is a later option.
+- Cache aggressively in the DB. Respect rate limits (AniDB is strict). Each install calls providers directly. A shared metadata proxy is a later option.
+- **Keys (Ian, 2026-12-16): users bring their own.** Curator ships no provider keys. TMDB takes a free personal key or read-access token. TVDB v4 takes a user's own project key, plus a PIN if the key is the subscriber kind ($11.99/yr). AniList and the ID mapping lists need no key. Keys and PINs are stored encrypted (Security baseline) and can be set with env vars (`CURATOR_TMDB_API_KEY`, `CURATOR_TVDB_API_KEY`, `CURATOR_TVDB_PIN`), which win over the stored value. Without a key, that provider shows as "needs a key" with a link to get one; adding titles still works through the providers that are set up.
+- **Provider terms** (checked 2026-12-16; sources in `docs/metadata-providers.md`):
+  - TMDB: cached data must be refreshed or dropped within 6 months; non-commercial; the TMDB logo and its notice ("uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB") must be shown; about 40 requests/second, 429 when over. Change feeds cover at most 14 days.
+  - TVDB: attribution with a link; no published rate limit or cache cap; `/updates` reaches back at most 90 days.
+  - AniList: no bulk mirroring or "backup" use, so Curator stores only what the user looks up or adds; 90 requests/minute (currently cut to 30), with `X-RateLimit-*` and `Retry-After` headers that must be obeyed.
+  - Anime-Lists and Fribb mapping lists declare no licence (Fribb is partly built from ODbL data), so each install downloads them; they're never bundled in the image.
+  - A credits page in the UI lists every source with its required logo, notice and link.
 
 ## Categories (genres, regional, anime themes, audience)
 - Detected from every provider's genres, tags, keywords, origin country, original language, format and rating, merged into **one vocabulary**. A title can have many.

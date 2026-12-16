@@ -1,0 +1,54 @@
+{
+  "status": "success",
+  "data": {
+    "id": 190,
+    "name": "千と千尋の神隠し",
+    "slug": "spirited-away",
+    "image": "https://artworks.thetvdb.com/banners/movies/190/posters/190.jpg",
+    "score": 182000,
+    "runtime": 125,
+    "lastUpdated": "2024-03-02 08:00:00",
+    "year": "2001",
+    "originalCountry": "jpn",
+    "originalLanguage": "jpn",
+    "status": {"id": 5, "name": "Released", "recordType": "movie", "keepUpdated": false},
+    "first_release": {"country": "jpn", "date": "2001-07-20", "detail": null},
+    "releases": [
+      {"country": "jpn", "date": "2001-07-20", "detail": null},
+      {"country": "usa", "date": "2002-09-20", "detail": null}
+    ],
+    "aliases": [{"language": "eng", "name": "Sen to Chihiro no Kamikakushi"}],
+    "artworks": [
+      {"id": 11, "image": "https://artworks.thetvdb.com/banners/movies/190/posters/190.jpg", "language": "eng", "type": 14, "score": 100, "width": 680, "height": 1000},
+      {"id": 12, "image": "https://artworks.thetvdb.com/banners/movies/190/backgrounds/190.jpg", "language": null, "type": 15, "score": 90, "width": 1920, "height": 1080},
+      {"id": 13, "image": "https://artworks.thetvdb.com/banners/movies/190/clearlogo/190.png", "language": "jpn", "type": 25, "score": 80, "width": 800, "height": 310},
+      {"id": 14, "image": "https://artworks.thetvdb.com/banners/movies/190/icons/190.png", "language": "eng", "type": 18, "score": 1, "width": 512, "height": 512}
+    ],
+    "genres": [{"id": 17, "name": "Animation", "slug": "animation"}, {"id": 19, "name": "Fantasy", "slug": "fantasy"}],
+    "remoteIds": [
+      {"id": "tt0245429", "type": 2, "sourceName": "IMDB"},
+      {"id": "129", "type": 12, "sourceName": "TheMovieDB.com"}
+    ],
+    "studios": [{"id": 1, "name": "Studio Ghibli", "parentStudio": null}],
+    "companies": {
+      "studio": [{"id": 77, "name": "Studio Ghibli", "country": "jpn"}],
+      "network": [],
+      "production": [{"id": 78, "name": "Tokuma Shoten", "country": "jpn"}],
+      "distributor": [{"id": 79, "name": "Toho", "country": "jpn"}],
+      "special_effects": []
+    },
+    "production_countries": [{"id": 1, "country": "jpn", "name": "Japan"}],
+    "tagOptions": [{"id": 9, "tag": 3, "tagName": "Themes", "name": "Coming of Age"}],
+    "translations": {
+      "nameTranslations": [
+        {"name": "千と千尋の神隠し", "language": "jpn", "isPrimary": true},
+        {"name": "Spirited Away", "language": "eng"},
+        {"name": "Chihiros Reise ins Zauberland", "language": "deu"}
+      ],
+      "overviewTranslations": [
+        {"overview": "A girl wanders into a world ruled by gods and spirits.", "language": "eng"}
+      ],
+      "alias": []
+    }
+  }
+}

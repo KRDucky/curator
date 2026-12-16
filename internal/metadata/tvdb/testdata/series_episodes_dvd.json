@@ -1,0 +1,11 @@
+{
+  "status": "success",
+  "data": {
+    "series": {"id": 121361, "name": "Game of Thrones", "defaultSeasonType": 1},
+    "episodes": [
+      {"id": 3436411, "seriesId": 121361, "name": "The Kingsroad", "aired": "2011-04-24", "runtime": 56, "number": 1, "absoluteNumber": 2, "seasonNumber": 1},
+      {"id": 3254641, "seriesId": 121361, "name": "Winter Is Coming", "aired": "2011-04-17", "runtime": 62, "number": 2, "absoluteNumber": 1, "seasonNumber": 1, "finaleType": "series"}
+    ]
+  },
+  "links": {"prev": null, "self": "https://api4.thetvdb.com/v4/series/121361/episodes/dvd/eng?page=0", "next": null, "total_items": 2, "page_size": 500}
+}

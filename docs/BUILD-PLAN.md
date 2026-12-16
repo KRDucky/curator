@@ -137,6 +137,41 @@ Not in this step: matching a parse to a title in the database (Sonarr's ParsingS
 
 - Done (2026-12-16): about 3,500 corpus cases across `testdata/parser/*.json`. Every ported case passes, and the parser was compared with live Sonarr 5.0.0.3119 and Radarr 7.1.1.11035 (`/api/v3/parse`) on several thousand names: quality, languages, titles and numbers match except the recorded Curator fixes (anime batches and specials, native plus Latin titles, Chinese/Japanese fansub forms, fansub anime movies, multi-season packs, and BR-DISK for "[BD 1080p HEVC]" encodes). Hardened after review: names over 300 characters and names with NUL are refused, each regex match times out at about 25 ms, one parse stops after about 200 ms, and episode ranges over 1,000 (100 seasons) are refused.
 
+## Milestone 3: metadata (build step 3)
+
+Providers: **TMDB, TVDB and AniList, plus the Anime-Lists and Fribb ID mapping lists** (Ian, 2026-12-16). TVMaze, Trakt, AniDB, MAL and Kitsu come later. Users bring their own TMDB and TVDB keys; see DESIGN.md "Metadata providers" and `docs/metadata-providers.md` for terms and limits.
+
+What this step delivers: given a search or a provider ID, Curator finds the title at each provider, stores it under one internal ID with every provider ID it maps to, caches the answers in PostgreSQL and keeps them fresh. Libraries, series and movies (step 4) build on it; nothing here touches files.
+
+### Task 1: Encrypted secrets (S)
+`internal/secrets`: AES-256-GCM, with a 32-byte key in `CURATOR_CONFIG_DIR/secret.key` (created 0600 on first start; Curator refuses to start if it exists but is unreadable or the wrong size, and says so). Table `secrets (name, ciphertext, updated_at)`, the name bound in as associated data so a value can't be moved to another name. Env overrides (`CURATOR_TMDB_API_KEY`, `CURATOR_TVDB_API_KEY`, `CURATOR_TVDB_PIN`) win over stored values. Values never reach logs or errors. Losing the key file means re-entering keys, not losing the library; the error says so.
+- Done (2026-12-16): migration 00002, `internal/secrets`. The key file is written to a temporary file and hard-linked into place, so two processes starting at once agree on one key. `config` reads the override variables (an empty one is an error like any other) and never prints their values. Startup checks the key, so a broken config volume stops Curator at once. README and `deploy/compose.yaml` explain the key file and the override variables.
+
+### Task 2: Provider HTTP plumbing (S)
+`internal/metadata/provider`: one HTTP client per provider with a timeout and a response size cap, a rate limiter per provider (TMDB about 40/s, AniList from its `X-RateLimit-*` headers, TVDB conservative), `Retry-After` and backoff on 429 and 5xx, and errors that name the provider and what to do ("TMDB rejected the key: check CURATOR_TMDB_API_KEY or Settings → Metadata providers"). Limiter state lives in memory: it's not important state, and a restart starting slow is fine.
+- Done (2026-12-16): `internal/metadata/provider` on `golang.org/x/time/rate`. A 429's `Retry-After` pauses every call to that provider; a wait over 60 s returns `ErrRateLimited` with the time, so a job reschedules instead of holding a worker. An `Inspect` hook lets a client slow down from its provider's own headers. Errors carry kind sentinels (`ErrAuth`, `ErrNotFound`…) and never the query string or headers.
+
+### Task 3: Schema: internal IDs, provider IDs, cache (M)
+Migration with `metadata_items` (internal uuid, kind series or movie), `metadata_ids` (item, provider, provider ID; unique per provider and kind, so one TMDB ID can't belong to two items), and `metadata_cache` (provider, resource, ID, language, payload jsonb, fetched_at, refresh_after). Merging two items when an ID shows they're the same title goes through one function that records why.
+- Done (2026-12-16): migration 00003, `internal/metadata` (`ids.go`, `cache.go`, `model.go`). An ID's kind must match its item's (composite foreign key). `Resolve` runs under one advisory lock, folds newer items into the oldest, and records each merge; an old Curator ID still resolves through `metadata_merges`. A title may hold several AniList, AniDB, MAL or Kitsu IDs (anime seasons), but only one TMDB, TVDB, IMDb, TVMaze or Trakt ID: a merge that breaks that is refused as a conflict. Cache rows past `expires_at` are never served and the sweep deletes them. `model.go` holds Curator's own title, season, episode, artwork and ordering types that every client returns.
+
+### Task 4: TMDB client (M)
+Search TV and movies, details with alternative titles, translations and external IDs, seasons and episodes, episode groups (absolute and the other orderings), `/find` by IMDb or TVDB ID, collections, and the change feeds. Normalised into Curator's own types, not TMDB's JSON.
+
+### Task 5: TVDB client (M)
+Login with key and optional PIN (the token lasts a month; renewed on 401), search, series and movie extended records, episodes by season type (default, official, dvd, absolute, alternate…), `/search/remoteid`, artwork, translations, and `/updates` (at most 90 days back; older installs refresh tracked titles one by one).
+
+### Task 6: AniList client (S)
+GraphQL search and media by ID: romaji, English and native titles, synonyms, format, episode count, season and year, `idMal`, relations (sequels, prequels, side stories) and external links. Stores only what was looked up (AniList forbids bulk mirroring).
+
+### Task 7: Anime ID mapping lists (S)
+Daily job downloads Anime-Lists `anime-list-master.xml` and Fribb `anime-list-full.json` (with ETag, size cap and checksum logging) into tables, keeps the previous copy if a download is broken, and answers "what are this title's other IDs" and "which TVDB season and offset is this AniDB entry". Hand-made overrides win.
+
+### Task 8: Lookup and refresh (M)
+`metadata.Lookup` (search across a library's provider priority list, or resolve any provider ID to an item with all its IDs) and refresh jobs: TMDB change feed nightly, TVDB `/updates` nightly, and a sweep that refreshes anything older than its limit (TMDB under 6 months, as its terms require) or drops it if it's no longer used. Every skip or failure records a reason.
+
+Tests: providers are tested against recorded responses served by `httptest`, so CI needs no keys. A separate live test runs only when `CURATOR_TEST_TMDB_API_KEY` / `CURATOR_TEST_TVDB_API_KEY` are set and is never run in CI.
+
 ## Risks
 
 | Risk | Impact | Mitigation |

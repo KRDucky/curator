@@ -85,6 +85,7 @@ func TestSIGTERMExitsCleanly(t *testing.T) {
 		runMainEnv+"=1",
 		"DATABASE_URL="+dbc.URL,
 		"CURATOR_BIND=127.0.0.1",
+		"CURATOR_CONFIG_DIR="+t.TempDir(),
 		"CURATOR_PORT="+strconv.Itoa(port),
 		"CURATOR_LOG_FORMAT=json",
 	)

@@ -13,6 +13,7 @@ import (
 	"net/netip"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"runtime/debug"
 	"sync"
 	"syscall"
@@ -22,6 +23,7 @@ import (
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/health"
 	"github.com/KRDucky/curator/internal/jobs"
+	"github.com/KRDucky/curator/internal/secrets"
 	"github.com/KRDucky/curator/internal/server"
 	"github.com/KRDucky/curator/web"
 )
@@ -99,6 +101,22 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen fu
 		return err
 	}
 	log.Info("database ready", "schema_version", cur, "postgres", d.ServerVersion)
+
+	// The secret key is checked at startup so a broken config volume stops
+	// Curator now, not the first time a provider key is needed.
+	key, created, err := secrets.LoadKey(cfg.ConfigDir)
+	if err != nil {
+		return err
+	}
+	if created {
+		log.Info("created a new secret key; back up the config volume with the database, or stored provider keys can't be read after a restore", "file", filepath.Join(cfg.ConfigDir, secrets.KeyFile))
+	}
+	if _, err := secrets.New(d.Bun, key, cfg.SecretOverrides); err != nil {
+		return err
+	}
+	if len(cfg.SecretOverrides) > 0 {
+		log.Info("provider keys set by environment", "variables", cfg.SecretOverrides)
+	}
 
 	// Listen before starting any work, so a port that is already taken stops
 	// startup with a clear message instead of after jobs have begun.
