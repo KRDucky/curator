@@ -13,6 +13,7 @@ import (
 	"net/netip"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"runtime/debug"
 	"sync"
 	"syscall"
@@ -22,6 +23,13 @@ import (
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/health"
 	"github.com/KRDucky/curator/internal/jobs"
+	"github.com/KRDucky/curator/internal/metadata"
+	"github.com/KRDucky/curator/internal/metadata/anilist"
+	"github.com/KRDucky/curator/internal/metadata/animelists"
+	"github.com/KRDucky/curator/internal/metadata/mappings"
+	"github.com/KRDucky/curator/internal/metadata/tmdb"
+	"github.com/KRDucky/curator/internal/metadata/tvdb"
+	"github.com/KRDucky/curator/internal/secrets"
 	"github.com/KRDucky/curator/internal/server"
 	"github.com/KRDucky/curator/web"
 )
@@ -100,6 +108,23 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen fu
 	}
 	log.Info("database ready", "schema_version", cur, "postgres", d.ServerVersion)
 
+	// The secret key is checked at startup so a broken config volume stops
+	// Curator now, not the first time a provider key is needed.
+	key, created, err := secrets.LoadKey(cfg.ConfigDir)
+	if err != nil {
+		return err
+	}
+	if created {
+		log.Info("created a new secret key; back up the config volume with the database, or stored provider keys can't be read after a restore", "file", filepath.Join(cfg.ConfigDir, secrets.KeyFile))
+	}
+	keys, err := secrets.New(d.Bun, key, cfg.SecretOverrides)
+	if err != nil {
+		return err
+	}
+	if len(cfg.SecretOverrides) > 0 {
+		log.Info("provider keys set by environment", "variables", cfg.SecretOverrides)
+	}
+
 	// Listen before starting any work, so a port that is already taken stops
 	// startup with a clear message instead of after jobs have begun.
 	ln, err := net.Listen("tcp", cfg.Addr())
@@ -111,6 +136,9 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen fu
 	}
 
 	runner := jobs.NewRunner(d, log, jobs.Config{})
+	if err := setupMetadata(ctx, d, keys, runner, log); err != nil {
+		return err
+	}
 	handler := server.Handler(server.Deps{Log: log, Health: health.NewChecker(d, m, Version()), UI: web.Handler()})
 
 	// Either part failing stops the other; both are joined before the
@@ -140,6 +168,46 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen fu
 		return c
 	}
 	return nil
+}
+
+// setupMetadata builds the provider clients, the anime ID lists and the
+// metadata service, registers their jobs and queues the recurring ones.
+// No HTTP endpoints use the service yet.
+func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *jobs.Runner, log *slog.Logger) error {
+	ua := "Curator/" + Version()
+	tm, err := tmdb.New(tmdb.Config{Keys: keys, UserAgent: ua, Log: log})
+	if err != nil {
+		return err
+	}
+	tv, err := tvdb.New(tvdb.Config{Keys: keys, UserAgent: ua, Log: log})
+	if err != nil {
+		return err
+	}
+	al, err := anilist.New(anilist.Config{UserAgent: ua, Log: log})
+	if err != nil {
+		return err
+	}
+	lists, err := animelists.New(animelists.Config{UserAgent: ua, Log: log})
+	if err != nil {
+		return err
+	}
+	maps := mappings.New(mappings.Config{DB: d, Fetch: lists, Log: log})
+	if err := maps.Load(ctx); err != nil {
+		return err
+	}
+	svc, err := metadata.NewService(metadata.ServiceConfig{
+		Store: metadata.NewStore(d), Keys: keys,
+		TMDB: tm, TVDB: tv, AniList: al, Anime: maps, Log: log,
+	})
+	if err != nil {
+		return err
+	}
+	maps.RegisterJobs(runner)
+	svc.RegisterJobs(runner)
+	if err := maps.ScheduleJobs(ctx); err != nil {
+		return err
+	}
+	return svc.ScheduleJobs(ctx)
 }
 
 func newLogger(format string, w io.Writer) *slog.Logger {

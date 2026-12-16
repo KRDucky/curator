@@ -1,0 +1,77 @@
+package jobs
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"hash/fnv"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/uptrace/bun"
+)
+
+// Recurring work (daily downloads, refreshes) is a job that schedules its
+// own next run. EnsureScheduled is the startup half: it adds the first run
+// unless one is already queued or running. ScheduleNext is the handler
+// half: called at the start of a run, it queues the next one, so a run that
+// fails or crashes still leaves its successor in the queue.
+
+// EnsureScheduled enqueues a job of kind to run at runAt (payload {}),
+// unless a pending or running job of that kind already exists. Calls for
+// one kind are serialised with a transaction-scoped advisory lock, so
+// several Curator processes starting at once add one job between them.
+func EnsureScheduled(ctx context.Context, idb bun.IDB, kind string, runAt time.Time) error {
+	_, err := ensure(ctx, idb, kind, runAt, uuid.Nil)
+	return err
+}
+
+// ScheduleNext is EnsureScheduled for a running recurring job: it queues
+// the next run of job's kind at runAt, ignoring job itself. A retry of the
+// same run finds the next one already queued and adds nothing.
+func ScheduleNext(ctx context.Context, idb bun.IDB, job *Job, runAt time.Time) error {
+	_, err := ensure(ctx, idb, job.Kind, runAt, job.ID)
+	return err
+}
+
+// scheduleLockBase keeps these advisory lock keys apart from other users'.
+const scheduleLockBase = "curator jobs.schedule "
+
+func scheduleLock(kind string) int64 {
+	h := fnv.New64a()
+	_, _ = h.Write([]byte(scheduleLockBase + kind))
+	return int64(h.Sum64())
+}
+
+func ensure(ctx context.Context, idb bun.IDB, kind string, runAt time.Time, self uuid.UUID) (bool, error) {
+	kind = strings.TrimSpace(kind)
+	if kind == "" {
+		return false, errors.New("schedule: job kind is empty")
+	}
+	if runAt.IsZero() {
+		return false, fmt.Errorf("schedule %s: no run time", kind)
+	}
+	added := false
+	err := idb.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(?)", scheduleLock(kind)); err != nil {
+			return err
+		}
+		exists, err := tx.NewSelect().Table("jobs").
+			Where("kind = ? AND state IN ('pending', 'running') AND id <> ?", kind, self).
+			Exists(ctx)
+		if err != nil || exists {
+			return err
+		}
+		if _, err := Enqueue(ctx, tx, kind, nil, RunAt(runAt)); err != nil {
+			return err
+		}
+		added = true
+		return nil
+	})
+	if err != nil {
+		return false, fmt.Errorf("schedule %s: %w", kind, err)
+	}
+	return added, nil
+}

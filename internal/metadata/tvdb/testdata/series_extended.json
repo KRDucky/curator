@@ -1,0 +1,88 @@
+{
+  "status": "success",
+  "data": {
+    "id": 121361,
+    "name": "Game of Thrones",
+    "slug": "game-of-thrones",
+    "image": "https://artworks.thetvdb.com/banners/posters/121361-1.jpg",
+    "firstAired": "2011-04-17",
+    "lastAired": "2019-05-19",
+    "nextAired": "",
+    "score": 2190563,
+    "status": {"id": 2, "name": "Ended", "recordType": "series", "keepUpdated": false},
+    "originalCountry": "usa",
+    "originalLanguage": "eng",
+    "defaultSeasonType": 1,
+    "isOrderRandomized": false,
+    "lastUpdated": "2024-05-01 12:34:56",
+    "averageRuntime": 58,
+    "overview": "Seven noble families fight for control of the mythical land of Westeros.",
+    "year": "2011",
+    "aliases": [
+      {"language": "eng", "name": "GoT"},
+      {"language": "spa", "name": "Juego de tronos"}
+    ],
+    "artworks": [
+      {"id": 1, "image": "https://artworks.thetvdb.com/banners/posters/121361-1.jpg", "thumbnail": "https://artworks.thetvdb.com/banners/posters/121361-1_t.jpg", "language": "eng", "type": 2, "score": 100054, "width": 680, "height": 1000, "includesText": true, "seriesId": 121361},
+      {"id": 2, "image": "/banners/fanart/original/121361-3.jpg", "language": null, "type": 3, "score": 100020, "width": 1920, "height": 1080, "includesText": false, "seriesId": 121361},
+      {"id": 3, "image": "https://artworks.thetvdb.com/banners/graphical/121361-g.jpg", "language": "eng", "type": 1, "score": 10, "width": 758, "height": 140, "seriesId": 121361},
+      {"id": 4, "image": "https://artworks.thetvdb.com/banners/v4/series/121361/clearlogo/611be9ff3f9b2.png", "language": "eng", "type": 23, "score": 50, "width": 800, "height": 310, "seriesId": 121361},
+      {"id": 5, "image": "https://artworks.thetvdb.com/banners/v4/series/121361/clearart/611be9f0d4e8b.png", "language": "eng", "type": 22, "score": 40, "width": 1000, "height": 562, "seriesId": 121361},
+      {"id": 6, "image": "https://artworks.thetvdb.com/banners/seasons/121361-1.jpg", "language": "eng", "type": 7, "score": 30, "width": 680, "height": 1000, "seasonId": 364731, "seriesId": 121361},
+      {"id": 7, "image": "http://insecure.example/poster.jpg", "language": "eng", "type": 2, "score": 1, "width": 680, "height": 1000, "seriesId": 121361}
+    ],
+    "genres": [
+      {"id": 19, "name": "Fantasy", "slug": "fantasy"},
+      {"id": 2, "name": "Drama", "slug": "drama"},
+      {"id": 1, "name": "Adventure", "slug": "adventure"}
+    ],
+    "companies": [
+      {"id": 8, "name": "HBO", "slug": "hbo", "country": "usa", "companyType": {"companyTypeId": 1, "companyTypeName": "Network"}},
+      {"id": 2101, "name": "Television 360", "slug": "television-360", "country": "usa", "companyType": {"companyTypeId": 3, "companyTypeName": "Production Company"}}
+    ],
+    "originalNetwork": {"id": 8, "name": "HBO", "slug": "hbo", "country": "usa"},
+    "latestNetwork": {"id": 8, "name": "HBO", "slug": "hbo", "country": "usa"},
+    "contentRatings": [
+      {"id": 1, "name": "TV-MA", "description": "Mature audiences only", "country": "usa", "contentType": "episode", "order": 6, "fullName": "TV-MA"},
+      {"id": 2, "name": "16", "description": "", "country": "deu", "contentType": "episode", "order": 4, "fullName": "FSK 16"},
+      {"id": 3, "name": "", "country": "gbr"},
+      {"id": 4, "name": "18", "country": "zzz"}
+    ],
+    "remoteIds": [
+      {"id": "tt0944947", "type": 2, "sourceName": "IMDB"},
+      {"id": "1399", "type": 12, "sourceName": "TheMovieDB.com"},
+      {"id": "82", "type": 18, "sourceName": "TV Maze"},
+      {"id": "https://www.hbo.com/game-of-thrones", "type": 4, "sourceName": "Official Website"},
+      {"id": "not-an-imdb-id", "type": 2, "sourceName": "IMDB"}
+    ],
+    "seasons": [
+      {"id": 364731, "seriesId": 121361, "type": {"id": 1, "name": "Aired Order", "type": "official", "alternateName": null}, "number": 1, "name": "Season 1", "image": "https://artworks.thetvdb.com/banners/seasons/121361-1.jpg", "imageType": 7},
+      {"id": 473271, "seriesId": 121361, "type": {"id": 1, "name": "Aired Order", "type": "official", "alternateName": null}, "number": 2, "image": "https://artworks.thetvdb.com/banners/seasons/121361-2.jpg", "imageType": 7},
+      {"id": 137481, "seriesId": 121361, "type": {"id": 1, "name": "Aired Order", "type": "official", "alternateName": null}, "number": 0, "name": "Specials"},
+      {"id": 600001, "seriesId": 121361, "type": {"id": 2, "name": "DVD Order", "type": "dvd", "alternateName": null}, "number": 1, "name": "DVD season 1"}
+    ],
+    "seasonTypes": [
+      {"id": 1, "name": "Aired Order", "type": "official", "alternateName": null},
+      {"id": 2, "name": "DVD Order", "type": "dvd", "alternateName": null},
+      {"id": 3, "name": "Absolute Order", "type": "absolute", "alternateName": null},
+      {"id": 4, "name": "Alternate Order", "type": "alternate", "alternateName": "HBO Max"}
+    ],
+    "tags": [
+      {"id": 1, "tag": 4, "tagName": "Setting", "name": "Medieval", "helpText": null},
+      {"id": 2, "tag": 7, "tagName": "Based On", "name": "Novel", "helpText": null}
+    ],
+    "translations": {
+      "nameTranslations": [
+        {"name": "Game of Thrones", "language": "eng", "isPrimary": true},
+        {"name": "Game of Thrones – Das Lied von Eis und Feuer", "language": "deu"},
+        {"name": "Le Trône de fer", "language": "fra", "aliases": ["GOT"]},
+        {"name": "Juego de tronos", "language": "spa", "isAlias": true}
+      ],
+      "overviewTranslations": [
+        {"overview": "Seven noble families fight for control of the mythical land of Westeros.", "language": "eng", "isPrimary": true},
+        {"overview": "Sieben Adelsfamilien kämpfen um die Herrschaft über das sagenhafte Land Westeros.", "language": "deu"}
+      ],
+      "alias": ["A Song of Ice and Fire"]
+    }
+  }
+}

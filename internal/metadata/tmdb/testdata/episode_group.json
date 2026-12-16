@@ -1,0 +1,92 @@
+{
+ "description": "Comedians in Cars organized in Netflix's collections.",
+ "episode_count": 83,
+ "group_count": 6,
+ "groups": [
+  {
+   "id": "5acf93efc3a368739a0000a9",
+   "name": "First Cup",
+   "order": 1,
+   "episodes": [
+    {
+     "air_date": "2015-06-17",
+     "episode_number": 3,
+     "id": 1078262,
+     "name": "Jim Carrey: We Love Breathing What You're Burning, Baby",
+     "overview": "Jerry’s full of testosterone as he steps into a ‘76 Lamborghini Countach with Jim Carrey, who’s between a three-week cleanse and a five-day silent retreat. After coffee, it’s off to Carrey’s studio to study a portrait of a gorilla with a machine gun. Wow.",
+     "production_code": "",
+     "runtime": null,
+     "season_number": 6,
+     "show_id": 59717,
+     "still_path": "/aOyE420zuFq9zWtEWjIccAiTrzU.jpg",
+     "vote_average": 7.4,
+     "vote_count": 5,
+     "order": 0
+    },
+    {
+     "air_date": "2014-12-18",
+     "episode_number": 7,
+     "id": 1033379,
+     "name": "Jimmy Fallon: The Unsinkable Legend: Part 1",
+     "overview": "Jerry and his special guest Jimmy Fallon cruise over to Jerry's actual car in a 1956 Chevy Corvette convertible to hop aboard yet another vehicle to enjoy some comedic sailing out at sea.",
+     "production_code": "",
+     "runtime": null,
+     "season_number": 5,
+     "show_id": 59717,
+     "still_path": "/m9wwqDv6mPMcIpGrh7nkR4zQp3s.jpg",
+     "vote_average": 8.0,
+     "vote_count": 4,
+     "order": 1
+    }
+   ],
+   "locked": true
+  },
+  {
+   "id": "5acf93f69251413b390000dd",
+   "name": "Light & Sweet",
+   "order": 2,
+   "episodes": [
+    {
+     "air_date": "2015-12-30",
+     "episode_number": 1,
+     "id": 1149915,
+     "name": "President Barack Obama: Just Tell Him You're the President",
+     "overview": "For the premiere episode of Season 7, Jerry takes President Barack Obama for a spin in a 1963 Corvette Stingray Split Window Coupe but finds it hard to spirit the leader of the free world off the White House grounds.",
+     "production_code": "",
+     "runtime": null,
+     "season_number": 7,
+     "show_id": 59717,
+     "still_path": "/iKh6jYN7Dk3C7NYZ44VJmdEsrk6.jpg",
+     "vote_average": 0.0,
+     "vote_count": 0,
+     "order": 0
+    },
+    {
+     "air_date": "2014-11-06",
+     "episode_number": 1,
+     "id": 1021931,
+     "name": "Kevin Hart: You Look Amazing in the Wind",
+     "overview": "Jerry Seinfeld and his special guest Kevin Hart stylishly cruise around town in a 1959 Porsche RSK Spyder for their \"weird male date.\" Plus special extra feature: \"Dick Corcoran\"",
+     "production_code": "",
+     "runtime": null,
+     "season_number": 5,
+     "show_id": 59717,
+     "still_path": "/4VwK7ceYcVtYqqivXR0DhNEhYXJ.jpg",
+     "vote_average": 8.2,
+     "vote_count": 4,
+     "order": 1
+    }
+   ],
+   "locked": true
+  }
+ ],
+ "id": "5acf93e60e0a26346d0000ce",
+ "name": "Netflix Collections",
+ "network": {
+  "id": 213,
+  "logo_path": "/wwemzKWzjKYJFfCeiB57q3r4Bcm.png",
+  "name": "Netflix",
+  "origin_country": ""
+ },
+ "type": 4
+}

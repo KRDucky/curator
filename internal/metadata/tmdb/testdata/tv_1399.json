@@ -1,0 +1,366 @@
+{
+ "adult": false,
+ "backdrop_path": "/6LWy0jvMpmjoS9fojNgHIKoWL05.jpg",
+ "created_by": [
+  {
+   "id": 9813,
+   "credit_id": "5256c8c219c2956ff604858a",
+   "name": "David Benioff",
+   "gender": 2,
+   "profile_path": "/xvNN5huL0X8yJ7h3IZfGG4O2zBD.jpg"
+  },
+  {
+   "id": 228068,
+   "credit_id": "552e611e9251413fea000901",
+   "name": "D.B. Weiss",
+   "gender": 2,
+   "profile_path": "/2RMejaT793U9KRk2IEbFfteQntE.jpg"
+  }
+ ],
+ "episode_run_time": [
+  60
+ ],
+ "first_air_date": "2011-04-17",
+ "genres": [
+  {
+   "id": 10765,
+   "name": "Sci-Fi & Fantasy"
+  },
+  {
+   "id": 18,
+   "name": "Drama"
+  },
+  {
+   "id": 10759,
+   "name": "Action & Adventure"
+  }
+ ],
+ "homepage": "http://www.hbo.com/game-of-thrones",
+ "id": 1399,
+ "in_production": false,
+ "languages": [
+  "en"
+ ],
+ "last_air_date": "2019-05-19",
+ "last_episode_to_air": {
+  "id": 1551830,
+  "name": "The Iron Throne",
+  "overview": "In the aftermath of the devastating attack on King's Landing, Daenerys must face the survivors.",
+  "vote_average": 4.809,
+  "vote_count": 241,
+  "air_date": "2019-05-19",
+  "episode_number": 6,
+  "production_code": "806",
+  "runtime": 80,
+  "season_number": 8,
+  "show_id": 1399,
+  "still_path": "/zBi2O5EJfgTS6Ae0HdAYLm9o2nf.jpg"
+ },
+ "name": "Game of Thrones",
+ "next_episode_to_air": null,
+ "networks": [
+  {
+   "id": 49,
+   "logo_path": "/tuomPhY2UtuPTqqFnKMVHvSb724.png",
+   "name": "HBO",
+   "origin_country": "US"
+  }
+ ],
+ "number_of_episodes": 73,
+ "number_of_seasons": 8,
+ "origin_country": [
+  "US"
+ ],
+ "original_language": "en",
+ "original_name": "Game of Thrones",
+ "overview": "Seven noble families fight for control of the mythical land of Westeros. Friction between the houses leads to full-scale war. All while a very ancient evil awakens in the farthest north. Amidst the war, a neglected military order of misfits, the Night's Watch, is all that stands between the realms of men and icy horrors beyond.",
+ "popularity": 346.098,
+ "poster_path": "/1XS1oqL89opfnbLl8WnZY1O1uJx.jpg",
+ "production_companies": [
+  {
+   "id": 76043,
+   "logo_path": "/9RO2vbQ67otPrBLXCaC8UMp3Qat.png",
+   "name": "Revolution Sun Studios",
+   "origin_country": "US"
+  },
+  {
+   "id": 12525,
+   "logo_path": null,
+   "name": "Television 360",
+   "origin_country": ""
+  },
+  {
+   "id": 5820,
+   "logo_path": null,
+   "name": "Generator Entertainment",
+   "origin_country": "GB"
+  },
+  {
+   "id": 12526,
+   "logo_path": null,
+   "name": "Bighead Littlehead",
+   "origin_country": ""
+  }
+ ],
+ "production_countries": [
+  {
+   "iso_3166_1": "GB",
+   "name": "United Kingdom"
+  },
+  {
+   "iso_3166_1": "US",
+   "name": "United States of America"
+  }
+ ],
+ "seasons": [
+  {
+   "air_date": "2010-12-05",
+   "episode_count": 272,
+   "id": 3627,
+   "name": "Specials",
+   "overview": "",
+   "poster_path": "/kMTcwNRfFKCZ0O2OaBZS0nZ2AIe.jpg",
+   "season_number": 0,
+   "vote_average": 0
+  },
+  {
+   "air_date": "2011-04-17",
+   "episode_count": 10,
+   "id": 3624,
+   "name": "Season 1",
+   "overview": "Trouble is brewing in the Seven Kingdoms of Westeros. For the driven inhabitants of this visionary world, control of Westeros' Iron Throne holds the lure of great power. But in a land where the seasons can last a lifetime, winter is coming...and beyond the Great Wall that protects them, an ancient evil has returned. In Season One, the story centers on three primary areas: the Stark and the Lannister families, whose designs on controlling the throne threaten a tenuous peace; the dragon princess Daenerys, heir to the former dynasty, who waits just over the Narrow Sea with her malevolent brother Viserys; and the Great Wall--a massive barrier of ice where a forgotten danger is stirring.",
+   "poster_path": "/wgfKiqzuMrFIkU1M68DDDY8kGC1.jpg",
+   "season_number": 1,
+   "vote_average": 8.3
+  },
+  {
+   "air_date": "2012-04-01",
+   "episode_count": 10,
+   "id": 3625,
+   "name": "Season 2",
+   "overview": "The cold winds of winter are rising in Westeros...war is coming...and five kings continue their savage quest for control of the all-powerful Iron Throne. With winter fast approaching, the coveted Iron Throne is occupied by the cruel Joffrey, counseled by his conniving mother Cersei and uncle Tyrion. But the Lannister hold on the Throne is under assault on many fronts. Meanwhile, a new leader is rising among the wildings outside the Great Wall, adding new perils for Jon Snow and the order of the Night's Watch.",
+   "poster_path": "/9xfNkPwDOqyeUvfNhs1XlWA0esP.jpg",
+   "season_number": 2,
+   "vote_average": 8.2
+  }
+ ],
+ "spoken_languages": [
+  {
+   "english_name": "English",
+   "iso_639_1": "en",
+   "name": "English"
+  }
+ ],
+ "status": "Ended",
+ "tagline": "Winter Is Coming",
+ "type": "Scripted",
+ "vote_average": 8.438,
+ "vote_count": 21390,
+ "external_ids": {
+  "imdb_id": "tt0944947",
+  "freebase_mid": "/m/0524b41",
+  "freebase_id": "/en/game_of_thrones",
+  "tvdb_id": 121361,
+  "tvrage_id": 24493,
+  "wikidata_id": "Q23572",
+  "facebook_id": "GameOfThrones",
+  "instagram_id": "gameofthrones",
+  "twitter_id": "GameOfThrones"
+ },
+ "alternative_titles": {
+  "results": [
+   {
+    "iso_3166_1": "AL",
+    "title": "Froni i shpatave",
+    "type": ""
+   },
+   {
+    "iso_3166_1": "AR",
+    "title": "El Juego de Tronos",
+    "type": ""
+   },
+   {
+    "iso_3166_1": "BR",
+    "title": "A Guerra dos Tronos",
+    "type": ""
+   },
+   {
+    "iso_3166_1": "CN",
+    "title": "权利的游戏",
+    "type": ""
+   }
+  ]
+ },
+ "translations": {
+  "translations": [
+   {
+    "iso_3166_1": "DE",
+    "iso_639_1": "de",
+    "name": "Deutsch",
+    "english_name": "German",
+    "data": {
+     "name": "",
+     "overview": "Die Handlung ist in einer fiktiven Welt angesiedelt und spielt auf den Kontinenten Westeros, den Sieben Königreichen sowie im Gebiet der \"Mauer\" und jenseits davon im Norden und Essos. In dieser Welt ist die Länge der Sommer und Winter unvorhersehbar und variabel; eine Jahreszeit kann Jahre oder sogar Jahrzehnte dauern. Der Handlungsort auf dem Kontinent Westeros in den Sieben Königreichen ähnelt dabei stark dem mittelalterlichen Europa. Die Geschichte spielt am Ende eines langen Sommers und wird in drei Handlungssträngen weitgehend parallel erzählt. In den Sieben Königreichen bauen sich zwischen den mächtigsten Adelshäusern des Reiches Spannungen auf, die schließlich zum offenen Thronkampf führen. Gleichzeitig droht der Wintereinbruch und es zeichnet sich eine Gefahr durch eine fremde Rasse im hohen Norden von Westeros ab.",
+     "homepage": "",
+     "tagline": "Das Lied von Eis und Feuer"
+    }
+   },
+   {
+    "iso_3166_1": "US",
+    "iso_639_1": "en",
+    "name": "English",
+    "english_name": "English",
+    "data": {
+     "name": "",
+     "overview": "Seven noble families fight for control of the mythical land of Westeros. Friction between the houses leads to full-scale war. All while a very ancient evil awakens in the farthest north. Amidst the war, a neglected military order of misfits, the Night's Watch, is all that stands between the realms of men and icy horrors beyond.",
+     "homepage": "",
+     "tagline": "Winter Is Coming"
+    }
+   },
+   {
+    "iso_3166_1": "JP",
+    "iso_639_1": "ja",
+    "name": "日本語",
+    "english_name": "Japanese",
+    "data": {
+     "name": "ゲーム・オブ・スローンズ",
+     "overview": "伝説の地ウェスタロスの支配権をめぐって、7つの貴族が争う。 家々の摩擦が全面戦争へと発展。 最北端で古代の悪が目覚める間中。 戦争のさなか、無視されてきた不適合者の軍事秩序であるナイツ ウォッチは、人間の領域とその先の氷のような恐怖の間に立ちはだかるすべてです。",
+     "homepage": "",
+     "tagline": ""
+    }
+   }
+  ]
+ },
+ "content_ratings": {
+  "results": [
+   {
+    "descriptors": [],
+    "iso_3166_1": "DE",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "AU",
+    "rating": "R18+"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "FR",
+    "rating": "16"
+   },
+   {
+    "descriptors": [],
+    "iso_3166_1": "US",
+    "rating": "TV-MA"
+   }
+  ]
+ },
+ "keywords": {
+  "results": [
+   {
+    "name": "based on novel or book",
+    "id": 818
+   },
+   {
+    "name": "kingdom",
+    "id": 4152
+   },
+   {
+    "name": "dragon",
+    "id": 12554
+   },
+   {
+    "name": "king",
+    "id": 13084
+   },
+   {
+    "name": "intrigue",
+    "id": 34038
+   },
+   {
+    "name": "fantasy world",
+    "id": 170362
+   }
+  ]
+ },
+ "images": {
+  "backdrops": [
+   {
+    "aspect_ratio": 1.778,
+    "height": 800,
+    "iso_639_1": null,
+    "file_path": "/hZkgoQYus5vegHoetLkCJzb17zJ.jpg",
+    "vote_average": 5.622,
+    "vote_count": 20,
+    "width": 1422
+   },
+   {
+    "aspect_ratio": 1.778,
+    "height": 720,
+    "iso_639_1": "en",
+    "file_path": "/fygeMr16EcxJiYhdiO1LEr7iHtI.jpg",
+    "vote_average": 5.318,
+    "vote_count": 3,
+    "width": 1280
+   }
+  ],
+  "logos": [
+   {
+    "aspect_ratio": 5.203,
+    "height": 79,
+    "iso_639_1": "he",
+    "file_path": "/c1KLulrIhUqY5fT42nmC5aERGCp.png",
+    "vote_average": 5.312,
+    "vote_count": 1,
+    "width": 411
+   },
+   {
+    "aspect_ratio": 8.502,
+    "height": 235,
+    "iso_639_1": "pt",
+    "file_path": "/qqAcl1YIT5Sa2nx8tKQcervQCco.png",
+    "vote_average": 5.312,
+    "vote_count": 1,
+    "width": 1998
+   }
+  ],
+  "posters": [
+   {
+    "aspect_ratio": 0.667,
+    "height": 900,
+    "iso_639_1": "pt",
+    "file_path": "/r3pPehX4ik8NLYPpbDRAh0YRtMb.jpg",
+    "vote_average": 5.258,
+    "vote_count": 6,
+    "width": 600
+   },
+   {
+    "aspect_ratio": 0.667,
+    "height": 1350,
+    "iso_639_1": "ru",
+    "file_path": "/66RvLrRJTm4J8l3uHXWF09AICol.jpg",
+    "vote_average": 5.522,
+    "vote_count": 4,
+    "width": 900
+   }
+  ]
+ },
+ "episode_groups": {
+  "results": [
+   {
+    "description": "",
+    "episode_count": 102,
+    "group_count": 9,
+    "id": "5e9077d2e640d600151f32bd",
+    "name": "Aired Order",
+    "network": {
+     "id": 49,
+     "logo_path": "/tuomPhY2UtuPTqqFnKMVHvSb724.png",
+     "name": "HBO",
+     "origin_country": "US"
+    },
+    "type": 1
+   }
+  ]
+ }
+}

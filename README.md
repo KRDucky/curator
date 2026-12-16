@@ -22,6 +22,10 @@ docker compose up -d --build
 
 Then open `http://<server>:5500`. `deploy/compose.yaml` bundles PostgreSQL and explains each setting. `PUID`/`PGID` (default 1000/1500) set the user Curator runs as; `docker ps` shows the container as unhealthy while the database is unreachable.
 
+**Back up the config volume with the database.** On first start Curator writes `secret.key` there; provider keys and passwords in the database are encrypted with it, so a database restored without its `secret.key` means entering them again.
+
+Metadata provider keys: TMDB needs your own free API key or read-access token, TVDB v4 your own project key (plus a PIN if it's a subscriber key). Until the Settings screens exist, put them in `deploy/.env` and uncomment the matching lines (`CURATOR_TMDB_API_KEY`, `CURATOR_TVDB_API_KEY`, `CURATOR_TVDB_PIN`) in `deploy/compose.yaml`. AniList needs no key.
+
 ## Highlights
 - Go, single binary; PostgreSQL
 - TRaSH-Guides custom formats, synced natively, with .NET-compatible regex

@@ -7,6 +7,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/netip"
 	"os"
 	"path"
@@ -40,7 +41,35 @@ type Config struct {
 	Bind      netip.Addr
 	ConfigDir string
 	LogFormat string // "text" or "json"
+	// SecretOverrides holds provider keys set through the environment, by
+	// variable name (see SecretEnvVars). They win over keys stored in the
+	// database. Printing it shows only which variables are set.
+	SecretOverrides SecretOverrides
 }
+
+// SecretEnvVars are the environment variables that can supply a secret
+// instead of the stored value. The secrets package maps each to its name.
+var SecretEnvVars = []string{"CURATOR_TMDB_API_KEY", "CURATOR_TVDB_API_KEY", "CURATOR_TVDB_PIN"}
+
+// SecretOverrides maps an environment variable to its value. Its String and
+// LogValue list only the variable names, so a value can't reach a log.
+type SecretOverrides map[string]string
+
+func (s SecretOverrides) String() string {
+	names := make([]string, 0, len(s))
+	for _, k := range SecretEnvVars {
+		if _, ok := s[k]; ok {
+			names = append(names, k)
+		}
+	}
+	return "[" + strings.Join(names, " ") + "]"
+}
+
+// LogValue keeps values out of structured logs.
+func (s SecretOverrides) LogValue() slog.Value { return slog.StringValue(s.String()) }
+
+// GoString keeps values out of %#v.
+func (s SecretOverrides) GoString() string { return s.String() }
 
 // Addr is the host:port the HTTP server listens on.
 func (c Config) Addr() string {
@@ -119,6 +148,15 @@ func LoadFrom(lookup LookupFunc) (Config, error) {
 			cfg.LogFormat = v
 		default:
 			errs = append(errs, fmt.Errorf("CURATOR_LOG_FORMAT %q must be text or json", v))
+		}
+	}
+
+	for _, k := range SecretEnvVars {
+		if v, ok := get(k); ok {
+			if cfg.SecretOverrides == nil {
+				cfg.SecretOverrides = SecretOverrides{}
+			}
+			cfg.SecretOverrides[k] = v
 		}
 	}
 
