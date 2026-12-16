@@ -213,18 +213,41 @@ func (s *Store) open(n Name, sealed []byte) (string, error) {
 // unreadable.
 func LoadKey(dir string) (key []byte, created bool, err error) {
 	p := filepath.Join(dir, KeyFile)
+	key, err = readKey(p)
+	if !errors.Is(err, fs.ErrNotExist) {
+		return key, false, err
+	}
+	// Something at the path that ReadFile can't follow (a link to a missing
+	// file, say a Docker secret that isn't mounted) must not be replaced.
+	if _, lerr := os.Lstat(p); lerr == nil {
+		// Another process may have just linked its new key into place:
+		// read once more before calling it a broken link.
+		if key, err = readKey(p); !errors.Is(err, fs.ErrNotExist) {
+			return key, false, err
+		}
+		return nil, false, fmt.Errorf("%s exists but points to a missing file; fix the link or mount, or remove it to start with a new key (stored provider keys would then need entering again)", p)
+	}
+	return createKey(dir, p)
+}
+
+// readKey reads and checks a key file. A missing file returns an error
+// wrapping fs.ErrNotExist. A key file readable by others is tightened to 0600.
+func readKey(p string) ([]byte, error) {
 	b, err := os.ReadFile(p)
 	if errors.Is(err, fs.ErrNotExist) {
-		return createKey(dir, p)
+		return nil, err
 	}
 	if err != nil {
-		return nil, false, fmt.Errorf("read %s: %w; Curator needs to read its secret key: check the owner of the config volume matches PUID/PGID", p, err)
+		return nil, fmt.Errorf("read %s: %w; Curator needs to read its secret key: check the owner of the config volume matches PUID/PGID", p, err)
 	}
-	key, err = base64.StdEncoding.DecodeString(strings.TrimSpace(string(b)))
+	key, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(b)))
 	if err != nil || len(key) != keySize {
-		return nil, false, fmt.Errorf("%s is not a Curator secret key (want %d bytes, base64); restore it from a backup, or delete it and enter provider keys and passwords again", p, keySize)
+		return nil, fmt.Errorf("%s is not a Curator secret key (want %d bytes, base64); restore it from a backup, or delete it and enter provider keys and passwords again", p, keySize)
 	}
-	return key, false, nil
+	if st, err := os.Stat(p); err == nil && st.Mode().Perm()&0o077 != 0 {
+		_ = os.Chmod(p, 0o600) // best effort: a read-only mount keeps its mode
+	}
+	return key, nil
 }
 
 func createKey(dir, p string) ([]byte, bool, error) {
@@ -250,7 +273,12 @@ func createKey(dir, p string) ([]byte, bool, error) {
 		return nil, false, fmt.Errorf("write %s: %w", p, err)
 	}
 	if err := os.Link(tmp, p); errors.Is(err, fs.ErrExist) {
-		k, _, err := LoadKey(dir)
+		// Another process made it first: use theirs. No retry loop: if it
+		// still can't be read, say so.
+		k, err := readKey(p)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, false, fmt.Errorf("%s exists but can't be read as a file; remove it or fix the link", p)
+		}
 		return k, false, err
 	} else if err != nil {
 		return nil, false, fmt.Errorf("create %s: %w", p, err)

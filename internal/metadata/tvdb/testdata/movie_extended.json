@@ -25,6 +25,7 @@
       {"id": 14, "image": "https://artworks.thetvdb.com/banners/movies/190/icons/190.png", "language": "eng", "type": 18, "score": 1, "width": 512, "height": 512}
     ],
     "genres": [{"id": 17, "name": "Animation", "slug": "animation"}, {"id": 19, "name": "Fantasy", "slug": "fantasy"}],
+    "contentRatings": [{"id": 9, "name": "PG", "country": "usa", "contentType": "movie", "fullName": null}],
     "remoteIds": [
       {"id": "tt0245429", "type": 2, "sourceName": "IMDB"},
       {"id": "129", "type": 12, "sourceName": "TheMovieDB.com"}

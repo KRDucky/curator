@@ -42,6 +42,12 @@
     ],
     "originalNetwork": {"id": 8, "name": "HBO", "slug": "hbo", "country": "usa"},
     "latestNetwork": {"id": 8, "name": "HBO", "slug": "hbo", "country": "usa"},
+    "contentRatings": [
+      {"id": 1, "name": "TV-MA", "description": "Mature audiences only", "country": "usa", "contentType": "episode", "order": 6, "fullName": "TV-MA"},
+      {"id": 2, "name": "16", "description": "", "country": "deu", "contentType": "episode", "order": 4, "fullName": "FSK 16"},
+      {"id": 3, "name": "", "country": "gbr"},
+      {"id": 4, "name": "18", "country": "zzz"}
+    ],
     "remoteIds": [
       {"id": "tt0944947", "type": 2, "sourceName": "IMDB"},
       {"id": "1399", "type": 12, "sourceName": "TheMovieDB.com"},

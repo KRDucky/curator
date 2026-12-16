@@ -6,7 +6,7 @@ shape follows the official TheTVDB API v4 OpenAPI spec (swagger 4.9.0):
 - Spec: https://github.com/thetvdb/v4-api (`swagger.yml`), rendered at https://thetvdb.github.io/v4-api/
 - Schemas used: `SearchResult`, `SearchByRemoteIdResult`, `SeriesExtendedRecord`, `SeasonBaseRecord`,
   `SeasonType`, `EpisodeBaseRecord`, `MovieExtendedRecord`, `ArtworkExtendedRecord`, `RemoteID`,
-  `Translation`, `TranslationExtended`, `TagOption`, `Company`, `EntityUpdate`, `Links`; the
+  `Translation`, `TranslationExtended`, `TagOption`, `Company`, `ContentRating`, `EntityUpdate`, `Links`; the
   response envelopes (`status`, `data`, `links`) of `/login`, `/search`, `/search/remoteid/{remoteId}`,
   `/series/{id}/extended`, `/series/{id}/episodes/{season-type}/{lang}`, `/series/{id}/translations/{language}`,
   `/movies/{id}/extended` and `/updates`.

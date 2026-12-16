@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -84,22 +83,19 @@ type Download struct {
 
 // Fetch downloads the list at path (AnimeListsPath or FribbPath), sending
 // etag as If-None-Match when it isn't empty. Bodies over MaxInput are
-// refused. Failures are *provider.Error values (wrapped).
-//
-// provider.Client counts only 2xx answers as success, so a 304 arrives as
-// a *provider.Error with Status 304; Fetch turns that into NotModified.
+// refused. Failures are *provider.Error values (wrapped). A 304 counts as
+// NotModified only when an ETag was sent; an unasked 304 is a failure.
 func (c *Client) Fetch(ctx context.Context, path, etag string) (Download, error) {
 	h := http.Header{"Accept": {"*/*"}}
 	if etag = cleanETag(etag); etag != "" {
 		h.Set("If-None-Match", etag)
 	}
-	resp, err := c.p.Do(ctx, provider.Request{Path: path, Header: h})
+	resp, err := c.p.Do(ctx, provider.Request{Path: path, Header: h, AllowNotModified: etag != ""})
 	if err != nil {
-		var pe *provider.Error
-		if etag != "" && errors.As(err, &pe) && pe.Status == http.StatusNotModified {
-			return Download{ETag: etag, NotModified: true}, nil
-		}
 		return Download{}, fmt.Errorf("download %s: %w", path, err)
+	}
+	if resp.Status == http.StatusNotModified {
+		return Download{ETag: etag, NotModified: true}, nil
 	}
 	if len(resp.Body) == 0 {
 		return Download{}, fmt.Errorf("download %s: the answer was empty", path)

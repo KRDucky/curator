@@ -106,30 +106,10 @@ func (s *Store) CachePut(ctx context.Context, k CacheKey, payload []byte, etag s
 		Set("fetched_at = EXCLUDED.fetched_at").
 		Set("refresh_after = EXCLUDED.refresh_after").
 		Set("expires_at = EXCLUDED.expires_at").
+		Set("failures = 0").
+		Set("last_error = NULL").
 		Exec(ctx)
 	return err
-}
-
-// CacheTouch marks an answer as still current (the provider said it hadn't
-// changed, e.g. a 304 or no entry in its change feed) without rewriting it.
-// It returns ErrNotCached if there's nothing to touch.
-func (s *Store) CacheTouch(ctx context.Context, k CacheKey, now time.Time, refreshIn, expiresIn time.Duration) error {
-	if err := k.check(); err != nil {
-		return err
-	}
-	res, err := s.db.NewUpdate().Table("metadata_cache").
-		Set("fetched_at = ?", now).
-		Set("refresh_after = ?", now.Add(refreshIn)).
-		Set("expires_at = ?", now.Add(expiresIn)).
-		Where("provider = ? AND resource = ? AND key = ? AND language = ?", k.Provider, k.Resource, k.Key, k.Language).
-		Exec(ctx)
-	if err != nil {
-		return err
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return ErrNotCached
-	}
-	return nil
 }
 
 // CacheExpire marks answers for refresh now, for a provider's change feed.

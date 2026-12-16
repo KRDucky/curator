@@ -396,7 +396,9 @@ type Override struct {
 	Key metadata.ID
 	// Set replaces every ID of each provider it lists (TMDB means the TV
 	// series). An AniDB, AniList, MAL or Kitsu ID another entry holds is
-	// refused.
+	// taken from that entry (each entry has one per provider); TVDB and
+	// TMDB series are shared by every entry of the series, so setting one
+	// takes nothing from anyone.
 	Set []metadata.ID
 	// Unlink drops all IDs of these providers; unlinking TVDB or TMDB also
 	// drops the placement, and TMDB also drops the films.
@@ -411,10 +413,32 @@ type Override struct {
 	Reason string
 }
 
+// Refused is an override Apply left out, and why.
+type Refused struct {
+	N      int // its position in the slice given to Apply, from 0
+	Key    metadata.ID
+	Reason string
+}
+
+func (r Refused) Error() string { return fmt.Sprintf("override %d (%s): %s", r.N+1, r.Key, r.Reason) }
+
 // Apply replaces the overrides in force with ov (nil removes them all),
-// applied in order on top of the lists. It checks every override first and
-// changes nothing if one is invalid.
-func (ix *Index) Apply(ov []Override) error {
+// applied in order on top of the lists. An invalid override is left out
+// alone and returned with the reason; the others still apply.
+func (ix *Index) Apply(ov []Override) []Refused {
+	recs, refused := ix.apply(ov)
+	ix.rebuild(recs)
+	return refused
+}
+
+// Check applies ov to a copy of the lists, as Apply would, and returns
+// what Apply would refuse. The index doesn't change.
+func (ix *Index) Check(ov []Override) []Refused {
+	_, refused := ix.apply(ov)
+	return refused
+}
+
+func (ix *Index) apply(ov []Override) ([]record, []Refused) {
 	ix.mu.RLock()
 	recs := cloneRecords(ix.base)
 	ix.mu.RUnlock()
@@ -427,9 +451,11 @@ func (ix *Index) Apply(ov []Override) error {
 			}
 		}
 	}
+	var refused []Refused
 	for n, o := range ov {
-		if err := o.check(); err != nil {
-			return fmt.Errorf("override %d (%s): %w", n+1, o.Key, err)
+		if err := o.Check(); err != nil {
+			refused = append(refused, Refused{N: n, Key: o.Key, Reason: err.Error()})
+			continue
 		}
 		i, ok := owner[o.Key]
 		if !ok {
@@ -451,7 +477,14 @@ func (ix *Index) Apply(ov []Override) error {
 		set := map[metadata.Provider]bool{}
 		for _, id := range o.Set {
 			if j, taken := owner[id]; taken && j != i {
-				return fmt.Errorf("override %d (%s): %s already belongs to another entry", n+1, o.Key, id)
+				// Overrides win: the other entry loses the ID.
+				other := &recs[j]
+				other.ids = slices.DeleteFunc(other.ids, func(x metadata.ID) bool { return x == id })
+				other.setAniDB()
+				if other.override == "" {
+					other.override = fmt.Sprintf("%s moved to %s by a hand-made override (%s)", id, o.Key, o.Reason)
+				}
+				delete(owner, id)
 			}
 			if !set[id.Provider] {
 				set[id.Provider] = true
@@ -479,15 +512,18 @@ func (ix *Index) Apply(ov []Override) error {
 		if o.Mappings != nil {
 			r.mappings = slices.Clone(o.Mappings)
 		}
-		if id, ok := firstOf(r.ids, metadata.AniDB); ok {
-			r.anidb, _ = strconv.Atoi(id)
-		} else {
-			r.anidb = 0
-		}
+		r.setAniDB()
 		r.override = o.Reason
 	}
-	ix.rebuild(recs)
-	return nil
+	return recs, refused
+}
+
+// setAniDB sets the entry's AniDB number from its IDs (0 if it has none).
+func (r *record) setAniDB() {
+	r.anidb = 0
+	if id, ok := firstOf(r.ids, metadata.AniDB); ok {
+		r.anidb, _ = strconv.Atoi(id)
+	}
 }
 
 func (r *record) drop(p metadata.Provider, owner map[metadata.ID]int) {
@@ -509,7 +545,9 @@ func firstOf(ids []metadata.ID, p metadata.Provider) (string, bool) {
 	return "", false
 }
 
-func (o *Override) check() error {
+// Check says why o can't be applied, or nil. It needs nothing but o: an
+// ID another entry holds is taken from it, never a reason to refuse.
+func (o *Override) Check() error {
 	if cleanText(o.Reason, 1024) == "" {
 		return errors.New("an override needs a reason")
 	}

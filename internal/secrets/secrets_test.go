@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/KRDucky/curator/internal/config"
 	"github.com/KRDucky/curator/internal/db/dbtest"
@@ -252,5 +253,60 @@ func TestEveryNameHasAnEnvVar(t *testing.T) {
 	}
 	if len(seen) != len(config.SecretEnvVars) {
 		t.Errorf("secrets use %d env vars, config reads %d", len(seen), len(config.SecretEnvVars))
+	}
+}
+
+func TestLoadKeyDanglingSymlinkFailsFast(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Symlink(filepath.Join(dir, "missing-target"), filepath.Join(dir, KeyFile)); err != nil {
+		t.Skip("no symlinks here:", err)
+	}
+	done := make(chan error, 1)
+	go func() { _, _, err := LoadKey(dir); done <- err }()
+	select {
+	case err := <-done:
+		if err == nil || !strings.Contains(err.Error(), "points to a missing file") {
+			t.Fatalf("LoadKey = %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("LoadKey didn't return: it loops on a dangling link")
+	}
+	if left, _ := filepath.Glob(filepath.Join(dir, ".secret.key-*")); len(left) > 0 {
+		t.Fatalf("left %d temporary key files", len(left))
+	}
+	if _, err := os.Lstat(filepath.Join(dir, "missing-target")); err == nil {
+		t.Fatal("LoadKey created the link target")
+	}
+}
+
+func TestLoadKeyTightensMode(t *testing.T) {
+	dir := t.TempDir()
+	if _, _, err := LoadKey(dir); err != nil {
+		t.Fatal(err)
+	}
+	p := filepath.Join(dir, KeyFile)
+	if err := os.Chmod(p, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := LoadKey(dir); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := os.Stat(p); st.Mode().Perm() != 0o600 {
+		t.Fatalf("mode %v, want 0600", st.Mode().Perm())
+	}
+}
+
+func TestLoadKeyFollowsValidSymlink(t *testing.T) {
+	dir, other := t.TempDir(), t.TempDir()
+	want, _, err := LoadKey(other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(other, KeyFile), filepath.Join(dir, KeyFile)); err != nil {
+		t.Skip("no symlinks here:", err)
+	}
+	got, created, err := LoadKey(dir)
+	if err != nil || created || !bytes.Equal(got, want) {
+		t.Fatalf("LoadKey via link: created %v, same %v, %v", created, bytes.Equal(got, want), err)
 	}
 }

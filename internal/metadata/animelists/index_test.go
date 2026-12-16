@@ -199,7 +199,7 @@ func TestEpisodeToTMDB(t *testing.T) {
 
 func TestOverrides(t *testing.T) {
 	ix := fixtureIndex(t)
-	err := ix.Apply([]Override{
+	refused := ix.Apply([]Override{
 		{ // move Rizelmine to another TVDB series, numbered from season 3 on
 			Key: id(metadata.AniDB, "19"), Set: []metadata.ID{id(metadata.TVDB, "111")},
 			TVDB: &Placement{Season: Season{Number: 3, Set: true}, Offset: 1}, Mappings: []Mapping{},
@@ -220,8 +220,8 @@ func TestOverrides(t *testing.T) {
 			Reason: "new show",
 		},
 	})
-	if err != nil {
-		t.Fatal(err)
+	if refused != nil {
+		t.Fatal(refused)
 	}
 	m, _ := ix.AniDB(19)
 	if m.Override != "TVDB merged the series" || !slices.Contains(m.IDs, id(metadata.TVDB, "111")) || slices.Contains(m.IDs, id(metadata.TVDB, "83692")) {
@@ -251,8 +251,8 @@ func TestOverrides(t *testing.T) {
 	}
 
 	// Apply replaces the overrides in force; nil restores the lists.
-	if err := ix.Apply(nil); err != nil {
-		t.Fatal(err)
+	if refused := ix.Apply(nil); refused != nil {
+		t.Fatal(refused)
 	}
 	if m, _ := ix.AniDB(19); m.Override != "" || !slices.Contains(m.IDs, id(metadata.TVDB, "83692")) {
 		t.Errorf("after Apply(nil): %+v", m)
@@ -275,22 +275,50 @@ func TestOverridesRefused(t *testing.T) {
 		{"bad key value", Override{Key: id(metadata.AniDB, "abc"), Reason: "r"}, "isn't a valid anidb ID"},
 		{"bad IMDb", Override{Key: id(metadata.AniDB, "1"), Set: []metadata.ID{id(metadata.IMDb, "nm1")}, Reason: "r"}, "IMDb"},
 		{"provider not in lists", Override{Key: id(metadata.AniDB, "1"), Set: []metadata.ID{id(metadata.TVMaze, "1")}, Reason: "r"}, "don't hold"},
-		{"taken AniList", Override{Key: id(metadata.AniDB, "1"), Set: []metadata.ID{id(metadata.AniList, "21")}, Reason: "r"}, "another entry"},
 		{"film with TVDB ID", Override{Key: id(metadata.AniDB, "1"), TMDBMovies: []metadata.ID{id(metadata.TVDB, "1")}, Reason: "r"}, "TMDBMovies"},
 		{"placement without season", Override{Key: id(metadata.AniDB, "1"), TVDB: &Placement{}, Reason: "r"}, "placement"},
 		{"mapping without target", Override{Key: id(metadata.AniDB, "1"), Mappings: []Mapping{{Episodes: []EpisodeMap{{AniDB: 1}}}}, Reason: "r"}, "no target"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			err := ix.Apply([]Override{good, c.o})
-			if err == nil || !strings.Contains(err.Error(), c.text) || !strings.Contains(err.Error(), "override 2") {
-				t.Fatalf("got %v, want an error about %q on override 2", err, c.text)
+			later := Override{Key: id(metadata.AniDB, "4"), Unlink: []metadata.Provider{metadata.IMDb}, Reason: "later"}
+			refused := ix.Apply([]Override{good, c.o, later})
+			if len(refused) != 1 || refused[0].N != 1 || !strings.Contains(refused[0].Error(), c.text) || !strings.Contains(refused[0].Error(), "override 2") {
+				t.Fatalf("got %v, want override 2 refused for %q", refused, c.text)
 			}
-			// Nothing changed, not even the valid first override.
-			if m, _ := ix.AniDB(1); !slices.Contains(m.IDs, id(metadata.IMDb, "tt0286390")) || m.Override != "" {
-				t.Errorf("a refused Apply changed the index: %+v", m)
+			if err := c.o.Check(); err == nil {
+				t.Error("Check accepted it")
+			}
+			// The valid overrides before and after it still apply.
+			if m, _ := ix.AniDB(1); slices.Contains(m.IDs, id(metadata.IMDb, "tt0286390")) || m.Override != "ok" {
+				t.Errorf("first override not applied: %+v", m)
+			}
+			if m, _ := ix.AniDB(4); m.Override != "later" {
+				t.Errorf("third override not applied: %+v", m)
 			}
 		})
+	}
+}
+
+// An override setting an ID another entry holds takes it from that entry.
+func TestOverrideTakesID(t *testing.T) {
+	ix := fixtureIndex(t)
+	o := Override{Key: id(metadata.AniDB, "1"), Set: []metadata.ID{id(metadata.AniList, "21")}, Reason: "AniList 21 is this one"}
+	if refused := ix.Check([]Override{o}); refused != nil {
+		t.Fatalf("Check = %v", refused)
+	}
+	if m, _ := ix.AniDB(1); slices.Contains(m.IDs, id(metadata.AniList, "21")) {
+		t.Fatal("Check changed the index")
+	}
+	if refused := ix.Apply([]Override{o}); refused != nil {
+		t.Fatalf("Apply = %v", refused)
+	}
+	if got := anidbIDs(ix.Lookup(metadata.Series, id(metadata.AniList, "21"))); !slices.Equal(got, []int{1}) {
+		t.Errorf("AniList 21 finds %v, want [1]", got)
+	}
+	m, _ := ix.AniDB(69)
+	if slices.ContainsFunc(m.IDs, func(x metadata.ID) bool { return x.Provider == metadata.AniList }) || !strings.Contains(m.Override, "anilist:21 moved to anidb:1") {
+		t.Errorf("previous holder: %+v", m)
 	}
 }
 

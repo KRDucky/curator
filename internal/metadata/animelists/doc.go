@@ -19,6 +19,6 @@
 //
 // Terms: neither list declares a licence, and Fribb's list is partly built
 // from the ODbL anime-offline-database. Curator never bundles them: each
-// install downloads them itself (at most daily; the job is task 8). Credit
-// both projects on the About page.
+// install downloads them itself (at most daily; package mappings stores
+// them and runs the download job). Credit both projects on the About page.
 package animelists

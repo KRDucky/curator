@@ -20,6 +20,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"golang.org/x/time/rate"
@@ -78,14 +79,15 @@ func New(cfg Config) (*Client, error) {
 		cfg.Burst = 3
 	}
 	p, err := provider.New(provider.Config{
-		Name:      "AniList",
-		BaseURL:   cfg.BaseURL,
-		Rate:      cfg.Rate,
-		Burst:     cfg.Burst,
-		UserAgent: cfg.UserAgent,
-		HTTP:      cfg.HTTP,
-		Log:       cfg.Log,
-		Inspect:   func(_ int, h http.Header) time.Duration { return holdBack(h, time.Now()) },
+		Name:        "AniList",
+		BaseURL:     cfg.BaseURL,
+		Rate:        cfg.Rate,
+		Burst:       cfg.Burst,
+		UserAgent:   cfg.UserAgent,
+		HTTP:        cfg.HTTP,
+		Log:         cfg.Log,
+		Inspect:     func(_ int, h http.Header) time.Duration { return holdBack(h, time.Now()) },
+		ErrorDetail: errorMessage,
 	})
 	if err != nil {
 		return nil, err
@@ -247,6 +249,25 @@ type gqlError struct {
 	Status  int    `json:"status"`
 }
 
+// errorMark starts the part of an error's Detail that errorMessage added.
+const errorMark = "AniList says: "
+
+// errorMessage is the provider client's ErrorDetail hook: it keeps the first
+// GraphQL error message of a refused query. It sees only the answer body.
+func errorMessage(_ int, body []byte) string {
+	var env struct {
+		Errors []gqlError `json:"errors"`
+	}
+	if json.Unmarshal(body, &env) != nil || len(env.Errors) == 0 {
+		return ""
+	}
+	m := strings.TrimSpace(clip(env.Errors[0].Message, 200))
+	if m == "" {
+		return ""
+	}
+	return errorMark + m
+}
+
 // query sends a GraphQL query and decodes "data" into out. AniList reports
 // errors in an "errors" array, with HTTP 200, 400 or 404. The shared
 // provider client already turns a 404 into provider.ErrNotFound and other
@@ -261,7 +282,11 @@ func (c *Client) query(ctx context.Context, q string, vars map[string]any, out a
 	if err := c.p.PostJSON(ctx, "/", nil, in, &env); err != nil {
 		var pe *provider.Error
 		if errors.As(err, &pe) && pe.Kind == provider.Failed && pe.Status == http.StatusBadRequest {
-			pe.Detail = "AniList refused the query (a Curator bug or an AniList schema change)"
+			if _, msg, ok := strings.Cut(pe.Detail, errorMark); ok {
+				pe.Detail = "AniList refused the query: " + msg
+			} else {
+				pe.Detail = "AniList refused the query (a Curator bug or an AniList schema change)"
+			}
 		}
 		return err
 	}

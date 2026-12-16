@@ -30,19 +30,19 @@ func TestLive(t *testing.T) {
 		t.Fatalf("search movie: %+v, %v", p, err)
 	}
 	d, err := c.Series(cx, "1399")
-	if err != nil || d.Title.Name == "" || len(d.Title.Seasons) == 0 || len(d.Title.IDs) < 2 {
+	if err != nil || d.Name == "" || len(d.Seasons) == 0 || len(d.IDs) < 2 {
 		t.Fatalf("series: %+v, %v", d, err)
 	}
 	if s, err := c.Season(cx, "1399", 1); err != nil || len(s.Episodes) != 10 {
 		t.Fatalf("season: %+v, %v", s, err)
 	}
-	if len(d.Title.Orderings) > 0 {
-		if _, seasons, err := c.EpisodeGroup(cx, d.Title.Orderings[0].ID); err != nil || len(seasons) == 0 {
+	if len(d.Orderings) > 0 {
+		if _, seasons, err := c.EpisodeGroup(cx, d.Orderings[0].ID); err != nil || len(seasons) == 0 {
 			t.Fatalf("episode group: %v, %v", seasons, err)
 		}
 	}
 	m, err := c.Movie(cx, "11")
-	if err != nil || m.Title.Collection == nil || m.Title.Collection.ID != "10" {
+	if err != nil || m.Collection == nil || m.Collection.ID != "10" {
 		t.Fatalf("movie: %+v, %v", m, err)
 	}
 	if col, err := c.Collection(cx, "10"); err != nil || len(col.Parts) == 0 {

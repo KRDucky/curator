@@ -278,6 +278,9 @@ func TestSeries(t *testing.T) {
 		!slices.Equal(got.Networks, []string{"HBO"}) || !slices.Equal(got.Studios, []string{"Television 360"}) {
 		t.Errorf("genres %v countries %v networks %v studios %v", got.Genres, got.Countries, got.Networks, got.Studios)
 	}
+	if want := []metadata.Certification{{Country: "US", Rating: "TV-MA"}, {Country: "DE", Rating: "16", Note: "FSK 16"}}; !slices.Equal(got.Certifications, want) {
+		t.Errorf("certifications %v, want %v", got.Certifications, want)
+	}
 	if !slices.Equal(got.Tags, []metadata.Tag{{Name: "Medieval"}, {Name: "Novel"}}) {
 		t.Errorf("tags = %+v", got.Tags)
 	}
@@ -413,6 +416,9 @@ func TestMovie(t *testing.T) {
 	}
 	if !slices.Equal(got.Studios, []string{"Studio Ghibli", "Tokuma Shoten"}) || !slices.Equal(got.Countries, []string{"JP"}) || len(got.Networks) != 0 {
 		t.Errorf("studios %v countries %v networks %v", got.Studios, got.Countries, got.Networks)
+	}
+	if want := []metadata.Certification{{Country: "US", Rating: "PG"}}; !slices.Equal(got.Certifications, want) {
+		t.Errorf("certifications %v, want %v", got.Certifications, want)
 	}
 	if !slices.Equal(got.Tags, []metadata.Tag{{Name: "Coming of Age"}}) {
 		t.Errorf("tags = %+v", got.Tags)

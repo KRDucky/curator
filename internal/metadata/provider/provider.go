@@ -24,6 +24,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -39,6 +40,10 @@ const (
 	// itself. Longer waits return ErrRateLimited with RetryAfter set, so a
 	// job can reschedule instead of holding a worker.
 	MaxRetryWait = 60 * time.Second
+	// MaxPause caps how long one answer (a 429's Retry-After, or Inspect)
+	// can hold back every call. A provider asking for a year must not
+	// block Curator until a restart.
+	MaxPause = time.Hour
 )
 
 // Config describes one provider.
@@ -71,6 +76,12 @@ type Config struct {
 	// report their remaining budget (AniList's X-RateLimit-Remaining) use it
 	// to slow down before they're refused.
 	Inspect func(status int, h http.Header) time.Duration
+	// ErrorDetail, if set, reads a non-2xx answer's body and returns a
+	// short description to add to Error.Detail (GraphQL APIs put the
+	// reason there). It sees only the status and body, never the request,
+	// so it can't leak a key from the query or headers. Its result is
+	// sanitised and cut to 200 characters.
+	ErrorDetail func(status int, body []byte) string
 }
 
 // Client calls one provider.
@@ -200,9 +211,13 @@ type Request struct {
 	Body   []byte // sent as-is; set Content-Type in Header
 	// NoRetry stops retries for calls that aren't safe to repeat.
 	NoRetry bool
+	// AllowNotModified makes a 304 answer (to a conditional request) a
+	// Response with Status 304 and no error, instead of a failure.
+	AllowNotModified bool
 }
 
-// Response is a successful (2xx) answer with its body read.
+// Response is a successful (2xx) answer with its body read, or a 304 when
+// the request set AllowNotModified.
 type Response struct {
 	Status int
 	Header http.Header
@@ -230,7 +245,7 @@ func (c *Client) Do(ctx context.Context, r Request) (*Response, error) {
 
 	var last *Error
 	for attempt := 1; attempt <= attempts; attempt++ {
-		if err := c.wait(ctx); err != nil {
+		if err := c.wait(ctx, r.Method, path); err != nil {
 			return nil, err
 		}
 		resp, lastErr, retryIn := c.once(ctx, r, u, fail)
@@ -306,30 +321,46 @@ func (c *Client) once(ctx context.Context, r Request, u *url.URL, fail func(Kind
 		return nil, fail(BadResponse, resp.StatusCode, fmt.Sprintf("answer is larger than %d bytes", c.cfg.MaxBody), nil), -1
 	}
 
-	switch s := resp.StatusCode; {
-	case s >= 200 && s < 300:
+	if s := resp.StatusCode; s >= 200 && s < 300 || (s == http.StatusNotModified && r.AllowNotModified) {
 		return &Response{Status: s, Header: resp.Header, Body: data}, nil, 0
+	}
+	e, retryIn := c.failure(resp, fail)
+	if c.cfg.ErrorDetail != nil {
+		if d := sanitise(strings.TrimSpace(c.cfg.ErrorDetail(resp.StatusCode, data))); d != "" {
+			if e.Detail != "" {
+				e.Detail += ": "
+			}
+			e.Detail += d
+		}
+	}
+	return nil, e, retryIn
+}
+
+// failure turns a non-2xx answer into an error and says when to retry
+// (below zero: don't).
+func (c *Client) failure(resp *http.Response, fail func(Kind, int, string, error) *Error) (*Error, time.Duration) {
+	switch s := resp.StatusCode; {
 	case s == http.StatusUnauthorized || s == http.StatusForbidden:
 		detail := "the provider rejected the key"
 		if c.cfg.KeyHint != "" {
 			detail += "; " + c.cfg.KeyHint
 		}
-		return nil, fail(Auth, s, detail, nil), -1
+		return fail(Auth, s, detail, nil), -1
 	case s == http.StatusNotFound:
-		return nil, fail(NotFound, s, "not found", nil), -1
+		return fail(NotFound, s, "not found", nil), -1
 	case s == http.StatusTooManyRequests:
-		wait := retryAfter(resp.Header, time.Now())
+		wait := min(retryAfter(resp.Header, time.Now()), MaxPause)
 		if wait <= 0 {
 			wait = c.backoff(2)
 		}
 		c.pause(wait)
 		e := fail(RateLimited, s, "rate limited; Curator waits and tries again", nil)
 		e.RetryAfter = wait
-		return nil, e, wait
+		return e, wait
 	case s >= 500:
-		return nil, fail(Unavailable, s, "the provider had an error", nil), c.backoff(1)
+		return fail(Unavailable, s, "the provider had an error", nil), c.backoff(1)
 	default:
-		return nil, fail(Failed, s, "unexpected answer", nil), -1
+		return fail(Failed, s, "unexpected answer", nil), -1
 	}
 }
 
@@ -371,13 +402,15 @@ func (c *Client) Decode(resp *Response, method, path string, out any) error {
 }
 
 // wait blocks until a 429 pause has passed and the limiter allows a call.
-func (c *Client) wait(ctx context.Context) error {
+// method and path name the call in the error when the pause is too long to
+// wait out.
+func (c *Client) wait(ctx context.Context, method, path string) error {
 	c.mu.Lock()
 	until := c.pausedUntil
 	c.mu.Unlock()
 	if d := time.Until(until); d > 0 {
 		if d > MaxRetryWait {
-			return &Error{Provider: c.cfg.Name, Kind: RateLimited, Method: "", Path: "", Detail: "rate limited; try again later", RetryAfter: d}
+			return &Error{Provider: c.cfg.Name, Kind: RateLimited, Method: method, Path: path, Detail: "rate limited; try again later", RetryAfter: d}
 		}
 		if err := c.cfg.Sleep(ctx, d); err != nil {
 			return err
@@ -386,7 +419,9 @@ func (c *Client) wait(ctx context.Context) error {
 	return c.lim.Wait(ctx)
 }
 
+// pause holds back every call for d, at most MaxPause.
 func (c *Client) pause(d time.Duration) {
+	d = min(d, MaxPause)
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if t := time.Now().Add(d); t.After(c.pausedUntil) {
@@ -422,7 +457,7 @@ func retryAfter(h http.Header, now time.Time) time.Duration {
 	return 0
 }
 
-// sanitise keeps error text short and single-line.
+// sanitise keeps error text short (200 characters) and single-line.
 func sanitise(s string) string {
 	const max = 200
 	b := []rune(s)

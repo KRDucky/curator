@@ -221,15 +221,42 @@ func TestUnlink(t *testing.T) {
 	ctx := context.Background()
 	s := newStore(t)
 	a, _ := s.Resolve(ctx, Series, []ID{tmdb("5"), tvdb("6")}, "x")
-	if err := s.Unlink(ctx, Series, tvdb("6")); err != nil {
+	if err := s.Unlink(ctx, Series, tvdb("6"), ""); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := s.Get(ctx, a.ID)
 	if len(got.IDs) != 1 || got.Has(tvdb("6")) {
 		t.Fatalf("after unlink %+v", got)
 	}
-	if err := s.Unlink(ctx, Series, tvdb("6")); !errors.Is(err, ErrUnknownItem) {
+	if err := s.Unlink(ctx, Series, tvdb("6"), ""); !errors.Is(err, ErrUnknownItem) {
 		t.Fatalf("second unlink: %v", err)
+	}
+	// Resolve doesn't link it back.
+	b, err := s.Resolve(ctx, Series, []ID{tmdb("5"), tvdb("6")}, "x")
+	if err != nil || b.ID != a.ID || b.Has(tvdb("6")) || len(b.Notes) != 1 {
+		t.Fatalf("resolve after unlink = %+v, %v", b, err)
+	}
+}
+
+// A merge carries the user's removals over to the item kept.
+func TestMergeKeepsRejections(t *testing.T) {
+	ctx := context.Background()
+	s := newStore(t)
+	older, _ := s.Resolve(ctx, Series, []ID{tvdb("6")}, "x")
+	newer, _ := s.Resolve(ctx, Series, []ID{tmdb("5"), {Provider: IMDb, Value: "tt1"}}, "x")
+	if err := s.Unlink(ctx, Series, ID{Provider: IMDb, Value: "tt1"}, "franchise ID"); err != nil {
+		t.Fatal(err)
+	}
+	merged, err := s.Resolve(ctx, Series, []ID{tmdb("5"), tvdb("6")}, "x")
+	if err != nil || merged.ID != older.ID {
+		t.Fatalf("merge = %+v, %v", merged, err)
+	}
+	if rj, _ := s.Rejections(ctx, older.ID); len(rj) != 1 || rj[0].Reason != "franchise ID" {
+		t.Fatalf("rejections after merge = %+v (newer was %s)", rj, newer.ID)
+	}
+	again, err := s.Resolve(ctx, Series, []ID{tmdb("5"), {Provider: IMDb, Value: "tt1"}}, "x")
+	if err != nil || again.Has(ID{Provider: IMDb, Value: "tt1"}) || len(again.Notes) != 1 || !strings.Contains(again.Notes[0], "franchise ID") {
+		t.Errorf("resolve after merge = %+v, %v", again, err)
 	}
 }
 
@@ -271,17 +298,8 @@ func TestCache(t *testing.T) {
 		t.Error("not stale after CacheExpire")
 	}
 
-	// Touch pushes both dates out.
-	later := now.Add(100 * 24 * time.Hour)
-	if err := s.CacheTouch(ctx, k, later, 24*time.Hour, 180*24*time.Hour); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.CacheTouch(ctx, CacheKey{"tmdb", "tv", "nope", ""}, later, time.Hour, time.Hour); !errors.Is(err, ErrNotCached) {
-		t.Fatalf("touch missing: %v", err)
-	}
-
 	// Past expiry it's never served, and the sweep deletes it.
-	gone := later.Add(181 * 24 * time.Hour)
+	gone := now.Add(181 * 24 * time.Hour)
 	if _, err := s.CacheGet(ctx, k, gone); !errors.Is(err, ErrNotCached) {
 		t.Fatalf("expired entry served: %v", err)
 	}

@@ -362,7 +362,7 @@ func TestSeries(t *testing.T) {
 		"include_image_language": "en,null",
 		"language":               "en-US",
 	})
-	ti := d.Title
+	ti := *d
 	if ti.Kind != metadata.Series || ti.Source != metadata.TMDB || ti.SourceID != "1399" || ti.Name != "Game of Thrones" {
 		t.Errorf("title = %+v", ti)
 	}
@@ -409,8 +409,8 @@ func TestSeries(t *testing.T) {
 	if len(ti.Tags) != 6 || ti.Tags[0] != (metadata.Tag{Name: "based on novel or book"}) {
 		t.Errorf("tags = %v", ti.Tags)
 	}
-	if len(d.Ratings) != 4 || d.Ratings[0] != (Rating{Country: "DE", Rating: "16"}) {
-		t.Errorf("ratings = %v", d.Ratings)
+	if len(ti.Certifications) != 4 || ti.Certifications[0] != (metadata.Certification{Country: "DE", Rating: "16"}) {
+		t.Errorf("certifications = %v", ti.Certifications)
 	}
 }
 
@@ -435,7 +435,7 @@ func TestSeriesOriginalLanguageImages(t *testing.T) {
 	wantQuery(t, reqs[0], map[string]string{"include_image_language": "de,en,null", "language": "de-DE"})
 	wantQuery(t, reqs[1], map[string]string{"include_image_language": "ja", "api_key": testKey})
 	posters := 0
-	for _, a := range d.Title.Artwork {
+	for _, a := range d.Artwork {
 		if a.Type == metadata.ArtPoster {
 			posters++
 		}
@@ -559,7 +559,7 @@ func TestMovie(t *testing.T) {
 		"include_image_language": "en,null",
 		"language":               "en-US",
 	})
-	ti := d.Title
+	ti := *d
 	if ti.Kind != metadata.Movie || ti.Name != "Star Wars" || ti.Year != 1977 || ti.Runtime != 121 || ti.Status != metadata.StatusEnded {
 		t.Errorf("title = %+v", ti)
 	}
@@ -575,15 +575,9 @@ func TestMovie(t *testing.T) {
 	if !hasAlias(ti.Aliases, metadata.AltTitle{Name: "Mo'adon Krav", Country: "IL", Type: metadata.AltRegional}) {
 		t.Errorf("aliases = %+v", ti.Aliases)
 	}
-	want := map[string]string{"CH": "18", "NL": "16"}
-	for _, r := range d.Ratings {
-		if w, ok := want[r.Country]; ok && r.Rating != w {
-			t.Errorf("rating %v, want %s", r, w)
-		}
-		delete(want, r.Country)
-	}
-	if len(want) != 0 {
-		t.Errorf("ratings %v missing %v", d.Ratings, want)
+	want := []metadata.Certification{{Country: "CH", Rating: "18"}, {Country: "NL", Rating: "16"}, {Country: "US", Rating: "R"}}
+	if !equal(ti.Certifications, want) {
+		t.Errorf("certifications = %v, want %v", ti.Certifications, want)
 	}
 	if len(ti.Tags) != 3 || ti.Tags[0].Name == "" {
 		t.Errorf("tags = %v", ti.Tags)

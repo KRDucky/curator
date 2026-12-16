@@ -53,6 +53,49 @@ func tags(opts []tagOption) []metadata.Tag {
 	return out
 }
 
+// contentRating is a ContentRating record: an age rating in one country.
+type contentRating struct {
+	Name     string `json:"name"`
+	Country  string `json:"country"` // ISO 3166-1 alpha-3, lower case
+	FullName string `json:"fullName"`
+}
+
+// maxRatings caps the certifications taken from one record.
+const maxRatings = 100
+
+// certifications converts content ratings, dropping ones without a rating
+// or a known country.
+func certifications(rs []contentRating) []metadata.Certification {
+	var out []metadata.Certification
+	for _, r := range rs {
+		name, cc := clip(r.Name, 32), isoCountry(r.Country)
+		if name == "" || cc == "" || len(out) == maxRatings {
+			continue
+		}
+		c := metadata.Certification{Country: cc, Rating: name}
+		if full := clip(r.FullName, 100); full != name {
+			c.Note = full
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+// clip trims s, turns control characters into spaces and cuts it to max
+// runes.
+func clip(s string, max int) string {
+	r := []rune(strings.TrimSpace(strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return ' '
+		}
+		return r
+	}, s)))
+	if len(r) > max {
+		r = r[:max]
+	}
+	return string(r)
+}
+
 type remoteID struct {
 	ID         string `json:"id"`
 	Type       int    `json:"type"`

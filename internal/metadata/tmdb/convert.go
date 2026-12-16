@@ -64,12 +64,6 @@ type (
 	}
 )
 
-// Rating is an age rating in one country, e.g. {"US", "TV-MA"}.
-type Rating struct {
-	Country string // ISO 3166-1
-	Rating  string
-}
-
 var (
 	idRe       = regexp.MustCompile(`^[0-9]{1,10}$`)
 	groupIDRe  = regexp.MustCompile(`^[0-9a-zA-Z]{1,64}$`)
@@ -309,4 +303,19 @@ func movieStatus(s string) metadata.Status {
 		return metadata.StatusCancelled
 	}
 	return metadata.StatusUnknown
+}
+
+// clean trims s, turns control characters into spaces and cuts it to max
+// runes.
+func clean(s string, max int) string {
+	r := []rune(strings.TrimSpace(strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return ' '
+		}
+		return r
+	}, s)))
+	if len(r) > max {
+		r = r[:max]
+	}
+	return string(r)
 }

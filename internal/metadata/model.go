@@ -36,8 +36,11 @@ type Title struct {
 	Format       Format   // anime format from AniList/AniDB; empty elsewhere
 	EpisodeCount int      // as the provider counts them; 0 if unknown
 	Adult        bool
-	Artwork      []Artwork
-	Seasons      []Season // series only; filled by detail calls
+	// Certifications are age ratings by country (TV content ratings,
+	// movie certifications).
+	Certifications []Certification
+	Artwork        []Artwork
+	Seasons        []Season // series only; filled by detail calls
 	// Orderings lists other episode orders the provider offers for a series
 	// (TVDB season types, TMDB episode groups), without their episodes.
 	Orderings []Ordering
@@ -46,6 +49,13 @@ type Title struct {
 	Relations  []Relation // AniList sequels, prequels, side stories…
 	Links      []Link     // official site, streaming pages
 	UpdatedAt  time.Time  // when the provider last changed it, if it says
+}
+
+// Certification is an age rating in one country, e.g. {"US", "TV-MA"}.
+type Certification struct {
+	Country string // ISO 3166-1
+	Rating  string
+	Note    string // the provider's note, e.g. the release it applies to; often empty
 }
 
 // Tag is one provider label.

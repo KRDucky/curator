@@ -40,8 +40,9 @@ type movieRecord struct {
 	ProductionCountries []struct {
 		Country string `json:"country"`
 	} `json:"production_countries"`
-	Translations translations `json:"translations"`
-	TagOptions   []tagOption  `json:"tagOptions"`
+	Translations   translations    `json:"translations"`
+	TagOptions     []tagOption     `json:"tagOptions"`
+	ContentRatings []contentRating `json:"contentRatings"`
 }
 
 // Movie returns a movie. lang works as for Series.
@@ -107,6 +108,7 @@ func (c *Client) Movie(ctx context.Context, id, lang string) (*metadata.Title, e
 		}
 	}
 	t.Tags = tags(r.TagOptions)
+	t.Certifications = certifications(r.ContentRatings)
 	for _, s := range r.Studios {
 		t.Studios = addName(t.Studios, s.Name)
 	}

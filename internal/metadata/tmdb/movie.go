@@ -46,6 +46,7 @@ type movieAnswer struct {
 			ReleaseDates []struct {
 				Certification string `json:"certification"`
 				Type          int    `json:"type"`
+				Note          string `json:"note"`
 			} `json:"release_dates"`
 		} `json:"results"`
 	} `json:"release_dates"`
@@ -59,8 +60,9 @@ type movieAnswer struct {
 const theatrical = 3
 
 // Movie returns a movie with its external IDs, other names, artwork,
-// collection, keywords (as Tags) and age ratings.
-func (c *Client) Movie(ctx context.Context, id string) (*Details, error) {
+// collection, keywords (as Tags) and certifications: per country the
+// theatrical one, else the first one given.
+func (c *Client) Movie(ctx context.Context, id string) (*metadata.Title, error) {
 	if !idRe.MatchString(id) {
 		return nil, fmt.Errorf("TMDB movie: %q isn't a TMDB ID", id)
 	}
@@ -114,29 +116,27 @@ func (c *Client) Movie(ctx context.Context, id string) (*Details, error) {
 		}
 	}
 
-	d := &Details{Title: t}
 	for _, r := range a.ReleaseDates.Results {
 		cc := country(r.Country)
-		if cc == "" || len(d.Ratings) == maxRatings {
+		if cc == "" || len(t.Certifications) == maxRatings {
 			continue
 		}
-		// Prefer the theatrical certification, else the first one given.
-		cert := ""
+		var cert *metadata.Certification
 		for _, rd := range r.ReleaseDates {
 			v := strings.TrimSpace(rd.Certification)
 			if v == "" {
 				continue
 			}
-			if cert == "" || rd.Type == theatrical {
-				cert = v
+			if cert == nil || rd.Type == theatrical {
+				cert = &metadata.Certification{Country: cc, Rating: v, Note: clean(rd.Note, 100)}
 			}
 			if rd.Type == theatrical {
 				break
 			}
 		}
-		if cert != "" {
-			d.Ratings = append(d.Ratings, Rating{Country: cc, Rating: cert})
+		if cert != nil {
+			t.Certifications = append(t.Certifications, *cert)
 		}
 	}
-	return d, nil
+	return &t, nil
 }

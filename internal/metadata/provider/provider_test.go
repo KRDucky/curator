@@ -311,3 +311,123 @@ func TestInspectPausesClient(t *testing.T) {
 		t.Fatalf("calls %d, sleeps %v: second call should wait out the pause", calls.Load(), rs.d)
 	}
 }
+
+func TestAllowNotModified(t *testing.T) {
+	var calls atomic.Int32
+	c, _ := newClient(t, func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		w.Header().Set("ETag", `"v1"`)
+		w.WriteHeader(http.StatusNotModified)
+	}, nil)
+	resp, err := c.Do(context.Background(), Request{Path: "list", Header: http.Header{"If-None-Match": {`"v1"`}}, AllowNotModified: true})
+	if err != nil || resp.Status != http.StatusNotModified || len(resp.Body) != 0 || resp.Header.Get("ETag") != `"v1"` {
+		t.Fatalf("Do = %+v, %v", resp, err)
+	}
+	if n := calls.Load(); n != 1 {
+		t.Errorf("a 304 was retried: %d calls", n)
+	}
+	// Without the flag a 304 is still a failure, also without retries.
+	_, err = c.Do(context.Background(), Request{Path: "list"})
+	var pe *Error
+	if !errors.As(err, &pe) || pe.Status != http.StatusNotModified || pe.Kind != Failed {
+		t.Errorf("304 without AllowNotModified = %v", err)
+	}
+	if n := calls.Load(); n != 2 {
+		t.Errorf("calls = %d, want 2", n)
+	}
+}
+
+func TestErrorDetail(t *testing.T) {
+	const key = "supersecretkey123"
+	var gotStatus int
+	c, _ := newClient(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"errors":[{"message":"Variable \"$id\" got invalid value\n` + strings.Repeat("x", 300) + `"}]}`))
+	}, func(cfg *Config) {
+		cfg.ErrorDetail = func(status int, body []byte) string {
+			gotStatus = status
+			s := string(body)
+			_, after, _ := strings.Cut(s, `"message":"`)
+			return after
+		}
+	})
+	_, err := c.Do(context.Background(), Request{Path: "q", Query: url.Values{"api_key": {key}}, Header: http.Header{"Authorization": {"Bearer " + key}}})
+	var pe *Error
+	if !errors.As(err, &pe) {
+		t.Fatalf("err = %v", err)
+	}
+	if gotStatus != http.StatusBadRequest {
+		t.Errorf("ErrorDetail saw status %d", gotStatus)
+	}
+	if !strings.HasPrefix(pe.Detail, `unexpected answer: Variable \"$id\" got invalid value`) {
+		t.Errorf("detail = %q", pe.Detail)
+	}
+	if strings.ContainsAny(pe.Detail, "\n\r") || strings.Contains(err.Error(), key) {
+		t.Errorf("detail not sanitised or leaks the key: %q", err)
+	}
+	// "unexpected answer: " plus at most 200 runes and the ellipsis.
+	if n := len([]rune(pe.Detail)); n > len("unexpected answer: ")+201 {
+		t.Errorf("detail is %d runes", n)
+	}
+
+	// An empty result leaves the detail alone; 2xx answers never call it.
+	c2, _ := newClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/3/ok" {
+			_, _ = w.Write([]byte(`{}`))
+			return
+		}
+		w.WriteHeader(http.StatusTeapot)
+	}, func(cfg *Config) {
+		cfg.ErrorDetail = func(status int, body []byte) string {
+			if status < 300 {
+				t.Errorf("ErrorDetail called for %d", status)
+			}
+			return "  "
+		}
+	})
+	_, err = c2.Do(context.Background(), Request{Path: "teapot"})
+	if !errors.As(err, &pe) || pe.Detail != "unexpected answer" {
+		t.Errorf("err = %v", err)
+	}
+	if _, err := c2.Do(context.Background(), Request{Path: "ok"}); err != nil {
+		t.Error(err)
+	}
+}
+
+// A provider asking for a year's pause (Retry-After or Inspect) holds calls
+// back for at most MaxPause, and the refusal names the call it refused.
+func TestPauseCappedAndRefusalNamesCall(t *testing.T) {
+	for name, mod := range map[string]func(w http.ResponseWriter){
+		"retry-after": func(w http.ResponseWriter) {
+			w.Header().Set("Retry-After", "31536000")
+			w.WriteHeader(http.StatusTooManyRequests)
+		},
+		"inspect": func(w http.ResponseWriter) {
+			w.Header().Set("X-Pause", "1")
+			_, _ = w.Write([]byte(`{}`))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c, _ := newClient(t, func(w http.ResponseWriter, r *http.Request) { mod(w) }, func(c *Config) {
+				c.Inspect = func(status int, h http.Header) time.Duration {
+					if h.Get("X-Pause") != "" {
+						return 365 * 24 * time.Hour
+					}
+					return 0
+				}
+			})
+			_ = c.GetJSON(context.Background(), "x", nil, nil, &struct{}{})
+			c.mu.Lock()
+			paused := time.Until(c.pausedUntil)
+			c.mu.Unlock()
+			if paused > MaxPause || paused < MaxPause-time.Minute {
+				t.Fatalf("paused for %v, want about %v", paused, MaxPause)
+			}
+			err := c.GetJSON(context.Background(), "tv/1", nil, nil, &struct{}{})
+			var pe *Error
+			if !errors.As(err, &pe) || pe.Kind != RateLimited || pe.Method != http.MethodGet || pe.Path != "/3/tv/1" || pe.RetryAfter > MaxPause {
+				t.Fatalf("err = %#v", err)
+			}
+		})
+	}
+}

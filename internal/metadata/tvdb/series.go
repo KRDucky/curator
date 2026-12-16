@@ -33,29 +33,30 @@ func orderingType(t string) metadata.OrderingType {
 }
 
 type seriesRecord struct {
-	ID                int64        `json:"id"`
-	Name              string       `json:"name"`
-	Overview          string       `json:"overview"`
-	Year              string       `json:"year"`
-	FirstAired        string       `json:"firstAired"`
-	Image             string       `json:"image"`
-	OriginalCountry   string       `json:"originalCountry"`
-	OriginalLanguage  string       `json:"originalLanguage"`
-	AverageRuntime    *int         `json:"averageRuntime"`
-	DefaultSeasonType int64        `json:"defaultSeasonType"`
-	LastUpdated       string       `json:"lastUpdated"`
-	Status            status       `json:"status"`
-	Aliases           []alias      `json:"aliases"`
-	Artworks          []artwork    `json:"artworks"`
-	Genres            []genre      `json:"genres"`
-	Companies         []company    `json:"companies"`
-	OriginalNetwork   *company     `json:"originalNetwork"`
-	LatestNetwork     *company     `json:"latestNetwork"`
-	RemoteIDs         []remoteID   `json:"remoteIds"`
-	Seasons           []season     `json:"seasons"`
-	SeasonTypes       []seasonType `json:"seasonTypes"`
-	Translations      translations `json:"translations"`
-	Tags              []tagOption  `json:"tags"`
+	ID                int64           `json:"id"`
+	Name              string          `json:"name"`
+	Overview          string          `json:"overview"`
+	Year              string          `json:"year"`
+	FirstAired        string          `json:"firstAired"`
+	Image             string          `json:"image"`
+	OriginalCountry   string          `json:"originalCountry"`
+	OriginalLanguage  string          `json:"originalLanguage"`
+	AverageRuntime    *int            `json:"averageRuntime"`
+	DefaultSeasonType int64           `json:"defaultSeasonType"`
+	LastUpdated       string          `json:"lastUpdated"`
+	Status            status          `json:"status"`
+	Aliases           []alias         `json:"aliases"`
+	Artworks          []artwork       `json:"artworks"`
+	Genres            []genre         `json:"genres"`
+	Companies         []company       `json:"companies"`
+	OriginalNetwork   *company        `json:"originalNetwork"`
+	LatestNetwork     *company        `json:"latestNetwork"`
+	RemoteIDs         []remoteID      `json:"remoteIds"`
+	Seasons           []season        `json:"seasons"`
+	SeasonTypes       []seasonType    `json:"seasonTypes"`
+	Translations      translations    `json:"translations"`
+	Tags              []tagOption     `json:"tags"`
+	ContentRatings    []contentRating `json:"contentRatings"`
 }
 
 // Series returns a series with its seasons and episodes in the series'
@@ -141,6 +142,7 @@ func seriesTitle(r seriesRecord, code string) *metadata.Title {
 		t.Genres = addName(t.Genres, g.Name)
 	}
 	t.Tags = tags(r.Tags)
+	t.Certifications = certifications(r.ContentRatings)
 	if cc := isoCountry(r.OriginalCountry); cc != "" {
 		t.Countries = []string{cc}
 	}

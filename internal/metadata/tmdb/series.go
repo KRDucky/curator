@@ -11,14 +11,6 @@ import (
 	"github.com/KRDucky/curator/internal/metadata"
 )
 
-// Details is a series or movie with the TMDB extras Title has no field for.
-type Details struct {
-	Title metadata.Title
-	// Ratings are age ratings by country: TV content ratings, or movie
-	// certifications from release dates.
-	Ratings []Rating
-}
-
 type seasonSummary struct {
 	ID           int64  `json:"id"`
 	SeasonNumber int    `json:"season_number"`
@@ -80,11 +72,10 @@ type seriesAnswer struct {
 }
 
 // Series returns a series with its external IDs, other names, keywords
-// (as Tags), artwork,
-// season list (without episodes; see Season) and episode groups (see
+// (as Tags), content ratings (as Certifications), artwork, season list (without episodes; see Season) and episode groups (see
 // EpisodeGroup), in one call, or two when the original language's images
 // need fetching separately.
-func (c *Client) Series(ctx context.Context, id string) (*Details, error) {
+func (c *Client) Series(ctx context.Context, id string) (*metadata.Title, error) {
 	if !idRe.MatchString(id) {
 		return nil, fmt.Errorf("TMDB series: %q isn't a TMDB ID", id)
 	}
@@ -149,13 +140,12 @@ func (c *Client) Series(ctx context.Context, id string) (*Details, error) {
 	}
 	t.Orderings = orderings(a.EpisodeGroups.Results)
 
-	d := &Details{Title: t}
 	for _, r := range a.ContentRatings.Results {
-		if cc := country(r.Country); cc != "" && strings.TrimSpace(r.Rating) != "" && len(d.Ratings) < maxRatings {
-			d.Ratings = append(d.Ratings, Rating{Country: cc, Rating: strings.TrimSpace(r.Rating)})
+		if cc := country(r.Country); cc != "" && strings.TrimSpace(r.Rating) != "" && len(t.Certifications) < maxRatings {
+			t.Certifications = append(t.Certifications, metadata.Certification{Country: cc, Rating: strings.TrimSpace(r.Rating)})
 		}
 	}
-	return d, nil
+	return &t, nil
 }
 
 // originalImages fetches images in the original language when the detail
