@@ -247,8 +247,10 @@ func (r *Runner) execute(hctx context.Context, workerID string, job *Job) {
 		if err == nil {
 			log.Info("job done", "took", elapsed)
 		}
-	case hctx.Err() != nil:
-		// Shutdown cancelled the job; it didn't fail, so hand it back.
+	case hctx.Err() != nil && !IsPermanent(runErr):
+		// Shutdown cancelled the job; it didn't fail, so hand it back. A
+		// Permanent error is the handler's own verdict and is kept below:
+		// running it again would only fail the same way.
 		err = release(wctx, r.db.Bun, c)
 		if err == nil {
 			log.Info("job interrupted by shutdown; returned to the queue", "took", elapsed)
