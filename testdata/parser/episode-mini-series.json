@@ -1,0 +1,13 @@
+[
+  {"name": "The.Big.Series.Leader.Part.2.DSR.XviD-SYS", "from": "sonarr:MiniSeriesEpisodeParserFixture", "series_title": "The Big Series Leader", "season_numbers": [1], "episode_numbers": [2], "absolute_episode_numbers": [], "full_season": false},
+  {"name": "kill-roy-was-here-e07-720p", "from": "sonarr:MiniSeriesEpisodeParserFixture", "series_title": "kill-roy-was-here", "season_numbers": [1], "episode_numbers": [7], "absolute_episode_numbers": [], "full_season": false},
+  {"name": "Series and Show 2012 Part 1 REPACK 720p HDTV x264 2HD", "from": "sonarr:MiniSeriesEpisodeParserFixture", "series_title": "Series and Show 2012", "season_numbers": [1], "episode_numbers": [1], "absolute_episode_numbers": [], "full_season": false},
+  {"name": "Series Show.2016.E04.Power.720p.WEB-DL.DD5.1.H.264-MARS", "from": "sonarr:MiniSeriesEpisodeParserFixture", "series_title": "Series Show 2016", "season_numbers": [1], "episode_numbers": [4], "absolute_episode_numbers": [], "full_season": false},
+  {"name": "It's a Series Title.E56.190121.720p-NEXT.mp4", "from": "sonarr:MiniSeriesEpisodeParserFixture", "series_title": "It's a Series Title", "season_numbers": [1], "episode_numbers": [56], "absolute_episode_numbers": [], "full_season": false},
+  {"name": "My Only Series Title.E37.190120.1080p-NEXT.mp4", "from": "sonarr:MiniSeriesEpisodeParserFixture", "series_title": "My Only Series Title", "season_numbers": [1], "episode_numbers": [37], "absolute_episode_numbers": [], "full_season": false},
+  {"name": "Series.E191.190121.720p-NEXT.mp4", "from": "sonarr:MiniSeriesEpisodeParserFixture", "series_title": "Series", "season_numbers": [1], "episode_numbers": [191], "absolute_episode_numbers": [], "full_season": false},
+  {"name": "The Series Title Challenge.E932.190120.720p-NEXT.mp4", "from": "sonarr:MiniSeriesEpisodeParserFixture", "series_title": "The Series Title Challenge", "season_numbers": [1], "episode_numbers": [932], "absolute_episode_numbers": [], "full_season": false},
+  {"name": "백번의 추억.E12.251019.1080p-F1RST", "from": "sonarr:MiniSeriesEpisodeParserFixture", "series_title": "백번의 추억", "season_numbers": [1], "episode_numbers": [12], "absolute_episode_numbers": [], "full_season": false},
+  {"name": "나는 SOLO <나는 솔로>.E223.251015.1080p-F1RST", "from": "sonarr:MiniSeriesEpisodeParserFixture", "series_title": "나는 SOLO 나는 솔로", "season_numbers": [1], "episode_numbers": [223], "absolute_episode_numbers": [], "full_season": false},
+  {"name": "나는 SOLO 그 후, 사랑은 계속된다(나솔사계).E135.251016.1080p-F1RST", "from": "sonarr:MiniSeriesEpisodeParserFixture", "series_title": "나는 SOLO 그 후, 사랑은 계속된다(나솔사계)", "season_numbers": [1], "episode_numbers": [135], "absolute_episode_numbers": [], "full_season": false}
+]

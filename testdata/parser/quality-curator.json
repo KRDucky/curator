@@ -1,0 +1,372 @@
+[
+  {
+    "name": "Series.Title.S01E01.mkv",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "hdtv-720p",
+    "resolution": 720,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Series.Title.S01E01.ts",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "hdtv-720p",
+    "resolution": 720,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Series.Title.S01E01.m2ts",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "bluray-720p",
+    "resolution": 720,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Series.Title.S01E01.720p.m2ts",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "bluray-720p",
+    "resolution": 720,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Series.Title.S01E01.1080p.ts",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "hdtv-1080p",
+    "resolution": 1080,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Series.Title.S01E01.576p.WEB-DL.x264-GRP",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "webdl-480p",
+    "resolution": 480,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Series.Title.S01E01.576p.WEBRip.x264-GRP",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "webrip-480p",
+    "resolution": 480,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Series.Title.S01E01.540p.HDTV.x264-GRP",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "sdtv",
+    "resolution": 480,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Series.Title.S01E01.1080p.BluRay.Remux.AVC-GRP",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "remux-1080p",
+    "resolution": 1080,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Series.Title.S01E01.2160p.UHD.BluRay.REMUX.HDR.HEVC-GRP",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "remux-2160p",
+    "resolution": 2160,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Series.Title.S01E01.REAL.720p.HDTV.x264-GRP",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "hdtv-720p",
+    "resolution": 720,
+    "version": 1,
+    "real": 1,
+    "repack": false
+  },
+  {
+    "name": "Series.Title.S01E01.1080p.WEB.H264-GRP",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "webdl-1080p",
+    "resolution": 1080,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Series.Title.S01E01.1080p.AMZN.WEB-DL.DDP5.1.H.264-GRP",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "webdl-1080p",
+    "resolution": 1080,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "[Group] Series Title - 01 [BD 1080p FLAC]",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "bluray-1080p",
+    "resolution": 1080,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "[Group] Series Title - 01 (BD 576p)",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "bluray-576p",
+    "resolution": 576,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "[Group] Series Title - 01 [WEB 1080p]",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "webdl-1080p",
+    "resolution": 1080,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Series.Title.S01E01.Raw-HD.ts",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "raw-hd",
+    "resolution": 1080,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Series.Title.S01E01.DVDRip.XviD-GRP",
+    "from": "curator",
+    "app": "sonarr",
+    "quality": "dvd",
+    "resolution": 480,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Movie.Title.2019.DVDSCR.x264-GRP",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "dvdscr",
+    "resolution": 480,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Movie.Title.2019.SCREENER.XviD-GRP",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "dvdscr",
+    "resolution": 480,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Movie.Title.2019.R5.LINE.XviD-GRP",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "regional",
+    "resolution": 480,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Movie.Title.2019.TELECINE.x264-GRP",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "telecine",
+    "resolution": 0,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Movie.Title.2019.HDTC.720p.x264-GRP",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "telecine",
+    "resolution": 0,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Movie.Title.2019.WORKPRINT.XviD-GRP",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "workprint",
+    "resolution": 0,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Movie.Title.2019.DVD9.ISO-GRP",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "dvd-r",
+    "resolution": 480,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Movie.Title.2019.DVD-R-GRP",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "dvd-r",
+    "resolution": 480,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Movie.Title.2019.HDTS.1080p.x264-GRP",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "telesync",
+    "resolution": 1080,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Movie.Title.2019.TS.XviD-GRP",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "telesync",
+    "resolution": 0,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Movie.Title.2019.1080p.mkv",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "webdl-1080p",
+    "resolution": 1080,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Movie.Title.2019.720p.ts",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "hdtv-720p",
+    "resolution": 720,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Movie.Title.2019.mkv",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "webdl-720p",
+    "resolution": 720,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Movie.Title.2019.ts",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "sdtv",
+    "resolution": 480,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Movie.Title.2019.576p.WEB-DL.x264-GRP",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "webdl-480p",
+    "resolution": 480,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Movie.Title.2019.1080p.BluRay.REPACK2.x264-GRP",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "bluray-1080p",
+    "resolution": 1080,
+    "version": 3,
+    "real": 0,
+    "repack": true
+  },
+  {
+    "name": "Movie.Title.2019.2160p.UHD.BluRay.REMUX.HDR.HEVC.Atmos-GRP",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "remux-2160p",
+    "resolution": 2160,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {
+    "name": "Movie.Title.2019.RawHD.1080i-GRP",
+    "from": "curator",
+    "app": "radarr",
+    "quality": "raw-hd",
+    "resolution": 1080,
+    "version": 1,
+    "real": 0,
+    "repack": false
+  },
+  {"name": "[Group] Movie Title (2016) [BD 1080p HEVC FLAC]", "from": "curator", "app": "radarr", "quality": "bluray-1080p", "upstream": {"radarr": {"quality": "br-disk"}}, "why": "Radarr and TRaSH treat a bare \"BD\" tag plus a codec as a disc, and their 1080p HEVC exemption fails when the name starts with \"[Group]\"; this is a fansub encode, and BR-DISK gets it blocked by TRaSH profiles"},
+  {"name": "[GHOST][1080p] Series - 25 [BD HEVC 10bit Dual Audio AC3][AE0ADDBA]", "from": "curator", "app": "radarr", "quality": "bluray-1080p", "upstream": {"radarr": {"quality": "br-disk"}}, "why": "Radarr and TRaSH treat a bare \"BD\" tag plus a codec as a disc, and their 1080p HEVC exemption fails when the name starts with \"[Group]\"; this is a fansub encode, and BR-DISK gets it blocked by TRaSH profiles"},
+  {"name": "[Dae-P9] Anime Series - 05 - S01E05 - Marrying by Contesting (BD 1080p HEVC FLAC AAC) [Dual Audio] [5BCD56B8]", "from": "curator", "app": "radarr", "quality": "bluray-1080p", "upstream": {"radarr": {"quality": "br-disk"}}, "why": "Radarr and TRaSH treat a bare \"BD\" tag plus a codec as a disc, and their 1080p HEVC exemption fails when the name starts with \"[Group]\"; this is a fansub encode, and BR-DISK gets it blocked by TRaSH profiles"},
+  {"name": "[Group] Movie Title (2016) [BD 1080p AVC AAC]", "from": "curator", "app": "radarr", "quality": "bluray-1080p", "upstream": {"radarr": {"quality": "br-disk"}}, "why": "Radarr and TRaSH treat a bare \"BD\" tag plus a codec as a disc, and their 1080p HEVC exemption fails when the name starts with \"[Group]\"; this is a fansub encode, and BR-DISK gets it blocked by TRaSH profiles"},
+  {"name": "[Group] Movie Title (2016) [BD 2160p HEVC HDR]", "from": "curator", "app": "radarr", "quality": "bluray-2160p", "upstream": {"radarr": {"quality": "br-disk"}}, "why": "Radarr and TRaSH treat a bare \"BD\" tag plus a codec as a disc, and their 1080p HEVC exemption fails when the name starts with \"[Group]\"; this is a fansub encode, and BR-DISK gets it blocked by TRaSH profiles"},
+  {"name": "Movie.Title.2016.1080p.Blu-ray.AVC.DTS-HD.MA.5.1-GRP", "from": "curator", "app": "radarr", "quality": "br-disk"},
+  {"name": "Movie.Title.2016.2160p.UHD.Blu-ray.HEVC.TrueHD.Atmos-GRP", "from": "curator", "app": "radarr", "quality": "br-disk"},
+  {"name": "Movie.Title.2016.COMPLETE.BLURAY-GRP", "from": "curator", "app": "radarr", "quality": "br-disk"},
+  {"name": "Movie.Title.2016.BD25.AVC-GRP", "from": "curator", "app": "radarr", "quality": "br-disk"},
+  {"name": "[BDMV] Movie Title (2016) [BD-R] [AVC]", "from": "curator", "app": "radarr", "quality": "br-disk"}
+]

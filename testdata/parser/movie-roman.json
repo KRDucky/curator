@@ -1,0 +1,122 @@
+[
+  {
+    "name": "I",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 1
+  },
+  {
+    "name": "II",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 2
+  },
+  {
+    "name": "III",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 3
+  },
+  {
+    "name": "IV",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 4
+  },
+  {
+    "name": "V",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 5
+  },
+  {
+    "name": "VI",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 6
+  },
+  {
+    "name": "VII",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 7
+  },
+  {
+    "name": "VIII",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 8
+  },
+  {
+    "name": "IX",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 9
+  },
+  {
+    "name": "X",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 10
+  },
+  {
+    "name": "XI",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 11
+  },
+  {
+    "name": "XII",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 12
+  },
+  {
+    "name": "XIII",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 13
+  },
+  {
+    "name": "XIV",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 14
+  },
+  {
+    "name": "XV",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 15
+  },
+  {
+    "name": "XVI",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 16
+  },
+  {
+    "name": "XVII",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 17
+  },
+  {
+    "name": "XVIII",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 18
+  },
+  {
+    "name": "XIX",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 19
+  },
+  {
+    "name": "XX",
+    "from": "radarr:RomanNumeralConversionFixture",
+    "func": "roman",
+    "number": 20
+  }
+]

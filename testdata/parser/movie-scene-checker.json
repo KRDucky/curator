@@ -1,0 +1,74 @@
+[
+  {
+    "name": "Some.Movie.2..2013.German.DTS.DL.720p.BluRay.x264-Pate",
+    "from": "radarr:SceneCheckerFixture",
+    "func": "scene",
+    "expected_bool": true
+  },
+  {
+    "name": "S08E05 - Virtual In-Stanity [WEBDL-720p]",
+    "from": "radarr:SceneCheckerFixture",
+    "func": "scene",
+    "expected_bool": false
+  },
+  {
+    "name": "S08E05 - Virtual In-Stanity.With.Dots [WEBDL-720p]",
+    "from": "radarr:SceneCheckerFixture",
+    "func": "scene",
+    "expected_bool": false
+  },
+  {
+    "name": "Something",
+    "from": "radarr:SceneCheckerFixture",
+    "func": "scene",
+    "expected_bool": false
+  },
+  {
+    "name": "86de66b7ef385e2fa56a3e41b98481ea1658bfab",
+    "from": "radarr:SceneCheckerFixture",
+    "func": "scene",
+    "expected_bool": false
+  },
+  {
+    "name": "Some.Movie.2..2013.German.DTS.DL.720p.BluRay.x264-",
+    "from": "radarr:SceneCheckerFixture",
+    "func": "scene",
+    "expected_bool": false
+  },
+  {
+    "name": "Some.Movie.2..2013.German.DTS.DL-Pate",
+    "from": "radarr:SceneCheckerFixture",
+    "func": "scene",
+    "expected_bool": false
+  },
+  {
+    "name": "2013.German.DTS.DL.BluRay.x264-Pate",
+    "from": "radarr:SceneCheckerFixture",
+    "func": "scene",
+    "expected_bool": false
+  },
+  {
+    "name": "Some.Movie.2..2013.German.DTS.DL.720p.BluRay.x264-Pate_",
+    "from": "radarr:SceneCheckerFixture",
+    "func": "scene_title",
+    "expected": "Some.Movie.2..2013.German.DTS.DL.720p.BluRay.x264-Pate"
+  },
+  {
+    "name": "Some.Movie.2..2013.German.DTS.DL.720p.BluRay.x264-Pate.mkv",
+    "from": "radarr:SceneCheckerFixture",
+    "func": "scene_title",
+    "expected": "Some.Movie.2..2013.German.DTS.DL.720p.BluRay.x264-Pate"
+  },
+  {
+    "name": "Some.Movie.2..2013.German.DTS.DL.720p.BluRay.x264-Pate.nzb",
+    "from": "radarr:SceneCheckerFixture",
+    "func": "scene_title",
+    "expected": "Some.Movie.2..2013.German.DTS.DL.720p.BluRay.x264-Pate"
+  },
+  {
+    "name": "Some.Movie.2..2013.German.DTS.DL.【720p】.BluRay.x264-Pate.nzb",
+    "from": "radarr:SceneCheckerFixture",
+    "func": "scene_title",
+    "expected": "Some.Movie.2..2013.German.DTS.DL.[720p].BluRay.x264-Pate"
+  }
+]

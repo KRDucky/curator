@@ -1,0 +1,1843 @@
+[
+  {
+    "name": "The.Movie.from.U.N.C.L.E.2015.1080p.BluRay.x264-SPARKS",
+    "from": "radarr:ParserFixture",
+    "title": "The Movie from U.N.C.L.E.",
+    "year": 2015,
+    "edition": "",
+    "release_group": "SPARKS",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "1776.1979.EXTENDED.720p.BluRay.X264-AMIABLE",
+    "from": "radarr:ParserFixture",
+    "title": "1776",
+    "year": 1979,
+    "edition": "EXTENDED",
+    "release_group": "AMIABLE",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "MY MOVIE (2016) [R][Action, Horror][720p.WEB-DL.AVC.8Bit.6ch.AC3].mkv",
+    "from": "radarr:ParserFixture",
+    "title": "MY MOVIE",
+    "year": 2016,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "R.I.P.D.2013.720p.BluRay.x264-SPARKS",
+    "from": "radarr:ParserFixture",
+    "title": "R.I.P.D.",
+    "year": 2013,
+    "edition": "",
+    "release_group": "SPARKS",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "V.H.S.2.2013.LIMITED.720p.BluRay.x264-GECKOS",
+    "from": "radarr:ParserFixture",
+    "title": "V.H.S. 2",
+    "year": 2013,
+    "edition": "",
+    "release_group": "GECKOS",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "This Is A Movie (1999) [IMDB #] <Genre, Genre, Genre> {ACTORS} !DIRECTOR +MORE_SILLY_STUFF_NO_ONE_NEEDS ?",
+    "from": "radarr:ParserFixture",
+    "title": "This Is A Movie",
+    "year": 1999,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "We Are the Movie!.2013.720p.H264.mkv",
+    "from": "radarr:ParserFixture",
+    "title": "We Are the Movie!",
+    "year": 2013,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "(500).Days.Of.Movie.(2009).DTS.1080p.BluRay.x264.NLsubs",
+    "from": "radarr:ParserFixture",
+    "title": "(500) Days Of Movie",
+    "year": 2009,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": "NLsubs",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "To.Live.and.Movie.in.L.A.1985.1080p.BluRay",
+    "from": "radarr:ParserFixture",
+    "title": "To Live and Movie in L.A.",
+    "year": 1985,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "A.I.Artificial.Movie.(2001)",
+    "from": "radarr:ParserFixture",
+    "title": "A.I. Artificial Movie",
+    "year": 2001,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "A.Movie.Name.(1998)",
+    "from": "radarr:ParserFixture",
+    "title": "A Movie Name",
+    "year": 1998,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "www.Torrenting.com - Movie.2008.720p.X264-DIMENSION",
+    "from": "radarr:ParserFixture",
+    "title": "Movie",
+    "year": 2008,
+    "edition": "",
+    "release_group": "DIMENSION",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "hdtv-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "www.5MovieRulz.tc - Movie (2000) Malayalam HQ HDRip - x264 - AAC - 700MB.mkv",
+    "from": "radarr:ParserFixture",
+    "title": "Movie",
+    "year": 2000,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "telecine",
+    "languages": [
+      "malayalam"
+    ]
+  },
+  {
+    "name": "Movie: The Movie World 2013",
+    "from": "radarr:ParserFixture",
+    "title": "Movie: The Movie World",
+    "year": 2013,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.The.Final.Chapter.2016",
+    "from": "radarr:ParserFixture",
+    "title": "Movie The Final Chapter",
+    "year": 2016,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Der.Movie.James.German.Bluray.FuckYou.Pso.Why.cant.you.follow.scene.rules.1998",
+    "from": "radarr:ParserFixture",
+    "title": "Der Movie James",
+    "year": 1998,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "Movie.German.DL.AC3.Dubbed..BluRay.x264-PsO",
+    "from": "radarr:ParserFixture",
+    "title": "Movie",
+    "year": 0,
+    "edition": "",
+    "release_group": "PsO",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "Valana la Movie TRUEFRENCH BluRay 720p 2016 kjhlj",
+    "from": "radarr:ParserFixture",
+    "title": "Valana la Movie",
+    "year": 2016,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "french"
+    ]
+  },
+  {
+    "name": "Mission Movie: Rogue Movie (2015)�[XviD - Ita Ac3 - SoftSub Ita]azione, spionaggio, thriller *Prima Visione* Team mulnic Tom Cruise",
+    "from": "radarr:ParserFixture",
+    "title": "Mission Movie: Rogue Movie",
+    "year": 2015,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "italian"
+    ]
+  },
+  {
+    "name": "Movie.Movie.2000.FRENCH..BluRay.-AiRLiNE",
+    "from": "radarr:ParserFixture",
+    "title": "Movie Movie",
+    "year": 2000,
+    "edition": "",
+    "release_group": "AiRLiNE",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "french"
+    ]
+  },
+  {
+    "name": "My Movie 1999 German Bluray",
+    "from": "radarr:ParserFixture",
+    "title": "My Movie",
+    "year": 1999,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "Leaving Movie by Movie (1897) [DVD].mp4",
+    "from": "radarr:ParserFixture",
+    "title": "Leaving Movie by Movie",
+    "year": 1897,
+    "edition": "",
+    "release_group": "DVD",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "dvd",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.2018.1080p.AMZN.WEB-DL.DD5.1.H.264-NTG",
+    "from": "radarr:ParserFixture",
+    "title": "Movie",
+    "year": 2018,
+    "edition": "",
+    "release_group": "NTG",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Title.Imax.2018.1080p.AMZN.WEB-DL.DD5.1.H.264-NTG",
+    "from": "radarr:ParserFixture",
+    "title": "Movie Title",
+    "year": 2018,
+    "edition": "Imax",
+    "release_group": "NTG",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "World.Movie.Z.EXTENDED.2013.German.DL.1080p.BluRay.AVC-XANOR",
+    "from": "radarr:ParserFixture",
+    "title": "World Movie Z",
+    "year": 2013,
+    "edition": "EXTENDED",
+    "release_group": "XANOR",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "remux-1080p",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "World.Movie.Z.2.EXTENDED.2013.German.DL.1080p.BluRay.AVC-XANOR",
+    "from": "radarr:ParserFixture",
+    "title": "World Movie Z 2",
+    "year": 2013,
+    "edition": "EXTENDED",
+    "release_group": "XANOR",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "remux-1080p",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "G.I.Movie.Movie.2013.THEATRiCAL.COMPLETE.BLURAY-GLiMMER",
+    "from": "radarr:ParserFixture",
+    "title": "G.I. Movie Movie",
+    "year": 2013,
+    "edition": "THEATRiCAL",
+    "release_group": "GLiMMER",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "br-disk",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "www.Torrenting.org - Movie.2008.720p.X264-DIMENSION",
+    "from": "radarr:ParserFixture",
+    "title": "Movie",
+    "year": 2008,
+    "edition": "",
+    "release_group": "DIMENSION",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "hdtv-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Fear Street 1994 (2021) 1080p WEBRip 5.1 x264 -YTS",
+    "from": "radarr:ParserFixture",
+    "title": "Fear Street 1994",
+    "year": 2021,
+    "edition": "",
+    "release_group": "YTS",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webrip-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Blade Runner 2049 (2017) 1080p BluRay x264-RlsGrp",
+    "from": "radarr:ParserFixture",
+    "title": "Blade Runner 2049",
+    "year": 2017,
+    "edition": "",
+    "release_group": "RlsGrp",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Wonder Woman 1984 (2020) WEBDL-2160p.mkv",
+    "from": "radarr:ParserFixture",
+    "title": "Wonder Woman 1984",
+    "year": 2020,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-2160p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "The.French.Movie.2013.720p.BluRay.x264 - ROUGH[PublicHD]",
+    "from": "radarr:ParserFixture",
+    "title": "The French Movie",
+    "year": 2013,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "The.Good.German.2006.720p.BluRay.x264-RlsGrp",
+    "from": "radarr:ParserFixture",
+    "title": "The Good German",
+    "year": 2006,
+    "edition": "",
+    "release_group": "RlsGrp",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "[MTBB] Kimi no Na wa. (2016) v2 [97681524].mkv",
+    "from": "radarr:ParserFixture",
+    "title": "Kimi no Na wa",
+    "release_group": "MTBB",
+    "year": 2016,
+    "edition": "",
+    "release_hash": "97681524",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "[sam] Toward the Terra (1980) [BD 1080p TrueHD].mkv",
+    "from": "radarr:ParserFixture",
+    "title": "Toward the Terra",
+    "release_group": "sam",
+    "year": 1980,
+    "edition": "",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "[Inka-Subs] Rokudenashi Blues 1993 (1993) [VHS]",
+    "from": "radarr:ParserFixture",
+    "title": "Rokudenashi Blues 1993",
+    "release_group": "Inka-Subs",
+    "year": 1993,
+    "edition": "",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "[Arid] Cowboy Bebop - Knockin' on Heaven's Door v2 [00F4CDA0].mkv",
+    "from": "radarr:ParserFixture",
+    "title": "Cowboy Bebop - Knockin' on Heaven's Door",
+    "release_group": "Arid",
+    "year": 0,
+    "edition": "",
+    "release_hash": "00F4CDA0",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "[Baws] Evangelion 1.11 - You Are (Not) Alone v2 (1080p BD HEVC FLAC) [BF42B1C8].mkv",
+    "from": "radarr:ParserFixture",
+    "title": "Evangelion 1 11 - You Are (Not) Alone",
+    "release_group": "Baws",
+    "year": 0,
+    "edition": "",
+    "release_hash": "BF42B1C8",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "[Arid] 5 Centimeters per Second (BDRip 1920x1080 Hi10 FLAC) [FD8B6FF2].mkv",
+    "from": "radarr:ParserFixture",
+    "title": "5 Centimeters per Second",
+    "release_group": "Arid",
+    "year": 0,
+    "edition": "",
+    "release_hash": "FD8B6FF2",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "[Baws] Evangelion 2.22 - You Can (Not) Advance (1080p BD HEVC FLAC) [56E7A5B8].mkv",
+    "from": "radarr:ParserFixture",
+    "title": "Evangelion 2 22 - You Can (Not) Advance",
+    "release_group": "Baws",
+    "year": 0,
+    "edition": "",
+    "release_hash": "56E7A5B8",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "[sam] Goblin Slayer - Goblin's Crown [BD 1080p FLAC] [CD298D48].mkv",
+    "from": "radarr:ParserFixture",
+    "title": "Goblin Slayer - Goblin's Crown",
+    "release_group": "sam",
+    "year": 0,
+    "edition": "",
+    "release_hash": "CD298D48",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "[Kulot] Violet Evergarden Gaiden Eien to Jidou Shuki Ningyou [Dual-Audio][BDRip 1920x804 HEVC FLACx2] [91FC62A8].mkv",
+    "from": "radarr:ParserFixture",
+    "title": "Violet Evergarden Gaiden Eien to Jidou Shuki Ningyou",
+    "release_group": "Kulot",
+    "year": 0,
+    "edition": "",
+    "release_hash": "91FC62A8",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-480p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Aufbruch.nach.Pandora.Extended.2009.German.DTS.720p.BluRay.x264-SoW",
+    "from": "radarr:ParserFixture",
+    "title": "Movie Aufbruch nach Pandora",
+    "edition": "Extended",
+    "year": 2009,
+    "release_group": "SoW",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "Drop.Movie.1994.German.AC3D.DL.720p.BluRay.x264-KLASSiGERHD",
+    "from": "radarr:ParserFixture",
+    "title": "Drop Movie",
+    "edition": "",
+    "year": 1994,
+    "release_group": "KLASSiGERHD",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "Kick.Movie.2.2013.German.DTS.DL.720p.BluRay.x264-Pate",
+    "from": "radarr:ParserFixture",
+    "title": "Kick Movie 2",
+    "edition": "",
+    "year": 2013,
+    "release_group": "Pate",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "Movie.Hills.2019.German.DL.AC3.Dubbed.1080p.BluRay.x264-muhHD",
+    "from": "radarr:ParserFixture",
+    "title": "Movie Hills",
+    "edition": "",
+    "year": 2019,
+    "release_group": "muhHD",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "96.Hours.Movie.3.EXTENDED.2014.German.DL.1080p.BluRay.x264-ENCOUNTERS",
+    "from": "radarr:ParserFixture",
+    "title": "96 Hours Movie 3",
+    "edition": "EXTENDED",
+    "year": 2014,
+    "release_group": "ENCOUNTERS",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "Movie.War.Q.EXTENDED.CUT.2013.German.DL.1080p.BluRay.x264-HQX",
+    "from": "radarr:ParserFixture",
+    "title": "Movie War Q",
+    "edition": "EXTENDED CUT",
+    "year": 2013,
+    "release_group": "HQX",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "Sin.Movie.2005.RECUT.EXTENDED.German.DL.1080p.BluRay.x264-DETAiLS",
+    "from": "radarr:ParserFixture",
+    "title": "Sin Movie",
+    "edition": "RECUT EXTENDED",
+    "year": 2005,
+    "release_group": "DETAiLS",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "2.Movie.in.L.A.1996.GERMAN.DL.720p.WEB.H264-SOV",
+    "from": "radarr:ParserFixture",
+    "title": "2 Movie in L.A.",
+    "edition": "",
+    "year": 1996,
+    "release_group": "SOV",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "8.2019.GERMAN.720p.BluRay.x264-UNiVERSUM",
+    "from": "radarr:ParserFixture",
+    "title": "8",
+    "edition": "",
+    "year": 2019,
+    "release_group": "UNiVERSUM",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "Life.Movie.2014.German.DL.PAL.DVDR-ETM",
+    "from": "radarr:ParserFixture",
+    "title": "Life Movie",
+    "edition": "",
+    "year": 2014,
+    "release_group": "ETM",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "dvd-r",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "Joe.Movie.2.EXTENDED.EDITION.2015.German.DL.PAL.DVDR-ETM",
+    "from": "radarr:ParserFixture",
+    "title": "Joe Movie 2",
+    "edition": "EXTENDED EDITION",
+    "year": 2015,
+    "release_group": "ETM",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "dvd-r",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "Movie.EXTENDED.2011.HDRip.AC3.German.XviD-POE",
+    "from": "radarr:ParserFixture",
+    "title": "Movie",
+    "edition": "EXTENDED",
+    "year": 2011,
+    "release_group": "POE",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "Movie.Klasse.von.1999.1990.German.720p.HDTV.x264-NORETAiL",
+    "from": "radarr:ParserFixture",
+    "title": "Movie Klasse von 1999",
+    "edition": "",
+    "year": 1990,
+    "release_group": "NORETAiL",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "hdtv-720p",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "Movie.Squad.2016.EXTENDED.German.DL.AC3.BDRip.x264-hqc",
+    "from": "radarr:ParserFixture",
+    "title": "Movie Squad",
+    "edition": "EXTENDED",
+    "year": 2016,
+    "release_group": "hqc",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-480p",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "Movie.and.Movie.2010.Extended.Cut.German.DTS.DL.720p.BluRay.x264-HDS",
+    "from": "radarr:ParserFixture",
+    "title": "Movie and Movie",
+    "edition": "Extended Cut",
+    "year": 2010,
+    "release_group": "HDS",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "Der.Movie.James.German.Bluray.FuckYou.Pso.Why.cant.you.follow.scene.rules.1998",
+    "from": "radarr:ParserFixture",
+    "title": "Der Movie James",
+    "edition": "",
+    "year": 1998,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "Der.Movie.Eine.Unerwartete.Reise.Extended.German.720p.BluRay.x264-EXQUiSiTE",
+    "from": "radarr:ParserFixture",
+    "title": "Der Movie Eine Unerwartete Reise",
+    "edition": "Extended",
+    "year": 0,
+    "release_group": "EXQUiSiTE",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "Movie.Weg.des.Kriegers.EXTENDED.German.720p.BluRay.x264-EXQUiSiTE",
+    "from": "radarr:ParserFixture",
+    "title": "Movie Weg des Kriegers",
+    "edition": "EXTENDED",
+    "year": 0,
+    "release_group": "EXQUiSiTE",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "Die.Unfassbaren.Movie.Name.EXTENDED.German.DTS.720p.BluRay.x264-RHD",
+    "from": "radarr:ParserFixture",
+    "title": "Die Unfassbaren Movie Name",
+    "edition": "EXTENDED",
+    "year": 0,
+    "release_group": "RHD",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "Die Unfassbaren Movie Name EXTENDED German DTS 720p BluRay x264-RHD",
+    "from": "radarr:ParserFixture",
+    "title": "Die Unfassbaren Movie Name",
+    "edition": "EXTENDED",
+    "year": 0,
+    "release_group": "RHD",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "Passengers.German.DL.AC3.Dubbed..BluRay.x264-PsO",
+    "from": "radarr:ParserFixture",
+    "title": "Passengers",
+    "edition": "",
+    "year": 0,
+    "release_group": "PsO",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "Das.A.Team.Der.Film.Extended.Cut.German.720p.BluRay.x264-ANCIENT",
+    "from": "radarr:ParserFixture",
+    "title": "Das A Team Der Film",
+    "edition": "Extended Cut",
+    "year": 0,
+    "release_group": "ANCIENT",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "Cars.2.German.DL.720p.BluRay.x264-EmpireHD",
+    "from": "radarr:ParserFixture",
+    "title": "Cars 2",
+    "edition": "",
+    "year": 0,
+    "release_group": "EmpireHD",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "Die.fantastische.Reise.des.Dr.Dolittle.2020.German.DL.LD.1080p.WEBRip.x264-PRD",
+    "from": "radarr:ParserFixture",
+    "title": "Die fantastische Reise des Dr. Dolittle",
+    "edition": "",
+    "year": 2020,
+    "release_group": "PRD",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webrip-1080p",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "Der.Film.deines.Lebens.German.2011.PAL.DVDR-ETM",
+    "from": "radarr:ParserFixture",
+    "title": "Der Film deines Lebens",
+    "edition": "",
+    "year": 2011,
+    "release_group": "ETM",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "dvd-r",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "Kick.Ass.2.2013.German.DTS.DL.720p.BluRay.x264-Pate_",
+    "from": "radarr:ParserFixture",
+    "title": "Kick Ass 2",
+    "edition": "",
+    "year": 2013,
+    "release_group": "Pate",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german",
+      "original"
+    ]
+  },
+  {
+    "name": "The.Good.German.2006.GERMAN.720p.HDTV.x264-RLsGrp",
+    "from": "radarr:ParserFixture",
+    "title": "The Good German",
+    "edition": "",
+    "year": 2006,
+    "release_group": "RLsGrp",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "hdtv-720p",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "(1995) Movie Name",
+    "from": "radarr:ParserFixture",
+    "folder": true,
+    "title": "Movie Name"
+  },
+  {
+    "name": "1776.1979.EXTENDED.720p.BluRay.X264-AMIABLE",
+    "from": "radarr:ParserFixture",
+    "year": 1979,
+    "titles": [
+      "1776"
+    ],
+    "edition": "EXTENDED",
+    "release_group": "AMIABLE",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Name FRENCH BluRay 720p 2016 kjhlj",
+    "from": "radarr:ParserFixture",
+    "year": 2016,
+    "titles": [
+      "Movie Name FRENCH BluRay"
+    ],
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Der.Movie.German.Bluray.FuckYou.Pso.Why.cant.you.follow.scene.rules.1998",
+    "from": "radarr:ParserFixture",
+    "year": 1998,
+    "titles": [
+      "Der Movie"
+    ],
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "Movie Name (1897) [DVD].mp4",
+    "from": "radarr:ParserFixture",
+    "year": 1897,
+    "titles": [
+      "Movie Name"
+    ],
+    "edition": "",
+    "release_group": "DVD",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "dvd",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Fear Street 1994 (2021) 1080p WEBRip 5.1 x264 -YTS",
+    "from": "radarr:ParserFixture",
+    "year": 2021,
+    "titles": [
+      "Fear Street 1994"
+    ],
+    "edition": "",
+    "release_group": "YTS",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webrip-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "World Movie Z Movie [2023]",
+    "from": "radarr:ParserFixture",
+    "year": 2023,
+    "titles": [
+      "World Movie Z Movie"
+    ],
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title 1984 2020 IMAX 1080p UHD BluRay DD+7.1 DoVi x265-GROUP",
+    "from": "radarr:ParserFixture",
+    "year": 2020,
+    "titles": [
+      "Movie Title 1984"
+    ],
+    "edition": "IMAX",
+    "release_group": "GROUP",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title 1984 (2020) 1080p 3D Blu-ray Remux Atmos 7.1 AVC-GROUP",
+    "from": "radarr:ParserFixture",
+    "year": 2020,
+    "titles": [
+      "Movie Title 1984"
+    ],
+    "edition": "",
+    "release_group": "GROUP",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "remux-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Name (2016) {tmdbid-43074}",
+    "from": "radarr:ParserFixture",
+    "tmdb_id": 43074,
+    "titles": [
+      "Movie Name"
+    ],
+    "year": 2016,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Name (2016) [tmdb-43074]",
+    "from": "radarr:ParserFixture",
+    "tmdb_id": 43074,
+    "titles": [
+      "Movie Name"
+    ],
+    "year": 2016,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Name (2016) {tmdb-43074}",
+    "from": "radarr:ParserFixture",
+    "tmdb_id": 43074,
+    "titles": [
+      "Movie Name"
+    ],
+    "year": 2016,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Name (2016) {tmdb-2020}",
+    "from": "radarr:ParserFixture",
+    "tmdb_id": 2020,
+    "titles": [
+      "Movie Name"
+    ],
+    "year": 2016,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "The.Italian.Movie.2025.720p.BluRay.X264-AMIABLE",
+    "from": "radarr:ParserFixture",
+    "folder": true,
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "The.French.Movie.2013.720p.BluRay.x264 - ROUGH[PublicHD]",
+    "from": "radarr:ParserFixture",
+    "folder": true,
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "The.German.Doctor.2013.LIMITED.DVDRip.x264-RedBlade",
+    "from": "radarr:ParserFixture",
+    "folder": true,
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "The.Good.German.2006.720p.HDTV.x264-TVP",
+    "from": "radarr:ParserFixture",
+    "folder": true,
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "German.Lancers.2019.720p.BluRay.x264-UNiVERSUM",
+    "from": "radarr:ParserFixture",
+    "folder": true,
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "The.German.2019.720p.BluRay.x264-UNiVERSUM",
+    "from": "radarr:ParserFixture",
+    "folder": true,
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Name (2016) BluRay 1080p DTS-ES AC3 x264-3Li",
+    "from": "radarr:ParserFixture",
+    "folder": true,
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Title.2016.1080p.KORSUB.WEBRip.x264.AAC2.0-RADARR",
+    "from": "radarr:ParserFixture",
+    "hardcoded_subs": "KORSUB",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2016,
+    "edition": "",
+    "release_group": "RADARR",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "quality": "webrip-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Title.2016.1080p.KORSUBS.WEBRip.x264.AAC2.0-RADARR",
+    "from": "radarr:ParserFixture",
+    "hardcoded_subs": "KORSUBS",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2016,
+    "edition": "",
+    "release_group": "RADARR",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "quality": "webrip-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title 2017 HC 720p HDRiP DD5 1 x264-LEGi0N",
+    "from": "radarr:ParserFixture",
+    "hardcoded_subs": "Generic Hardcoded Subs",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2017,
+    "edition": "",
+    "release_group": "LEGi0N",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "quality": "hdtv-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Title.2017.720p.SUBBED.HDRip.V2.XViD-26k.avi",
+    "from": "radarr:ParserFixture",
+    "hardcoded_subs": "Generic Hardcoded Subs",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2017,
+    "edition": "",
+    "release_group": "26k",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "quality": "hdtv-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Title.2000.1080p.BlueRay.x264.DTS.RoSubbed-playHD",
+    "from": "radarr:ParserFixture",
+    "hardcoded_subs": null,
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2000,
+    "edition": "",
+    "release_group": "playHD",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "quality": "hdtv-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title! 2018 [Web][MKV][h264][480p][AAC 2.0][Softsubs]",
+    "from": "radarr:ParserFixture",
+    "hardcoded_subs": null,
+    "titles": [
+      "Movie Title!"
+    ],
+    "year": 2018,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "quality": "webdl-480p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title! 2019 [HorribleSubs][Web][MKV][h264][848x480][AAC 2.0][Softsubs(HorribleSubs)]",
+    "from": "radarr:ParserFixture",
+    "hardcoded_subs": null,
+    "titles": [
+      "Movie Title!"
+    ],
+    "year": 2019,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "quality": "webdl-480p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title! 2024 [Web][x265][1080p][EAC3][MultiSubs]",
+    "from": "radarr:ParserFixture",
+    "hardcoded_subs": null,
+    "titles": [
+      "Movie Title!"
+    ],
+    "year": 2024,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "quality": "webdl-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "That Italian Movie 2008 [tt1234567] 720p BluRay X264",
+    "from": "radarr:ParserFixture",
+    "folder": true,
+    "imdb_id": "tt1234567"
+  },
+  {
+    "name": "That Italian Movie 2008 [tt12345678] 720p BluRay X264",
+    "from": "radarr:ParserFixture",
+    "folder": true,
+    "imdb_id": "tt12345678"
+  },
+  {
+    "name": "[www.test.com] - Movie.Title.2023.720p.HDTV.X264-DIMENSION",
+    "from": "radarr:UrlFixture",
+    "title_cleaned": "Movie Title",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2023,
+    "edition": "",
+    "release_group": "DIMENSION",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "hdtv-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "test.net - Movie.Title.2023.720p.HDTV.X264-DIMENSION",
+    "from": "radarr:UrlFixture",
+    "title_cleaned": "Movie Title",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2023,
+    "edition": "",
+    "release_group": "DIMENSION",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "hdtv-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "[www.test-hyphen.com] - Movie.Title.2023.720p.HDTV.X264-DIMENSION",
+    "from": "radarr:UrlFixture",
+    "title_cleaned": "Movie Title",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2023,
+    "edition": "",
+    "release_group": "DIMENSION",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "hdtv-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "www.test123.org - Movie.Title.2023.720p.HDTV.X264-DIMENSION",
+    "from": "radarr:UrlFixture",
+    "title_cleaned": "Movie Title",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2023,
+    "edition": "",
+    "release_group": "DIMENSION",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "hdtv-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "[test.co.uk] - Movie.Title.2023.720p.HDTV.X264-DIMENSION",
+    "from": "radarr:UrlFixture",
+    "title_cleaned": "Movie Title",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2023,
+    "edition": "",
+    "release_group": "DIMENSION",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "hdtv-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "www.test-hyphen.net.au - Movie.Title.2023.720p.HDTV.X264-DIMENSION",
+    "from": "radarr:UrlFixture",
+    "title_cleaned": "Movie Title",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2023,
+    "edition": "",
+    "release_group": "DIMENSION",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "hdtv-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "[www.test123.co.nz] - Movie.Title.2023.720p.HDTV.X264-DIMENSION",
+    "from": "radarr:UrlFixture",
+    "title_cleaned": "Movie Title",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2023,
+    "edition": "",
+    "release_group": "DIMENSION",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "hdtv-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "test-hyphen123.org.au - Movie.Title.2023.720p.HDTV.X264-DIMENSION",
+    "from": "radarr:UrlFixture",
+    "title_cleaned": "Movie Title",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2023,
+    "edition": "",
+    "release_group": "DIMENSION",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "hdtv-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "[www.test123.de] - Mad Movie Title 2023 [Bluray720p]",
+    "from": "radarr:UrlFixture",
+    "title_cleaned": "Mad Movie Title",
+    "titles": [
+      "Mad Movie Title"
+    ],
+    "year": 2023,
+    "edition": "",
+    "release_group": "Bluray720p",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "www.test-hyphen.de - Mad Movie Title 2023 [Bluray1080p]",
+    "from": "radarr:UrlFixture",
+    "title_cleaned": "Mad Movie Title",
+    "titles": [
+      "Mad Movie Title"
+    ],
+    "year": 2023,
+    "edition": "",
+    "release_group": "Bluray1080p",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "www.test123.co.za - The Movie Title Bros. (2023)",
+    "from": "radarr:UrlFixture",
+    "title_cleaned": "The Movie Title Bros.",
+    "titles": [
+      "The Movie Title Bros"
+    ],
+    "year": 2023,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "[www.test-hyphen.ca] - Movie Title (2023)",
+    "from": "radarr:UrlFixture",
+    "title_cleaned": "Movie Title",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2023,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "test123.ca - Movie Time 2023 720p HDTV x264 CRON",
+    "from": "radarr:UrlFixture",
+    "title_cleaned": "Movie Time",
+    "titles": [
+      "Movie Time"
+    ],
+    "year": 2023,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "hdtv-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "[www.test-hyphen123.co.za] - Movie Title 2023",
+    "from": "radarr:UrlFixture",
+    "title_cleaned": "Movie Title",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2023,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "(movieawake.com) Movie Title 2023 [720p] [English Subbed]",
+    "from": "radarr:UrlFixture",
+    "title_cleaned": "Movie Title",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2023,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": "Generic Hardcoded Subs",
+    "quality": "hdtv-720p",
+    "languages": [
+      "english"
+    ]
+  }
+]

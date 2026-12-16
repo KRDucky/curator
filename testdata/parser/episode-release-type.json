@@ -1,0 +1,6 @@
+[
+  {"name": "Series.Title.S01-S03.1080p.BluRay.x264-RlsGrp", "from": "sonarr:ParsedEpisodeInfoFixture", "release_type": "MultiSeasonPack"},
+  {"name": "Series.Title.S01.1080p.BluRay.x264-RlsGrp", "from": "sonarr:ParsedEpisodeInfoFixture", "release_type": "SeasonPack"},
+  {"name": "Series.Title.S01E01-E02.1080p.BluRay.x264-RlsGrp", "from": "sonarr:ParsedEpisodeInfoFixture", "release_type": "MultiEpisode"},
+  {"name": "Series.Title.S01E01.1080p.BluRay.x264-RlsGrp", "from": "sonarr:ParsedEpisodeInfoFixture", "release_type": "SingleEpisode"}
+]

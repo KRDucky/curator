@@ -1,0 +1,7 @@
+[
+  {"name": "Title S01 ep00001 ep99999", "from": "curator", "null": true, "upstream": {"sonarr": {"series_title": "Title", "season_numbers": [1], "episode_count": 99999}}, "why": "Sonarr expands the range to 99,999 episode numbers; Curator refuses a name that expands to more than 1000 episodes (memory and CPU bound on untrusted names)."},
+  {"name": "Title S0001E01 S9999E02", "from": "curator", "null": true, "upstream": {"sonarr": {"series_title": "Title", "season_count": 9999, "episode_numbers": [1, 2]}}, "why": "Sonarr expands seasons 1-9999; Curator refuses a name that expands to more than 100 seasons."},
+  {"name": "[Grp] Title - 0001~9999", "from": "curator", "null": true, "upstream": {"sonarr": {"series_title": "Title", "absolute_episode_numbers": [1], "release_group": "Grp"}}, "why": "Curator's tilde batch pattern reads absolute 1-9999, over the 1000-episode limit, so the name is refused; Sonarr reads only episode 1."},
+  {"name": "Title S01 ep00001 ep00010", "from": "curator", "series_title": "Title", "season_numbers": [1], "episode_numbers": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]},
+  {"name": "Title S0001E01 S0003E02", "from": "curator", "series_title": "Title", "season_numbers": [1, 2, 3], "episode_numbers": [1, 2]}
+]

@@ -1,0 +1,1159 @@
+[
+  {
+    "name": "p0801.yaRulB.2102.eltiT.eivoM",
+    "from": "curator",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2012,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "null": true
+      }
+    },
+    "why": "reversed name: Radarr formats the reversed char[] as \"System.Char[]\" and fails; Curator turns it around like Sonarr"
+  },
+  {
+    "name": "p027.yaRulB.0102.eltiT.eivoM.mkv",
+    "from": "curator",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2010,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "quality": "bluray-720p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "null": true
+      }
+    },
+    "why": "reversed name: Radarr formats the reversed char[] as \"System.Char[]\" and fails; Curator turns it around like Sonarr"
+  },
+  {
+    "name": "Movie Title (a.k.a. Other Title) (2010) 1080p BluRay x264-GRP",
+    "from": "curator",
+    "titles": [
+      "Movie Title (AKA Other Title)",
+      "Movie Title",
+      "Other Title"
+    ],
+    "year": 2010,
+    "edition": "",
+    "release_group": "GRP",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "titles": [
+          "Movie Title (a k.a.  Other Title)"
+        ]
+      }
+    },
+    "why": "Radarr only normalises \" A.K.A. \" between spaces, so \"(a.k.a. X)\" and dotted \"a.k.a.\" are mangled and the alternative title is lost"
+  },
+  {
+    "name": "Movie.Title.a.k.a.Other.Title.2010.1080p.BluRay.x264-GRP",
+    "from": "curator",
+    "titles": [
+      "Movie Title AKA Other Title",
+      "Movie Title",
+      "Other Title"
+    ],
+    "year": 2010,
+    "edition": "",
+    "release_group": "GRP",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "titles": [
+          "Movie Title a.k.a. Other Title"
+        ]
+      }
+    },
+    "why": "Radarr only normalises \" A.K.A. \" between spaces, so \"(a.k.a. X)\" and dotted \"a.k.a.\" are mangled and the alternative title is lost"
+  },
+  {
+    "name": "君の名は。 Your.Name.2016.1080p.BluRay.x264-GROUP",
+    "from": "curator",
+    "titles": [
+      "君の名は。 Your Name",
+      "君の名は。",
+      "Your Name"
+    ],
+    "year": 2016,
+    "edition": "",
+    "release_group": "GROUP",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "titles": [
+          "君の名は。 Your Name"
+        ]
+      }
+    },
+    "why": "title mixes a native-script title and a Latin one; Curator also lists each part so the title lookup can match either"
+  },
+  {
+    "name": "千と千尋の神隠し Spirited Away 2001 1080p BluRay x264-GROUP",
+    "from": "curator",
+    "titles": [
+      "千と千尋の神隠し Spirited Away",
+      "千と千尋の神隠し",
+      "Spirited Away"
+    ],
+    "year": 2001,
+    "edition": "",
+    "release_group": "GROUP",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "titles": [
+          "千と千尋の神隠し Spirited Away"
+        ]
+      }
+    },
+    "why": "title mixes a native-script title and a Latin one; Curator also lists each part so the title lookup can match either"
+  },
+  {
+    "name": "[Group] Sen to Chihiro no Kamikakushi (Spirited Away) (2001) [BD 1080p]",
+    "from": "curator",
+    "titles": [
+      "Sen to Chihiro no Kamikakushi (Spirited Away)",
+      "Sen to Chihiro no Kamikakushi",
+      "Spirited Away"
+    ],
+    "year": 2001,
+    "edition": "",
+    "release_group": "Group",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "titles": [
+          "Sen to Chihiro no Kamikakushi (Spirited Away)"
+        ]
+      }
+    },
+    "why": "trailing \"(Alternative Title)\": Curator also lists both parts (primary title unchanged) so the lookup can match either"
+  },
+  {
+    "name": "[Group] Koe no Katachi (A Silent Voice) [BD 1080p][ABCD1234].mkv",
+    "from": "curator",
+    "titles": [
+      "Koe no Katachi (A Silent Voice)",
+      "Koe no Katachi",
+      "A Silent Voice"
+    ],
+    "year": 0,
+    "edition": "",
+    "release_group": "Group",
+    "release_hash": "ABCD1234",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "titles": [
+          "Koe no Katachi (A Silent Voice)"
+        ]
+      }
+    },
+    "why": "trailing \"(Alternative Title)\": Curator also lists both parts (primary title unchanged) so the lookup can match either"
+  },
+  {
+    "name": "Le Fabuleux Destin d'Amelie Poulain (Amelie) (2001) 1080p BluRay x264-GRP",
+    "from": "curator",
+    "titles": [
+      "Le Fabuleux Destin d'Amelie Poulain (Amelie)",
+      "Le Fabuleux Destin d'Amelie Poulain",
+      "Amelie"
+    ],
+    "year": 2001,
+    "edition": "",
+    "release_group": "GRP",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "titles": [
+          "Le Fabuleux Destin d'Amelie Poulain (Amelie)"
+        ]
+      }
+    },
+    "why": "trailing \"(Alternative Title)\": Curator also lists both parts (primary title unchanged) so the lookup can match either"
+  },
+  {
+    "name": "[Group] Kimi no Na wa. (Your Name.) (2016) [BD 1080p]",
+    "from": "curator",
+    "titles": [
+      "Kimi no Na wa  (Your Name )",
+      "Kimi no Na wa",
+      "Your Name"
+    ],
+    "year": 2016,
+    "edition": "",
+    "release_group": "Group",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "titles": [
+          "Kimi no Na wa  (Your Name )"
+        ]
+      }
+    },
+    "why": "trailing \"(Alternative Title)\": Curator also lists both parts (primary title unchanged) so the lookup can match either"
+  },
+  {
+    "name": "[LoliHouse] 铃芽之旅 / Suzume no Tojimari [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]",
+    "from": "curator",
+    "titles": [
+      "铃芽之旅 / Suzume no Tojimari",
+      "铃芽之旅",
+      "Suzume no Tojimari"
+    ],
+    "year": 0,
+    "edition": "",
+    "release_group": "LoliHouse",
+    "release_hash": "",
+    "quality": "webrip-1080p",
+    "languages": [
+      "chinese"
+    ],
+    "upstream": {
+      "radarr": {
+        "null": true
+      }
+    },
+    "why": "fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "name": "【喵萌奶茶屋】★剧场版★[你的名字。/Kimi no Na wa.][BDRip][1080p][简日双语]",
+    "from": "curator",
+    "titles": [
+      "你的名字。/Kimi no Na wa",
+      "你的名字。",
+      "Kimi no Na wa"
+    ],
+    "year": 0,
+    "edition": "",
+    "release_group": "喵萌奶茶屋",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "chinese"
+    ],
+    "upstream": {
+      "radarr": {
+        "null": true
+      }
+    },
+    "why": "fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "name": "【喵萌奶茶屋】★剧场版★[你的名字。/Kimi no Na wa.][2016][BDRip][1080p][简日双语]",
+    "from": "curator",
+    "titles": [
+      "你的名字。/Kimi no Na wa",
+      "你的名字。",
+      "Kimi no Na wa"
+    ],
+    "year": 2016,
+    "edition": "",
+    "release_group": "喵萌奶茶屋",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "chinese"
+    ],
+    "upstream": {
+      "radarr": {
+        "null": true
+      }
+    },
+    "why": "fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "name": "[VCB-Studio] Kimi no Na wa. [Ma10p_1080p]",
+    "from": "curator",
+    "titles": [
+      "Kimi no Na wa"
+    ],
+    "year": 0,
+    "edition": "",
+    "release_group": "VCB-Studio",
+    "release_hash": "",
+    "quality": "hdtv-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "null": true
+      }
+    },
+    "why": "fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "name": "[SubsPlease] Kimetsu no Yaiba Movie - Mugen Ressha-hen (1080p) [A1B2C3D4].mkv",
+    "from": "curator",
+    "titles": [
+      "Kimetsu no Yaiba Movie - Mugen Ressha-hen"
+    ],
+    "year": 0,
+    "edition": "",
+    "release_group": "SubsPlease",
+    "release_hash": "A1B2C3D4",
+    "quality": "webdl-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "null": true
+      }
+    },
+    "why": "fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "name": "[Beatrice-Raws] Koe no Katachi [BDRip 1920x1080 HEVC TrueHD]",
+    "from": "curator",
+    "titles": [
+      "Koe no Katachi"
+    ],
+    "year": 0,
+    "edition": "",
+    "release_group": "Beatrice-Raws",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "null": true
+      }
+    },
+    "why": "fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "name": "[Judas] Kimi no Na wa. (Your Name.) [BD 2160p 4K UHD][HEVC x265 10bit][Dual-Audio][Eng-Subs]",
+    "from": "curator",
+    "titles": [
+      "Kimi no Na wa  (Your Name )",
+      "Kimi no Na wa",
+      "Your Name"
+    ],
+    "year": 0,
+    "edition": "",
+    "release_group": "Judas",
+    "release_hash": "",
+    "quality": "bluray-2160p",
+    "languages": [
+      "english"
+    ],
+    "upstream": {
+      "radarr": {
+        "null": true
+      }
+    },
+    "why": "fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "name": "[Group] Movie Title [2016] [BD 1080p]",
+    "from": "curator",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2016,
+    "edition": "",
+    "release_group": "Group",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "null": true
+      }
+    },
+    "why": "fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "name": "[Group] Movie Title (1080p) [ABCD1234].mkv",
+    "from": "curator",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 0,
+    "edition": "",
+    "release_group": "Group",
+    "release_hash": "ABCD1234",
+    "quality": "webdl-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "null": true
+      }
+    },
+    "why": "fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "name": "[ANi] 鈴芽之旅 - Suzume no Tojimari [1080P][Baha][WEB-DL][AAC AVC][CHT].mp4",
+    "from": "curator",
+    "titles": [
+      "鈴芽之旅 - Suzume no Tojimari",
+      "鈴芽之旅",
+      "Suzume no Tojimari"
+    ],
+    "year": 0,
+    "edition": "",
+    "release_group": "ANi",
+    "release_hash": "",
+    "quality": "webdl-1080p",
+    "languages": [
+      "chinese"
+    ],
+    "upstream": {
+      "radarr": {
+        "null": true
+      }
+    },
+    "why": "fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "name": "[DBD-Raws][铃芽之旅/Suzume no Tojimari][1080P][BDRip][HEVC-10bit][FLAC][MKV]",
+    "from": "curator",
+    "titles": [
+      "铃芽之旅/Suzume no Tojimari",
+      "铃芽之旅",
+      "Suzume no Tojimari"
+    ],
+    "year": 0,
+    "edition": "",
+    "release_group": "DBD-Raws",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "null": true
+      }
+    },
+    "why": "fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "name": "[Kamigami] Movie Title The Movie - Subtitle [1080p x265 Ma10p FLAC].mkv",
+    "from": "curator",
+    "titles": [
+      "Movie Title The Movie - Subtitle"
+    ],
+    "year": 0,
+    "edition": "",
+    "release_group": "Kamigami",
+    "release_hash": "",
+    "quality": "webdl-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "null": true
+      }
+    },
+    "why": "fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "name": "[Nekomoe kissaten&LoliHouse] Suzume no Tojimari [BDRip 1080p HEVC-10bit FLAC]",
+    "from": "curator",
+    "titles": [
+      "Suzume no Tojimari"
+    ],
+    "year": 0,
+    "edition": "",
+    "release_group": "Nekomoe kissaten&LoliHouse",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "upstream": {
+      "radarr": {
+        "null": true
+      }
+    },
+    "why": "fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "name": "[Group] Movie Title - 01 (1080p) [ABCD1234].mkv",
+    "from": "curator",
+    "null": true,
+    "why": "guard for the Curator fansub patterns: episode-style names still do not parse as movies (same as Radarr)"
+  },
+  {
+    "name": "[NOGRP][国漫][诛仙][Movie Title 2022][19][HEVC][GB][4K]",
+    "from": "curator",
+    "null": true,
+    "why": "guard for the Curator fansub patterns: episode-style names still do not parse as movies (same as Radarr)"
+  },
+  {
+    "name": "[FFF] Ore Monogatari!! - Vol.01 [BD][720p-AAC]",
+    "from": "curator",
+    "null": true,
+    "why": "guard for the Curator fansub patterns: episode-style names still do not parse as movies (same as Radarr)"
+  },
+  {
+    "name": "[Doki] PriPara   50 (848x480 h264 AAC) [6F0B49FD] mkv",
+    "from": "curator",
+    "null": true,
+    "why": "guard for the Curator fansub patterns: episode-style names still do not parse as movies (same as Radarr)"
+  },
+  {
+    "name": "Movie.Title.2020.ITA.ENG.subs-GRP",
+    "from": "curator",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2020,
+    "edition": "",
+    "release_group": "GRP",
+    "release_hash": "",
+    "quality": "unknown",
+    "languages": [
+      "italian",
+      "english"
+    ],
+    "why": "decision for the owner: Radarr counts languages followed by \"subs\" as audio (ITA ENG subs -> Italian+English) where Sonarr skips them; kept as upstream for now because it changes language custom-format scores"
+  },
+  {
+    "name": "Movie.Title.2010.1080p.BluRay.x264.ITA.ENG.SUB.ITA-GRP",
+    "from": "curator",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2010,
+    "edition": "",
+    "release_group": "GRP",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "italian",
+      "english"
+    ],
+    "why": "decision for the owner: Radarr counts languages followed by \"subs\" as audio (ITA ENG subs -> Italian+English) where Sonarr skips them; kept as upstream for now because it changes language custom-format scores"
+  },
+  {
+    "name": "[LoliHouse] 铃芽之旅 / Suzume no Tojimari (2022) [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]",
+    "from": "curator",
+    "titles": [
+      "铃芽之旅 / Suzume no Tojimari",
+      "铃芽之旅",
+      "Suzume no Tojimari"
+    ],
+    "year": 2022,
+    "edition": "",
+    "release_group": "LoliHouse",
+    "release_hash": "",
+    "quality": "webrip-1080p",
+    "languages": [
+      "chinese"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "기생충 / Parasite (2019) 1080p BluRay x264-GROUP",
+    "from": "curator",
+    "titles": [
+      "기생충 / Parasite",
+      "기생충",
+      "Parasite"
+    ],
+    "year": 2019,
+    "edition": "",
+    "release_group": "GROUP",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "기생충 AKA Parasite 2019 1080p BluRay x264-GROUP",
+    "from": "curator",
+    "titles": [
+      "기생충 AKA Parasite",
+      "기생충",
+      "Parasite"
+    ],
+    "year": 2019,
+    "edition": "",
+    "release_group": "GROUP",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "Брат AKA Brother 1997 1080p BluRay x264-GROUP",
+    "from": "curator",
+    "titles": [
+      "Брат AKA Brother",
+      "Брат",
+      "Brother"
+    ],
+    "year": 1997,
+    "edition": "",
+    "release_group": "GROUP",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "Brother / Брат (1997) BDRip 1080p",
+    "from": "curator",
+    "titles": [
+      "Brother / Брат",
+      "Brother",
+      "Брат"
+    ],
+    "year": 1997,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "天気の子 / Tenki no Ko / Weathering with You (2019) [BD 1080p]",
+    "from": "curator",
+    "titles": [
+      "天気の子 / Tenki no Ko / Weathering with You",
+      "天気の子",
+      "Tenki no Ko",
+      "Weathering with You"
+    ],
+    "year": 2019,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "Sen.to.Chihiro.no.Kamikakushi.2001.1080p.BluRay.x264-GROUP",
+    "from": "curator",
+    "titles": [
+      "Sen to Chihiro no Kamikakushi"
+    ],
+    "year": 2001,
+    "edition": "",
+    "release_group": "GROUP",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "[Group] Gekijouban Kimetsu no Yaiba - Mugen Ressha-hen (2020) [BD 1080p]",
+    "from": "curator",
+    "titles": [
+      "Gekijouban Kimetsu no Yaiba - Mugen Ressha-hen"
+    ],
+    "year": 2020,
+    "edition": "",
+    "release_group": "Group",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "Gekijouban.Kimetsu.no.Yaiba.Mugen.Ressha.Hen.2020.1080p.BluRay.x264-GROUP",
+    "from": "curator",
+    "titles": [
+      "Gekijouban Kimetsu no Yaiba Mugen Ressha Hen"
+    ],
+    "year": 2020,
+    "edition": "",
+    "release_group": "GROUP",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "[Group] Jujutsu Kaisen 0 The Movie (2021) [BD 1080p]",
+    "from": "curator",
+    "titles": [
+      "Jujutsu Kaisen 0 The Movie"
+    ],
+    "year": 2021,
+    "edition": "",
+    "release_group": "Group",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "Boku.no.Hero.Academia.the.Movie.2.Heroes.Rising.2019.1080p.BluRay.x264-GROUP",
+    "from": "curator",
+    "titles": [
+      "Boku no Hero Academia the Movie 2 Heroes Rising"
+    ],
+    "year": 2019,
+    "edition": "",
+    "release_group": "GROUP",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "[Group] Boku no Hero Academia the Movie 2 - Heroes Rising (2019) [BD 1080p]",
+    "from": "curator",
+    "titles": [
+      "Boku no Hero Academia the Movie 2 - Heroes Rising"
+    ],
+    "year": 2019,
+    "edition": "",
+    "release_group": "Group",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "[Group] Movie Title (2016) [BD 1080p HEVC FLAC]",
+    "from": "curator",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2016,
+    "edition": "",
+    "release_group": "Group",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "a bare \"BD\" tag is not a disc, and 1080p HEVC is an encode even after a leading [Group] (see quality-curator.json and DESIGN.md \"Guide fixes\")",
+    "upstream": {
+      "radarr": {
+        "quality": "br-disk"
+      }
+    }
+  },
+  {
+    "name": "[Nekomoe kissaten] Suzume no Tojimari [BDRip 1080p HEVC-10bit FLAC][ABCD1234].mkv",
+    "from": "curator",
+    "titles": [
+      "Suzume no Tojimari"
+    ],
+    "year": 0,
+    "edition": "",
+    "release_group": "Nekomoe kissaten",
+    "release_hash": "ABCD1234",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "[VCB-Studio] Kimi no Na wa. 2016 [Ma10p_1080p]",
+    "from": "curator",
+    "titles": [
+      "Kimi no Na wa"
+    ],
+    "year": 2016,
+    "edition": "",
+    "release_group": "VCB-Studio",
+    "release_hash": "",
+    "quality": "hdtv-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "2001.A.Space.Odyssey.1968.1080p.BluRay.x264-GRP",
+    "from": "curator",
+    "titles": [
+      "2001 A Space Odyssey"
+    ],
+    "year": 1968,
+    "edition": "",
+    "release_group": "GRP",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "Blade.Runner.2049.2017.1080p.BluRay.x264-SPARKS",
+    "from": "curator",
+    "titles": [
+      "Blade Runner 2049"
+    ],
+    "year": 2017,
+    "edition": "",
+    "release_group": "SPARKS",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "1917.2019.1080p.BluRay.x264-SPARKS",
+    "from": "curator",
+    "titles": [
+      "1917"
+    ],
+    "year": 2019,
+    "edition": "",
+    "release_group": "SPARKS",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "2012.2009.1080p.BluRay.x264-METiS",
+    "from": "curator",
+    "titles": [
+      "2012"
+    ],
+    "year": 2009,
+    "edition": "",
+    "release_group": "METiS",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "300.2006.1080p.BluRay.x264-HDMI",
+    "from": "curator",
+    "titles": [
+      "300"
+    ],
+    "year": 2006,
+    "edition": "",
+    "release_group": "HDMI",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "9.2009.1080p.BluRay.x264-GRP",
+    "from": "curator",
+    "titles": [
+      "9"
+    ],
+    "year": 2009,
+    "edition": "",
+    "release_group": "GRP",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "1984.1984.1080p.BluRay.x264-GRP",
+    "from": "curator",
+    "titles": [
+      "1984"
+    ],
+    "year": 1984,
+    "edition": "",
+    "release_group": "GRP",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "Wonder.Woman.1984.2020.1080p.WEB-DL.DDP5.1.Atmos.H.264-EVO",
+    "from": "curator",
+    "titles": [
+      "Wonder Woman 1984"
+    ],
+    "year": 2020,
+    "edition": "",
+    "release_group": "EVO",
+    "release_hash": "",
+    "quality": "webdl-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "Gisaengchung.AKA.Parasite.2019.1080p.BluRay.x264-GRP",
+    "from": "curator",
+    "titles": [
+      "Gisaengchung AKA Parasite",
+      "Gisaengchung",
+      "Parasite"
+    ],
+    "year": 2019,
+    "edition": "",
+    "release_group": "GRP",
+    "release_hash": "",
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ],
+    "why": "anime/foreign-script coverage: Curator keeps the upstream result"
+  },
+  {
+    "name": "[DBD-Raws][葬送的芙莉莲/Sousou no Frieren][01-28TV全集][1080P][BDRip][HEVC-10bit][FLAC]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[DBD-Raws][葬送的芙莉莲/Sousou no Frieren][01-28TV全集+OVA][1080P][BDRip][HEVC-10bit][FLAC]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Nekomoe kissaten][Sousou no Frieren][01-28][1080p][JPSC]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group][Show Name][Vol.1][1080P][BDRip]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group][Show Name][TV][1080P][BDRip]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group][Violet Evergarden][TV 01-13+SP][BDRip 1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group] Show Name (Season 2) [BD 1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group] Show Name (Complete Series) [BD 1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group] Show Name 第01話 [1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group][Show Name 第二季][1080P][BDRip]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group] Show Name - 01-12 [1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group] Show Name - 01~12 [1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group] Show Name - 01 END [1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group] Show Name #01 [1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group] Show Name 2nd Season [1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group] Show Name Season 2 [1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group] Show Name Batch [1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group][Show Name][01-12][1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group][Show Name 2nd Season][1080P]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group][Show Name][Batch][1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group][Show Name][Complete Series][1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group][Show Name][01 END][1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group][Show Name][第01話][1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group][Show Name][全集][1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group] Show Name [01-12] [1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group] Show Name (01-12) [1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group] Show Name 01-12 [1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  },
+  {
+    "name": "[Group][Show Name][Season 2][1080p]",
+    "from": "curator",
+    "null": true,
+    "why": "series release (episode, range, season, volume or batch marker): Curator's fansub movie patterns must not read it as a movie; Radarr doesn't parse it either"
+  }
+]

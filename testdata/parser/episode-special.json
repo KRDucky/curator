@@ -1,0 +1,7 @@
+[
+  {"name": "Title.the.Series.S02.Special-Inside.Chesters.Mill.HDTV.x264-BAJSKORV", "from": "sonarr:IsPossibleSpecialEpisodeFixture", "is_possible_special_episode": true},
+  {"name": "Title.the.Series.S02.Special-Inside.Chesters.Mill.720p.HDTV.x264-BAJSKORV", "from": "sonarr:IsPossibleSpecialEpisodeFixture", "is_possible_special_episode": true},
+  {"name": "Title.the.Series.S05.Special.HDTV.x264-2HD", "from": "sonarr:IsPossibleSpecialEpisodeFixture", "is_possible_special_episode": true},
+  {"name": "Title.the.Series.S11E00.A.Christmas.Carol.Special.720p.HDTV-FieldOfView", "from": "sonarr:IsPossibleSpecialEpisodeFixture", "is_possible_special_episode": true},
+  {"name": "Big.Special.Show.S05.HDTV.x264-2HD", "from": "sonarr:IsPossibleSpecialEpisodeFixture", "is_possible_special_episode": false}
+]

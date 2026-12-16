@@ -1,0 +1,15 @@
+[
+  {"name": "Series.Title.S04E13.Helen.Keller.The.Musical.720p.WEBRip.AAC2.0.H.264-GC", "from": "sonarr:SceneCheckerFixture", "func": "scene", "expected_bool": true},
+  {"name": "Series.Title.S07E02.720p.WEB-DL.DD5.1.H.264-pcsyndicate", "from": "sonarr:SceneCheckerFixture", "func": "scene", "expected_bool": true},
+  {"name": "Series.Title.2009.S05E06.Baby.Shower.720p.WEB-DL.DD5.1.H.264-iT00NZ", "from": "sonarr:SceneCheckerFixture", "func": "scene", "expected_bool": true},
+  {"name": "Series.Title.S04E17.720p.HDTV.X264-DIMENSION", "from": "sonarr:SceneCheckerFixture", "func": "scene", "expected_bool": true},
+  {"name": "Series.Title.S04.720p.HDTV.X264-DIMENSION", "from": "sonarr:SceneCheckerFixture", "func": "scene", "expected_bool": true},
+  {"name": "S08E05 - Virtual In-Stanity [WEBDL-720p]", "from": "sonarr:SceneCheckerFixture", "func": "scene", "expected_bool": false},
+  {"name": "S08E05 - Virtual In-Stanity.With.Dots [WEBDL-720p]", "from": "sonarr:SceneCheckerFixture", "func": "scene", "expected_bool": false},
+  {"name": "Something", "from": "sonarr:SceneCheckerFixture", "func": "scene", "expected_bool": false},
+  {"name": "86de66b7ef385e2fa56a3e41b98481ea1658bfab", "from": "sonarr:SceneCheckerFixture", "func": "scene", "expected_bool": false},
+  {"name": "Series.Title.S04E17.720p.HDTV.X264", "from": "sonarr:SceneCheckerFixture", "func": "scene", "expected_bool": false},
+  {"name": "S04E17.720p.HDTV.X264-DIMENSION", "from": "sonarr:SceneCheckerFixture", "func": "scene", "expected_bool": false},
+  {"name": "Series.Title.S04E17-DIMENSION", "from": "sonarr:SceneCheckerFixture", "func": "scene", "expected_bool": false},
+  {"name": "Series.Title.720p.HDTV.X264-DIMENSION", "from": "sonarr:SceneCheckerFixture", "func": "scene", "expected_bool": false}
+]
