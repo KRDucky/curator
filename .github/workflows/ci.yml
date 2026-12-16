@@ -90,3 +90,19 @@ jobs:
         run: |
           python3 -I design/shell.py --check
           python3 -I design/build_prototype.py --check
+
+  image:
+    name: Container image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Build only: no image is published in milestone 1.
+      - name: docker build
+        run: docker build -f deploy/Dockerfile --build-arg VERSION=ci -t curator:ci .
+      - name: Image runs
+        run: |
+          docker run --rm curator:ci -version
+          docker run --rm --entrypoint ffprobe curator:ci -version | head -1

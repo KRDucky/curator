@@ -1,0 +1,53 @@
+# Example: Curator with a bundled PostgreSQL.
+#
+# 1. Put this file in a folder of its own, with a .env file next to it:
+#      POSTGRES_PASSWORD=<a long random password, letters and digits only>
+# 2. Set PUID and PGID to the owner of your media folders (`id` on the host).
+# 3. docker compose up -d, then open http://<server>:5500
+#
+# Only Curator's port is published; PostgreSQL is reachable only by Curator.
+
+name: curator
+
+services:
+  curator:
+    # No published image yet: build it from a checkout of the repository.
+    image: curator:local
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://curator:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/curator?sslmode=disable
+      PUID: "1000"
+      PGID: "1500"
+      TZ: Etc/UTC
+    ports:
+      - "5500:5500"
+    volumes:
+      - ./config:/config
+      # Your media, at the same path you will use as a root folder in Curator:
+      # - /data/media:/data/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Running jobs get up to 30 s to finish on shutdown; Docker's default
+    # of 10 s would kill them part way.
+    stop_grace_period: 45s
+
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: curator
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: curator
+    volumes:
+      # PostgreSQL 18 images keep their data under /var/lib/postgresql/18.
+      - ./postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "curator", "-d", "curator"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    stop_grace_period: 60s

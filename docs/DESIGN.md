@@ -26,7 +26,7 @@ Keep it that way. Scope creep into encoding is the main reason for not using Scr
 | Queries | **bun** with `pgdialect`. Primary keys are `uuid` (UUIDv7 made by Curator), timestamps `timestamptz`, structured data `jsonb`. | |
 | Job queue | Table in the DB, claimed with `FOR UPDATE SKIP LOCKED` | Crash-safe, restartable searches and imports, no Redis |
 | Web | `net/http` + a router; UI served embedded in the binary | |
-| ffmpeg/ffprobe | Pinned static build bundled in the image, bumped by CI; path override setting | Run as a process and parse JSON output. Don't link libav. |
+| ffmpeg/ffprobe | BtbN FFmpeg-Builds GPL build (every codec, plus libraries such as dav1d and aribcaption) bundled in the image, pinned to a dated autobuild, bumped by CI; path override setting. Both are kept even though Curator doesn't encode: better to have ffmpeg and not need it (Ian, 2026-12-16) | Run as a process and parse JSON output. Don't link libav. |
 | Tailscale | **`tsnet`** | Curator joins a tailnet as its own node, no sidecar |
 | IRC/XDCC | Built-in IRC client (e.g. goirc). Reference: `ostafen/xdcc-cli`. | |
 
@@ -133,7 +133,7 @@ Three ways in, usable together; every indexer, however it arrived, can be limite
 
 ## Docker first
 Curator ships as one container image and is designed around it (Ian, 2026-12-15):
-- **Image contents:** the static Curator binary, a pinned static ffmpeg/ffprobe, CA certificates and tzdata. Non-root, `PUID`/`PGID` (1000/1500), port 5500, `/config` volume. A `HEALTHCHECK` calls `/api/v1/health`.
+- **Image contents:** the static Curator binary, pinned BtbN ffmpeg/ffprobe, CA certificates and tzdata. Non-root, `PUID`/`PGID` (1000/1500), port 5500, `/config` volume. A `HEALTHCHECK` calls `/api/v1/health`.
 - **Configuration:** the few startup settings come from env vars (`DATABASE_URL`, `CURATOR_*`). Everything else is data in PostgreSQL, edited in the UI. The example `compose.yaml` bundles a `postgres` service, so a new user runs one command.
 - **Updates:** by pulling a newer image. Curator never updates itself. System shows the running image tag, the newest release and its notes, and the exact command to update. Migrations run on start.
 - **Paths are container paths.** Every path field shows the container path and, when it can tell, which volume it sits on. Setup checks that the media and download paths are on the same filesystem (hardlinks and atomic moves need that) and says how to fix the compose mounts when they aren't.

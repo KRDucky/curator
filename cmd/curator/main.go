@@ -9,11 +9,14 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
 	"runtime/debug"
 	"sync"
 	"syscall"
+	"time"
 
 	"github.com/KRDucky/curator/internal/config"
 	"github.com/KRDucky/curator/internal/db"
@@ -34,6 +37,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("curator", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	showVersion := fs.Bool("version", false, "print the version and exit")
+	healthcheck := fs.Bool("healthcheck", false, "check the running server's /api/v1/health and exit 0 if healthy (used by the container HEALTHCHECK)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -46,6 +50,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		fmt.Fprintf(stderr, "curator: invalid configuration:\n%v\n", err)
 		return 1
+	}
+	if *healthcheck {
+		return checkHealth(healthURL(cfg), stderr)
 	}
 	log := newLogger(cfg.LogFormat, stderr)
 
@@ -174,4 +181,35 @@ func Version() string {
 		return "dev"
 	}
 	return "dev-" + rev + dirty
+}
+
+// healthURL is where a process in the same container reaches the server's
+// health endpoint: loopback when the server listens on all addresses,
+// otherwise the address it is bound to.
+func healthURL(cfg config.Config) string {
+	host := cfg.Bind
+	switch {
+	case !host.IsValid() || host == netip.IPv4Unspecified():
+		host = netip.AddrFrom4([4]byte{127, 0, 0, 1})
+	case host == netip.IPv6Unspecified():
+		host = netip.IPv6Loopback()
+	}
+	return "http://" + netip.AddrPortFrom(host, uint16(cfg.Port)).String() + "/api/v1/health"
+}
+
+// checkHealth returns 0 when url answers 200 and 1 otherwise, printing why.
+func checkHealth(url string, stderr io.Writer) int {
+	client := &http.Client{Timeout: 8 * time.Second}
+	resp, err := client.Get(url)
+	if err != nil {
+		fmt.Fprintf(stderr, "curator: health check: %v\n", err)
+		return 1
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	if resp.StatusCode != http.StatusOK {
+		fmt.Fprintf(stderr, "curator: health check: %s: %s\n", resp.Status, body)
+		return 1
+	}
+	return 0
 }
