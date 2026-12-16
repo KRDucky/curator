@@ -1,83 +1,97 @@
 ---
-date: 2026-12-15T11:41:33.100Z
+date: 2026-12-16T01:25:18.464Z
 project: curator
-session: d1efcca0
+session: 36f8b949
 schema_version: 1
-next_steps_count: 6
+next_steps_count: 5
 has_blockers: false
-keywords: curator, m1-skeleton, shell.py, ui rules, job queue, postgres, docker first, prototype
-headline: Curator: self-hosted Go media manager replacing Sonarr/Radarr. Goal: milestone 1 skeleton (config, PostgreSQL layer, mig
+keywords: curator, milestone 1, dockerfile, btbn ffmpeg, ci workflow, puid pgid, stacked prs, health endpoint
+headline: Curator (Go + PostgreSQL self-hosted media manager replacing Sonarr/Radarr). Goal: finish milestone 1 skeleton — HTTP se
 ---
 
 # Session Handoff Snapshot
-> **Generated:** 12/15/2026, 11:41:33 AM
+> **Generated:** 12/16/2026, 1:25:18 AM
 
 ## 🎯 High-Level Objective
-* **Goal:** Curator: self-hosted Go media manager replacing Sonarr/Radarr. Goal: milestone 1 skeleton (config, PostgreSQL layer, migrations, job queue, HTTP/health, UI shell, CI, Docker) + finished UI design spec developers build from. Intent: solid, Docker-first, Postgres-backed foundation; UI original (not Sonarr clone), consistent, fast.
+* **Goal:** Curator (Go + PostgreSQL self-hosted media manager replacing Sonarr/Radarr). Goal: finish milestone 1 skeleton — HTTP server + health, embedded UI placeholder, security baseline, CI, Docker image. Intent: solid, tested, Docker-first foundation before parser work (build step 2).
 
 ## 📌 Current State & Next Steps
-* **Status:** Done: M1 tasks 1-4; UI design rework committed+pushed; shell.py fix staged (shell.py, test_shell.py, new .gitignore, CLAUDE.md test-command line, design/__pycache__ untracked). Remaining: commit decision on staged fix; M1 tasks 5-8; owner answers on 5 open UI questions.
-* **Next Action:** Ask user whether to commit staged shell.py fix (shell.py, test_shell.py, .gitignore, CLAUDE.md, pycache untrack) and push
+* **Status:** Done: tasks 5-8 coded, tested locally and in CI, pushed. Remaining: user merges #5 → rebase/retarget #6 to main, mark ready → merge → same for #7. Milestone 1 checkpoint B = all green on main. arm64 image build untested (no arm64 host/CI), only checksum pinned.
+* **Next Action:** User merges PR #5 (m1-server); then rebase m1-ci onto main, retarget #6 to main, mark ready; after its merge do same for #7 (m1-container)
 
 ### Remaining Queue
-- [ ] Get owner answers: add CURATOR_BASE_PATH env var; daily GitHub update check default; replace real indexer names in Indexers sample; header button Secondary while side panel open (Indexers, Users); confirm title-page Files tab removal
-- [ ] M1 task 5: HTTP server + /api/v1/health, wire jobs runner into main with ordered shutdown
-- [ ] M1 task 6: embedded UI placeholder via go:embed
-- [ ] M1 task 7: CI on PG 15 and 18, run design unittest too
-- [ ] M1 task 8: Dockerfile (static binary, ffmpeg/ffprobe, tzdata, HEALTHCHECK, PUID/PGID 1000/1500, port 5500) + compose with bundled postgres
+- [ ] Ask user to mark five CI jobs as required checks in main branch protection
+- [ ] After milestone 1 green on main: start build step 2, release-name parser with test corpus
+- [ ] Open design questions: daily GitHub update check default; replace real indexer names in sample data; header button Secondary when side panel open; confirm title page Files tab removal
+- [ ] Optional cleanup: /mnt/tank/claude-vms/scratch/btbn-check (verified amd64 tarball; stray root-owned dir from failed bind mount, remove via container)
 
 ## 🛠️ Modified Files Delta
-* design/shell.py: OWNED_PREFIXES replaced by LEGACY_LINES + owned_lines(); helmet() keeps any non-exact-owned line (staged)
-* design/test_shell.py: new, 4 unittest cases incl. one failing without fix (staged)
-* .gitignore: new, __pycache__/ and *.pyc (staged)
-* CLAUDE.md: design test command added; BUILD-PLAN sentence moved back to intro (staged)
-* design/__pycache__/build_prototype.cpython-314.pyc: untracked (was committed by mistake in 89b1bb4)
+* internal/health/health.go: new checker (database, schema, jobs) with failing list
+* internal/server/server.go: mux, health route, UI fallback, recoverer, security headers, Run with graceful shutdown
+* web/embed.go + web/dist/: embedded placeholder UI with own CSP
+* cmd/curator/main.go: serve wiring with ordered shutdown; -healthcheck flag (healthURL, checkHealth)
+* cmd/curator/main_test.go: SIGTERM subprocess test, port-in-use, healthURL/checkHealth tests
+* internal/config/config.go: redact rewrite (no password leaks)
+* internal/jobs/runner.go: Permanent error during shutdown marked failed
+* .github/workflows/ci.yml: checks, tests PG15/18, design, image build jobs
+* go.mod: toolchain go1.27.5
+* deploy/Dockerfile: Debian build/download/runtime stages, BtbN ffmpeg+ffprobe, HEALTHCHECK
+* deploy/entrypoint.sh: PUID/PGID/UMASK handling, setpriv
+* deploy/compose.yaml: curator + bundled postgres example
+* .dockerignore: whitelist go sources, web, entrypoint
+* .gitignore: deploy/.env, deploy/config/, deploy/postgres/
+* README.md: Running it section
+* docs/DESIGN.md: Security baseline section; ffmpeg/ffprobe BtbN row
+* docs/BUILD-PLAN.md: done notes tasks 5-8
+* CLAUDE.md: security rule; ffmpeg/ffprobe BtbN + no Alpine
 
 ## 🚫 Failed Approaches (DO NOT RETRY)
-* Approach: literal '?' inside SQL string in bun raw query → Result: args shifted, job tests hung 10 min → Lesson: bun replaces every ?, avoid ? in literals
-* Approach: goose default lock retry → Result: concurrent migrate test 15s → Lesson: lock.WithLockTimeout(1,300)
-* Approach: trusted agent-written component scripts → Result: one unescaped apostrophe blanked whole prototype → Lesson: node --check every extracted x-dc script
-* Approach: prototype built from templates only → Result: screens lost helmet CSS, layout broke → Lesson: carry helmet style per screen
-* Approach: screens reading location.hash.slice(1) as state → Result: broke prototype #/Name routing → Lesson: accept only /^#[a-z-]+$/
-* Approach: headless Chrome at 375px → Result: min ~500px → Lesson: use iframe harness /mnt/tank/claude-vms/scratch/curator-ui/find/narrow.sh
-* Approach: OWNED_PREFIXES prefix match in shell.py → Result: dropped screen-specific CSS → Lesson: exact-line ownership
+* Approach: mwader/static-ffmpeg on Alpine → Result: worked but owner wanted BtbN → Lesson: use BtbN builds
+* Approach: BtbN ffprobe on Alpine runtime → Result: exec not found (glibc-linked) → Lesson: Debian runtime required
+* Approach: busybox tar -xJ on BtbN tarball → Result: corrupted data → Lesson: use xz -dc piped to tar
+* Approach: downloading BtbN from GitHub on mediamouse → Result: ~33KB/s, HTTP/2 stream resets, 30+ min → Lesson: locally serve verified tarball via python http.server 127.0.0.1:8799 and build with --network=host --build-arg FFMPEG_MIRROR; CI downloads fine
+* Approach: push branch expecting CI → Result: no run → Lesson: workflow triggers only on pull_request and push to main; open draft PR
+* Approach: running govulncheck locally via go run → Result: blocked by auto-mode classifier → Lesson: rely on CI
+* Approach: pgrep -f to find curator process → Result: matched own shell, killed it → Lesson: use PIDs from launch
 
 ## 🔑 Crucial Context & Implicit Rules
-* Go 1.27 module github.com/KRDucky/curator; pgx v5 stdlib + uptrace/bun pgdialect; goose v3 Provider API; regexp2 for release regex
-* Env: DATABASE_URL required (postgres://), CURATOR_PORT 5500, CURATOR_BIND, CURATOR_CONFIG_DIR /config, CURATOR_LOG_FORMAT text|json; TEST_DATABASE_URL for DB tests (skip locally without, fail in CI)
-* Test Postgres containers: docker --context default, label curator-test=1, remove after; never touch existing Postgres containers
-* Scratch/build dirs in /mnt/tank/claude-vms/scratch, never /tmp
-* Edit UI only in design/source/*.dc.html, then python3 -I design/shell.py and design/build_prototype.py (both --check); tests: python3 -I -m unittest discover -s design -p 'test_*.py'; screenshots via /mnt/tank/claude-vms/scratch/curator-ui/shoot.sh (Playwright chromium-1259)
-* Commit only when user asks; messages end with Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-* Mockup data is sample data; untracked .agents/, .claude/, skills-lock.json intentionally left alone
+* Go 1.27 module github.com/KRDucky/curator, toolchain go1.27.5; pgx v5 stdlib + uptrace/bun pgdialect; goose v3 Provider
+* Env: DATABASE_URL required, CURATOR_PORT 5500, CURATOR_BIND, CURATOR_CONFIG_DIR /config, CURATOR_LOG_FORMAT; container PUID 1000 PGID 1500 UMASK 022; TEST_DATABASE_URL for DB tests (fail in CI)
+* Use docker --context default; test containers labelled curator-test=1 and removed after; never touch existing Postgres containers
+* Port 5500 busy on mediamouse; manual tests use 5599 (compose override with ports !override)
+* Scratch in /mnt/tank/claude-vms/scratch, never /tmp
+* Commit/push only when user asks; commit messages end with Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>; PR bodies end with Claude Code line
+* Container images Debian only, no Alpine
+* Untracked .agents/, .claude/, skills-lock.json intentionally left alone
 
 ## Key Decisions
-- Decision: PostgreSQL 15+ only, no SQLite — Reason: owner choice 2026-12-15; startup checks server_version_num
-- Decision: uuid PKs holding UUIDv7 via db.NewID() — Reason: sortable, owner choice
-- Decision: Docker first — Reason: owner; image is product, updates by image pull (no self-updater), errors name env var/compose lines, container paths, logs to stdout
-- Decision: Curator's own UI vocabulary, Shelf/Find/Pipeline sidebar, Queue+Wanted merged into Pipeline, Sonarr terms only as Ctrl K aliases and in compat API — Reason: owner wants non-copy UI
-- Decision: settings autosave per field with Undo; big-effect changes preview first — Reason: owner choice
-- Decision: no request approval in Curator; roles Admin/Viewer/Service — Reason: owner, Jellyseerr handles requests via Service key
-- Decision: design/shell.py stamps sidebar/phone tabs/base CSS into every design/source/*.dc.html; build_prototype.py rebuilds prototype.html from screens.json with per-screen CSS via style#screen-css — Reason: single source, no drift
-- Decision: shell.py owns helmet lines by exact match (owned_lines = FONTS+BASE_CSS+SHELL_CSS lines + LEGACY_LINES from pre-2026-12-15 helmets) — Reason: prefix match deleted screen rules like .sb-note, a{...}, h1,h2{...}
+- Decision: security baseline section in DESIGN.md — LAN app, sign-in by default, only WAN feature reverse-proxy support — Reason: owner wants safe, not paranoid
+- Decision: CI GitHub Actions, actions pinned by commit SHA, read-only token, staticcheck 2026.2.2 + govulncheck v1.11.0 by version, tests on PG 15 and 18 services, design tool tests, image build without push — Reason: task 7 + supply-chain hygiene
+- Decision: go.mod toolchain go1.27.5 — Reason: govulncheck found GO-2026-7052 (http2) and GO-2026-7038 (encoding/json) in 1.27.4
+- Decision: all Docker stages Debian (golang:1.27.5-trixie, debian:trixie-20261123-slim), pinned by digest — Reason: owner banned Alpine 2026-12-16; BtbN binaries need glibc anyway
+- Decision: ffmpeg AND ffprobe from BtbN FFmpeg-Builds GPL n9.1, dated autobuild-2026-12-15-12-47, sha256 per arch, ffplay dropped; FFMPEG_MIRROR build arg for local copy — Reason: owner wants all codec support and ffmpeg available even if unused
+- Decision: entrypoint drops to numeric PUID:PGID via setpriv --no-new-privs, no named user, UMASK default 022, runs as-is when started non-root — Reason: simpler, no gid clash, nothing needs passwd entry
+- Decision: curator -healthcheck flag for HEALTHCHECK — Reason: no curl/wget in image
+- Decision: compose bundles postgres:18-alpine unpublished, password from .env, stop_grace_period 45s — Reason: jobs drain up to 30s; Docker default kills at 10s
+- Decision: stacked PRs #5 → #6 → #7 — Reason: CI only triggers on pull_request/push to main
 
 ## 🙋 User Contribution (human-authored)
-Fixed own settings.json comma, rotated GitHub token, chmod 600. Set all product decisions listed in userDecisions. Asked for UI/UX overhaul, commit and push of m1-skeleton, and the shell.py OWNED_PREFIXES fix with a failing-first test.
+Directed scope: approved each commit/push, chose task order, set security stance (LAN, reverse proxy only WAN), required PUID/PGID, chose BtbN ffmpeg, banned Alpine, chose to keep ffmpeg despite size, offered to fetch BtbN build manually.
 
 ## 🙋 User Decisions (made by the human)
-- **PostgreSQL only, drop SQLite**
-  - Rejected: Supporting SQLite and Postgres
-- **Native uuid columns holding UUIDv7**
-- **Curator's own wording, Sonarr terms as Ctrl K aliases**
-- **Merge Queue and Wanted into one Pipeline screen**
-- **Autosave settings per field**
-- **Leave request approval to Jellyseerr**
-- **License GPL-3.0-or-later**
-  - Reason: custom xdcc-core tool being built for Curator's XDCC
-- **Curator is a Docker-first application**
+- **Curator is LAN app, not WAN-facing; keep login; only WAN feature is reverse-proxy support**
+  - Reason: solid security without being anal about it
+- **Use BtbN FFmpeg-Builds (latest, all supports baked in)**
+  - Rejected: mwader/static-ffmpeg
+- **No Alpine in images; use Debian/Ubuntu**
+  - Reason: Alpine has had security issues lately
+- **Keep full ffmpeg and ffprobe**
+  - Reason: better to have the function than need it and not have it
+  - Rejected: ffprobe only (saves ~179MB)
+- **Docker container must support PUID and PGID**
 
 ## Summary
-Branch m1-skeleton pushed to origin (KRDucky/curator). Commits: 8bd1f63 config+Postgres layer+goose migrations; f1f0898 DB job queue (SKIP LOCKED, leases, heartbeat, fencing, reaper, kill -9 test); 9f90995 relicense GPL-3.0-or-later; 89b1bb4 UI rework of 57 mockups (7 parallel agents, shell generator, prototype builder, DESIGN.md UI rules + Docker first). Latest: fixed design/shell.py helmet-CSS ownership bug (prefix match dropped screen rules) with exact-line ownership + unit tests; staged, not committed.
+Milestone 1 code complete across three stacked PRs. #5 m1-server (task 5 server+health, task 6 UI placeholder, redact/permanent-error fixes, security baseline+headers) ready for review. #6 m1-ci draft (GitHub Actions CI; go.mod toolchain go1.27.5 after govulncheck flagged stdlib vulns). #7 m1-container draft (Debian image, BtbN ffmpeg+ffprobe, PUID/PGID entrypoint, compose with bundled Postgres, -healthcheck flag). CI green on all five jobs. Compose acceptance test passed on mediamouse (healthy vs PG 18.7, clean stop exit 0).
 
 ---
 *A short hint surfaces on session start; full context loads only if your next prompt matches a keyword above, or via manual `/handoff-resume`. The same record is available as a sibling `.json` file for external tools.*
