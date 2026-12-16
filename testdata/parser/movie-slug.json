@@ -1,0 +1,543 @@
+[
+  {
+    "name": "tèst",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "test"
+  },
+  {
+    "name": "têst",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "test"
+  },
+  {
+    "name": "tëst",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "test"
+  },
+  {
+    "name": "tËst",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "test"
+  },
+  {
+    "name": "áccent",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "accent"
+  },
+  {
+    "name": "àccent",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "accent"
+  },
+  {
+    "name": "âccent",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "accent"
+  },
+  {
+    "name": "Äccent",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "accent"
+  },
+  {
+    "name": "åccent",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "accent"
+  },
+  {
+    "name": "acceñt",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "accent"
+  },
+  {
+    "name": "ßtest",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "test"
+  },
+  {
+    "name": "œtest",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "test"
+  },
+  {
+    "name": "Œtest",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "test"
+  },
+  {
+    "name": "Øtest",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "test"
+  },
+  {
+    "name": "Test'Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "Test$Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "Test(Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "Test)Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "Test*Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "Test?Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "Test/Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "Test=Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "Test\\Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "ThIS IS A MiXeD CaSe SensItIvE ValUe",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "this-is-a-mixed-case-sensitive-value"
+  },
+  {
+    "name": "test----",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "test"
+  },
+  {
+    "name": "test____",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "test"
+  },
+  {
+    "name": "test-_--_",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "test"
+  },
+  {
+    "name": "test result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "test-result"
+  },
+  {
+    "name": "test     result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "test-result"
+  },
+  {
+    "name": "test     result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "test-result"
+  },
+  {
+    "name": "test-----result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "test-result"
+  },
+  {
+    "name": "test_____result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "test_result"
+  },
+  {
+    "name": "Test'Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "dash": true,
+    "expected": "test-result"
+  },
+  {
+    "name": "Test$Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "dash": true,
+    "expected": "test-result"
+  },
+  {
+    "name": "Test(Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "dash": true,
+    "expected": "test-result"
+  },
+  {
+    "name": "Test)Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "dash": true,
+    "expected": "test-result"
+  },
+  {
+    "name": "Test*Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "dash": true,
+    "expected": "test-result"
+  },
+  {
+    "name": "Test?Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "dash": true,
+    "expected": "test-result"
+  },
+  {
+    "name": "Test/Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "dash": true,
+    "expected": "test-result"
+  },
+  {
+    "name": "Test=Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "dash": true,
+    "expected": "test-result"
+  },
+  {
+    "name": "Test\\Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "dash": true,
+    "expected": "test-result"
+  },
+  {
+    "name": "Test'Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "Test$Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "Test(Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "Test)Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "Test*Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "Test?Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "Test/Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "Test=Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "Test\\Result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "expected": "testresult"
+  },
+  {
+    "name": "test----",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "-_",
+    "dedupe": "",
+    "expected": "test"
+  },
+  {
+    "name": "test____",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "-_",
+    "dedupe": "",
+    "expected": "test"
+  },
+  {
+    "name": "test-_-_",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "-_",
+    "dedupe": "",
+    "expected": "test"
+  },
+  {
+    "name": "test----",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "-",
+    "dedupe": "",
+    "expected": "test"
+  },
+  {
+    "name": "test____",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "-",
+    "dedupe": "",
+    "expected": "test____"
+  },
+  {
+    "name": "test-_-_",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "-",
+    "dedupe": "",
+    "expected": "test-_-_"
+  },
+  {
+    "name": "test----",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "_",
+    "dedupe": "",
+    "expected": "test----"
+  },
+  {
+    "name": "test____",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "_",
+    "dedupe": "",
+    "expected": "test"
+  },
+  {
+    "name": "test-_-_",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "_",
+    "dedupe": "",
+    "expected": "test-_-"
+  },
+  {
+    "name": "test----",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "",
+    "expected": "test----"
+  },
+  {
+    "name": "test____",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "",
+    "expected": "test____"
+  },
+  {
+    "name": "test-_-_",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "",
+    "expected": "test-_-_"
+  },
+  {
+    "name": "test----result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "-_",
+    "expected": "test-result"
+  },
+  {
+    "name": "test____result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "-_",
+    "expected": "test_result"
+  },
+  {
+    "name": "test_-_-result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "-_",
+    "expected": "test-result"
+  },
+  {
+    "name": "test-_-_result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "-_",
+    "expected": "test_result"
+  },
+  {
+    "name": "test----result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "-",
+    "expected": "test-result"
+  },
+  {
+    "name": "test____result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "-",
+    "expected": "test____result"
+  },
+  {
+    "name": "test-_-_result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "-",
+    "expected": "test-_-_result"
+  },
+  {
+    "name": "test----result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "_",
+    "expected": "test----result"
+  },
+  {
+    "name": "test____result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "_",
+    "expected": "test_result"
+  },
+  {
+    "name": "test-_-_result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "_",
+    "expected": "test-_-_result"
+  },
+  {
+    "name": "test----result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "",
+    "expected": "test----result"
+  },
+  {
+    "name": "test____result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "",
+    "expected": "test____result"
+  },
+  {
+    "name": "test-_-_result",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "",
+    "expected": "test-_-_result"
+  },
+  {
+    "name": "test",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "-_",
+    "expected": "test"
+  },
+  {
+    "name": "test",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "-_",
+    "dedupe": "",
+    "expected": "test"
+  },
+  {
+    "name": "test",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "",
+    "dedupe": "-_",
+    "expected": "test"
+  },
+  {
+    "name": "test",
+    "from": "radarr:SlugParserFixture",
+    "func": "slug",
+    "trim": "-_",
+    "dedupe": "",
+    "expected": "test"
+  }
+]

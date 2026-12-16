@@ -1,0 +1,956 @@
+[
+  {
+    "name": "Movie Title 2012 Directors Cut",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Directors Cut",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title 1999 (Despecialized).mkv",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Despecialized",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 1999,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title.2012.(Special.Edition.Remastered).[Bluray-1080p].mkv",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Special Edition Remastered",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title 2012 Extended",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Extended",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title 2012 Extended Directors Cut Fan Edit",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Extended Directors Cut Fan Edit",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title 2012 Director's Cut",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Director's Cut",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title 2012 Directors Cut",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Directors Cut",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title.2012.(Extended.Theatrical.Version.IMAX).BluRay.1080p.2012.asdf",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Extended Theatrical Version IMAX",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "2021 A Movie (1968) Director's Cut .mkv",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Director's Cut",
+    "titles": [
+      "2021 A Movie"
+    ],
+    "year": 1968,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "2021 A Movie 1968 (Extended Directors Cut FanEdit)",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Extended Directors Cut FanEdit",
+    "titles": [
+      "2021 A Movie"
+    ],
+    "year": 1968,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "A Fake Movie 2035 2012 Directors.mkv",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Directors",
+    "titles": [
+      "A Fake Movie 2035"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie 2049 Director's Cut.mkv",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Director's Cut",
+    "titles": [
+      "Movie"
+    ],
+    "year": 2049,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title 2012 50th Anniversary Edition.mkv",
+    "from": "radarr:EditionParserFixture",
+    "edition": "50th Anniversary Edition",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie 2012 2in1.mkv",
+    "from": "radarr:EditionParserFixture",
+    "edition": "2in1",
+    "titles": [
+      "Movie"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie 2012 IMAX.mkv",
+    "from": "radarr:EditionParserFixture",
+    "edition": "IMAX",
+    "titles": [
+      "Movie"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie 2012 Restored.mkv",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Restored",
+    "titles": [
+      "Movie"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title.Special.Edition.Fan Edit.2012..BRRip.x264.AAC-m2g",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Special Edition Fan Edit",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2012,
+    "release_group": "m2g",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-480p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title (Despecialized) 1999.mkv",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Despecialized",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 1999,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title.(Special.Edition.Remastered).2012.[Bluray-1080p].mkv",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Special Edition Remastered",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title Extended 2012",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Extended",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title Extended Directors Cut Fan Edit 2012",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Extended Directors Cut Fan Edit",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title Director's Cut 2012",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Director's Cut",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title Directors Cut 2012",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Directors Cut",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title.(Extended.Theatrical.Version.IMAX).2012.BluRay.1080p.asdf",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Extended Theatrical Version IMAX",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Director's Cut (1968).mkv",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Director's Cut",
+    "titles": [
+      "Movie"
+    ],
+    "year": 1968,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "2021 A Movie (Extended Directors Cut FanEdit) 1968 Bluray 1080p",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Extended Directors Cut FanEdit",
+    "titles": [
+      "2021 A Movie"
+    ],
+    "year": 1968,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "A Fake Movie 2035 Directors 2012.mkv",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Directors",
+    "titles": [
+      "A Fake Movie 2035"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Director's Cut 2049.mkv",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Director's Cut",
+    "titles": [
+      "Movie"
+    ],
+    "year": 2049,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title 50th Anniversary Edition 2012.mkv",
+    "from": "radarr:EditionParserFixture",
+    "edition": "50th Anniversary Edition",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie 2in1 2012.mkv",
+    "from": "radarr:EditionParserFixture",
+    "edition": "2in1",
+    "titles": [
+      "Movie"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie IMAX 2012.mkv",
+    "from": "radarr:EditionParserFixture",
+    "edition": "IMAX",
+    "titles": [
+      "Movie"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Fake Movie Final Cut 2016",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Final Cut",
+    "titles": [
+      "Fake Movie"
+    ],
+    "year": 2016,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Fake Movie 2016 Final Cut ",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Final Cut",
+    "titles": [
+      "Fake Movie"
+    ],
+    "year": 2016,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "My Movie GERMAN Extended Cut 2016",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Extended Cut",
+    "titles": [
+      "My Movie"
+    ],
+    "year": 2016,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "My.Movie.GERMAN.Extended.Cut.2016",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Extended Cut",
+    "titles": [
+      "My Movie"
+    ],
+    "year": 2016,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "My.Movie.GERMAN.Extended.Cut",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Extended Cut",
+    "titles": [
+      "My Movie"
+    ],
+    "year": 0,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "unknown",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "My.Movie.Assembly.Cut.1992.REPACK.1080p.BluRay.DD5.1.x264-Group",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Assembly Cut",
+    "titles": [
+      "My Movie"
+    ],
+    "year": 1992,
+    "release_group": "Group",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.1987.Ultimate.Hunter.Edition.DTS-HD.DTS.MULTISUBS.1080p.BluRay.x264.HQ-TUSAHD",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Ultimate Hunter Edition",
+    "titles": [
+      "Movie"
+    ],
+    "year": 1987,
+    "release_group": "TUSAHD",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.1950.Diamond.Edition.1080p.BluRay.x264-nikt0",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Diamond Edition",
+    "titles": [
+      "Movie"
+    ],
+    "year": 1950,
+    "release_group": "nikt0",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Title.1990.Ultimate.Rekall.Edition.NORDiC.REMUX.1080p.BluRay.AVC.DTS-HD.MA5.1-TWA",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Ultimate Rekall Edition",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 1990,
+    "release_group": "TWA",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "remux-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Title.1971.Signature.Edition.1080p.BluRay.FLAC.2.0.x264-TDD",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Signature Edition",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 1971,
+    "release_group": "TDD",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.1979.The.Imperial.Edition.BluRay.720p.DTS.x264-CtrlHD",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Imperial Edition",
+    "titles": [
+      "Movie"
+    ],
+    "year": 1979,
+    "release_group": "CtrlHD",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.1997.Open.Matte.1080p.BluRay.x264.DTS-FGT",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Open Matte",
+    "titles": [
+      "Movie"
+    ],
+    "year": 1997,
+    "release_group": "FGT",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Title.2019.Encore.2160p.WEB-DL.DDP5.1.Atmos.H.265-GROUP",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Encore",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2019,
+    "release_group": "GROUP",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-2160p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie: Title 2019 Encore 2160p WEB-DL DD+5.1 HEVC-GROUP",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Encore",
+    "titles": [
+      "Movie: Title"
+    ],
+    "year": 2019,
+    "release_group": "GROUP",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-2160p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Title.1979.Redux.1080p.BluRay.DTS.x264-GROUP",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Redux",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 1979,
+    "release_group": "GROUP",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie Title 1979 Redux 1080p BluRay DTS x264-GROUP",
+    "from": "radarr:EditionParserFixture",
+    "edition": "Redux",
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 1979,
+    "release_group": "GROUP",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-1080p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Holiday.Special.1978.DVD.REMUX.DD.2.0-ViETNAM",
+    "from": "radarr:EditionParserFixture",
+    "edition": "",
+    "titles": [
+      "Movie Holiday Special"
+    ],
+    "year": 1978,
+    "release_group": "ViETNAM",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "dvd",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Directors.Cut.German.2006.COMPLETE.PAL.DVDR-LoD",
+    "from": "radarr:EditionParserFixture",
+    "edition": "",
+    "titles": [
+      "Directors Cut"
+    ],
+    "year": 2006,
+    "release_group": "LoD",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "dvd-r",
+    "languages": [
+      "german"
+    ]
+  },
+  {
+    "name": "Movie Impossible: Rogue Movie 2012 Bluray",
+    "from": "radarr:EditionParserFixture",
+    "edition": "",
+    "titles": [
+      "Movie Impossible: Rogue Movie"
+    ],
+    "year": 2012,
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Loving.Movie.2018.TS.FRENCH.MD.x264-DROGUERiE",
+    "from": "radarr:EditionParserFixture",
+    "edition": "",
+    "titles": [
+      "Loving Movie"
+    ],
+    "year": 2018,
+    "release_group": "DROGUERiE",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "telesync",
+    "languages": [
+      "french"
+    ]
+  },
+  {
+    "name": "Uncut.Movie.2019.720p.BluRay.x264-YOL0W",
+    "from": "radarr:EditionParserFixture",
+    "edition": "",
+    "titles": [
+      "Uncut Movie"
+    ],
+    "year": 2019,
+    "release_group": "YOL0W",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p",
+    "languages": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "The.Christmas.Edition.1941.720p.HDTV.x264-CRiMSON",
+    "from": "radarr:EditionParserFixture",
+    "edition": "",
+    "titles": [
+      "The Christmas Edition"
+    ],
+    "year": 1941,
+    "release_group": "CRiMSON",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "hdtv-720p",
+    "languages": [
+      "unknown"
+    ]
+  }
+]

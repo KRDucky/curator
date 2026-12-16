@@ -1,0 +1,1351 @@
+[
+  {
+    "name": "Movie.Title.1994.English.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "english"
+    ]
+  },
+  {
+    "name": "Movie Title 1994 Eng 1080p XviD-GROUP",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "english"
+    ]
+  },
+  {
+    "name": "Movie Title 1994 EN 1080p XviD-GROUP",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "english"
+    ]
+  },
+  {
+    "name": "The Danish Movie 2015",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Title.2018.2160p.WEBRip.x265.10bit.HDR.DD5.1-GASMASK",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Title.2010.720p.BluRay.x264.-[YTS.LT]",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Title.2010.SUBFRENCH.1080p.WEB.x264-GROUP",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Title.2010.En.1080p.WEB.x264-GROUP",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "The.Irishman.2019.1080p.WEB.x264-GROUP",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.French.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "french"
+    ]
+  },
+  {
+    "name": "Movie Title : Other Title 2011 AVC.1080p.Blu-ray HD.VOSTFR.VFF",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "french"
+    ]
+  },
+  {
+    "name": "Movie Title - Other Title 2011 Bluray 4k HDR HEVC AC3 VFF",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "french"
+    ]
+  },
+  {
+    "name": "Movie Title  2019 AVC.1080p.Blu-ray Remux HD.VOSTFR.VFF",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "french"
+    ]
+  },
+  {
+    "name": "Movie Title  : Other Title 2010 x264.720p.Blu-ray Rip HD.VOSTFR.VFF. ONLY",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "french"
+    ]
+  },
+  {
+    "name": "Movie Title  2019 HEVC.2160p.Blu-ray 4K.VOSTFR.VFF. JATO",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "french"
+    ]
+  },
+  {
+    "name": "Movie.Title.1956.MULTi.VF.Bluray.1080p.REMUX.AC3.x264",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "french"
+    ]
+  },
+  {
+    "name": "Movie.Title.2016.ENG-ITA-FRA.AAC.1080p.WebDL.x264",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "french"
+    ]
+  },
+  {
+    "name": "Movie Title 2016 (BDrip 1080p ENG-ITA-FRA) Multisub x264",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "french"
+    ]
+  },
+  {
+    "name": "Movie.Title.2016.ENG-ITA-FRE.AAC.1080p.WebDL.x264",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "french"
+    ]
+  },
+  {
+    "name": "Movie Title 2016 (BDrip 1080p ENG-ITA-FRE) Multisub x264",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "french"
+    ]
+  },
+  {
+    "name": "Movie 1990 1080p Eng Fra [mkvonly]",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "french",
+      "english"
+    ]
+  },
+  {
+    "name": "Movie Directory 25 Anniversary 1990 Eng Fre Multi Subs 720p [H264 mp4]",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "french",
+      "english"
+    ]
+  },
+  {
+    "name": "Foreign-Words-Here-Movie-(1990)-[DVDRip]-H264-Fra-Ac3-2-0-Eng-5-1",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "french",
+      "english"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Spanish.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "spanish"
+    ]
+  },
+  {
+    "name": "Movie Title (2020)[BDRemux AVC 1080p][E-AC3 DD Plus 5.1 Castellano-Inglés Subs]",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "spanish"
+    ]
+  },
+  {
+    "name": "Movie Title (2020) [UHDRemux2160p HDR][DTS-HD MA 5.1 AC3 5.1 Castellano - True-HD 7.1 Atmos Inglés Subs]",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "spanish"
+    ]
+  },
+  {
+    "name": "Movie Title (2016) [UHDRemux 2160p SDR] [Castellano DD 5.1 - Inglés DTS-HD MA 5.1 Subs]",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "spanish"
+    ]
+  },
+  {
+    "name": "Movie Title 2022 [HDTV 720p][Cap.101][AC3 5.1 Castellano][www.pctnew.ORG]",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "spanish"
+    ]
+  },
+  {
+    "name": "Movie Title 2022 [HDTV 720p][Cap.206][AC3 5.1 Español Castellano]",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "spanish"
+    ]
+  },
+  {
+    "name": "Movie Title 2022 [Remux-1080p 8-bit h264 DTS-HD MA 2.0][ES.EN]-HiFi",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "spanish"
+    ]
+  },
+  {
+    "name": "Movie Title 2022 [BDRemux 1080p AVC ES DTS-HD MA 5.1 Subs][HDO].mkv",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "spanish"
+    ]
+  },
+  {
+    "name": "Movie.Name.2022.BluRay.1080p.H264.DTS[EN+ES].[EN+ES+IT]",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "spanish"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.German.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "german"
+    ]
+  },
+  {
+    "name": "Movie.Title.2016.GERMAN.DUBBED.WS.WEBRiP.XviD.REPACK-TVP",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "german"
+    ]
+  },
+  {
+    "name": "Movie Title 2016 - Kampfhaehne - mkv - by Videomann",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "german"
+    ]
+  },
+  {
+    "name": "Movie.Title.2016.Ger.Dub.AAC.1080p.WebDL.x264-TKP21",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "german"
+    ]
+  },
+  {
+    "name": "Movie.Title.2016.Ger.AAC.1080p.WebDL.x264-TKP21",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "german"
+    ]
+  },
+  {
+    "name": "Movie.Title.2016.Hun/Ger/Ita.AAC.1080p.WebDL.x264-TKP21",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "german"
+    ]
+  },
+  {
+    "name": "Movie.Title.2016.1080p.10Bit.HEVC.WEBRip.HIN-ENG-GER.DD5.1.H.265",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "german"
+    ]
+  },
+  {
+    "name": "Movie.Title.2016.HU-IT-DE.AAC.1080p.WebDL.x264",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "german"
+    ]
+  },
+  {
+    "name": "Movie.Title.2016.SwissGerman.WEB-DL.h264-RlsGrp",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "german"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Italian.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "italian"
+    ]
+  },
+  {
+    "name": "Movie.Title.2016.ENG-FRE-ITA.AAC.1080p.WebDL.x264",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "italian"
+    ]
+  },
+  {
+    "name": "Movie Title 2016 (BDrip 1080p ENG-FRE-ITA) Multisub x264",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "italian"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Danish.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "danish"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Dutch.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "dutch"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Japanese.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "japanese"
+    ]
+  },
+  {
+    "name": "Movie.Title (1988) 2160p HDR 5.1 Eng - Jap x265 10bit",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "japanese"
+    ]
+  },
+  {
+    "name": "Movie Title (1985) (1080p.AC3 ITA-ENG-JAP)",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "japanese"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Icelandic.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "icelandic"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Chinese.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "chinese"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Russian.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "russian"
+    ]
+  },
+  {
+    "name": "Movie.Title.2020.WEB-DLRip.AVC.AC3.EN.RU.ENSub.RUSub-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "russian"
+    ]
+  },
+  {
+    "name": "Movie Title (2020) WEB-DL (720p) Rus-Eng",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "russian"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Romanian.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "romanian"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.1080p.XviD.RoDubbed-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "romanian"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Hindi.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "hindi"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Thai.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "thai"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Bulgarian.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "bulgarian"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.BGAUDIO.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "bulgarian"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.BG.AUDIO.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "bulgarian"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Dublado.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "portuguese-brazil"
+    ]
+  },
+  {
+    "name": "Movie.Title.2.2019.1080p.Bluray.Dublado.WWW.TPF.GRATIS",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "portuguese-brazil"
+    ]
+  },
+  {
+    "name": "Movie.Title.2014.1080p.Bluray.Brazilian.WWW.TPF.GRATIS",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "portuguese-brazil"
+    ]
+  },
+  {
+    "name": "Movie.Title.2014.1080p.AMZN.WEB-DL.DDP2.0.H.264.pt-BR.ENG-LCD",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "portuguese-brazil"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Polish.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "polish"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.PL.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "polish"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.PLDUB.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "polish"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.DUBPL.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "polish"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.PL-DUB.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "polish"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.DUB-PL.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "polish"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.PLLEK.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "polish"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.LEKPL.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "polish"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.PL-LEK.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "polish"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.PL-SUB.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.PLSUB.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.SUB-PL.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "unknown"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Vietnamese.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "vietnamese"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.VIE.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "vietnamese"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Swedish.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "swedish"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Norwegian.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "norwegian"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Finnish.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "finnish"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Turkish.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "turkish"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Portuguese.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "portuguese"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Flemish.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "flemish"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Greek.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "greek"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Korean.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "korean"
+    ]
+  },
+  {
+    "name": "Movie Title [2006] BDRip 720p [Kor Rus] GROUP",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "korean"
+    ]
+  },
+  {
+    "name": "Movie.Title.2019.KOR.1080p.HDRip.H264.AAC-GROUP",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "korean"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Hungarian.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "hungarian"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Hebrew.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "hebrew"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.1080p.BluRay.HebDubbed.Also.English.x264-P2P",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "hebrew"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.AC3.LT.EN-CNN",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "lithuanian"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.CZ.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "czech"
+    ]
+  },
+  {
+    "name": "Movie.Title.2019.ARABIC.WEBRip.x264-VXT",
+    "from": "radarr:LanguageParserFixture",
+    "contains": [
+      "arabic"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2019,
+    "edition": "",
+    "release_group": "VXT",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webrip-480p",
+    "languages": [
+      "arabic"
+    ]
+  },
+  {
+    "name": "Movie.Title [1989, BDRip] MVO + DVO + UKR (MVO) + Sub",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "ukrainian"
+    ]
+  },
+  {
+    "name": "Movie.Title (2006) BDRemux 1080p 2xUkr | Sub Ukr",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "ukrainian"
+    ]
+  },
+  {
+    "name": "Movie.Title [1984, BDRip 720p] MVO + MVO + Dub + AVO + 3xUkr",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "ukrainian"
+    ]
+  },
+  {
+    "name": "Movie.Title.2019.UKRAINIAN.WEBRip.x264-VXT",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "ukrainian"
+    ]
+  },
+  {
+    "name": "Movie.Title [1937, BDRip 1080p] Dub UKR/Eng + Sub rus",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "ukrainian"
+    ]
+  },
+  {
+    "name": "Movie.Title.[2003.BDRemux.1080p].Dub.MVO.(2xUkr/Fra).Sub.(Rus/Fra)",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "ukrainian"
+    ]
+  },
+  {
+    "name": "Movie.Title.2019.PERSIAN.WEBRip.x264-VXT",
+    "from": "radarr:LanguageParserFixture",
+    "contains": [
+      "persian"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2019,
+    "edition": "",
+    "release_group": "VXT",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webrip-480p",
+    "languages": [
+      "persian"
+    ]
+  },
+  {
+    "name": "Movie.Title.2019.BENGALI.WEBRip.x264-VXT",
+    "from": "radarr:LanguageParserFixture",
+    "contains": [
+      "bengali"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2019,
+    "edition": "",
+    "release_group": "VXT",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webrip-480p",
+    "languages": [
+      "bengali"
+    ]
+  },
+  {
+    "name": "Movie Title (2018) Telugu DVDScr X264 AAC 700 MB",
+    "from": "radarr:LanguageParserFixture",
+    "contains": [
+      "telugu"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2018,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "dvdscr",
+    "languages": [
+      "telugu"
+    ]
+  },
+  {
+    "name": "Movie.Title.2022.Tel.WEBRip.x264-VXT",
+    "from": "radarr:LanguageParserFixture",
+    "contains": [
+      "telugu"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2022,
+    "edition": "",
+    "release_group": "VXT",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webrip-480p",
+    "languages": [
+      "telugu"
+    ]
+  },
+  {
+    "name": "Movie Title (2019) Proper HDRip - 720p - x264 - HQ Line Auds - [Telugu + Tamil + Hindi + English] - 1.1GB",
+    "from": "radarr:LanguageParserFixture",
+    "contains": [
+      "telugu"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2019,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "hdtv-720p",
+    "languages": [
+      "english",
+      "hindi",
+      "tamil",
+      "telugu"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.HDTV.x264.SK-iCZi",
+    "from": "radarr:LanguageParserFixture",
+    "contains": [
+      "slovak"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 1994,
+    "edition": "",
+    "release_group": "iCZi",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "sdtv",
+    "languages": [
+      "slovak"
+    ]
+  },
+  {
+    "name": "Movie.Title.2019.1080p.HDTV.x265.iNTERNAL.SK-iCZi",
+    "from": "radarr:LanguageParserFixture",
+    "contains": [
+      "slovak"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2019,
+    "edition": "",
+    "release_group": "iCZi",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "hdtv-1080p",
+    "languages": [
+      "slovak"
+    ]
+  },
+  {
+    "name": "Movie.Title.2018.SLOVAK.DUAL.2160p.UHD.BluRay.x265-iCZi",
+    "from": "radarr:LanguageParserFixture",
+    "contains": [
+      "slovak"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2018,
+    "edition": "",
+    "release_group": "iCZi",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-2160p",
+    "languages": [
+      "slovak"
+    ]
+  },
+  {
+    "name": "Movie.Title.1990.SLOVAK.HDTV.x264-iCZi",
+    "from": "radarr:LanguageParserFixture",
+    "contains": [
+      "slovak"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 1990,
+    "edition": "",
+    "release_group": "iCZi",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "sdtv",
+    "languages": [
+      "slovak"
+    ]
+  },
+  {
+    "name": "Movie.Title.2022.LV.WEBRip.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "contains": [
+      "latvian"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2022,
+    "edition": "",
+    "release_group": "LOL",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webrip-480p",
+    "languages": [
+      "latvian"
+    ]
+  },
+  {
+    "name": "Movie.Title.2022.lv.WEBRip.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "contains": [
+      "latvian"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2022,
+    "edition": "",
+    "release_group": "LOL",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webrip-480p",
+    "languages": [
+      "latvian"
+    ]
+  },
+  {
+    "name": "Movie.Title.2022.LATVIAN.WEBRip.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "contains": [
+      "latvian"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2022,
+    "edition": "",
+    "release_group": "LOL",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webrip-480p",
+    "languages": [
+      "latvian"
+    ]
+  },
+  {
+    "name": "Movie.Title.2022.Latvian.WEBRip.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "contains": [
+      "latvian"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2022,
+    "edition": "",
+    "release_group": "LOL",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webrip-480p",
+    "languages": [
+      "latvian"
+    ]
+  },
+  {
+    "name": "Movie.Title.2022.1080p.WEB-DL.DDP5.1.Atmos.H.264.Lat.Eng",
+    "from": "radarr:LanguageParserFixture",
+    "contains": [
+      "latvian"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2022,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-1080p",
+    "languages": [
+      "latvian",
+      "english"
+    ]
+  },
+  {
+    "name": "Movie.Title.2022.1080p.WEB-DL.LAV.RUS-NPPK",
+    "from": "radarr:LanguageParserFixture",
+    "contains": [
+      "latvian"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2022,
+    "edition": "",
+    "release_group": "NPPK",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-1080p",
+    "languages": [
+      "latvian",
+      "russian"
+    ]
+  },
+  {
+    "name": "Movie.Title.1994.Catalan.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "catalan"
+    ]
+  },
+  {
+    "name": "Movie.Title.2024.Catalán.1080p.XviD-LOL",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "catalan"
+    ]
+  },
+  {
+    "name": "Movie.Title.(2024).(Catala.Spanish.Subs).WEBRip.1080p.x264-EAC3",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "catalan"
+    ]
+  },
+  {
+    "name": "Movie.Title.(2024).(Spanish.Catala.English.Subs).BDRip.1080p.x264-EAC3",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "catalan"
+    ]
+  },
+  {
+    "name": "Movie Title [2024] [BDrip 1080p-x264-AC3 5.1 català-español-english+sub]",
+    "from": "radarr:LanguageParserFixture",
+    "folder": true,
+    "contains": [
+      "catalan"
+    ]
+  },
+  {
+    "name": "The.Movie.Name.2016.German.DTS.DL.720p.BluRay.x264-RlsGrp",
+    "from": "radarr:LanguageParserFixture",
+    "languages": [
+      "german",
+      "original"
+    ],
+    "titles": [
+      "The Movie Name"
+    ],
+    "year": 2016,
+    "edition": "",
+    "release_group": "RlsGrp",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "bluray-720p"
+  },
+  {
+    "name": "The.Movie.Name.2016.GERMAN.WEB-DL.h264-RlsGrp",
+    "from": "radarr:LanguageParserFixture",
+    "languages": [
+      "german"
+    ],
+    "titles": [
+      "The Movie Name"
+    ],
+    "year": 2016,
+    "edition": "",
+    "release_group": "RlsGrp",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-480p"
+  },
+  {
+    "name": "The.Movie.Name.2016.GERMAN.WEB.DL.h264-RlsGrp",
+    "from": "radarr:LanguageParserFixture",
+    "languages": [
+      "german"
+    ],
+    "titles": [
+      "The Movie Name"
+    ],
+    "year": 2016,
+    "edition": "",
+    "release_group": "RlsGrp",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-480p"
+  },
+  {
+    "name": "The Movie Name 2016 GERMAN WEB DL h264-RlsGrp",
+    "from": "radarr:LanguageParserFixture",
+    "languages": [
+      "german"
+    ],
+    "titles": [
+      "The Movie Name"
+    ],
+    "year": 2016,
+    "edition": "",
+    "release_group": "RlsGrp",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-480p"
+  },
+  {
+    "name": "The.Movie.Name.2016.GERMAN.WEBDL.h264-RlsGrp",
+    "from": "radarr:LanguageParserFixture",
+    "languages": [
+      "german"
+    ],
+    "titles": [
+      "The Movie Name"
+    ],
+    "year": 2016,
+    "edition": "",
+    "release_group": "RlsGrp",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-480p"
+  },
+  {
+    "name": "Movie.Title.2025.Original.1080P.WEB.H264-RlsGrp",
+    "from": "radarr:LanguageParserFixture",
+    "languages": [
+      "original"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2025,
+    "edition": "",
+    "release_group": "RlsGrp",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-1080p"
+  },
+  {
+    "name": "Movie.Title.2025.Orig.1080P.WEB.H264-RlsGrp",
+    "from": "radarr:LanguageParserFixture",
+    "languages": [
+      "original"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2025,
+    "edition": "",
+    "release_group": "RlsGrp",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-1080p"
+  },
+  {
+    "name": "Movie Title 2025 [HEVC, HDR10, Dolby Vision, WEB-DL 2160p] [Hybrid] 3 XX + Original",
+    "from": "radarr:LanguageParserFixture",
+    "languages": [
+      "original"
+    ],
+    "titles": [
+      "Movie Title"
+    ],
+    "year": 2025,
+    "edition": "",
+    "release_group": null,
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-2160p"
+  },
+  {
+    "name": "The.Movie.Name.2023.German.ML.EAC3.720p.NF.WEB.H264-RlsGrp",
+    "from": "radarr:LanguageParserFixture",
+    "languages": [
+      "german",
+      "original",
+      "english"
+    ],
+    "titles": [
+      "The Movie Name"
+    ],
+    "year": 2023,
+    "edition": "",
+    "release_group": "RlsGrp",
+    "release_hash": "",
+    "imdb_id": "",
+    "tmdb_id": 0,
+    "hardcoded_subs": null,
+    "quality": "webdl-720p"
+  }
+]

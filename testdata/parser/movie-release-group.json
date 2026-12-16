@@ -1,0 +1,968 @@
+[
+  {
+    "name": "Movie.2023.English.HDTV.XviD-LOL[www.abb.com]",
+    "from": "radarr:UrlFixture",
+    "func": "release_group",
+    "release_group": "LOL"
+  },
+  {
+    "name": "Movie Title 2023 English HDTV XviD LOL[www.academy.org]",
+    "from": "radarr:UrlFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Movie Title Now 2023 DVDRip XviD RUNNER[www.aetna.net]",
+    "from": "radarr:UrlFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Movie.Title.2023.DVDRip.XviD-RUNNER[www.alfaromeo.io]",
+    "from": "radarr:UrlFixture",
+    "func": "release_group",
+    "release_group": "RUNNER"
+  },
+  {
+    "name": "Movie.Title.2023.English.HDTV.XviD-LOL[www.abbott.gov]",
+    "from": "radarr:UrlFixture",
+    "func": "release_group",
+    "release_group": "LOL"
+  },
+  {
+    "name": "Movie Title 2023 English HDTV XviD LOL[www.actor.org]",
+    "from": "radarr:UrlFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Movie Title Future 2023 DVDRip XviD RUNNER[www.allstate.net]",
+    "from": "radarr:UrlFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Movie.2009.S01E14.English.HDTV.XviD-LOL",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "LOL"
+  },
+  {
+    "name": "Movie 2009 S01E14 English HDTV XviD LOL",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Acropolis Now S05 EXTRAS DVDRip XviD RUNNER",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Punky.Brewster.S01.EXTRAS.DVDRip.XviD-RUNNER",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "RUNNER"
+  },
+  {
+    "name": "2020.NZ.2011.12.02.PDTV.XviD-C4TV",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "C4TV"
+  },
+  {
+    "name": "Some.Movie.S03E115.DVDRip.XviD-OSiTV",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "OSiTV"
+  },
+  {
+    "name": "Some Movie - S01E01 - Pilot [HTDV-480p]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Some Movie - S01E01 - Pilot [HTDV-720p]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Some Movie - S01E01 - Pilot [HTDV-1080p]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Movie.Name.S04E13.720p.WEB-DL.AAC2.0.H.264-Cyphanix",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Cyphanix"
+  },
+  {
+    "name": "Movie.Name.S02E01.720p.WEB-DL.DD5.1.H.264.mkv",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Series Title S01E01 Episode Title",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Movie.Name- 2014-06-02 - Some Movie.mkv",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Movie.Name S12E17 May 23, 2014.mp4",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Movie.Name - S01E08 - Transistrië, Zuid-Ossetië en Abchazië SDTV.avi",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Movie.Name 10x11 - Wild Movies Cant Be Broken [rl].avi",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "rl"
+  },
+  {
+    "name": "[ www.Torrenting.com ] - Movie.Name.S03E14.720p.HDTV.X264-DIMENSION",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "DIMENSION"
+  },
+  {
+    "name": "Movie.Name S02E09 HDTV x264-2HD [eztv]-[rarbg.com]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "2HD"
+  },
+  {
+    "name": "7s-Movie.Name-s02e01-720p.mkv",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "The.Movie.Name.720p.HEVC.x265-MeGusta-Pre",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "MeGusta"
+  },
+  {
+    "name": "Blue.Movie.Name.S08E05.The.Movie.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb-Rakuv",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "NTb"
+  },
+  {
+    "name": "Movie.Name.S01E13.720p.BluRay.x264-SiNNERS-Rakuvfinhel",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "SiNNERS"
+  },
+  {
+    "name": "Movie.Name.S01E01.INTERNAL.720p.HDTV.x264-aAF-RakuvUS-Obfuscated",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "aAF"
+  },
+  {
+    "name": "Movie.Name.2018.720p.WEBRip.DDP5.1.x264-NTb-postbot",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "NTb"
+  },
+  {
+    "name": "Movie.Name.2018.720p.WEBRip.DDP5.1.x264-NTb-xpost",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "NTb"
+  },
+  {
+    "name": "Movie.Name.S02E24.1080p.AMZN.WEBRip.DD5.1.x264-CasStudio-AsRequested",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "CasStudio"
+  },
+  {
+    "name": "Movie.Name.S04E11.Lamster.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb-AlternativeToRequested",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "NTb"
+  },
+  {
+    "name": "Movie.Name.S16E04.Third.Wheel.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb-GEROV",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "NTb"
+  },
+  {
+    "name": "Movie.NameS10E06.Kid.n.Play.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb-Z0iDS3N",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "NTb"
+  },
+  {
+    "name": "Movie.Name.S02E06.The.House.of.Lords.DVDRip.x264-MaG-Chamele0n",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "MaG"
+  },
+  {
+    "name": "Some.Movie.2013.1080p.BluRay.REMUX.AVC.DTS-X.MA.5.1",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Some.Movie.2013.1080p.BluRay.REMUX.AVC.DTS-MA.5.1",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Movie.Name.2013.1080p.BluRay.REMUX.AVC.DTS-ES.MA.5.1",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "SomeMovie.1080p.BluRay.DTS-X.264.-D-Z0N3.mkv",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "D-Z0N3"
+  },
+  {
+    "name": "SomeMovie.1080p.BluRay.DTS.x264.-Blu-bits.mkv",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Blu-bits"
+  },
+  {
+    "name": "SomeMovie.1080p.BluRay.DTS.x264.-DX-TV.mkv",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "DX-TV"
+  },
+  {
+    "name": "SomeMovie.1080p.BluRay.DTS.x264.-FTW-HS.mkv",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "FTW-HS"
+  },
+  {
+    "name": "SomeMovie.1080p.BluRay.DTS.x264.-VH-PROD.mkv",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "VH-PROD"
+  },
+  {
+    "name": "Some.Dead.Movie.2006.1080p.BluRay.DTS.x264.D-Z0N3",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "D-Z0N3"
+  },
+  {
+    "name": "Movie.Title.2010.720p.BluRay.x264.-[YTS.LT]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "YTS.LT"
+  },
+  {
+    "name": "The.Movie.Title.2013.720p.BluRay.x264-ROUGH [PublicHD]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "ROUGH"
+  },
+  {
+    "name": "Some.Really.Bad.Movie.Title.[2021].1080p.WEB-HDRip.Dual.Audio.[Hindi.[Clean]. .English].x264.AAC.DD.2.0.By.Full4Movies.mkv-xpost",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "The.Movie.Title.2013.1080p.10bit.AMZN.WEB-DL.DDP5.1.HEVC-Vyndros",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Vyndros"
+  },
+  {
+    "name": "Movie.Name.2022.1080p.BluRay.x264-[YTS.AG]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "YTS.AG"
+  },
+  {
+    "name": "Movie.Name.2022.1080p.BluRay.x264-VARYG",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "VARYG"
+  },
+  {
+    "name": "Movie.Title.2019.1080p.AMZN.WEB-Rip.DDP.5.1.HEVC",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Movie Name (2017) [2160p REMUX] [HEVC DV HYBRID HDR10+ Dolby TrueHD Atmos 7 1 24-bit Audio English] [Data Lass]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Movie Name (2017) [2160p REMUX] [HEVC DV HYBRID HDR10+ Dolby TrueHD Atmos 7 1 24-bit Audio English]-DataLass",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "DataLass"
+  },
+  {
+    "name": "Movie Name (2017) (Showtime) (1080p.BD.DD5.1.x265-TheSickle[TAoE])",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "TAoE"
+  },
+  {
+    "name": "Movie Name (2020) [2160p x265 10bit S82 Joy]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Joy"
+  },
+  {
+    "name": "Movie Name (2003) (2160p BluRay X265 HEVC 10bit HDR AAC 7.1 Tigole) [QxR]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "QxR"
+  },
+  {
+    "name": "Ode To Joy (2009) (2160p BluRay x265 10bit HDR Joy)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Joy"
+  },
+  {
+    "name": "Movie Name (2001) 1080p NF WEB-DL DDP2.0 x264-E.N.D",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "E.N.D"
+  },
+  {
+    "name": "Movie Name (2020) [1080p] [WEBRip] [5.1] [YTS.MX]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "YTS.MX"
+  },
+  {
+    "name": "Movie Name.2018.1080p.Blu-ray.Remux.AVC.DTS-HD.MA.5.1.KRaLiMaRKo",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "KRaLiMaRKo"
+  },
+  {
+    "name": "Ode To Joy (2009) (2160p BluRay x265 10bit HDR FreetheFish)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "FreetheFish"
+  },
+  {
+    "name": "Ode To Joy (2009) (2160p BluRay x265 10bit HDR afm72)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "afm72"
+  },
+  {
+    "name": "Ode To Joy (2009) (2160p BluRay x265 10bit HDR)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Movie Name (2012) (1080p BluRay x265 HEVC 10bit AC3 2.0 Anna)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Anna"
+  },
+  {
+    "name": "Movie Name (2019) (1080p BluRay x265 HEVC 10bit AAC 7.1 Q22 Joy)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Joy"
+  },
+  {
+    "name": "Movie Name (2019) (2160p BluRay x265 HEVC 10bit HDR AAC 7.1 Bandi)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Bandi"
+  },
+  {
+    "name": "Movie Name (2009) (1080p HDTV x265 HEVC 10bit AAC 2.0 Ghost)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Ghost"
+  },
+  {
+    "name": "Movie Name in the Movie (2017) (1080p BluRay x265 HEVC 10bit AAC 7.1 Tigole)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Tigole"
+  },
+  {
+    "name": "Mission - Movie Name - Movie Protocol (2011) (1080p BluRay x265 HEVC 10bit AAC 7.1 Tigole)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Tigole"
+  },
+  {
+    "name": "Movie Name (1990) (1080p BluRay x265 HEVC 10bit AAC 5.1 Silence)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Silence"
+  },
+  {
+    "name": "Happy Movie Name (1999) (1080p BluRay x265 HEVC 10bit AAC 5.1 Korean Kappa)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Kappa"
+  },
+  {
+    "name": "Movie Name (2007) Open Matte (1080p AMZN WEB-DL x265 HEVC 10bit AAC 5.1 MONOLITH)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "MONOLITH"
+  },
+  {
+    "name": "Movie-Name (2019) (1080p BluRay x265 HEVC 10bit DTS 7.1 Qman)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Qman"
+  },
+  {
+    "name": "Movie Name - Hell to Ticket (2018) + Extras (1080p BluRay x265 HEVC 10bit AAC 5.1 RZeroX)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "RZeroX"
+  },
+  {
+    "name": "Movie Name (2013) (Diamond Luxe Edition) + Extras (1080p BluRay x265 HEVC 10bit EAC3 7.1 SAMPA)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "SAMPA"
+  },
+  {
+    "name": "Movie Name 1984 (2020) (1080p AMZN WEB-DL x265 HEVC 10bit EAC3 5.1 Silence)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Silence"
+  },
+  {
+    "name": "The.Movie.of.the.Name.1991.REMASTERED.720p.10bit.BluRay.6CH.x265.HEVC-PSA",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "PSA"
+  },
+  {
+    "name": "Movie Name 2016 (1080p BluRay x265 HEVC 10bit DDP 5.1 theincognito)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "theincognito"
+  },
+  {
+    "name": "Movie Name - A History of Movie (2017) (1080p AMZN WEB-DL x265 HEVC 10bit EAC3 2.0 t3nzin)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "t3nzin"
+  },
+  {
+    "name": "Movie Name (2019) (1080p BluRay x265 HEVC 10bit AAC 7.1 Vyndros)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Vyndros"
+  },
+  {
+    "name": "Movie Name (2015) [BDRemux 1080p AVC ES-CAT-EN DTS-HD MA 5.1 Subs][HDO]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "HDO"
+  },
+  {
+    "name": "Movie Name (2015) [BDRemux 1080p AVC EN-CAT-ES DTS-HD MA 5.1 Subs][HDO]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "HDO"
+  },
+  {
+    "name": "Movie Name (2017) [BDRemux 1080p AVC ES DTS 5.1 - EN DTS-HD MA 7.1 Subs][HDO]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "HDO"
+  },
+  {
+    "name": "Movie Name (2006) [BDRemux 1080p AVC ES DTS-HD MA 2.0 - EN DTS-HD MA 5.1 Sub][HDO]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "HDO"
+  },
+  {
+    "name": "Movie Name (2015) [BDRemux 1080p AVC ES-CAT-EN DTS-HD MA 5.1 Subs]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Movie Name (2015) [BDRemux 1080p AVC EN-CAT-ES DTS-HD MA 5.1 Subs]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Movie Name (2015) [BDRemux 1080p AVC EN-ES-CAT DTS-HD MA 5.1 Subs]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Another Crappy Anime Movie Name 1999 [DusIctv] [Blu-ray][MKV][h264][1080p][DTS-HD MA 5.1][Dual Audio][Softsubs (DusIctv)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "DusIctv"
+  },
+  {
+    "name": "Another Crappy Anime Movie Name 1999 [DHD] [Blu-ray][MKV][h264][1080p][AAC 5.1][Dual Audio][Softsubs (DHD)]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "DHD"
+  },
+  {
+    "name": "Another Crappy Anime Movie Name 1999 [SEV] [Blu-ray][MKV][h265 10-bit][1080p][FLAC 5.1][Dual Audio][Softsubs (SEV)]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "SEV"
+  },
+  {
+    "name": "Another Crappy Anime Movie Name 1999 [CtrlHD] [Blu-ray][MKV][h264][720p][AC3 2.0][Dual Audio][Softsubs (CtrlHD)]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "CtrlHD"
+  },
+  {
+    "name": "Crappy Anime Movie Name 2017 [-ZR-] [Blu-ray][MKV][h264][1080p][TrueHD 5.1][Dual Audio][Softsubs (-ZR-)]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "-ZR-"
+  },
+  {
+    "name": "Crappy Anime Movie Name 2017 [XZVN] [Blu-ray][MKV][h264][1080p][TrueHD 5.1][Dual Audio][Softsubs (XZVN)]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "XZVN"
+  },
+  {
+    "name": "Crappy Anime Movie Name 2017 [ADC] [Blu-ray][M2TS (A)][16:9][h264][1080p][TrueHD 5.1][Dual Audio][Softsubs (ADC)]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "ADC"
+  },
+  {
+    "name": "Crappy Anime Movie Name 2017 [Koten_Gars] [Blu-ray][MKV][h264][1080p][TrueHD 5.1][Dual Audio][Softsubs (Koten_Gars)]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Koten_Gars"
+  },
+  {
+    "name": "Crappy Anime Movie Name 2017 [RH] [Blu-ray][MKV][h264 10-bit][1080p][FLAC 5.1][Dual Audio][Softsubs (RH)]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "RH"
+  },
+  {
+    "name": "Yet Another Anime Movie 2012 [Kametsu] [Blu-ray][MKV][h264 10-bit][1080p][FLAC 5.1][Dual Audio][Softsubs (Kametsu)]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Kametsu"
+  },
+  {
+    "name": "Another.Anime.Film.Name.2016.JPN.Blu-Ray.Remux.AVC.DTS-MA.BluDragon",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "BluDragon"
+  },
+  {
+    "name": "A Movie in the Name (1964) (1080p BluRay x265 r00t)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "r00t"
+  },
+  {
+    "name": "Movie Title (2022) (2160p ATV WEB-DL Hybrid H265 DV HDR DDP Atmos 5.1 English - HONE)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "HONE"
+  },
+  {
+    "name": "Movie Title (2009) (2160p PMTP WEB-DL Hybrid H265 DV HDR10+ DDP Atmos 5.1 English - HONE)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "HONE"
+  },
+  {
+    "name": "Movie Title (2022) (1080p PCOK WEB-DL H265 DV HDR DDP Atmos 5.1 English - GiLG)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "GiLG"
+  },
+  {
+    "name": "Movie Title (2022) Extended (2160p PCOK WEB-DL H265 DV HDR DDP Atmos 5.1 English - GiLG)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "GiLG"
+  },
+  {
+    "name": "Why.Cant.You.Use.Normal.Characters.2021.2160p.UHD.HDR10+.BluRay.TrueHD.Atmos.7.1.x265-ZØNEHD",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "ZØNEHD"
+  },
+  {
+    "name": "Movie.Should.Not.Use.Dots.2022.1080p.BluRay.x265.10bit.Tigole)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Tigole"
+  },
+  {
+    "name": "Movie.Should.Not.Use.Dots.2022.1080p.BluRay.x265.10bit.Tigole",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  },
+  {
+    "name": "Movie.Title.2005.2160p.UHD.BluRay.TrueHD 7.1.Atmos.x265 - HQMUX",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "HQMUX"
+  },
+  {
+    "name": "Movie.Name.2022.1080p.BluRay.x264-VARYG (Blue Lock, Multi-Subs)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "VARYG"
+  },
+  {
+    "name": "Movie Title (2023) (1080p BluRay x265 SDR AAC 2.0 English Vyndros)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Vyndros"
+  },
+  {
+    "name": "Movie Title (2010) 1080p BrRip x264 - YIFY",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "YIFY"
+  },
+  {
+    "name": "Movie Title (2011) [BluRay] [1080p] [YTS.MX] [YIFY]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "YIFY"
+  },
+  {
+    "name": "Movie Title (2014) [BluRay] [1080p] [YIFY] [YTS]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "YTS"
+  },
+  {
+    "name": "Movie Title (2018) [BluRay] [1080p] [YIFY] [YTS.LT]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "YTS.LT"
+  },
+  {
+    "name": "Movie Title (2016) (1080p AMZN WEB-DL x265 HEVC 10bit EAC3 5 1 RZeroX) QxR",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "QxR"
+  },
+  {
+    "name": "Movie Title (2016) (1080p AMZN WEB-DL x265 HEVC 10bit EAC3 5 1 Garshasp) QxR",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "QxR"
+  },
+  {
+    "name": "Movie Title 2024 mUHD 10Bits DoVi HDR10 2160p BluRay DD 5 1 x265 - TMd",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "TMd"
+  },
+  {
+    "name": "Movie Title 2024 mUHD 10Bits DoVi HDR10 2160p BluRay DD 5 1 x265 TMd",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "TMd"
+  },
+  {
+    "name": "Movie Title (2024) 2160p WEB-DL ESP DD+ 5.1 ING DD+ 5.1 Atmos DV HDR H.265-Eml HDTeam",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Eml HDTeam"
+  },
+  {
+    "name": "Movie Title(2023) 1080p SkySHO WEB-DL ESP DD+ 5.1 H.264-EML HDTeam",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EML HDTeam"
+  },
+  {
+    "name": "Movie Title (2022) BDFull 1080p DTS-HD MA 5.1 AVC LMain",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "LMain"
+  },
+  {
+    "name": "Movie Title (2024) (1080p BluRay x265 SDR DDP 5.1 English - DarQ)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "DarQ"
+  },
+  {
+    "name": "Movie Title (2024) (1080p BluRay x265 SDR DDP 5.1 English -BEN THE MEN",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "BEN THE MEN"
+  },
+  {
+    "name": "Movie Title 2024 2160p WEB-DL DoVi HDR10+ H265 DDP 5.1 Atmos-126811",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "126811"
+  },
+  {
+    "name": "Movie Title (2025) (1080p BluRay x265 SDR DDP Atmos 7.1 English - Celdra QxR)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "QxR"
+  },
+  {
+    "name": "Movie Title (2025) (1080p BluRay x265 Celdra)",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Celdra"
+  },
+  {
+    "name": "C:\\Test\\Doctor.Series.2005.s01e01.internal.bdrip.x264-archivist.mkv",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "archivist"
+  },
+  {
+    "name": "Some.Movie.S02E04.720p.WEBRip.x264-SKGTV English",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "SKGTV"
+  },
+  {
+    "name": "Some.Movie.S02E04.720p.WEBRip.x264-SKGTV_English",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "SKGTV"
+  },
+  {
+    "name": "Some.Movie.S02E04.720p.WEBRip.x264-SKGTV.English",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "SKGTV"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-RP",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-RP-RP",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-Obfuscation",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-NZBgeek",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-1",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-sample.mkv",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-Scrambled",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-postbot",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-xpost",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-Rakuv",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-Rakuv02",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-Rakuvfinhel",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-Obfuscated",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-WhiteRev",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-BUYMORE",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-AsRequested",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-AlternativeToRequested",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-GEROV",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-Z0iDS3N",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-Chamele0n",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-4P",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-EVO-4Planet",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "EVO"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-DON-AlteZachen",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "DON"
+  },
+  {
+    "name": "Some.Movie.2019.1080p.BDRip.X264.AC3-HarrHD-RePACKPOST",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "HarrHD"
+  },
+  {
+    "name": "[FFF] Invaders of the Movies!! - S01E11 - Someday, With Movies",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "FFF"
+  },
+  {
+    "name": "[HorribleSubs] Invaders of the Movies!! - S01E12 - Movies Going Well!!",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "HorribleSubs"
+  },
+  {
+    "name": "[Anime-Koi] Movies - S01E06 - Guys From Movies",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Anime-Koi"
+  },
+  {
+    "name": "[Anime-Koi] Movies - S01E07 - A High-Grade Movies",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Anime-Koi"
+  },
+  {
+    "name": "[Anime-Koi] Kami-sama Movies 2 - 01 [h264-720p][28D54E2C]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": "Anime-Koi"
+  },
+  {
+    "name": "Terrible.Anime.Title.2020.DBOX.480p.x264-iKaos [v3] [6AFFEF6B]",
+    "from": "radarr:ReleaseGroupParserFixture",
+    "func": "release_group",
+    "release_group": null
+  }
+]

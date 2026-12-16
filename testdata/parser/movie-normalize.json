@@ -1,0 +1,710 @@
+[
+  {
+    "name": "asfd",
+    "from": "radarr:ParserFixture",
+    "func": "normalize_imdb_id",
+    "expected": ""
+  },
+  {
+    "name": "123",
+    "from": "radarr:ParserFixture",
+    "func": "normalize_imdb_id",
+    "expected": "tt0000123"
+  },
+  {
+    "name": "1234567",
+    "from": "radarr:ParserFixture",
+    "func": "normalize_imdb_id",
+    "expected": "tt1234567"
+  },
+  {
+    "name": "tt1234567",
+    "from": "radarr:ParserFixture",
+    "func": "normalize_imdb_id",
+    "expected": "tt1234567"
+  },
+  {
+    "name": "tt12345678",
+    "from": "radarr:ParserFixture",
+    "func": "normalize_imdb_id",
+    "expected": "tt12345678"
+  },
+  {
+    "name": "12345678",
+    "from": "radarr:ParserFixture",
+    "func": "normalize_imdb_id",
+    "expected": "tt12345678"
+  },
+  {
+    "name": "Carnivàle",
+    "from": "radarr:ParserFixture",
+    "func": "clean_title",
+    "expected": "carnivale"
+  },
+  {
+    "name": "Conan",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "conan"
+  },
+  {
+    "name": "Castle (2009)",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "castle2009"
+  },
+  {
+    "name": "Parenthood.2010",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "parenthood2010"
+  },
+  {
+    "name": "Law_and_Order_SVU",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "lawordersvu"
+  },
+  {
+    "name": "CaPitAl",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "capital"
+  },
+  {
+    "name": "peri.od",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "period"
+  },
+  {
+    "name": "this.^&%^**$%@#$!That",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "thisthat"
+  },
+  {
+    "name": "test/test",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "testtest"
+  },
+  {
+    "name": "90210",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "90210"
+  },
+  {
+    "name": "24",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "24"
+  },
+  {
+    "name": "I'm a cyborg, but that's OK",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "imcyborgbutthatsok"
+  },
+  {
+    "name": "Im a cyborg, but thats ok",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "imcyborgbutthatsok"
+  },
+  {
+    "name": "Test: Something à Deux",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "testsomethingdeux"
+  },
+  {
+    "name": "Parler à",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "parlera"
+  },
+  {
+    "name": "The Office",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "theoffice"
+  },
+  {
+    "name": "The Tonight Show With Jay Leno",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "thetonightshowwithjayleno"
+  },
+  {
+    "name": "The.Daily.Show",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "thedailyshow"
+  },
+  {
+    "name": "word.the.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word the word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word-the-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word.and.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word and word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word-and-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word.or.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word or word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word-or-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word.an.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word an word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word-an-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word.of.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word of word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word-of-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word.word.the",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordwordthe"
+  },
+  {
+    "name": "word-word-the",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordwordthe"
+  },
+  {
+    "name": "word-word the",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordwordthe"
+  },
+  {
+    "name": "word.word.and",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordwordand"
+  },
+  {
+    "name": "word-word-and",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordwordand"
+  },
+  {
+    "name": "word-word and",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordwordand"
+  },
+  {
+    "name": "word.word.or",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordwordor"
+  },
+  {
+    "name": "word-word-or",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordwordor"
+  },
+  {
+    "name": "word-word or",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordwordor"
+  },
+  {
+    "name": "word.word.an",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordwordan"
+  },
+  {
+    "name": "word-word-an",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordwordan"
+  },
+  {
+    "name": "word-word an",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordwordan"
+  },
+  {
+    "name": "word.word.of",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordwordof"
+  },
+  {
+    "name": "word-word-of",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordwordof"
+  },
+  {
+    "name": "word-word of",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordwordof"
+  },
+  {
+    "name": "word.theword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordtheword"
+  },
+  {
+    "name": "word theword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordtheword"
+  },
+  {
+    "name": "word-theword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordtheword"
+  },
+  {
+    "name": "wordthe.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordtheword"
+  },
+  {
+    "name": "wordthe-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordtheword"
+  },
+  {
+    "name": "wordthe-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordtheword"
+  },
+  {
+    "name": "word.andword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordandword"
+  },
+  {
+    "name": "word andword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordandword"
+  },
+  {
+    "name": "word-andword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordandword"
+  },
+  {
+    "name": "wordand.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordandword"
+  },
+  {
+    "name": "wordand-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordandword"
+  },
+  {
+    "name": "wordand-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordandword"
+  },
+  {
+    "name": "word.orword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordorword"
+  },
+  {
+    "name": "word orword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordorword"
+  },
+  {
+    "name": "word-orword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordorword"
+  },
+  {
+    "name": "wordor.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordorword"
+  },
+  {
+    "name": "wordor-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordorword"
+  },
+  {
+    "name": "wordor-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordorword"
+  },
+  {
+    "name": "word.aword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordaword"
+  },
+  {
+    "name": "word aword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordaword"
+  },
+  {
+    "name": "word-aword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordaword"
+  },
+  {
+    "name": "worda.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordaword"
+  },
+  {
+    "name": "worda-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordaword"
+  },
+  {
+    "name": "worda-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordaword"
+  },
+  {
+    "name": "word.anword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordanword"
+  },
+  {
+    "name": "word anword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordanword"
+  },
+  {
+    "name": "word-anword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordanword"
+  },
+  {
+    "name": "wordan.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordanword"
+  },
+  {
+    "name": "wordan-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordanword"
+  },
+  {
+    "name": "wordan-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordanword"
+  },
+  {
+    "name": "word.ofword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordofword"
+  },
+  {
+    "name": "word ofword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordofword"
+  },
+  {
+    "name": "word-ofword",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordofword"
+  },
+  {
+    "name": "wordof.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordofword"
+  },
+  {
+    "name": "wordof-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordofword"
+  },
+  {
+    "name": "wordof-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordofword"
+  },
+  {
+    "name": "the.word.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "thewordword"
+  },
+  {
+    "name": "the-word-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "thewordword"
+  },
+  {
+    "name": "the word word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "thewordword"
+  },
+  {
+    "name": "and.word.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "andwordword"
+  },
+  {
+    "name": "and-word-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "andwordword"
+  },
+  {
+    "name": "and word word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "andwordword"
+  },
+  {
+    "name": "or.word.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "orwordword"
+  },
+  {
+    "name": "or-word-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "orwordword"
+  },
+  {
+    "name": "or word word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "orwordword"
+  },
+  {
+    "name": "a.word.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "awordword"
+  },
+  {
+    "name": "a-word-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "awordword"
+  },
+  {
+    "name": "a word word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "awordword"
+  },
+  {
+    "name": "an.word.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "anwordword"
+  },
+  {
+    "name": "an-word-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "anwordword"
+  },
+  {
+    "name": "an word word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "anwordword"
+  },
+  {
+    "name": "of.word.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "ofwordword"
+  },
+  {
+    "name": "of-word-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "ofwordword"
+  },
+  {
+    "name": "of word word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "ofwordword"
+  },
+  {
+    "name": "word.a.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word a word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word-a-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordword"
+  },
+  {
+    "name": "word.a.N.K.L.E.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordankleword"
+  },
+  {
+    "name": "word a N K L E word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordankleword"
+  },
+  {
+    "name": "word-a-N-K-L-E-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordankleword"
+  },
+  {
+    "name": "word.N.K.L.E.a.word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordnkleaword"
+  },
+  {
+    "name": "word N K L E a word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordnkleaword"
+  },
+  {
+    "name": "word-N-K-L-E-a-word",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "wordnkleaword"
+  },
+  {
+    "name": "Tokyo Ghoul A",
+    "from": "radarr:NormalizeTitleFixture",
+    "func": "clean_title",
+    "expected": "tokyoghoula"
+  }
+]

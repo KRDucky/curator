@@ -1,0 +1,19 @@
+Curator
+Copyright (C) the Curator contributors
+Licensed under the GNU General Public License, version 3 or (at your option)
+any later version. See LICENSE.
+
+Third-party code
+================
+
+The release-name parser (internal/parser and its subpackages) and its test
+corpus (testdata/parser) are ported to Go from:
+
+  Sonarr  https://github.com/Sonarr/Sonarr  develop at 5c6c271
+  Radarr  https://github.com/Radarr/Radarr  develop at 6aaf5d3
+
+Copyright (C) the Sonarr and Radarr contributors, licensed under the GNU
+General Public License, version 3. Ported files say so in their header and
+note where Curator's behaviour differs from the original. Because these files
+are under GPL-3.0, a binary built from this repository is distributed under
+GPL-3.0.

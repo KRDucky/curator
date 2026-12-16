@@ -17,7 +17,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 - Database is the only state. No side caches, nothing important only in memory.
 - Titles are identified by provider IDs, never by path or title.
 - User configuration is data edited through forms. No scripting/rules language.
-- Keep Sonarr/Radarr API, TRaSH JSON, Sonarr naming tokens and webhook payloads compatible.
+- Keep Sonarr/Radarr API, TRaSH JSON (and Dictionarry imports), Sonarr naming tokens and webhook payloads compatible.
 - Every skip, rejection or failure records a human-readable reason.
 - Security: follow DESIGN.md "Security baseline" (Ian: solid, not paranoid). Curator is a LAN app, not WAN-facing; the only WAN feature is reverse-proxy support. Signed in by default, secrets encrypted and never sent back to the UI, file operations confined to root folders, no shell for untrusted names, nothing secret in logs.
 - Out of scope: subtitles (Bazarr), encoding (FileFlows), indexer management (Prowlarr, Jackett, NZBHydra2: Curator syncs from them and takes manual Newznab/Torznab feeds, but has no tracker definitions).
@@ -44,7 +44,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 Later: remaining clients, debrid, XDCC, import lists, collections, categories, users/OIDC, tsnet, migration importers.
 
 ## Testing
-- Parser and CF matching: table-driven tests over a release-name corpus; CF results must match real Sonarr/Radarr (compatibility suite in CI).
+- Parser and CF matching: table-driven tests over a release-name corpus (`testdata/parser/`). Names and scores must match what TRaSH-Guides (first) and Dictionarry (second) intend; real Sonarr/Radarr are the baseline in the CI compatibility suite, and a deliberate difference is recorded in the corpus with the upstream result and why (Ian, 2026-12-16).
 - Every migration tested up, down and up again against PostgreSQL (`TEST_DATABASE_URL`; DB tests skip locally without it and fail in CI).
 - Primary keys are `uuid` holding UUIDv7 from `db.NewID()`; timestamps `timestamptz`; structured data `jsonb`.
 - Imports and renames tested against temp directories, including hardlinks and missing files.

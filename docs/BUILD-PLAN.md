@@ -121,6 +121,22 @@ Dependency order: config → db → migrations → jobs → server/health → em
 
 **Checkpoint B (end of milestone 1):** all of the above is green in CI. Then pick up build step 2 (release-name parser), which has no dependency on metadata and can start straight away.
 
+## Milestone 2: release-name parser (build step 2)
+
+Ported from Sonarr and Radarr, then improved where they misparse (Ian, 2026-12-16). Names and scores must come out as TRaSH-Guides (first) and Dictionarry (second) intend; see DESIGN.md "Custom formats" and `testdata/parser/README.md`.
+
+Packages:
+- `internal/parser/rx`: regexp2 with .NET options and a per-match timeout (indexer names are untrusted).
+- `internal/parser/quality`: one Curator quality list with stable keys, mapped to Sonarr's and Radarr's IDs (they clash), source/resolution/modifier, revision. `ParseSeries` follows Sonarr, `ParseMovie` follows Radarr.
+- `internal/parser/language`: one language list mapped to each app's IDs (custom formats use them), with Sonarr and Radarr parsing.
+- `internal/parser`: episode titles and paths (Sonarr), movie titles, years and editions (Radarr), release groups, hashes, title normalisation; one entry point per library mode that fills in quality and languages.
+
+Corpus: every case from the upstream parser fixtures, plus Curator cases for names upstream gets wrong. Each deliberate difference records the upstream result from the app's `/api/v3/parse` and why. Later, the CI compatibility suite runs the same names through real Sonarr/Radarr.
+
+Not in this step: matching a parse to a title in the database (Sonarr's ParsingService), which needs metadata (step 3) and libraries (step 4).
+
+- Done (2026-12-16): about 3,500 corpus cases across `testdata/parser/*.json`. Every ported case passes, and the parser was compared with live Sonarr 5.0.0.3119 and Radarr 7.1.1.11035 (`/api/v3/parse`) on several thousand names: quality, languages, titles and numbers match except the recorded Curator fixes (anime batches and specials, native plus Latin titles, Chinese/Japanese fansub forms, fansub anime movies, multi-season packs, and BR-DISK for "[BD 1080p HEVC]" encodes). Hardened after review: names over 300 characters and names with NUL are refused, each regex match times out at about 25 ms, one parse stops after about 200 ms, and episode ranges over 1,000 (100 seasons) are refused.
+
 ## Risks
 
 | Risk | Impact | Mitigation |
