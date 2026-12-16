@@ -152,6 +152,7 @@ Curator ships as one container image and is designed around it (Ian, 2026-12-15)
 - **Paths are container paths.** Every path field shows the container path and, when it can tell, which volume it sits on. Setup checks that the media and download paths are on the same filesystem (hardlinks and atomic moves need that) and says how to fix the compose mounts when they aren't.
 - **Errors name the fix in Docker terms:** the env var to set or the compose lines to change, ready to copy.
 - **Logs go to stdout** (JSON with `CURATOR_LOG_FORMAT=json`) for `docker logs`; System also shows a live tail.
+- **TrueNAS SCALE 25 is a second target (Ian, 2026-12-16).** Same image, shipped as an app in the TrueNAS catalog's community train (a pull request to `truenas/apps`, `ix-dev/community/curator/`). The app definition lives in `deploy/truenas/curator/` and is tested with the catalog's own `ci.py`; see `deploy/truenas/README.md`. TrueNAS starts the container as `apps` (568:568) with its own permissions container, so the entrypoint runs Curator as given and `PUID`/`PGID` don't apply; the catalog's bundled PostgreSQL 18 service is used, and the health check calls `curator -healthcheck`. Submitting needs published, versioned images (`ghcr.io/krducky/curator`, pinned by digest), an icon and screenshots, and a usable UI, so it waits for the MVP.
 
 ## Sonarr/Radarr compatibility
 Base paths `/sonarr` and `/radarr` (Settings → Sonarr & Radarr API shows the URLs, connected apps by API key, and a 7-day request log; refused calls say why).

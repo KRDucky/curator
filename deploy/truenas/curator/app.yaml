@@ -1,0 +1,43 @@
+annotations:
+  min_scale_version: 25.04.0
+app_version: dev
+capabilities: []
+categories:
+- media
+changelog_url: https://github.com/KRDucky/curator/releases
+date_added: '2026-12-16'
+description: Curator manages TV, anime and movie libraries, a Sonarr and Radarr replacement.
+home: https://github.com/KRDucky/curator
+host_mounts: []
+icon: https://media.sys.truenas.net/apps/curator/icons/icon.png
+keywords:
+- media
+- series
+- anime
+- movies
+lib_version: 2.3.23
+lib_version_hash: 3d26067e8302623d1d0fe93d20f5e38f38268cc39977f1bdc3a9a2b1d2a0e84a
+maintainers:
+- email: dev@truenas.com
+  name: truenas
+  url: https://www.truenas.com/
+name: curator
+risks: []
+run_as_context:
+- description: Container [curator] can run as any non-root user and group.
+  gid: 568
+  group_name: Host group is [apps]
+  uid: 568
+  user_name: Host user is [apps]
+- description: Container [postgres] runs as non-root user and group.
+  gid: 999
+  group_name: Host group is [docker]
+  uid: 999
+  user_name: Host user is [netdata]
+screenshots: []
+sources:
+- https://apps.truenas.com/catalog/curator_community/
+- https://github.com/KRDucky/curator
+title: Curator
+train: community
+version: 1.0.0
