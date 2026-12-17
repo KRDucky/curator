@@ -180,6 +180,12 @@ Second distribution target: the TrueNAS apps catalog, community train. Same imag
 - Done (2026-12-16): app definition in `deploy/truenas/curator/` (app metadata, install form, compose template on catalog library 2.3.23, two test value files), minimum TrueNAS version 25.04. Default port 30670, unique in the catalog. It passed the catalog's `ci.py` against a locally built image: both test files came up healthy, migrations ran, `secret.key` was created as 568:568, and provider keys and a password needing URL escaping got through.
 - Before submitting (at the MVP): publish versioned images to `ghcr.io/krducky/curator` and pin `ix_values.yaml` to `<version>@sha256:…`; set `app_version`; make an icon and screenshots; open an issue in `truenas/apps` first, as their guide asks; re-run `ci.py` against the then-current catalog and library.
 
+## HexOS install script (Ian, 2026-12-16)
+
+Third distribution target: the HexOS app catalog (`eshtek/hexos-app-catalog`). The script installs Curator's TrueNAS catalog app, so it follows the TrueNAS submission.
+- Done (2026-12-16): `deploy/hexos/curator.json` (script version 6, no hooks; port 30670; config and database folders under ApplicationsPerformance; Downloads, Shows and Movies mounted under `/data`). HexOS's validator passes with no errors or warnings for it, and the TrueNAS app deployed healthy with its values expanded.
+- Before submitting (after the TrueNAS catalog accepts Curator): test Custom Install and an update on a HexOS box; hooks for sign-in, root folders and download clients once Curator has its API.
+
 ## Risks
 
 | Risk | Impact | Mitigation |
