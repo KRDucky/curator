@@ -1,0 +1,89 @@
+{
+  "version": 6,
+  "script": {
+    "version": "1.0.0",
+    "changeLog": "Initial"
+  },
+  "requirements": {
+    "locations": [
+      "ApplicationsPerformance",
+      "Downloads",
+      "Shows",
+      "Movies"
+    ],
+    "specifications": [
+      "2CORE",
+      "2GBRAM",
+      "5GB"
+    ],
+    "permissions": [
+      "READ_WRITE_LOCATIONS"
+    ],
+    "ports": [
+      30670
+    ]
+  },
+  "ensure_directories_exists": [
+    {
+      "path": "$LOCATION(ApplicationsPerformance)"
+    },
+    {
+      "path": "$LOCATION(Downloads)",
+      "network_share": true
+    },
+    {
+      "path": "$LOCATION(Shows)",
+      "network_share": true
+    },
+    {
+      "path": "$LOCATION(Movies)",
+      "network_share": true
+    },
+    {
+      "path": "$LOCATION(ApplicationsPerformance)/curator/config",
+      "owner": { "user": "apps" },
+      "snapshot": { "id": "config" }
+    },
+    {
+      "path": "$LOCATION(ApplicationsPerformance)/curator/postgres_data",
+      "owner": { "user": "netdata", "group": "docker" },
+      "snapshot": { "id": "db" }
+    }
+  ],
+  "app_values": {
+    "curator": {
+      "postgres_image_selector": "postgres_18_image",
+      "db_password": "$RANDOM_STRING(32)",
+      "tmdb_api_key": "",
+      "tvdb_api_key": "",
+      "tvdb_pin": "",
+      "additional_envs": []
+    },
+    "network": {
+      "networks": [],
+      "web_port": {
+        "bind_mode": "published",
+        "port_number": "$PORT(30670)"
+      }
+    },
+    "run_as": {
+      "user": 568,
+      "group": 568
+    },
+    "storage": {
+      "config": "$HOST_PATH($LOCATION(ApplicationsPerformance)/curator/config)",
+      "postgres_data": "$HOST_PATH($LOCATION(ApplicationsPerformance)/curator/postgres_data)",
+      "additional_storage": [
+        "$MOUNTED_HOST_PATH($LOCATION(Downloads), /data/downloads)",
+        "$MOUNTED_HOST_PATH($LOCATION(Shows), /data/shows)",
+        "$MOUNTED_HOST_PATH($LOCATION(Movies), /data/movies)"
+      ]
+    },
+    "resources": {
+      "limits": {
+        "cpus": 2,
+        "memory": "$MEMORY(10%, 2048)"
+      }
+    }
+  }
+}

@@ -7,6 +7,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 ## Stack (decided, don't revisit without asking)
 - **Docker first** (Ian, 2026-12-15): the container image is the product. Updates are image pulls (no self-updater); errors name the env var or compose lines to change; paths shown are container paths; logs go to stdout. See DESIGN.md "Docker first".
 - **TrueNAS SCALE 25** (Ian, 2026-12-16) is a second target: the same image as a TrueNAS catalog app, defined in `deploy/truenas/curator/`. See DESIGN.md "Docker first".
+- **HexOS** (Ian, 2026-12-16) is a third target: an install script in `deploy/hexos/` that installs Curator's TrueNAS catalog app with HexOS's folders. See DESIGN.md "Docker first".
 - Go, single binary, UI embedded.
 - PostgreSQL only (15 or newer), via `DATABASE_URL`; no SQLite (Ian, 2026-12-15). Versioned goose migrations tested in CI.
 - `uptrace/bun` as the query layer (`pgdialect`). Env settings use the `CURATOR_` prefix.
