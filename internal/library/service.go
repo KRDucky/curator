@@ -153,9 +153,15 @@ func (s *Service) Refresh(ctx context.Context, id uuid.UUID) (SyncResult, []stri
 		return SyncResult{}, nil, err
 	}
 	if t.Kind != metadata.Series {
-		return SyncResult{}, nil, nil
+		var notes []string
+		s.queueAutomaticNFO(ctx, t, &notes)
+		return SyncResult{}, notes, nil
 	}
-	return s.syncEpisodes(ctx, t, "")
+	res, notes, err := s.syncEpisodes(ctx, t, "")
+	if err == nil {
+		s.queueAutomaticNFO(ctx, t, &notes)
+	}
+	return res, notes, err
 }
 
 func (s *Service) syncEpisodes(ctx context.Context, t Title, mode TrackMode) (SyncResult, []string, error) {

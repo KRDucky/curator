@@ -183,6 +183,9 @@ type ParsedFile struct {
 	Note string `json:"note,omitempty"`
 	// Evidence is the provider IDs found in the file's name and folders.
 	Evidence []Evidence `json:"evidence,omitempty"`
+	// NFO paths refer to the indexed sidecar snapshots and records.
+	NFOPaths []string `json:"nfoPaths,omitempty"`
+	NFOSlots [][2]int `json:"nfoSlots,omitempty"`
 }
 
 // SeriesFile is a file found in a series folder.
@@ -226,6 +229,14 @@ func ReadSeriesFile(folder, rel string, anime bool) SeriesFile {
 	}
 	r, err := parser.ParsePath(folder+"/"+strings.Join(parts, "/"), parserKind(anime))
 	if err != nil || r.Episode == nil {
+		// An opaque filename may still sit in a numbered season folder.
+		// Keep that as context, not as an invented episode number, so an
+		// applicable NFO can identify the episode and check its season.
+		if len(parts) > 1 {
+			if season, ok := parser.ParseSeasonFolder(parts[len(parts)-2]); ok {
+				f.Parsed.Season = &season
+			}
+		}
 		f.Problem = "the file name has no episode numbers Curator can read"
 		if err == parser.ErrTooLong {
 			f.Problem = "the path is too long to read"

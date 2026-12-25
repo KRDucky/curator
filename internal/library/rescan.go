@@ -66,9 +66,7 @@ func (s *Service) RescanTitle(ctx context.Context, id uuid.UUID) (RescanResult, 
 		onDisk[f.path] = f
 	}
 
-	recorded := make(map[string]bool, len(have))
 	for _, f := range have {
-		recorded[f.Path] = true
 		d, ok := onDisk[f.Path]
 		q := s.store.db.NewUpdate().Model((*MediaFile)(nil)).Where("id = ?", f.ID)
 		switch {
@@ -95,13 +93,9 @@ func (s *Service) RescanTitle(ctx context.Context, id uuid.UUID) (RescanResult, 
 		}
 	}
 
-	var fresh []foundFile
-	for _, f := range found {
-		if !recorded[f.path] {
-			fresh = append(fresh, f)
-		}
-	}
-	if err := s.addFiles(ctx, rf, t, fresh, &res.FileCounts, &res.Notes); err != nil {
+	// Existing files keep their episode associations, but their local NFO
+	// evidence is reviewed again; edits may create a Needs you entry.
+	if err := s.addFiles(ctx, rf, t, found, &res.FileCounts, &res.Notes); err != nil {
 		return res, err
 	}
 
@@ -116,6 +110,9 @@ func (s *Service) RescanTitle(ctx context.Context, id uuid.UUID) (RescanResult, 
 				return res, err
 			}
 		}
+	}
+	if res.Files+res.Returned+res.Changed > 0 {
+		s.queueAutomaticNFO(ctx, t, &res.Notes)
 	}
 	if res.Missing+res.Returned+res.Changed+res.Files+res.Unmatched > 0 {
 		s.log.Info("title rescanned", "title", t.Name, "new", res.Files, "missing", res.Missing,

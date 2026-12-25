@@ -416,6 +416,10 @@ var (
 
 	seasonFolderRegex = rx.I(`^(?:S|Season|Saison|Series|Stagione|Sezon)[-_. ]*(?<season>(?<!\d+)\d{1,4}(?!\d+))(?:[_. ]+(?!\d+)|$)`)
 
+	// A plain season directory supplies no episode number. Unlike a
+	// release-named directory, it must not be parsed as an episode.
+	plainSeasonFolderRegex = rx.I(`^(?:S|Season|Saison|Series|Stagione|Sezon)[-_. ]*[0-9]{1,4}$`)
+
 	simpleEpisodeNumberRegex = rx.I(`^[ex]?(?<episode>(?<!\d+)\d{1,3}(?!\d+))(?:[ex-](?<episode>(?<!\d+)\d{1,3}(?!\d+)))?(?:[_. ](?!\d+)(?<remaining>.+)|$)`)
 
 	requestInfoRegex = rx.C(`^(?:\[.+?\])+`)
@@ -603,6 +607,14 @@ func parsePath(path string, opts Options) *EpisodeInfo {
 			}
 			return parseTitle(pathTitle, opts)
 		}
+	}
+
+	// The numbered-file case above has already used the season folder.
+	// If the basename did not parse, joining it to a plain season name
+	// can turn "Season 02/video.mkv" into absolute episode 2. The folder
+	// number is only season context, so leave episode identity unknown.
+	if result == nil && plainSeasonFolderRegex.IsMatch(strings.TrimSpace(bareDir)) {
+		return nil
 	}
 
 	if result == nil {

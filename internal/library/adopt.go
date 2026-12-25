@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/KRDucky/curator/internal/db"
+	"github.com/KRDucky/curator/internal/library/nfo"
 	"github.com/KRDucky/curator/internal/metadata"
 )
 
@@ -117,6 +118,7 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	if err := s.recordFiles(ctx, conf, rf, added.Title, &res); err != nil {
 		return res, err
 	}
+	s.queueAutomaticNFO(ctx, added.Title, &res.Notes)
 	s.log.Info("folder adopted", "path", dir, "title", added.Title.Name, "matched_by", by,
 		"files", res.Files, "unmatched", res.Unmatched)
 	return res, nil
@@ -134,17 +136,74 @@ type folderRead struct {
 // Without a sure match the Identity has the reason. The evidence is what was
 // used.
 func (s *Service) matchFolder(ctx context.Context, conf *Confiner, rf RootFolder, dir string, lib metadata.Library, name FolderName) (Identity, []Evidence, error) {
-	ev := PathEvidence(dir, rf.Path, dir)
-	if len(ev) > 0 {
-		id, err := s.Identify(ctx, lib, name, ev)
-		return id, ev, err
+	idx, err := s.store.openNFOIndex(ctx, rf, lib, dir)
+	if err != nil {
+		return Identity{}, nil, err
 	}
+	defer idx.close()
+
 	var notes []string
+	obs, err := idx.titleNFO(ctx, lib.Kind())
+	if err != nil {
+		return Identity{}, nil, err
+	}
 	files, _, err := walkTitle(ctx, conf, dir, new([]string))
 	if err != nil {
 		return Identity{}, nil, err
 	}
-	ev = insideEvidence(files, rf.Path, dir, lib.Kind())
+	// Inspect movie and anime-cour NFOs inside the folder as well as its
+	// own NFO. Episode metadata is indexed but never used as title IDs.
+	seen := map[string]bool{}
+	for _, o := range obs {
+		seen[o.Path] = true
+	}
+	for _, f := range files {
+		if !IsVideo(f.rel) || extraReason(f.rel) != "" {
+			continue
+		}
+		var local []nfoObservation
+		if lib.Kind() == metadata.Movie {
+			local, err = idx.fileNFO(ctx, lib.Kind(), f)
+		} else {
+			local, err = idx.seasonNFO(ctx, f)
+		}
+		if err != nil {
+			return Identity{}, nil, err
+		}
+		for _, o := range local {
+			if seen[o.Path] || o.Scope == nfo.Episode {
+				continue
+			}
+			seen[o.Path] = true
+			obs = append(obs, o)
+		}
+	}
+
+	pathIDs := PathEvidence(dir, rf.Path, dir)
+	localIDs := titleNFOEvidence(obs)
+	ev := append(localIDs, pathIDs...)
+	if why := nfoProblem(obs, &notes); why != "" {
+		return Identity{Conflict: true, Reason: why, Notes: notes}, ev, nil
+	}
+	// NFO titles are a stronger name hint than directory names. Explicit
+	// IDs, including path tags, must still agree with one another.
+	localName, why := nfoFolderName(name, obs)
+	if why != "" && len(ev) == 0 {
+		return Identity{Conflict: true, Reason: why, Notes: notes}, ev, nil
+	}
+	if why == "" {
+		name = localName
+	}
+	inside := insideEvidence(files, rf.Path, dir, lib.Kind())
+	if len(ev) > 0 && (len(pathIDs) > 0 || len(localIDs) > 0) {
+		if len(distinct(ev)) > 128 {
+			return Identity{Conflict: true, Reason: "too many explicit IDs to reconcile safely", Notes: notes}, ev, nil
+		}
+		id, err := s.Identify(ctx, lib, name, ev)
+		id.Notes = append(notes, id.Notes...)
+		return id, ev, err
+	}
+	ev = inside
 	switch {
 	case len(ev) > maxFileIDs:
 		notes = append(notes, fmt.Sprintf("its files carry %d different IDs, too many to tell the title from", len(ev)))
@@ -152,6 +211,7 @@ func (s *Service) matchFolder(ctx context.Context, conf *Confiner, rf RootFolder
 	case len(ev) > 0:
 		id, err := s.Identify(ctx, lib, name, ev)
 		if err != nil || id.Found || id.Conflict {
+			id.Notes = append(notes, id.Notes...)
 			return id, ev, err
 		}
 		notes = append(notes, id.Reason)
@@ -376,9 +436,9 @@ func (s *Service) addFiles(ctx context.Context, rf RootFolder, t Title, files []
 	if err != nil {
 		return err
 	}
-	recorded := map[string]bool{}
+	recorded := map[string]MediaFile{}
 	for _, f := range have {
-		recorded[f.Path] = true
+		recorded[f.Path] = f
 	}
 	// Files already unmatched are tried again (the provider may list their
 	// episodes now) but only counted if they're new.
@@ -393,16 +453,45 @@ func (s *Service) addFiles(ctx context.Context, rf RootFolder, t Title, files []
 	}
 
 	var check *titleCheck // made for the first file with IDs of its own
+	var idx *nfoIndex
+	var titleObs []nfoObservation
+	if len(files) > 0 {
+		idx, err = s.store.openNFOIndex(ctx, rf, t.Library, t.Path)
+		if err != nil {
+			return err
+		}
+		defer idx.close()
+		titleObs, err = idx.titleNFO(ctx, t.Kind)
+		if err != nil {
+			return err
+		}
+	}
 	for _, f := range files {
-		if recorded[f.path] {
+		if !IsVideo(f.rel) || extraReason(f.rel) != "" {
 			res.Skipped++
 			continue
+		}
+		local, err := idx.fileNFO(ctx, t.Kind, f)
+		if err != nil {
+			return err
+		}
+		obs := append(slices.Clone(titleObs), local...)
+		// A movie.nfo may be both the title and file candidate.
+		obs = uniqueNFOObservations(obs)
+		if existing, ok := recorded[f.path]; ok {
+			if idx != nil {
+				if err := s.reviewRecordedNFO(ctx, rf, t, existing, f, eps, obs, notes, &check, wasUnmatched[f.path], res); err != nil {
+					return err
+				}
+			}
+			continue // never change an existing verified media association
 		}
 		var parsed ParsedFile
 		var episodes []uuid.UUID
 		var pending [][2]int
+		var pendingAbsolute map[[2]int]int
 		problem := ""
-		ev := PathEvidence(f.path, rf.Path, t.Path)
+		ev := append(titleNFOEvidence(obs), PathEvidence(f.path, rf.Path, t.Path)...)
 		if t.Kind == metadata.Movie {
 			mf := ReadMovieFile(folder, f.rel, anime)
 			if mf.Skip != "" {
@@ -424,9 +513,28 @@ func (s *Service) addFiles(ctx context.Context, rf RootFolder, t Title, files []
 				}
 			}
 		}
+		if why := nfoProblem(obs, notes); why != "" {
+			problem = why
+		} else if t.Kind == metadata.Series {
+			n := nfoEpisodes(t, eps, obs, notes)
+			if n.used || n.problem != "" {
+				why := s.settleNFOPlacement(t, eps, ev, parsed, problem, n)
+				if why != "" {
+					problem = why
+				} else {
+					episodes, pending, problem = n.ids, n.pending, ""
+					keepNFOPlacement(&parsed, n)
+					pendingAbsolute = n.absolute
+				}
+			}
+			if problem == "" {
+				problem = seasonNFOProblem(n, eps, episodes, pending)
+			}
+		}
 		parsed.Evidence = ev
+		parsed.NFOPaths = nfoPaths(obs)
 		var cands []Candidate
-		if slices.ContainsFunc(ev, func(e Evidence) bool { return e.Scope != ScopeTitle }) {
+		if slices.ContainsFunc(ev, func(e Evidence) bool { return e.Scope != ScopeTitle || e.Origin == OriginNFO }) {
 			if check == nil {
 				if check, err = s.newTitleCheck(ctx, t, notes); err != nil {
 					return err
@@ -447,7 +555,7 @@ func (s *Service) addFiles(ctx context.Context, rf RootFolder, t Title, files []
 		}
 		if problem == "" {
 			for _, slot := range pending {
-				e, err := s.store.AddPendingEpisode(ctx, t.ID, slot[0], slot[1], 0)
+				e, err := s.store.AddPendingEpisode(ctx, t.ID, slot[0], slot[1], pendingAbsolute[slot])
 				if err != nil {
 					return err
 				}
@@ -487,7 +595,7 @@ func (s *Service) addFiles(ctx context.Context, rf RootFolder, t Title, files []
 		}
 		res.Files++
 	}
-	return nil
+	return idx.pruneMissing(ctx)
 }
 
 // placeEpisodes finds the episodes a file holds. Season-and-episode

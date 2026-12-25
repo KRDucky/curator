@@ -17,6 +17,7 @@ const (
 	JobScan          = "library.scan"           // a root folder: adopt every folder no title owns
 	JobRescanTitle   = "library.rescan-title"   // one title's files
 	JobRescanLibrary = "library.rescan-library" // every title in a library
+	JobNFOExport     = "library.nfo-export"     // write enabled or explicitly requested sidecars
 )
 
 type adoptPayload struct {
@@ -73,6 +74,18 @@ func (s *Service) RegisterJobs(r *jobs.Runner) {
 		_, err := s.RescanLibrary(ctx, p.Library)
 		return jobError(err)
 	})
+	r.Register(JobNFOExport, func(ctx context.Context, job *jobs.Job) error {
+		var p NFOExportRequest
+		if err := job.Decode(&p); err != nil {
+			return jobs.Permanent(err)
+		}
+		out, err := s.ExportNFO(ctx, p)
+		for _, note := range out.Notes {
+			s.log.Info("NFO export", "title", p.Title, "note", note)
+		}
+		return jobError(err)
+	})
+
 }
 
 // jobError makes refusals permanent: retrying won't change the answer.
@@ -115,4 +128,48 @@ func (s *Service) QueueRescanLibrary(ctx context.Context, lib metadata.Library) 
 		return uuid.Nil, fmt.Errorf("unknown library %q", lib)
 	}
 	return jobs.Enqueue(ctx, s.store.db, JobRescanLibrary, rescanLibraryPayload{Library: lib})
+}
+
+// QueueNFOExport queues a protected manual export or approved regeneration.
+func (s *Service) QueueNFOExport(ctx context.Context, req NFOExportRequest) (uuid.UUID, error) {
+	if req.Title == uuid.Nil {
+		return uuid.Nil, refuse("choose a title for NFO export")
+	}
+	return jobs.Enqueue(ctx, s.store.db, JobNFOExport, req)
+}
+
+// queueAutomaticNFO is deliberately separate from the media transaction.
+// Failure to queue a sidecar never rolls back a successful media operation.
+func (s *Service) queueAutomaticNFO(ctx context.Context, t Title, notes *[]string) {
+	cfg, err := s.store.NFOSettings(ctx, t.Library)
+	if err == nil && !cfg.AutoWrite {
+		return
+	}
+	if err == nil {
+		_, err = s.QueueNFOExport(ctx, NFOExportRequest{Title: t.ID, Regenerate: true, Automatic: true})
+	}
+	if err != nil {
+		*notes = append(*notes, "NFO export could not be queued: "+err.Error())
+		s.log.Warn("NFO export could not be queued", "title", t.ID, "error", err)
+	}
+}
+
+// QueueNFOExportLibrary queues one independently retryable job per title.
+func (s *Service) QueueNFOExportLibrary(ctx context.Context, lib metadata.Library, regenerate bool) ([]uuid.UUID, error) {
+	if !validLibrary(lib) {
+		return nil, fmt.Errorf("unknown library %q", lib)
+	}
+	titles, err := s.store.Titles(ctx, lib)
+	if err != nil {
+		return nil, err
+	}
+	var ids []uuid.UUID
+	for _, title := range titles {
+		id, err := s.QueueNFOExport(ctx, NFOExportRequest{Title: title.ID, Regenerate: regenerate})
+		if err != nil {
+			return ids, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, nil
 }

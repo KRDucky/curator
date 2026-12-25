@@ -18,6 +18,8 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 ## Rules
 - Database is the only state. No side caches, nothing important only in memory.
 - Titles are identified by provider IDs, never by path or title.
+- Extract explicit IMDb/TMDB/TVDB/AniDB/AniList IDs from files and relevant parent folders during indexing; recognise both `provider` and `providerid` tags, reconcile all IDs with NFOs and kind/episode mappings, and flag conflicts (DESIGN.md "Provider IDs in files and folders").
+- Read and write Kodi/Jellyfin-compatible NFO metadata in all four libraries. Use validated NFO provider IDs during adoption and indexing, preserve existing sidecars, and keep PostgreSQL authoritative (DESIGN.md "Local metadata (NFO read and write)").
 - User configuration is data edited through forms. No scripting/rules language.
 - Keep Sonarr/Radarr API, TRaSH JSON (and Dictionarry imports), Sonarr naming tokens and webhook payloads compatible.
 - Every skip, rejection or failure records a human-readable reason.
@@ -36,7 +38,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 1. Repo skeleton, config, DB layer + migrations (PostgreSQL), job queue, health endpoint, CI running tests against PostgreSQL.
 2. Release-name parser with a test corpus (scene, anime absolute, fansub, CRC32, batches).
 3. Metadata: TMDB + TVDB + AniList with DB caching; internal IDs and provider-ID mapping.
-4. Libraries, series/movie models, linked films, root folders, adopt-in-place import, reverse parsing.
+4. Libraries, series/movie models, linked films, root folders, adopt-in-place import, reverse parsing, NFO reading/writing and provider-ID indexing.
 5. Custom formats with regexp2 + TRaSH import/sync; quality profiles; decision engine with stored traces; release tester.
 6. Prowlarr, Jackett and NZBHydra2 sync + manual Newznab/Torznab; SABnzbd + qBittorrent; move-after-seeding.
 7. ffprobe integration; naming token engine; rename.

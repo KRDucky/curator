@@ -399,7 +399,7 @@ func (l *lookup) identify(ctx context.Context, name FolderName, ev []Evidence) (
 			return Identity{Conflict: true, Reason: fmt.Sprintf("%s is a %s's, and this library holds %s", e.text(), kindSingular(e.Kind), kindPlural(kind))}, nil
 		}
 	}
-	strict := slices.ContainsFunc(ev, func(e Evidence) bool { return e.Scope == ScopeTitle })
+	strict := slices.ContainsFunc(ev, func(e Evidence) bool { return e.Scope == ScopeTitle || e.Origin == OriginNFO })
 	// The library's preferred provider comes first: the title is added by it.
 	rank := func(e Evidence) int {
 		if ids, _, _ := l.routes(e.ID); len(ids) > 0 {
@@ -615,8 +615,11 @@ func (s *Service) newTitleCheck(ctx context.Context, t Title, notes *[]string) (
 // episodes the file's name puts it on, nil when it names none.
 func (c *titleCheck) check(ctx context.Context, ev []Evidence, eps []Episode, on []uuid.UUID) (string, []Candidate, error) {
 	for _, e := range distinct(ev) {
-		if e.Scope == ScopeTitle {
+		if e.Scope == ScopeTitle && e.Origin != OriginNFO {
 			continue
+		}
+		if e.Origin == OriginNFO && e.Kind != "" && e.Kind != c.t.Kind {
+			return fmt.Sprintf("%s has the wrong metadata kind for %s", c.where(e), c.t.Name), nil, nil
 		}
 		if e.Kind != metadata.Movie || c.t.Kind == metadata.Movie {
 			if c.item.Has(e.ID) {

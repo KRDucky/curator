@@ -31,5 +31,8 @@
   {"name": "/C/Test/Series Title/Series Title S02 10.mkv", "from": "sonarr:PathParserFixture", "func": "path", "episode_numbers": [10], "season_numbers": [2], "absolute_episode_numbers": [], "full_season": false},
   {"name": "/C/Test/Series Title S01 02/Series Title S02 01 1080p WEB-DL.mkv", "from": "sonarr:PathParserFixture", "func": "path", "episode_numbers": [1], "season_numbers": [2], "absolute_episode_numbers": [], "full_season": false},
   {"name": "01-03/The Series Title (2010) - 1x01-02-03 - Episode Title HDTV-720p Proper", "from": "sonarr:PathParserFixture", "func": "path", "series_title": "The Series Title (2010)", "season_numbers": [1], "episode_numbers": [1, 2, 3], "absolute_episode_numbers": [], "full_season": false},
-  {"name": "Season 2/E05-06 - Episode Title HDTV-720p Proper", "from": "sonarr:PathParserFixture", "func": "path", "series_title": "", "season_numbers": [2], "episode_numbers": [5, 6], "absolute_episode_numbers": [], "full_season": false}
+  {"name": "Season 2/E05-06 - Episode Title HDTV-720p Proper", "from": "sonarr:PathParserFixture", "func": "path", "series_title": "", "season_numbers": [2], "episode_numbers": [5, 6], "absolute_episode_numbers": [], "full_season": false},
+  {"name": "Unrecognizable folder/Season 01/picture.mkv", "from": "curator", "func": "path", "null": true},
+  {"name": "Unrecognizable anime/Season 02 [anidb-200]/video.mkv", "from": "curator", "func": "path", "null": true},
+  {"name": "Show/Season 02/05.mkv", "from": "curator", "func": "path", "season_numbers": [2], "episode_numbers": [5], "absolute_episode_numbers": [], "full_season": false}
 ]
