@@ -182,7 +182,8 @@ func (s *Service) matchFolder(ctx context.Context, conf *Confiner, rf RootFolder
 	pathIDs := PathEvidence(dir, rf.Path, dir)
 	localIDs := titleNFOEvidence(obs)
 	ev := append(localIDs, pathIDs...)
-	if why := nfoProblem(obs, &notes); why != "" {
+	// IDs in the folder's own path identify it without a sidecar.
+	if why := nfoProblem(obs, &notes, len(pathIDs) > 0); why != "" {
 		return Identity{Conflict: true, Reason: why, Notes: notes}, ev, nil
 	}
 	// NFO titles are a stronger name hint than directory names. Explicit
@@ -465,6 +466,7 @@ func (s *Service) addFiles(ctx context.Context, rf RootFolder, t Title, files []
 		if err != nil {
 			return err
 		}
+		titleObs = othersNFO(titleObs)
 	}
 	for _, f := range files {
 		if !IsVideo(f.rel) || extraReason(f.rel) != "" {
@@ -478,7 +480,11 @@ func (s *Service) addFiles(ctx context.Context, rf RootFolder, t Title, files []
 		obs := append(slices.Clone(titleObs), local...)
 		// A movie.nfo may be both the title and file candidate.
 		obs = uniqueNFOObservations(obs)
+		if t.Kind == metadata.Movie {
+			obs = othersNFO(obs)
+		}
 		if existing, ok := recorded[f.path]; ok {
+			obs = othersNFO(obs)
 			if idx != nil {
 				if err := s.reviewRecordedNFO(ctx, rf, t, existing, f, eps, obs, notes, &check, wasUnmatched[f.path], res); err != nil {
 					return err
@@ -513,7 +519,16 @@ func (s *Service) addFiles(ctx context.Context, rf RootFolder, t Title, files []
 				}
 			}
 		}
-		if why := nfoProblem(obs, notes); why != "" {
+		if problem == "" {
+			obs = othersNFO(obs)
+		}
+		// The title is known by now, and a readable file name says which
+		// episodes; only an unreadable sidecar of an unreadable name matters.
+		why := nfoProblem(titleObs, notes, true)
+		if why == "" {
+			why = nfoProblem(local, notes, problem == "")
+		}
+		if why != "" {
 			problem = why
 		} else if t.Kind == metadata.Series {
 			n := nfoEpisodes(t, eps, obs, notes)

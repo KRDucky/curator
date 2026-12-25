@@ -70,6 +70,10 @@ type nfoObservation struct {
 	Document nfo.Document
 	Snapshot nfo.Snapshot
 	Err      error
+	// Own is a sidecar Curator exported and nobody has changed since. It
+	// repeats what the database said then, so it can identify a folder the
+	// database doesn't know, but is never evidence against a title it does.
+	Own bool
 }
 
 // nfoIndex is one scan of one title. Shared tvshow/season/movie sidecars
@@ -81,6 +85,8 @@ type nfoIndex struct {
 	store  *Store
 	cache  map[string]nfoObservation
 	stored map[string]nfo.Kind
+	// exported holds the fingerprints of Curator's own last exports.
+	exported map[string]nfo.Snapshot
 }
 
 func (s *Store) openNFOIndex(ctx context.Context, rf RootFolder, lib metadata.Library, title string) (*nfoIndex, error) {
@@ -96,18 +102,29 @@ func (s *Store) openNFOIndex(ctx context.Context, rf RootFolder, lib metadata.Li
 		return nil, err
 	}
 	var stored []struct {
-		Path  string
-		Scope nfo.Kind
+		Path     string
+		Scope    nfo.Kind
+		Exported string
 	}
-	if err := s.db.NewRaw("SELECT path,scope FROM library_nfo_sidecars WHERE root_folder_id=? AND title_path=?", rf.ID, title).Scan(ctx, &stored); err != nil {
+	if err := s.db.NewRaw("SELECT path,scope,coalesce(exported_snapshot::text,'') AS exported FROM library_nfo_sidecars WHERE root_folder_id=? AND title_path=?", rf.ID, title).Scan(ctx, &stored); err != nil {
 		root.Close()
 		return nil, err
 	}
 	paths := make(map[string]nfo.Kind, len(stored))
+	exported := map[string]nfo.Snapshot{}
 	for _, row := range stored {
 		paths[row.Path] = row.Scope
+		if row.Exported == "" {
+			continue
+		}
+		var snap nfo.Snapshot
+		if err := json.Unmarshal([]byte(row.Exported), &snap); err != nil {
+			root.Close()
+			return nil, fmt.Errorf("read the export record of %s: %w", row.Path, err)
+		}
+		exported[row.Path] = snap
 	}
-	return &nfoIndex{root: root, rf: rf, title: title, store: s, cache: map[string]nfoObservation{}, stored: paths}, nil
+	return &nfoIndex{root: root, rf: rf, title: title, store: s, cache: map[string]nfoObservation{}, stored: paths, exported: exported}, nil
 }
 
 func (i *nfoIndex) close() {
@@ -144,13 +161,16 @@ func (i *nfoIndex) read(ctx context.Context, p string, kind nfo.Kind) (nfoObserv
 		if err == nil && row.ReadError == "" {
 			var snap nfo.Snapshot
 			if json.Unmarshal([]byte(row.Snapshot), &snap) == nil &&
-				json.Unmarshal([]byte(row.Document), &cached) == nil && len(cached.Records) > 0 {
+				json.Unmarshal([]byte(row.Document), &cached) == nil && len(cached.Records) > 0 && cached.Reader == nfo.ReaderVersion {
 				prior = &snap
 			}
 		}
 	}
 	doc, snapshot, readErr := nfo.ReadSidecarCached(i.root, rel, prior, cached)
 	o := nfoObservation{Path: p, Scope: kind, Document: doc, Snapshot: snapshot, Err: readErr}
+	if last, ok := i.exported[p]; ok && readErr == nil && snapshot.Exists {
+		o.Own = last.Equal(snapshot)
+	}
 	_, indexed := i.stored[p]
 	if (snapshot.Exists || readErr != nil || indexed) &&
 		(prior == nil || readErr != nil || !prior.Equal(snapshot)) {
@@ -269,11 +289,13 @@ func (i *nfoIndex) seasonNFO(ctx context.Context, f foundFile) ([]nfoObservation
 
 // nfoProblem returns actionable metadata errors. Plain scene release NFOs
 // are noted but are not identification evidence or a reason to reject a video.
-func nfoProblem(obs []nfoObservation, notes *[]string) string {
+// So is any sidecar that can't be read when settled says the answer is certain
+// without it; one that can be read and disagrees is always a problem.
+func nfoProblem(obs []nfoObservation, notes *[]string, settled bool) string {
 	for _, o := range obs {
 		if o.Err != nil {
 			reason := fmt.Sprintf("%s: %v", o.Path, o.Err)
-			if errors.Is(o.Err, nfo.ErrNotMetadata) {
+			if settled || errors.Is(o.Err, nfo.ErrNotMetadata) {
 				if !slices.Contains(*notes, reason) {
 					*notes = append(*notes, reason)
 				}
@@ -360,6 +382,11 @@ func nfoFolderName(name FolderName, obs []nfoObservation) (FolderName, string) {
 		return local, ""
 	}
 	return name, ""
+}
+
+// othersNFO leaves out Curator's own unchanged exports.
+func othersNFO(obs []nfoObservation) []nfoObservation {
+	return slices.DeleteFunc(slices.Clone(obs), func(o nfoObservation) bool { return o.Own })
 }
 
 func uniqueNFOObservations(obs []nfoObservation) []nfoObservation {

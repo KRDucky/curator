@@ -117,6 +117,9 @@ type reading struct {
 	// way to look the ID up at all, so nothing speaks against it.
 	why     string
 	checked bool
+	// wrongKind is set when the lists say it's a movie's ID in a series
+	// library, or a series' in a movie library.
+	wrongKind bool
 	// also holds the other titles it leads to, when it's ambiguous.
 	also []reading
 }
@@ -252,7 +255,7 @@ func (l *lookup) find(ctx context.Context, id metadata.ID) (reading, error) {
 func (l *lookup) lookUp(ctx context.Context, id metadata.ID) (reading, error) {
 	routes, why, wrongKind := l.routes(id)
 	if len(routes) == 0 {
-		return reading{why: why, checked: wrongKind}, nil
+		return reading{why: why, checked: wrongKind, wrongKind: wrongKind}, nil
 	}
 	var whys []string
 	var got, clashing []reading // different titles
@@ -379,7 +382,9 @@ type Identity struct {
 //
 // Every ID must lead to the same title. An ID Curator has no way to look up
 // is noted; one that's looked up in vain stops the match, unless the evidence
-// comes only from inside the folder, where an ID may be an episode's.
+// comes only from inside the folder, where an ID may be an episode's. In an
+// NFO such an ID is only noted once another has identified the title: media
+// managers write every ID they have, including ones no provider here knows.
 func (s *Service) Identify(ctx context.Context, lib metadata.Library, name FolderName, ev []Evidence) (Identity, error) {
 	l, err := s.newLookup(ctx, lib)
 	if err != nil {
@@ -463,7 +468,12 @@ func (l *lookup) identify(ctx context.Context, name FolderName, ev []Evidence) (
 		case !r.checked:
 			out.Notes = append(out.Notes, fmt.Sprintf("%s couldn't be checked: %s", e.text(), r.why))
 		default:
-			unsure = append(unsure, fmt.Sprintf("%s doesn't lead to a %s Curator can look up (%s)", e.text(), kindSingular(kind), r.why))
+			why := fmt.Sprintf("%s doesn't lead to a %s Curator can look up (%s)", e.text(), kindSingular(kind), r.why)
+			if e.Origin == OriginNFO && !r.wrongKind {
+				out.Notes = append(out.Notes, why)
+			} else {
+				unsure = append(unsure, why)
+			}
 		}
 	}
 	if len(other) > 0 {
@@ -510,7 +520,7 @@ func (l *lookup) leadsNowhere(ctx context.Context, name FolderName, ev []Evidenc
 		}
 		whys = append(whys, r.why)
 	}
-	reason := fmt.Sprintf("its %s %s doesn't lead to a %s Curator can look up", strings.Join(tags, ", "), plural(len(tags), "tag", "tags"), kindSingular(kind))
+	reason := fmt.Sprintf("its %s %s lead to a %s Curator can look up", strings.Join(tags, ", "), plural(len(tags), "tag doesn't", "tags don't"), kindSingular(kind))
 	if whys = slices.DeleteFunc(dedupe(whys), func(s string) bool { return s == "" }); len(whys) > 0 {
 		reason += " (" + strings.Join(whys, "; ") + ")"
 	}
@@ -646,7 +656,7 @@ func (c *titleCheck) check(ctx context.Context, ev []Evidence, eps []Episode, on
 		case same:
 		case r.found:
 			return fmt.Sprintf("%s is %s, not %s", c.where(e), r.name(), c.t.Name), r.candidates(nil), nil
-		case !r.checked:
+		case !r.checked, e.Origin == OriginNFO && !r.wrongKind:
 			if n := fmt.Sprintf("%s couldn't be checked: %s", tagText(e.ID), r.why); !slices.Contains(*c.notes, n) {
 				*c.notes = append(*c.notes, n)
 			}

@@ -87,11 +87,15 @@ type Record struct {
 	Countries     []string
 	Season        *int
 	Episode       *int
-	Absolute      *int
-	LegacyRating  string
-	Ratings       []Rating
-	Locked        bool // lockdata or lockedfields; never automatically modify
-	Notes         []string
+	// EpisodeEnd is the last episode of a file holding several, when one
+	// record covers them all (Jellyfin's episodenumberend). It is only set
+	// when it is after Episode.
+	EpisodeEnd   *int
+	Absolute     *int
+	LegacyRating string
+	Ratings      []Rating
+	Locked       bool // lockdata or lockedfields; never automatically modify
+	Notes        []string
 }
 
 // Document can contain several consecutive episode records. URLOnly is
@@ -100,7 +104,13 @@ type Record struct {
 type Document struct {
 	Records []Record
 	URLOnly bool
+	// Reader is the ReaderVersion that read the document, so one stored by
+	// an older reader is read again rather than trusted.
+	Reader int
 }
+
+// ReaderVersion goes up whenever the same file would be read differently.
+const ReaderVersion = 2
 
 // Detail controls the amount of metadata in an export.
 type Detail int
