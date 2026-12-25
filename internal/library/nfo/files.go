@@ -144,7 +144,7 @@ func ReadSidecarCached(root *os.Root, rel string, prior *Snapshot, cached Docume
 	if err != nil || !snapshot.Exists {
 		return Document{}, snapshot, err
 	}
-	if prior != nil && prior.equal(snapshot) && len(cached.Records) > 0 {
+	if prior != nil && prior.equal(snapshot) && len(cached.Records) > 0 && cached.Reader == ReaderVersion {
 		return cached, snapshot, nil
 	}
 	doc, _, err := parseBytes(data)

@@ -79,7 +79,9 @@ Synthetic fixtures exercise representative Kodi/Jellyfin-style movie,
 series and multi-episode metadata. The parent library package integrates
 these helpers through `nfo_index.go`, `nfo_episodes.go`, `nfo_review.go`
 and `nfo_export.go` (migration 00009). See `nfo_integration_test.go` for
-end-to-end adoption/export cases. These PostgreSQL tests require the
+end-to-end adoption/export cases, and `nfo_realworld_test.go` for sidecars
+as other software writes them. Raise `ReaderVersion` whenever the same file
+would be read differently, so stored documents are read again. These PostgreSQL tests require the
 project's test database and Go dependencies; live consumer interoperability
 is still outstanding. Automatic sidecar writes are opt-in per library.
 

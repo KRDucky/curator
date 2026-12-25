@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"regexp"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -47,6 +48,50 @@ func readBounded(r io.Reader) ([]byte, error) {
 	return b, nil
 }
 
+// metadataRoot finds the start of a metadata record. Text without one is a
+// release group's notes or some other file, whatever its encoding.
+var metadataRoot = regexp.MustCompile(`<(?:movie|tvshow|season|episodedetails)(?:[\s/>]|$)`)
+
+// webLinks returns the lines of s when every one is a web address.
+func webLinks(s string) ([]string, bool) {
+	var links []string
+	for _, line := range strings.Split(s, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		if !strings.HasPrefix(line, "https://") && !strings.HasPrefix(line, "http://") || strings.ContainsAny(line, " \t") {
+			return nil, false
+		}
+		links = append(links, line)
+	}
+	return links, len(links) > 0
+}
+
+// parseLinks reads an NFO of nothing but web addresses. Radarr writes one
+// for TMDB and one for IMDb. Addresses of unknown sites are ignored.
+func parseLinks(s string) (Document, bool) {
+	links, ok := webLinks(s)
+	if !ok {
+		return Document{}, false
+	}
+	var r Record
+	for _, link := range links {
+		ref, ok := parseReference(link)
+		if !ok {
+			continue
+		}
+		if r.Kind == Unknown {
+			r.Kind = ref.Records[0].Kind
+		}
+		r.readLink(ref.Records[0])
+	}
+	if len(r.IDs) == 0 {
+		return Document{}, false
+	}
+	return Document{URLOnly: true, Records: []Record{r}, Reader: ReaderVersion}, true
+}
+
 func parseBytes(data []byte) (Document, []parsedRecord, error) {
 	if len(data) > MaxBytes {
 		return Document{}, nil, ErrTooLarge
@@ -56,15 +101,29 @@ func parseBytes(data []byte) (Document, []parsedRecord, error) {
 		bom = 3
 	}
 	raw := data[bom:]
-	if !utf8.Valid(raw) {
-		return Document{}, nil, fmt.Errorf("%w: expected UTF-8", ErrInvalid)
+	if bytes.HasPrefix(raw, []byte{0xff, 0xfe}) || bytes.HasPrefix(raw, []byte{0xfe, 0xff}) {
+		return Document{}, nil, fmt.Errorf("%w: expected UTF-8, found UTF-16", ErrInvalid)
 	}
 	trimmed := bytes.TrimSpace(raw)
 	if !bytes.HasPrefix(trimmed, []byte("<")) {
-		if doc, ok := parseReference(string(trimmed)); ok {
+		if doc, ok := parseLinks(string(trimmed)); ok {
 			return doc, nil, nil
 		}
 		return Document{}, nil, ErrNotMetadata
+	}
+	if !metadataRoot.Match(raw) {
+		return Document{}, nil, ErrNotMetadata
+	}
+	if !utf8.Valid(raw) {
+		return Document{}, nil, fmt.Errorf("%w: expected UTF-8", ErrInvalid)
+	}
+	// Kodi, Sonarr and Radarr allow web addresses after the XML. They
+	// aren't XML themselves ("&" in a query), so take them off first.
+	var links []string
+	if end := bytes.LastIndexByte(raw, '>') + 1; end < len(raw) {
+		if found, ok := webLinks(string(raw[end:])); ok {
+			links, raw = found, raw[:end]
+		}
 	}
 
 	dec := xml.NewDecoder(bytes.NewReader(raw))
@@ -90,7 +149,7 @@ func parseBytes(data []byte) (Document, []parsedRecord, error) {
 		case xml.Directive:
 			return Document{}, nil, fmt.Errorf("%w: XML directives and DTDs are not allowed", ErrInvalid)
 		case xml.ProcInst:
-			if t.Target != "xml" || depth != 0 || len(parsed) != 0 {
+			if t.Target != "xml" || depth != 0 {
 				return Document{}, nil, fmt.Errorf("%w: unexpected XML processing instruction", ErrInvalid)
 			}
 		case xml.StartElement:
@@ -126,6 +185,7 @@ func parseBytes(data []byte) (Document, []parsedRecord, error) {
 				for _, f := range current.fields {
 					current.record.readField(f)
 				}
+				current.record.settleRange()
 				parsed = append(parsed, current)
 			}
 			depth--
@@ -138,7 +198,15 @@ func parseBytes(data []byte) (Document, []parsedRecord, error) {
 	if depth != 0 || len(parsed) == 0 {
 		return Document{}, nil, fmt.Errorf("%w: no complete metadata record", ErrInvalid)
 	}
-	doc := Document{}
+	// An address after an episode is its show's page, not the episode's.
+	if r := &parsed[0].record; r.Kind == Movie || r.Kind == Show {
+		for _, link := range links {
+			if ref, ok := parseReference(link); ok {
+				r.readLink(ref.Records[0])
+			}
+		}
+	}
+	doc := Document{Reader: ReaderVersion}
 	for _, p := range parsed {
 		doc.Records = append(doc.Records, p.record)
 	}
@@ -175,8 +243,8 @@ func (r *Record) readField(f field) {
 		r.readID(provider, v, name, strings.EqualFold(def, "true") || def == "1")
 		return
 	}
-	if p, ok := strings.CutSuffix(name, "id"); ok && knownProvider(p) {
-		r.readID(p, v, name, false)
+	if p, ok := strings.CutSuffix(name, "id"); ok && knownProvider(strings.TrimSuffix(p, "_")) {
+		r.readID(strings.TrimSuffix(p, "_"), v, name, false)
 		return
 	}
 	switch name {
@@ -221,13 +289,17 @@ func (r *Record) readField(f field) {
 			r.Year = *n
 		}
 	case "runtime":
-		if n := r.number(name, v, 1); n != nil {
-			r.Runtime = *n
+		// Only descriptive, and written in many ways ("45 min"): a value
+		// that can't be read says nothing against the rest.
+		if n, err := strconv.Atoi(v); err == nil && n > 0 && n <= 1_000_000 {
+			r.Runtime = n
 		}
-	case "season":
+	case "season", "seasonnumber":
 		r.Season = r.recordNumber(r.Season, name, v, 0)
 	case "episode":
 		r.Episode = r.recordNumber(r.Episode, name, v, 0)
+	case "episodenumberend":
+		r.EpisodeEnd = r.recordNumber(r.EpisodeEnd, name, v, 1)
 	case "absolute_number", "absoluteepisode", "absolute":
 		r.Absolute = r.recordNumber(r.Absolute, name, v, 1)
 	case "rating":
@@ -257,12 +329,30 @@ func (r *Record) readID(provider, value, source string, def bool) {
 	if !knownProvider(strings.TrimSpace(provider)) {
 		return // unknown IDs remain untouched in existing XML
 	}
+	// Writers leave an ID they don't have empty, zero or -1.
+	bare := strings.TrimPrefix(strings.ToLower(strings.TrimSpace(value)), "tt")
+	if strings.Trim(bare, "0") == "" || bare == "-1" {
+		return
+	}
 	id, ok := normalizeID(provider, value)
 	if !ok {
 		r.Notes = append(r.Notes, fmt.Sprintf("invalid %s ID in %s", provider, source))
 		return
 	}
 	id.Source, id.Default = source, def
+	r.addID(id)
+}
+
+// readLink adds the ID of a provider's page, which must be for this kind.
+func (r *Record) readLink(ref Record) {
+	if ref.Kind != Unknown && r.Kind != Unknown && ref.Kind != r.Kind {
+		r.Notes = append(r.Notes, fmt.Sprintf("its %s link is for a %s", ref.IDs[0].Provider, ref.Kind))
+		return
+	}
+	r.addID(ref.IDs[0])
+}
+
+func (r *Record) addID(id ProviderID) {
 	for _, old := range r.IDs {
 		if old.Provider == id.Provider && old.Value != id.Value &&
 			!multipleIDs(r.Kind, id.Provider) {
@@ -273,8 +363,24 @@ func (r *Record) readID(provider, value, source string, def bool) {
 	r.IDs = append(r.IDs, id)
 }
 
+// settleRange checks an episode range once both ends are known.
+func (r *Record) settleRange() {
+	if r.EpisodeEnd == nil {
+		return
+	}
+	switch {
+	case r.Episode == nil || *r.EpisodeEnd == *r.Episode:
+		r.EpisodeEnd = nil
+	case *r.EpisodeEnd < *r.Episode || *r.EpisodeEnd-*r.Episode >= MaxRecords:
+		r.Notes = append(r.Notes, "invalid episodenumberend number")
+		r.EpisodeEnd = nil
+	}
+}
+
+// number reads a number of at least min. Writers use -1, and 0 where that
+// isn't a possible value, for a number they don't know.
 func (r *Record) number(field, v string, min int) *int {
-	if v == "" {
+	if v == "" || v == "-1" || min > 0 && strings.Trim(v, "0") == "" {
 		return nil
 	}
 	n, err := strconv.Atoi(v)

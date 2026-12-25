@@ -86,7 +86,11 @@ func nfoEpisodes(t Title, eps []Episode, obs []nfoObservation, notes *[]string) 
 		if o.Document.URLOnly {
 			*notes = append(*notes, o.Path+": episode URL identity cannot be verified as a title ID")
 		}
-		for _, r := range o.Document.Records {
+		if why := rangeIDProblem(t, eps, o.Document, season); why != "" {
+			out.problem = o.Path + ": " + why
+			return out
+		}
+		for _, r := range episodeRecords(o.Document) {
 			if r.Kind != nfo.Episode {
 				continue
 			}
@@ -121,6 +125,48 @@ func nfoEpisodes(t Title, eps []Episode, obs []nfoObservation, notes *[]string) 
 		}
 	}
 	return out
+}
+
+// episodeRecords gives each episode its own record. One record can cover a
+// range; its date and absolute number are the first episode's, and its ID is
+// checked by rangeIDProblem.
+func episodeRecords(d nfo.Document) []nfo.Record {
+	if len(d.Records) != 1 || d.Records[0].EpisodeEnd == nil || d.Records[0].Episode == nil {
+		return d.Records
+	}
+	first := d.Records[0]
+	last := *first.EpisodeEnd
+	first.EpisodeEnd, first.IDs = nil, nil
+	out := []nfo.Record{first}
+	for n := *first.Episode + 1; n <= last; n++ {
+		out = append(out, nfo.Record{Kind: nfo.Episode, Season: first.Season, Episode: &n})
+	}
+	return out
+}
+
+// rangeIDProblem checks the ID of a record covering several episodes. Writers
+// keep the ID of any one of them, so it must be in the range, not first.
+func rangeIDProblem(t Title, eps []Episode, d nfo.Document, season *int) string {
+	if len(d.Records) != 1 || d.Records[0].EpisodeEnd == nil || d.Records[0].Episode == nil {
+		return ""
+	}
+	r := d.Records[0]
+	if r.Season != nil {
+		season = r.Season
+	}
+	for _, id := range r.IDs {
+		if id.Provider != string(t.SourceProvider) {
+			continue
+		}
+		i := slices.IndexFunc(eps, func(e Episode) bool { return e.SourceID != "" && e.SourceID == id.Value })
+		if i < 0 {
+			return fmt.Sprintf("episode ID %s:%s isn't a listed episode of this series", id.Provider, id.Value)
+		}
+		if e := eps[i]; season != nil && e.Season != *season || e.Number < *r.Episode || e.Number > *r.EpisodeEnd {
+			return fmt.Sprintf("episode ID %s:%s is %s, outside the NFO's episodes %d to %d", id.Provider, id.Value, e.Code(), *r.Episode, *r.EpisodeEnd)
+		}
+	}
+	return ""
 }
 
 func episodeNFORecord(t Title, eps []Episode, r nfo.Record, inheritedSeason *int, path string, notes *[]string) nfoPlacement {
@@ -202,7 +248,12 @@ func episodeNFORecord(t Title, eps []Episode, r nfo.Record, inheritedSeason *int
 			return fail("absolute episode number disagrees with the listed episode")
 		}
 		if r.Aired != "" && !ep.Aired.IsZero() && ep.Aired.UTC().Format("2006-01-02") != r.Aired {
-			return fail("air date disagrees with the listed episode")
+			// Providers often differ by a day. The number or ID has already
+			// identified the episode, so the date is only worth a note.
+			note := fmt.Sprintf("%s: air date %s differs from the listed %s", path, r.Aired, ep.Aired.UTC().Format("2006-01-02"))
+			if !slices.Contains(*notes, note) {
+				*notes = append(*notes, note)
+			}
 		}
 	}
 	return p

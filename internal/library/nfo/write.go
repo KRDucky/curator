@@ -33,6 +33,8 @@ func family(name string) string {
 		return "sorttitle"
 	case "review":
 		return "plot"
+	case "seasonnumber":
+		return "season"
 	case "absoluteepisode", "absolute":
 		return "absolute_number"
 	default:
@@ -254,6 +256,9 @@ func MergeMissing(existing []byte, desired Document, detail Detail) ([]byte, err
 			!compatibleNumber(before.Absolute, want.Absolute) ||
 			(len(parsed) > 1 && (before.Season == nil || before.Episode == nil)) {
 			return nil, fmt.Errorf("%w: different record scope or numbering", ErrConflict)
+		}
+		if before.EpisodeEnd != nil {
+			return nil, fmt.Errorf("%w: one record covers several episodes", ErrConflict)
 		}
 		if len(before.Notes) != 0 {
 			return nil, fmt.Errorf("%w: existing sidecar contains invalid metadata", ErrProtected)

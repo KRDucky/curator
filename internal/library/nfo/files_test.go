@@ -243,3 +243,17 @@ func TestMergeDifferentUnidentifiedTitle(t *testing.T) {
 		t.Fatalf("wrong-title fill accepted: %v", err)
 	}
 }
+
+// A document stored by an older reader is read again.
+func TestCachedDocumentFromOlderReader(t *testing.T) {
+	root, _ := openTestRoot(t)
+	snap, err := WriteSidecar(root, "movie.nfo", movieDoc(), WriteOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := Document{Records: []Record{{Kind: Movie, Notes: []string{"invalid runtime number"}}}}
+	got, _, err := ReadSidecarCached(root, "movie.nfo", &snap, old)
+	if err != nil || len(got.Records[0].Notes) != 0 {
+		t.Fatalf("old reading reused: %+v %v", got, err)
+	}
+}

@@ -127,7 +127,8 @@ func TestParseBounds(t *testing.T) {
 		}
 	}
 	d := mustParse(t, []byte("\xef\xbb\xbf<movie><imdbid>bad</imdbid><tmdbid>0</tmdbid><id>123</id><year>-1</year><uniqueid type=\"unknown\">2</uniqueid></movie>"))
-	if len(d.Records[0].Notes) != 3 || len(d.Records[0].IDs) != 0 {
+	// The zero ID and the -1 year are placeholders; only "bad" is an error.
+	if len(d.Records[0].Notes) != 1 || len(d.Records[0].IDs) != 0 || d.Records[0].Year != 0 {
 		t.Fatalf("invalid IDs: %+v", d)
 	}
 }
@@ -222,5 +223,123 @@ func TestConflictingEvidence(t *testing.T) {
 	r := mustParse(t, []byte("<episodedetails><episode>1</episode><episode>2</episode></episodedetails>")).Records[0]
 	if len(r.Notes) != 1 || *r.Episode != 1 {
 		t.Fatalf("numbering conflict: %+v", r)
+	}
+}
+
+// Values that writers use for "not known" are absent, not invalid.
+func TestPlaceholders(t *testing.T) {
+	r := mustParse(t, []byte(`<tvshow><season>-1</season><episode>-1</episode><year>0</year><runtime>45 min</runtime>
+		<imdbid/><imdb_id></imdb_id><tmdbid>0</tmdbid><uniqueid type="imdb">tt0000000</uniqueid><uniqueid type="tvdb">-1</uniqueid></tvshow>`)).Records[0]
+	if len(r.Notes) != 0 || len(r.IDs) != 0 || r.Season != nil || r.Episode != nil || r.Year != 0 || r.Runtime != 0 {
+		t.Fatalf("placeholders: %+v", r)
+	}
+	r = mustParse(t, []byte(`<episodedetails><season>one</season><episode>-2</episode><tvdbid>12x</tvdbid></episodedetails>`)).Records[0]
+	if len(r.Notes) != 3 {
+		t.Fatalf("real errors lost: %+v", r)
+	}
+}
+
+func TestTrailingURLs(t *testing.T) {
+	r := mustParse(t, []byte("<movie><title>x</title><tmdbid>603</tmdbid></movie>\r\nhttps://www.themoviedb.org/movie/603\r\nhttps://www.imdb.com/title/tt0133093\r\nhttps://example.invalid/?a=1&b=2\r\n")).Records[0]
+	if len(r.IDs) != 3 || r.IDs[2] != (ProviderID{"imdb", "tt0133093", false, "url"}) || len(r.Notes) != 0 {
+		t.Fatalf("record: %+v", r)
+	}
+	r = mustParse(t, []byte("<movie><tmdbid>603</tmdbid></movie>\nhttps://www.themoviedb.org/movie/604")).Records[0]
+	if len(r.Notes) != 1 {
+		t.Fatalf("different URL ID not reported: %+v", r)
+	}
+	r = mustParse(t, []byte("<movie><tmdbid>603</tmdbid></movie>\nhttps://www.themoviedb.org/tv/603")).Records[0]
+	if len(r.Notes) != 1 || len(r.IDs) != 1 {
+		t.Fatalf("URL of the wrong kind: %+v", r)
+	}
+	// The show's page says nothing about an episode's own ID.
+	r = mustParse(t, []byte("<episodedetails><episode>1</episode></episodedetails>\nhttps://www.thetvdb.com/?tab=series&id=1")).Records[0]
+	if len(r.Notes) != 0 || len(r.IDs) != 0 {
+		t.Fatalf("episode took a show's ID: %+v", r)
+	}
+	if _, err := Parse(strings.NewReader("<movie/>\nhttps://imdb.com/title/tt1 and more")); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("text after XML: %v", err)
+	}
+
+	d := mustParse(t, []byte("https://www.themoviedb.org/movie/603\r\nhttps://www.imdb.com/title/tt0133093"))
+	if !d.URLOnly || len(d.Records) != 1 || d.Records[0].Kind != Movie || len(d.Records[0].IDs) != 2 {
+		t.Fatalf("two URLs: %+v", d)
+	}
+	d = mustParse(t, []byte("https://www.themoviedb.org/movie/603\nhttps://www.themoviedb.org/tv/603"))
+	if len(d.Records[0].Notes) == 0 {
+		t.Fatalf("contradictory URLs: %+v", d)
+	}
+}
+
+// A fill keeps the URLs that follow the XML.
+func TestMergeKeepsTrailingURLs(t *testing.T) {
+	const url = "\nhttps://www.themoviedb.org/movie/603?a=1&b=2"
+	d := Document{Records: []Record{{Kind: Movie, Title: "x", Year: 1999, IDs: []ProviderID{{Provider: "tmdb", Value: "603"}}}}}
+	out, err := MergeMissing([]byte("<movie><title>x</title><tmdbid>603</tmdbid></movie>"+url), d, Full)
+	if err != nil || !bytes.HasSuffix(out, []byte("</movie>"+url)) || !bytes.Contains(out, []byte("<year>1999</year>")) {
+		t.Fatalf("%s %v", out, err)
+	}
+}
+
+func TestNotMetadata(t *testing.T) {
+	for _, s := range []string{"\xdb\xb2 GRP \xb2\xdb", "<<< GRP presents >>>", "", "<-- \xdb -->"} {
+		if _, err := Parse(strings.NewReader(s)); !errors.Is(err, ErrNotMetadata) {
+			t.Errorf("%q: %v", s, err)
+		}
+	}
+	// Metadata in an encoding Curator can't read is damaged, not absent.
+	for _, s := range []string{"\xff\xfe<\x00m\x00", "\xfe\xff\x00<\x00m", "<tvshow><title>caf\xe9</title></tvshow>"} {
+		if _, err := Parse(strings.NewReader(s)); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%q: %v", s, err)
+		}
+	}
+}
+
+func TestEpisodeNumberEnd(t *testing.T) {
+	r := mustParse(t, []byte(`<episodedetails><season>1</season><episode>3</episode><episodenumberend>5</episodenumberend></episodedetails>`)).Records[0]
+	if r.EpisodeEnd == nil || *r.EpisodeEnd != 5 || len(r.Notes) != 0 {
+		t.Fatalf("range: %+v", r)
+	}
+	r = mustParse(t, []byte(`<episodedetails><episode>3</episode><episodenumberend>3</episodenumberend></episodedetails>`)).Records[0]
+	if r.EpisodeEnd != nil || len(r.Notes) != 0 {
+		t.Fatalf("single: %+v", r)
+	}
+	for _, end := range []string{"2", "999999"} {
+		r = mustParse(t, []byte(`<episodedetails><episode>3</episode><episodenumberend>`+end+`</episodenumberend></episodedetails>`)).Records[0]
+		if r.EpisodeEnd != nil || len(r.Notes) != 1 {
+			t.Fatalf("bad range %s: %+v", end, r)
+		}
+	}
+}
+
+func FuzzParse(f *testing.F) {
+	for _, s := range []string{"<movie><tmdbid>1</tmdbid></movie>\nhttps://imdb.com/title/tt1234567", "https://imdb.com/title/tt1234567",
+		"<?xml version=\"1.0\"?><episodedetails><episode>1</episode><episodenumberend>2</episodenumberend></episodedetails><?xml version=\"1.0\"?><episodedetails/>", "\xdb<movie>"} {
+		f.Add([]byte(s))
+	}
+	want := Document{Records: []Record{{Kind: Movie, Title: "x", Year: 1999}}}
+	f.Fuzz(func(t *testing.T, b []byte) {
+		if _, err := Parse(bytes.NewReader(b)); err != nil {
+			return
+		}
+		if out, err := MergeMissing(b, want, Full); err == nil && len(out) < len(b) {
+			t.Fatalf("merge lost bytes: %q -> %q", b, out)
+		}
+	})
+}
+
+// Emby and Jellyfin's older names for the season number and the IMDb ID.
+func TestEmbyNames(t *testing.T) {
+	r := mustParse(t, []byte(`<season><seasonnumber>2</seasonnumber></season>`)).Records[0]
+	if r.Season == nil || *r.Season != 2 {
+		t.Fatalf("season: %+v", r)
+	}
+	r = mustParse(t, []byte(`<season><seasonnumber>2</seasonnumber><season>1</season></season>`)).Records[0]
+	if len(r.Notes) != 1 {
+		t.Fatalf("season conflict: %+v", r)
+	}
+	r = mustParse(t, []byte(`<tvshow><imdb_id>tt1234567</imdb_id><tvdb_id>7</tvdb_id></tvshow>`)).Records[0]
+	if len(r.IDs) != 2 || r.IDs[0] != (ProviderID{"imdb", "tt1234567", false, "imdb_id"}) {
+		t.Fatalf("IDs: %+v", r)
 	}
 }

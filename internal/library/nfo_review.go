@@ -24,10 +24,10 @@ func (s *Service) reviewRecordedNFO(ctx context.Context, rf RootFolder, t Title,
 	// Keep other JSON keys (later importer/probe data) intact.
 	oldNFO := len(parsed.NFOPaths) > 0
 	ev := titleNFOEvidence(obs)
-	if len(obs) == 0 && !oldNFO {
+	if len(obs) == 0 && !oldNFO && !wasUnmatched {
 		return nil
 	}
-	problem := nfoProblem(obs, notes)
+	problem := nfoProblem(obs, notes, true)
 	if problem == "" && len(ev) > 0 {
 		if *check == nil {
 			c, err := s.newTitleCheck(ctx, t, notes)
