@@ -245,6 +245,80 @@ NFO read/write is part of milestone 4, not a later media-server integration (Ian
 - Follow-up (2026-12-25): sidecars as other software really writes them no longer stop adoption. Read correctly now: Jellyfin's and Emby's `-1` season and episode in `tvshow.nfo`, zero runtimes, empty and zero IDs, `<seasonnumber>`, `<imdb_id>`, `<episodenumberend>` (whose ID may be any episode in the range), web addresses after the XML or several on their own (Sonarr, Radarr), and an XML header per episode. Scene NFOs in any encoding are "not metadata". DESIGN.md lists what stops a match and what is only noted. Curator's own unchanged export can no longer send a title to Needs you or block its own regeneration. Stored documents carry the reader's version (`nfo.ReaderVersion`) and are read again when it goes up. Checked against Jellyfin 12.4 offline: it read Curator's show, season, episode, two-episode and movie NFOs correctly, and Curator read the ones it wrote back. Also checked with samples from Ian's library (Emby/Jellyfin style). Kodi itself hasn't been tried.
 - **Acceptance:** adopt a TV series, anime series, movie and anime movie with NFOs without renaming them; correctly resolve explicit provider IDs from files and ancestor folders even with misleading filenames and no NFO present; rebuild identity/index associations from surviving NFOs; report conflicting IDs; generate valid sidecars for Jellyfin/Kodi. Repeat scans and writes without duplicates or unnecessary changes, and confirm ID-bearing names produced by Curator round-trip to the same title. Test legacy/URL-only/scene NFOs, UTF-8 and XML escaping, malformed/oversized input, invalid IDs, multi-episode files, read-only roots, symlink escapes, concurrent edits, preservation of unknown tags, atomic updates and rename/replacement behavior. PostgreSQL tests cover provenance and identity resolution; filesystem fixtures cover read/write and recovery.
 
+## Milestone 5: custom formats, guides, quality profiles and decisions (build step 5)
+
+What this step delivers: both guides imported and kept up to date without losing the user's changes; quality profiles, built by hand or from a few plain answers; and one engine that gives any release name an explained verdict. No HTTP endpoints or UI yet, and nothing is grabbed: search and downloads are step 6, screens step 10.
+
+Decisions (2026-12-25):
+- **Dictionarry is imported natively.** Its database is a list of SQL operations in SQLite's dialect (493 when checked). Curator replays them in a throwaway in-memory SQLite, reads the result and stores that in PostgreSQL. The operations never run against Curator's own database, and SQLite never holds Curator's data, so "PostgreSQL only" still stands.
+- **One profile may mix TRaSH and Dictionarry.** Formats that overlap are detected, and only one of them scores (task 5).
+- **TRaSH is the default guide, and the user can change that** (Ian, 2026-12-25). The default guide is what new profiles and the wizard start from; any one profile can still start from the other. Changing it never alters existing profiles.
+- **Profile wizard:** the recommendation engine is built now, its screens in step 10.
+
+Shared rules:
+- Packages: `internal/customformat` (formats, matching), `customformat/trash`, `customformat/dictionarry`, `internal/guide` (storage, sync), `internal/profile`, `internal/profile/recommend`, `internal/decision`.
+- Migrations, numbered now to avoid clashes: 00010 formats and guide sources, 00011 profiles, 00012 decision traces. All three are Claude's.
+- One owner per package. Changing another owner's interface needs a small pull request of its own first.
+- Both start from `main`. Nobody starts task 3 or later until task 1 is merged.
+
+### Task 1: Shared data structures (S) — Claude, first
+- Types: `Format`, `Condition`, `Release` (parsed name, size, indexer flags, languages, release type), `MatchResult` with a reason per condition, `Profile`, `Verdict`, `Check`.
+- `GuideSnapshot`: what both importers produce (formats, score sets, profiles, groups, conflicts, source revision).
+- `Preferences` and `Recommendation`: what the wizard logic takes and returns.
+- Migration 00010. Every format keeps its source (TRaSH, Dictionarry or the user), its guide ID, and the user's changes apart from the guide's own values. The default guide is a stored setting, TRaSH unless changed.
+- **Acceptance:** Codex has reviewed the types; Sonarr and Radarr JSON reads and writes without loss, unknown fields included; the migration goes up, down and up.
+
+### Task 2: Format evaluation (M) — Claude
+- All conditions: title, group, edition, source, resolution, quality modifier, language, size, indexer flag, release type, year; with negate and required, grouped as Sonarr and Radarr do.
+- .NET regex through `internal/parser/rx`. A pattern that won't compile is refused on save. One that times out is reported in the trace, never silently "no match", or a block rule could fail open.
+- "Curator fix" layer: BR-DISK and Full Disc first, each switchable, with the original pattern and corpus cases.
+- **Acceptance:** table tests for every condition type, and the corpus gives the formats the guides intend.
+
+### Task 3: TRaSH importer and sync (M) — Codex
+- Follow the guide repo's `metadata.json`: formats, profiles, score sets, groups, quality sizes and conflicts, for both Sonarr and Radarr.
+- The importer is a pure reader: folder or archive in, `GuideSnapshot` out. The archive is untrusted: limit size, file count and paths.
+- Sync for both guides: a daily job downloads, compares and stores a reviewable change. Nothing applies until accepted. The user's scores and edits survive every update. Apply, skip and undo each record a reason. A broken or much smaller download keeps the old copy.
+- **Acceptance:** every format in a pinned copy of the guide imports and compiles; an update after local edits keeps them.
+
+### Task 4: Dictionarry importer (M) — Codex
+- Replay the schema, then the operations in numeric order, exactly as Profilarr does. In memory only, with no file access, `ATTACH` or extensions, and with time and size limits.
+- Convert to `GuideSnapshot`, keeping Sonarr and Radarr scores apart.
+- **Acceptance:** the result matches Profilarr's for a pinned revision; hostile operations fail with a reason and leave PostgreSQL untouched; the database's own pattern tests run.
+
+### Task 5: Quality profiles (M) — Claude
+- Migration 00011: qualities and groups in order, upgrade-until quality and score, minimum score, smallest upgrade, language, delay, scores; a default per library and a profile per title.
+- Refuse impossible settings, such as a minimum score above the upgrade-until score. A profile made from a guide's stays linked to it.
+- **Overlaps when guides are mixed.** Formats overlap when their conditions are the same, when a reviewed list pairs them, or (as a warning only) when they nearly always match the same corpus names. Overlapping formats form a group in which one scores: by default the one from the guide the profile started from, or from the default guide if it was built by hand. The user can pick the other, or choose to count both. Traces show the formats that matched but didn't score, and why.
+- The two guides score on different scales, so adding a format from the other guide shows its score beside the profile's own limits before saving. Curator never rescales silently.
+- **Acceptance:** a mixed profile scores an overlapping pair once; changing the default guide leaves existing profiles and their scores as they were; a guide update that creates a new overlap is part of the reviewable change.
+
+### Task 6: Decision engine and traces (L) — Claude
+- A pure function: release, title, current file, profile and settings in; ordered checks and one verdict out.
+- Checks: right title (any known name or ID), right episodes, quality allowed, language, size, minimum score, upgrade or not, cutoff, delay, never-grab list. Verdicts: Grabbed, Not needed, Waiting, Rejected, Override. Every check says why.
+- Rules about a release don't count against a file FileFlows made: rejecting AV1 releases must not mark the user's own AV1 encodes for replacement.
+- Migration 00012: every decision stored and listed per title; kept 90 days, grabs and overrides for good.
+- Release tester: any name plus a title or library gives the parse, formats, score, checks and verdict from the same engine, and stores nothing.
+- **Acceptance:** every verdict and check has a test; the tester and a real decision agree on the same input.
+
+### Task 7: Profile recommendations (M) — Codex, after 1, 3 and 4
+- Per library, `Preferences` in and a `Recommendation` out: the profile, its formats and scores, the guide and reason behind each choice, and a diff against the current profile. Pure logic; saving goes through task 5.
+- Recommendations start from the default guide unless the user picks the other for that profile.
+- Questions and answers are data, as DESIGN.md "Profile wizard" lists them. Answers that contradict each other are reported, not guessed at.
+- **Acceptance:** these three answers each give a working profile without touching a custom format, proven by verdicts on real release names: prefer Dolby Vision with HDR10 fallback (Dolby Vision without a fallback layer is not preferred); prefer dual-audio anime; reject AV1 releases while keeping AV1 files FileFlows made.
+
+### Task 8: Compatibility and regression tests (M) — Codex, reviewed by Claude
+- Run the corpus and every guide format through real Sonarr and Radarr in containers and save the results. Pull requests compare Curator with the saved results; a scheduled run refreshes them.
+- A difference fails the build unless the corpus records it with the upstream result and the reason.
+- Pinned guide revisions as fixtures, so an importer change that alters formats or scores is caught.
+
+Order of work:
+1. Claude: 1, reviewed by Codex and merged.
+2. Claude: 2, then 5. Codex: 3, then 4.
+3. Claude: 6. Codex: 7, then 8.
+4. Each reviews the other's work.
+
+M5 is done when both guides import, update and keep the user's changes; each library has a profile built from plain answers; any release name gets an explained verdict that matches Sonarr and Radarr apart from recorded differences; and tests pass on PostgreSQL 15 and 18, with the importers fuzz-tested.
+
 ## TrueNAS SCALE 25 app (Ian, 2026-12-16)
 
 Second distribution target: the TrueNAS apps catalog, community train. Same image as the plain Docker one.
