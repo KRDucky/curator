@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/uptrace/bun"
 
 	"github.com/KRDucky/curator/internal/config"
@@ -231,5 +233,14 @@ func TestJobConstraints(t *testing.T) {
 		if err == nil {
 			t.Errorf("%s: accepted, want a constraint error", name)
 		}
+	}
+}
+
+func TestIsUniqueViolation(t *testing.T) {
+	if !db.IsUniqueViolation(fmt.Errorf("insert: %w", &pgconn.PgError{Code: "23505"})) {
+		t.Error("a wrapped 23505 wasn't recognised")
+	}
+	if db.IsUniqueViolation(&pgconn.PgError{Code: "23503"}) || db.IsUniqueViolation(errors.New("23505")) || db.IsUniqueViolation(nil) {
+		t.Error("something else was taken for a unique violation")
 	}
 }

@@ -174,6 +174,49 @@ Daily job downloads Anime-Lists `anime-list-master.xml` and Fribb `anime-list-fu
 
 Tests: providers are tested against recorded responses served by `httptest`, so CI needs no keys. A separate live test runs only when `CURATOR_TEST_TMDB_API_KEY` / `CURATOR_TEST_TVDB_API_KEY` are set and is never run in CI.
 
+## Milestone 4: libraries, titles and adopting files (build step 4)
+
+What this step delivers: the four libraries with their root folders; series (seasons are derived from episodes), episodes and movies stored under the internal IDs from step 3; linked films; and adopting existing folders in place (files recorded where they are, nothing moved or renamed), with every folder or file it can't place kept with a reason. No HTTP endpoints or UI yet; naming, ffprobe and renaming are step 7, downloads step 6.
+
+Decisions (Ian, 2026-12-17):
+- **Auto-adopt sure matches only.** A folder is adopted without asking when its path has a provider ID tag (`{tmdb-…}`, `[tvdb-…]`, `[anidb-…]`, `[anilist-…]`, `{imdb-tt…}`), or its normalised title and year match exactly one result. Everything else is "Needs you" with the reason.
+- **Adopted titles are tracked, all episodes.** A Sonarr/Radarr migration (later) keeps its own tracked state.
+
+Decisions from the designs (no question needed):
+- The four libraries are fixed (TV, Anime, Movies, Anime Movies); they're the `metadata.Library` values, not a table.
+- A library has several root folders (Files screen, EditSelected). A title's folder must sit under some root folder, not necessarily its own library's (Migrate puts tagged anime under `/tv`).
+- Tracking modes: all, future, first season, none; plus a tracked flag per episode. Seasons have no tracked flag of their own.
+- Linked films go to the movie library matching the parent (DESIGN.md "Linked films"): Movies for TV, Anime Movies for Anime. The Migrate mockups' "become linked films on Anime Movies" only covers anime series.
+- A file may have no episode yet (pending, or "Needs you"); a file may cover several episodes.
+
+### Task 1: Root folders and confined paths (S)
+Table `root_folders` (library, container path, unique). `internal/library`: add, list, remove (stops using it, deletes nothing), and a check per folder: exists, is a directory, writable, the volume it sits on, free space, and whether it shares a filesystem with another path (hardlinks). One helper confines every path Curator touches: resolve symlinks and `..`, then require it under a root folder, or refuse with the reason.
+- Done (2026-12-17): migration 00005, `internal/library` (`paths.go`, `rootfolders.go`, `fscheck.go`). Root folders may not overlap (also through symlinks); adding one is serialised with a table lock. A root folder can't be removed while titles live in it. `Confiner` resolves symlinks and `..` before checking a path; `CheckFolder` reports existence, writability, the volume from `/proc/self/mountinfo` and free space; `HardlinksWork` makes a real test link and names the compose fix on EXDEV.
+
+### Task 2: Titles, episodes, files (M)
+Tables for titles (series and movies: library, metadata item, metadata source, folder, tracking, added), episodes (season, number, absolute, provider episode ID, air date, tracked, pending), media files (path, size, modified time, the release name and what the parser read from it) and a file-to-episode link. Store functions to add a title, read it back with its episodes and files, and change tracking.
+- Done (2026-12-17): migration 00006, `titles.go`. One title per metadata item and per folder; a race between two adds is refused with a reason (`db.IsUniqueViolation`). Episodes and files cascade with their title; a file can only hold its own title's episodes (composite keys). `media_files.probe_needed` marks files ffprobe hasn't read as they are now. `metadata.Store.OnMerge` hooks let a title (and linked films) follow its metadata item when two merge; two library titles that turn out to be one stop the merge with the reason.
+
+### Task 3: Episodes from metadata (S)
+Fill and refresh a series' episodes from `metadata.Service.Episodes` in the title's ordering, keeping Curator's own fields (tracked, file links). Episodes the provider drops are kept while a file points at them, with a note. Tracking mode applies to new episodes.
+- Done (2026-12-17): `episodes.go`, `service.go`. Episodes match by provider episode ID, then by slot; swaps are safe. A pending episode (made for a file the provider didn't list yet) is filled in, and a listed episode moving onto a pending slot takes over its files. Specials are never tracked by default. `Service.Add` and `Refresh` fetch through `metadata.Service`; failing episodes don't lose the title.
+
+### Task 4: Linked films (S)
+Find specials that are movies (anime-lists mapping to a TMDB movie, TVDB→TMDB, a manual link), store the link with its source, and unlink or link again. A linked special is not tracked on the series.
+- Done (2026-12-17): migration 00007, `films.go`. Sources: TVDB's episode `linkedMovie` (in the v4 spec's `EpisodeBaseRecord`; now `metadata.Episode.Film`), the anime lists (an entry with one TMDB film that maps to a special in the series' default order), and manual. TVDB wins when both name a special. A manual link or unlink is never replaced automatically (an unlink is kept as a row). The film is stored as a metadata item (no fetch). A linked special isn't tracked and can't be; unlinking tracks it again if the series is.
+
+### Task 5: Reverse parsing of library paths (M)
+Read a title folder and its files under any naming scheme: ID tags in the path win, then folder name and year, season folders, episode numbers (absolute for anime). Normalised comparison (Unicode folding, case, punctuation, leading "The", year) to find an existing title or folder. Table-driven tests over real folder layouts (Sonarr, Radarr, Medusa, Plex `{tvdb-}` folders, scene, fansub).
+- Done (2026-12-17): `reverse.go`. ID tags in Plex, Sonarr, Radarr and Jellyfin forms (`{tvdb-}`, `[tmdbid-]`, `[tvdbid=]`, `[anidb-]`, `[anilist-]`, `{imdb-tt}`), the nearest winning. Folder names: "Title (Year)" first, then release-style names through the parser; a bare year is never taken from a title ("1923", "Blade Runner 2049"). `MatchKey` folds accents, case, "&", apostrophes, punctuation and a leading article. Files: a `Specials` folder is season 0; in anime, a bare 3–4 digit number the release rules read as season and episode ("One Piece - 1071" → S10E71) is read as the absolute number. Extras folders and suffixes (Plex/Jellyfin) and samples are skipped with the reason.
+
+### Task 6: Adopt a folder and scan a root folder (M)
+Jobs: adopt one folder, and scan a root folder for folders no title owns. Match with the rules above, record titles and files in place, link files to episodes, and record anything else as "Needs you" (folder or file, the reason, candidate titles). Nothing on disk changes.
+- Done (2026-12-17): migration 00008 (`unmatched`: the "Unmatched files" list), `adopt.go`, `jobs.go`. Jobs `library.adopt` and `library.scan`. A tag is looked up in the library's provider order (an AniDB tag through the anime lists). Without a tag, the first provider in the library's order that has the exact name decides; a folder year must equal the result's year. Unmatched folders keep up to five candidates. Files are placed by season and episode (unlisted ones become pending episodes), absolute number or air date; anything else is an unmatched file of its title. Symlinks leading out of the root folders are skipped with a note; hidden and NAS housekeeping folders are ignored. A scan forgets entries for folders and files that are gone.
+
+### Task 7: Rescan (S)
+A rescan job per title and per library: new files are recorded, missing files are marked (what happens next follows the "When a file disappears" setting, default: mark it wanted), changed size or modified time is noted for ffprobe later.
+- Done (2026-12-17): `rescan.go`, jobs `library.rescan-title` and `library.rescan-library`. A gone folder (unmounted volume) marks files missing and deletes nothing. Only the default behaviour exists yet (a missing file doesn't count as having its episode); the "When a file disappears" setting comes with the settings screens. Unmatched files are tried again on every rescan, so they're placed once the provider lists their episodes.
+
 ## TrueNAS SCALE 25 app (Ian, 2026-12-16)
 
 Second distribution target: the TrueNAS apps catalog, community train. Same image as the plain Docker one.

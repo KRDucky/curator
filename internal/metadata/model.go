@@ -157,6 +157,9 @@ type Episode struct {
 	Still    string    // image URL
 	// Finale marks a season or series finale when the provider says so.
 	Finale string // "", "season", "series", "mid-season"
+	// Film is the movie this episode is, when the provider links one
+	// (TVDB's linkedMovie: a TVDB movie ID). Zero if none.
+	Film ID
 }
 
 // Ordering is an alternative episode order for a series.

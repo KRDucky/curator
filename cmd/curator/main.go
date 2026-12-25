@@ -23,6 +23,7 @@ import (
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/health"
 	"github.com/KRDucky/curator/internal/jobs"
+	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/metadata"
 	"github.com/KRDucky/curator/internal/metadata/anilist"
 	"github.com/KRDucky/curator/internal/metadata/animelists"
@@ -195,15 +196,26 @@ func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *j
 	if err := maps.Load(ctx); err != nil {
 		return err
 	}
+	metaStore := metadata.NewStore(d)
+	libStore := library.NewStore(d)
+	// A library title follows its metadata item when two items merge.
+	metaStore.OnMerge(libStore.FollowMerge)
 	svc, err := metadata.NewService(metadata.ServiceConfig{
-		Store: metadata.NewStore(d), Keys: keys,
+		Store: metaStore, Keys: keys,
 		TMDB: tm, TVDB: tv, AniList: al, Anime: maps, Log: log,
+	})
+	if err != nil {
+		return err
+	}
+	lib, err := library.NewService(library.ServiceConfig{
+		Store: libStore, Metadata: svc, Items: metaStore, Anime: maps, Log: log,
 	})
 	if err != nil {
 		return err
 	}
 	maps.RegisterJobs(runner)
 	svc.RegisterJobs(runner)
+	lib.RegisterJobs(runner)
 	if err := maps.ScheduleJobs(ctx); err != nil {
 		return err
 	}

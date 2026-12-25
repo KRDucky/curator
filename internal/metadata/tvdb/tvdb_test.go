@@ -745,3 +745,22 @@ func TestImageURL(t *testing.T) {
 		}
 	}
 }
+
+func TestLinkedMovie(t *testing.T) {
+	var eps []episode
+	body := `[
+		{"id": 10, "seasonNumber": 0, "number": 1, "name": "The Movie", "linkedMovie": 4242},
+		{"id": 11, "seasonNumber": 0, "number": 2, "name": "OVA", "linkedMovie": null},
+		{"id": 12, "seasonNumber": 0, "number": 3, "name": "Bad", "linkedMovie": 0}
+	]`
+	if err := json.Unmarshal([]byte(body), &eps); err != nil {
+		t.Fatal(err)
+	}
+	sp := group(eps)[0].Episodes
+	want := []metadata.ID{{Provider: metadata.TVDB, Value: "4242"}, {}, {}}
+	for i, e := range sp {
+		if e.Film != want[i] {
+			t.Errorf("%s: Film = %+v; want %+v", e.Name, e.Film, want[i])
+		}
+	}
+}
