@@ -33,6 +33,11 @@ has one JSON file, an array of cases:
 - `skip`: a reason string. The case is kept but not run, for example an
   upstream test that upstream itself marks as ignored.
 
+`provider-ids.json` holds names and paths with provider ID tags, and
+look-alikes that have none; its keys are listed in
+`internal/parser/provider_ids_test.go`. That tags don't disturb the rest of a
+parse is covered by `episode-provider-ids.json` and `movie-provider-ids.json`.
+
 ## Provenance
 
 Ported cases come from the test fixtures of:
@@ -42,6 +47,6 @@ Ported cases come from the test fixtures of:
 
 "upstream" values were taken from the `linuxserver/sonarr:develop` (Sonarr
 5.0.0.3119) and `linuxserver/radarr:develop` (Radarr 7.1.1.11035) images on
-2026-12-16. Those builds may be a few commits away from the source above.
+2026-12-16 (the `provider-ids` families on 2026-12-25). Those builds may be a few commits away from the source above.
 
 See `NOTICE` at the repository root.

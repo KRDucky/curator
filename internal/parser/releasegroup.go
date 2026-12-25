@@ -2,7 +2,8 @@
 // src/NzbDrone.Core/Parser/ReleaseGroupParser.cs. Copyright the Sonarr contributors. GPL-3.0.
 // Curator changes: returns "" instead of null for "no group"; names over
 // MaxNameLength characters have no group (the patterns slow down on long
-// crafted input).
+// crafted input); provider ID tags are left out, so a leading "[tvdbid-1]"
+// isn't a fansub group.
 
 package parser
 
@@ -40,7 +41,7 @@ func ParseReleaseGroup(title string) string {
 	if tooLong(title) {
 		return ""
 	}
-	title = strings.TrimSpace(title)
+	title = strings.TrimSpace(StripIDs(title))
 	title = RemoveFileExtension(title)
 	for _, r := range preSubstitutions {
 		if r.TryReplace(&title) {

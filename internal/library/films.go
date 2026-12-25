@@ -195,9 +195,13 @@ type AnimeLists interface {
 }
 
 // Items resolves provider IDs to Curator's metadata items without fetching
-// anything, and gives each library's provider order; *metadata.Store has it.
+// anything, reads them back, and gives each library's provider order;
+// *metadata.Store has it.
 type Items interface {
 	Resolve(ctx context.Context, kind metadata.Kind, ids []metadata.ID, source string) (metadata.Item, error)
+	// Get follows merges: an item merged into another returns that one.
+	Get(ctx context.Context, id uuid.UUID) (metadata.Item, error)
+	Rejections(ctx context.Context, item uuid.UUID) ([]metadata.Rejection, error)
 	LibraryPriority(ctx context.Context, l metadata.Library) ([]metadata.Provider, []string, error)
 }
 

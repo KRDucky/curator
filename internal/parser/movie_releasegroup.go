@@ -8,6 +8,7 @@
 // crafted input; the movie parser itself calls the uncapped version, as its
 // simplified title can be a few characters longer than the name). Radarr has no
 // pre-substitutions (ParserCommon.PreSubstitutionRegex is empty), so none run.
+// Provider ID tags are left out (StripIDs).
 
 package parser
 
@@ -58,7 +59,7 @@ func ParseMovieReleaseGroup(title string) string {
 	if tooLong(title) {
 		return ""
 	}
-	return parseMovieReleaseGroup(title)
+	return parseMovieReleaseGroup(StripIDs(title))
 }
 
 func parseMovieReleaseGroup(title string) string {

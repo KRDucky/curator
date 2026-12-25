@@ -18,43 +18,18 @@ import (
 // one scheme: ID tags first, then the folder's title and year, season
 // folders and episode numbers.
 
-// idTag matches provider ID tags: Plex/Sonarr/Radarr "{tvdb-73244}",
-// "{tmdb-603}", "{imdb-tt0133093}", Jellyfin "[tmdbid-603]" and
-// "[tvdbid=73244]", anime "[anidb-17617]", "[anilist-154587]".
-var idTag = regexp.MustCompile(`(?i)[\[{]\s*(tvdb|tmdb|imdb|anidb|anilist)(?:id)?\s*[-=]\s*(tt\d{7,9}|\d{1,10})\s*[\]}]`)
-
-// PathIDs returns the provider ID tags in a path's folder and file names,
-// the nearest name first, each provider once (the nearest wins).
+// PathIDs returns every different provider ID tagged in a path's folder and
+// file names, the nearest name first. PathEvidence says where each was found.
 func PathIDs(p string) []metadata.ID {
-	parts := strings.Split(p, "/")
-	seen := map[metadata.Provider]bool{}
+	cands, err := parser.ExtractPathIDs(p, "")
+	if err != nil {
+		return nil
+	}
 	var out []metadata.ID
-	for i := len(parts) - 1; i >= 0; i-- {
-		for _, m := range idTag.FindAllStringSubmatch(parts[i], -1) {
-			id, ok := tagID(m[1], m[2])
-			if ok && !seen[id.Provider] {
-				seen[id.Provider] = true
-				out = append(out, id)
-			}
-		}
+	for _, c := range cands {
+		out = append(out, metaID(c.ProviderID))
 	}
 	return out
-}
-
-func tagID(provider, value string) (metadata.ID, bool) {
-	p := metadata.Provider(strings.ToLower(provider))
-	isIMDb := strings.HasPrefix(strings.ToLower(value), "tt")
-	if (p == metadata.IMDb) != isIMDb {
-		return metadata.ID{}, false
-	}
-	if isIMDb {
-		value = "tt" + value[2:]
-	} else if n, err := strconv.ParseInt(value, 10, 64); err != nil || n <= 0 {
-		return metadata.ID{}, false
-	} else {
-		value = strconv.FormatInt(n, 10)
-	}
-	return metadata.ID{Provider: p, Value: value}, true
 }
 
 // FolderName is what a title folder's name says.
@@ -83,7 +58,7 @@ func ReadFolderName(name string, kind metadata.Kind) FolderName {
 		out.Title = strings.TrimSpace(name)
 		return out
 	}
-	rest := strings.TrimSpace(idTag.ReplaceAllString(name, " "))
+	rest := strings.TrimSpace(parser.StripIDs(name))
 
 	if m := bracketYear.FindStringSubmatchIndex(rest); m != nil && m[0] > 0 {
 		out.Year, _ = strconv.Atoi(rest[m[2]:m[3]])
@@ -173,11 +148,12 @@ var sampleName = regexp.MustCompile(`(?i)(?:^|[._ -])sample(?:[._ -]|$)`)
 func extraReason(rel string) string {
 	parts := strings.Split(rel, "/")
 	for _, dir := range parts[:len(parts)-1] {
-		if extraFolders[strings.ToLower(strings.TrimSpace(dir))] {
+		if extraFolders[strings.ToLower(strings.TrimSpace(parser.StripIDs(dir)))] {
 			return fmt.Sprintf("an extra (in the %q folder); extras aren't recorded", dir)
 		}
 	}
-	base := strings.ToLower(strings.TrimSuffix(parts[len(parts)-1], path.Ext(parts[len(parts)-1])))
+	name := parser.StripIDs(parts[len(parts)-1])
+	base := strings.ToLower(strings.TrimSuffix(name, path.Ext(name)))
 	for _, s := range extraSuffixes {
 		if strings.HasSuffix(base, s) {
 			return fmt.Sprintf("an extra (named %q); extras aren't recorded", s)
@@ -205,6 +181,8 @@ type ParsedFile struct {
 	Edition  string    `json:"edition,omitempty"`
 	// Note says how the numbers were read when it isn't plain.
 	Note string `json:"note,omitempty"`
+	// Evidence is the provider IDs found in the file's name and folders.
+	Evidence []Evidence `json:"evidence,omitempty"`
 }
 
 // SeriesFile is a file found in a series folder.
@@ -242,7 +220,7 @@ func ReadSeriesFile(folder, rel string, anime bool) SeriesFile {
 	// A "Specials" folder is season 0, as Plex and Kodi read it.
 	parts := strings.Split(rel, "/")
 	for i, p := range parts[:len(parts)-1] {
-		if specialsDir.MatchString(strings.TrimSpace(p)) {
+		if specialsDir.MatchString(strings.TrimSpace(parser.StripIDs(p))) {
 			parts[i] = "Season 00"
 		}
 	}
@@ -268,7 +246,7 @@ func ReadSeriesFile(folder, rel string, anime bool) SeriesFile {
 		f.Parsed.Season = &s
 	}
 	if anime {
-		absoluteFromSeason(&f.Parsed, name)
+		absoluteFromSeason(&f.Parsed, parser.StripIDs(name))
 	}
 	switch {
 	case len(e.SeasonNumbers) > 1:

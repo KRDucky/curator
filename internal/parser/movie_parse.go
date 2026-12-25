@@ -13,7 +13,9 @@
 // folder layout is selected by Options.Folder; errors are results, not
 // exceptions, and nothing is logged. Offsets are in runes where Radarr counts
 // UTF-16 units (they differ only for characters outside the BMP). Names over
-// MaxNameLength are refused, a parse stops when its time budget is spent
+// MaxNameLength are refused, provider ID tags are read by ExtractIDs (Radarr
+// takes the first 8 digits of a longer IMDb ID, and only "tmdb-") and left out
+// of the title, a parse stops when its time budget is spent
 // (limits.go), and the fansub patterns refuse series releases (episode
 // numbers, ranges, TV/全集/Vol./季/話/集, Season, Batch, Complete Series).
 
@@ -118,9 +120,6 @@ var (
 	bracketedAlternativeTitleRegex = rx.I(`(.*) \([ ]*AKA[ ]+(.*)\)`)
 
 	normalizeAlternativeTitleRegex = rx.I(`[ ]+(?:A\.K\.A\.)[ ]+`)
-
-	reportImdbID = rx.I(`(?<imdbid>tt\d{7,8})`)
-	reportTmdbID = rx.I(`tmdb(id)?-(?<tmdbid>\d+)`)
 
 	movieSimpleTitleRegex = rx.I(`(?:(480|540|576|720|1080|2160)[ip]|[xh][\W_]?26[456]|DD\W?5\W1|[<>?*]|848x480|1280x720|1920x1080|3840x2160|4096x2160|(8|10)b(it)?|10-bit)\s*?(?![a-b0-9])`)
 
@@ -267,6 +266,13 @@ func unreverseMovie(title string) string {
 	return string(without) + string(all[len(without):])
 }
 
+// cleanMovieReleaseTitle drops the file extension and the "-" and "_" around
+// a name and turns 【】 into [].
+func cleanMovieReleaseTitle(title string) string {
+	title = strings.Trim(RemoveMovieFileExtension(title), "-_")
+	return strings.NewReplacer("【", "[", "】", "]").Replace(title)
+}
+
 // parseMovieTitle parses one name. A zero deadline starts a new parse
 // budget.
 func parseMovieTitle(title string, isDir bool, deadline time.Time) *MovieInfo {
@@ -281,13 +287,19 @@ func parseMovieTitle(title string, isDir bool, deadline time.Time) *MovieInfo {
 
 	title = unreverseMovie(title)
 
-	releaseTitle := RemoveMovieFileExtension(title)
+	// Curator: provider ID tags are read first, then left out of everything
+	// but ReleaseTitle, so "{tmdb-2012}" isn't read as part of the title or
+	// as a year.
+	taggedTitle := cleanMovieReleaseTitle(title)
+	imdbID, tmdbID := ParseImdbID(title), ParseTmdbID(title)
+	if bare := StripIDs(title); bare != title {
+		if !validateMovieBeforeParsing(bare) {
+			return nil
+		}
+		title = bare
+	}
 
-	// Trim dashes from end
-	releaseTitle = strings.Trim(releaseTitle, "-_")
-
-	releaseTitle = strings.ReplaceAll(releaseTitle, "【", "[")
-	releaseTitle = strings.ReplaceAll(releaseTitle, "】", "]")
+	releaseTitle := cleanMovieReleaseTitle(title)
 
 	simpleTitle := movieSimpleTitleRegex.Replace(releaseTitle, "")
 
@@ -375,11 +387,11 @@ func parseMovieTitle(title string, isDir bool, deadline time.Time) *MovieInfo {
 		result.ReleaseHash = movieReleaseHash(m0)
 
 		result.OriginalTitle = originalTitle
-		result.ReleaseTitle = releaseTitle
+		result.ReleaseTitle = taggedTitle
 		result.SimpleReleaseTitle = simpleReleaseTitle
 
-		result.ImdbID = ParseImdbID(simpleReleaseTitle)
-		result.TmdbID = ParseTmdbID(simpleReleaseTitle)
+		result.ImdbID = imdbID
+		result.TmdbID = tmdbID
 
 		return result
 	}
@@ -387,25 +399,24 @@ func parseMovieTitle(title string, isDir bool, deadline time.Time) *MovieInfo {
 	return nil
 }
 
-// ParseImdbID returns the first IMDb ID ("tt" plus 7 or 8 digits) in a
-// name, or "".
-func ParseImdbID(title string) string {
-	if m := reportImdbID.Match(title); m != nil {
-		if id := m.Group("imdbid"); len(id) == 9 || len(id) == 10 {
-			return id
+// ParseImdbID returns the first IMDb ID tagged in a name ("tt" plus at least
+// seven digits), or "". ExtractIDs returns all of them.
+func ParseImdbID(title string) string { return firstID(title, ProviderIMDb) }
+
+// ParseTmdbID returns the first TMDb ID tagged in a name, or 0.
+func ParseTmdbID(title string) int {
+	id, _ := strconv.Atoi(firstID(title, ProviderTMDB))
+	return id
+}
+
+func firstID(title string, p IDProvider) string {
+	ids, _ := ExtractIDs(title)
+	for _, id := range ids {
+		if id.Provider == p {
+			return id.Value
 		}
 	}
 	return ""
-}
-
-// ParseTmdbID returns the TMDb ID of a "tmdb-123" or "tmdbid-123" tag, or 0.
-func ParseTmdbID(title string) int {
-	if m := reportTmdbID.Match(title); m != nil {
-		if id, err := strconv.ParseInt(m.Group("tmdbid"), 10, 32); err == nil {
-			return int(id)
-		}
-	}
-	return 0
 }
 
 // ParseEdition returns the edition named after the start of a name

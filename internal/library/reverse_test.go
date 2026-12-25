@@ -19,11 +19,12 @@ func TestPathIDs(t *testing.T) {
 		{"/tv/Show [tvdbid=81189] [imdbid-tt0903747]", "tvdb:81189 imdb:tt0903747"},
 		{"/anime/Frieren [anidb-17617] [anilist-154587]", "anidb:17617 anilist:154587"},
 		{"/tv/Show {TVDB-0073244}", "tvdb:73244"},
-		// The nearest tag wins: the file's beats the folder's.
-		{"/tv/Show {tvdb-1}/Season 1/Show {tvdb-2} - S01E01.mkv", "tvdb:2"},
-		// Not tags: wrong shape, IMDb without tt, tt on another provider, zero.
-		{"/tv/Show (tvdb-73244)", ""},
-		{"/movies/Film {imdb-133093}", ""},
+		// Both are kept, the nearest first: Identify settles disagreements.
+		{"/tv/Show {tvdb-1}/Season 1/Show {tvdb-2} - S01E01.mkv", "tvdb:2 tvdb:1"},
+		{"/tv/Show (tvdb-73244)", "tvdb:73244"},
+		{"/movies/Film {imdb-133093}", "imdb:tt0133093"},
+		{"/anime/Show [malid-52991] [kitsuid-46474]", "mal:52991 kitsu:46474"},
+		// Not tags: tt on another provider, zero, a provider Curator doesn't read.
 		{"/movies/Film {tmdb-tt0133093}", ""},
 		{"/tv/Show {tvdb-0}", ""},
 		{"/tv/Show {tvmaze-123}", ""},

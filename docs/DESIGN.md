@@ -82,7 +82,7 @@ A special under a TV or Anime series that is actually a movie belongs in **Movie
 
 ## Naming and import
 - Token engine: superset of Sonarr's syntax (paste existing formats unchanged), plus MediaInfo tokens from ffprobe (codec, bit depth, HDR type, Dolby Vision profile, audio codec/channels/languages), IDs (`{tvdb-}`, `{tmdb-}`, `{imdb-}`, `{anidb-}`, `{anilist-}`), modifiers (case, padding, truncation, fallback `{X|default}`), segments that disappear when empty. TRaSH naming presets.
-- **Reverse parsing on import:** understands any naming scheme (Sonarr, Medusa, Plex `{tvdb-}` folders, scene, fansub). An ID tag in the path wins.
+- **Reverse parsing on import:** understands any naming scheme (Sonarr, Medusa, Plex `{tvdb-}` folders, scene, fansub). An ID tag in the path wins over the name; tags that disagree go to "Needs you".
 - Normalised comparison (Unicode folding, case, punctuation, "The", year) so differently named folders resolve to the same title. Match existing folders anywhere in the root folders before creating one.
 - **Adopt in place**: record files where they are, rename later in bulk.
 - Duplicate check by episode identity + quality/score, not filename.

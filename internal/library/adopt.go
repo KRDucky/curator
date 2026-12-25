@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -21,9 +20,10 @@ import (
 
 // Adopting records a folder that's already on disk as a title, with its
 // files where they are. Nothing on disk changes. A folder is adopted only on
-// a sure match (DESIGN.md, BUILD-PLAN milestone 4): an ID tag in its name,
-// or a title and year that match exactly one result. Anything else is kept
-// as unmatched with the reason and the titles it might be.
+// a sure match (DESIGN.md, BUILD-PLAN milestone 4): provider IDs that all
+// lead to one title (identify.go), or a title and year that match exactly
+// one result. Anything else is kept as unmatched with the reason and the
+// titles it might be.
 
 // maxFilesPerFolder caps the files read from one title folder.
 const maxFilesPerFolder = 50_000
@@ -91,24 +91,26 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	}
 
 	name := ReadFolderName(filepath.Base(dir), lib.Kind())
-	id, by, reason, cands, err := s.matchFolder(ctx, lib, name)
+	match, ev, err := s.matchFolder(ctx, conf, rf, dir, lib, name)
 	if err != nil {
 		return res, err
 	}
-	if reason != "" {
-		return unmatched(reason, cands, name)
+	read, cands, by := folderRead{name, ev}, match.Candidates, match.By
+	res.Notes = match.Notes
+	if !match.Found {
+		return unmatched(match.Reason, cands, read)
 	}
-	added, err := s.Add(ctx, AddRequest{Library: lib, ID: id, Folder: dir, Track: TrackAll})
+	added, err := s.Add(ctx, AddRequest{Library: lib, ID: match.ID, Folder: dir, Track: TrackAll})
 	if err != nil {
 		if r, ok := IsRefused(err); ok {
-			return unmatched(r.Reason, cands, name)
+			return unmatched(r.Reason, cands, read)
 		}
 		if ctx.Err() != nil {
 			return res, err
 		}
-		return unmatched(fmt.Sprintf("matched %s, but its details couldn't be fetched: %v", by, err), cands, name)
+		return unmatched(fmt.Sprintf("matched %s, but its details couldn't be fetched: %v", by, err), cands, read)
 	}
-	res.Title, res.MatchedBy, res.Notes = &added.Title, by, added.Notes
+	res.Title, res.MatchedBy, res.Notes = &added.Title, by, append(res.Notes, added.Notes...)
 	if err := clearUnmatched(ctx, s.store.db, dir); err != nil {
 		return res, err
 	}
@@ -120,43 +122,48 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	return res, nil
 }
 
-// matchFolder finds the title a folder is. reason is set, with any
-// candidates, when there's no sure match.
-func (s *Service) matchFolder(ctx context.Context, lib metadata.Library, name FolderName) (id metadata.ID, by, reason string, cands []Candidate, err error) {
-	kind := lib.Kind()
-	if len(name.IDs) > 0 {
-		ids, err := s.tagOrder(ctx, lib, name.IDs)
-		if err != nil {
-			return id, "", "", nil, err
-		}
-		var why []string
-		for _, tag := range ids {
-			out, err := s.meta.Search(ctx, lib, string(tag.Provider)+":"+tag.Value, 0)
-			if err != nil {
-				why = append(why, err.Error())
-				continue
-			}
-			for _, r := range out.Results {
-				if r.Kind == kind {
-					return r.ID, tagText(tag) + " tag", "", nil, nil
-				}
-			}
-			for _, sk := range out.Skipped {
-				why = append(why, sk.Reason)
-			}
-		}
-		var tags []string
-		for _, t := range name.IDs {
-			tags = append(tags, tagText(t))
-		}
-		r := fmt.Sprintf("the folder's %s %s doesn't lead to a %s Curator can look up", strings.Join(tags, ", "),
-			plural(len(tags), "tag", "tags"), kindSingular(kind))
-		if len(why) > 0 {
-			r += " (" + strings.Join(dedupe(why), "; ") + ")"
-		}
-		return id, "", r, nil, nil
-	}
+// folderRead is what's kept of an unmatched folder: what its name says and
+// the IDs found.
+type folderRead struct {
+	FolderName
+	Evidence []Evidence `json:"evidence,omitempty"`
+}
 
+// matchFolder finds the title a folder is, by the IDs in its name and the
+// folders above it, else by those inside it, else by its title and year.
+// Without a sure match the Identity has the reason. The evidence is what was
+// used.
+func (s *Service) matchFolder(ctx context.Context, conf *Confiner, rf RootFolder, dir string, lib metadata.Library, name FolderName) (Identity, []Evidence, error) {
+	ev := PathEvidence(dir, rf.Path, dir)
+	if len(ev) > 0 {
+		id, err := s.Identify(ctx, lib, name, ev)
+		return id, ev, err
+	}
+	var notes []string
+	files, _, err := walkTitle(ctx, conf, dir, new([]string))
+	if err != nil {
+		return Identity{}, nil, err
+	}
+	ev = insideEvidence(files, rf.Path, dir, lib.Kind())
+	switch {
+	case len(ev) > maxFileIDs:
+		notes = append(notes, fmt.Sprintf("its files carry %d different IDs, too many to tell the title from", len(ev)))
+		ev = ev[:maxFileIDs]
+	case len(ev) > 0:
+		id, err := s.Identify(ctx, lib, name, ev)
+		if err != nil || id.Found || id.Conflict {
+			return id, ev, err
+		}
+		notes = append(notes, id.Reason)
+	}
+	id, by, reason, cands, err := s.matchName(ctx, lib, name)
+	return Identity{Found: err == nil && reason == "", ID: id, By: by, Reason: reason, Candidates: cands, Notes: notes}, ev, err
+}
+
+// matchName finds the title a folder is by its name. reason is set, with any
+// candidates, when there's no sure match.
+func (s *Service) matchName(ctx context.Context, lib metadata.Library, name FolderName) (id metadata.ID, by, reason string, cands []Candidate, err error) {
+	kind := lib.Kind()
 	if strings.TrimSpace(name.Title) == "" {
 		return id, "", "the folder name has no title to search for", nil, nil
 	}
@@ -225,55 +232,6 @@ func (s *Service) matchFolder(ctx context.Context, lib metadata.Library, name Fo
 		by = "title and year"
 	}
 	return same[0].ID, by, "", nil, nil
-}
-
-// tagOrder puts a folder's ID tags in the library's provider order, IMDb
-// last; an AniDB tag is turned into the IDs the anime lists give it.
-func (s *Service) tagOrder(ctx context.Context, lib metadata.Library, tags []metadata.ID) ([]metadata.ID, error) {
-	var ids []metadata.ID
-	for _, t := range tags {
-		if t.Provider != metadata.AniDB {
-			ids = append(ids, t)
-			continue
-		}
-		if s.anime == nil {
-			continue
-		}
-		ix, _ := s.anime.Index()
-		if ix == nil {
-			continue
-		}
-		n, _ := strconv.Atoi(t.Value)
-		if m, ok := ix.AniDB(n); ok {
-			if lib.Kind() == metadata.Movie {
-				if len(m.TMDBMovies) == 1 {
-					ids = append(ids, m.TMDBMovies[0])
-				}
-			} else {
-				ids = append(ids, m.IDs...)
-			}
-		}
-	}
-	var prio []metadata.Provider
-	if s.items != nil {
-		p, _, err := s.items.LibraryPriority(ctx, lib)
-		if err != nil {
-			return nil, err
-		}
-		prio = p
-	}
-	rank := func(p metadata.Provider) int {
-		if i := slices.Index(prio, p); i >= 0 {
-			return i
-		}
-		if p == metadata.IMDb {
-			return 100
-		}
-		return 1000 // can't be searched by
-	}
-	ids = slices.DeleteFunc(ids, func(id metadata.ID) bool { return rank(id.Provider) == 1000 })
-	slices.SortStableFunc(ids, func(a, b metadata.ID) int { return rank(a.Provider) - rank(b.Provider) })
-	return slices.CompactFunc(ids, func(a, b metadata.ID) bool { return a == b }), nil
 }
 
 func nameMatches(key string, r metadata.SearchResult) bool {
@@ -434,6 +392,7 @@ func (s *Service) addFiles(ctx context.Context, rf RootFolder, t Title, files []
 		wasUnmatched[p] = true
 	}
 
+	var check *titleCheck // made for the first file with IDs of its own
 	for _, f := range files {
 		if recorded[f.path] {
 			res.Skipped++
@@ -441,7 +400,9 @@ func (s *Service) addFiles(ctx context.Context, rf RootFolder, t Title, files []
 		}
 		var parsed ParsedFile
 		var episodes []uuid.UUID
+		var pending [][2]int
 		problem := ""
+		ev := PathEvidence(f.path, rf.Path, t.Path)
 		if t.Kind == metadata.Movie {
 			mf := ReadMovieFile(folder, f.rel, anime)
 			if mf.Skip != "" {
@@ -457,17 +418,42 @@ func (s *Service) addFiles(ctx context.Context, rf RootFolder, t Title, files []
 			}
 			parsed, problem = sf.Parsed, sf.Problem
 			if problem == "" {
-				var pending [][2]int
 				episodes, pending, problem = placeEpisodes(eps, parsed, t.SourceProvider)
-				for _, slot := range pending {
-					e, err := s.store.AddPendingEpisode(ctx, t.ID, slot[0], slot[1], 0)
-					if err != nil {
-						return err
-					}
-					eps = append(eps, e)
-					episodes = append(episodes, e.ID)
-					res.Pending++
+				if parsed.Season == nil {
+					episodes, problem = s.settleCour(t, eps, ev, parsed.Absolute, episodes, problem)
 				}
+			}
+		}
+		parsed.Evidence = ev
+		var cands []Candidate
+		if slices.ContainsFunc(ev, func(e Evidence) bool { return e.Scope != ScopeTitle }) {
+			if check == nil {
+				if check, err = s.newTitleCheck(ctx, t, notes); err != nil {
+					return err
+				}
+			}
+			on := episodes
+			if len(pending) > 0 && on == nil {
+				on = []uuid.UUID{}
+			}
+			// A file of another title is that first, whatever its numbers.
+			why, c, err := check.check(ctx, ev, eps, on)
+			if err != nil {
+				return err
+			}
+			if why != "" {
+				problem, cands = why, c
+			}
+		}
+		if problem == "" {
+			for _, slot := range pending {
+				e, err := s.store.AddPendingEpisode(ctx, t.ID, slot[0], slot[1], 0)
+				if err != nil {
+					return err
+				}
+				eps = append(eps, e)
+				episodes = append(episodes, e.ID)
+				res.Pending++
 			}
 		}
 		if problem != "" {
@@ -475,7 +461,7 @@ func (s *Service) addFiles(ctx context.Context, rf RootFolder, t Title, files []
 			size := f.size
 			if err := putUnmatched(ctx, s.store.db, &Unmatched{
 				Path: f.path, Kind: UnmatchedFile, Library: t.Library, RootFolderID: rf.ID,
-				TitleID: t.ID, Reason: problem, Parsed: b, Size: &size,
+				TitleID: t.ID, Reason: problem, Candidates: cands, Parsed: b, Size: &size,
 			}); err != nil {
 				return err
 			}
