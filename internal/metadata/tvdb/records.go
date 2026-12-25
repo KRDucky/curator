@@ -161,6 +161,7 @@ type episode struct {
 	Runtime        *int   `json:"runtime"`
 	Image          string `json:"image"`
 	FinaleType     string `json:"finaleType"`
+	LinkedMovie    int64  `json:"linkedMovie"` // a TVDB movie ID
 }
 
 type links struct {

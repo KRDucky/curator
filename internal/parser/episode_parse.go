@@ -416,6 +416,10 @@ var (
 
 	seasonFolderRegex = rx.I(`^(?:S|Season|Saison|Series|Stagione|Sezon)[-_. ]*(?<season>(?<!\d+)\d{1,4}(?!\d+))(?:[_. ]+(?!\d+)|$)`)
 
+	// A plain season directory supplies no episode number. Unlike a
+	// release-named directory, it must not be parsed as an episode.
+	plainSeasonFolderRegex = rx.I(`^(?:S|Season|Saison|Series|Stagione|Sezon)[-_. ]*[0-9]{1,4}$`)
+
 	simpleEpisodeNumberRegex = rx.I(`^[ex]?(?<episode>(?<!\d+)\d{1,3}(?!\d+))(?:[ex-](?<episode>(?<!\d+)\d{1,3}(?!\d+)))?(?:[_. ](?!\d+)(?<remaining>.+)|$)`)
 
 	requestInfoRegex = rx.C(`^(?:\[.+?\])+`)
@@ -478,7 +482,7 @@ func ParseSeasonFolder(folderName string) (int, bool) {
 	if tooLong(folderName) {
 		return 0, false
 	}
-	if m := seasonFolderRegex.Match(folderName); m != nil && m.Has("season") {
+	if m := seasonFolderRegex.Match(StripIDs(folderName)); m != nil && m.Has("season") {
 		n, err := parseNumber(m.Group("season"))
 		return n, err == nil
 	}
@@ -526,6 +530,9 @@ func ParseSeasonTitle(title string) (*EpisodeInfo, bool) {
 	if tooLong(title) {
 		return nil, false
 	}
+	fullTitle := RemoveFileExtension(title)
+	// Curator: ID tags aren't part of the title.
+	title = StripIDs(title)
 	releaseTitle := RemoveFileExtension(title)
 
 	if animeSpecialMarkerRegex.IsMatch(releaseTitle) {
@@ -542,7 +549,7 @@ func ParseSeasonTitle(title string) (*EpisodeInfo, bool) {
 	}
 
 	info := &EpisodeInfo{
-		ReleaseTitle: releaseTitle,
+		ReleaseTitle: fullTitle,
 		SeriesTitle:  seriesTitle,
 		SeriesTitleInfo: SeriesTitleInfo{
 			Title:            seriesTitle,
@@ -576,10 +583,15 @@ func parsePath(path string, opts Options) *EpisodeInfo {
 
 	result := parseTitle(fileName, opts)
 
+	// Curator: "05 [anidb-1].mkv" in "Season 1 [anidb-1]" is a numbered file
+	// in a season folder. The names themselves keep their tags: parseTitle
+	// leaves them out and reports them in ReleaseTitle.
+	bareDir, bareFile := StripIDs(dirName), StripIDs(fileName)
+
 	// Parse using the folder and file separately, but combine if they both parse correctly.
-	if m := simpleEpisodeNumberRegex.Match(fileName); m != nil && dirName != "" &&
+	if m := simpleEpisodeNumberRegex.Match(bareFile); m != nil && dirName != "" &&
 		(result == nil || result.IsMiniSeries || len(result.AbsoluteEpisodeNumbers) > 0) {
-		if sm := seasonFolderRegex.Match(dirName); sm != nil && sm.Has("season") {
+		if sm := seasonFolderRegex.Match(bareDir); sm != nil && sm.Has("season") {
 			eps := m.Captures("episode")
 			first, err1 := parseNumber(eps[0])
 			last, err2 := parseNumber(eps[len(eps)-1])
@@ -597,8 +609,16 @@ func parsePath(path string, opts Options) *EpisodeInfo {
 		}
 	}
 
+	// The numbered-file case above has already used the season folder.
+	// If the basename did not parse, joining it to a plain season name
+	// can turn "Season 02/video.mkv" into absolute episode 2. The folder
+	// number is only season context, so leave episode identity unknown.
+	if result == nil && plainSeasonFolderRegex.IsMatch(strings.TrimSpace(bareDir)) {
+		return nil
+	}
+
 	if result == nil {
-		base := fileName
+		base := bareFile
 		if i := strings.LastIndexByte(base, '.'); i >= 0 {
 			base = base[:i]
 		}
@@ -697,6 +717,18 @@ func parseTitle(title string, opts Options) *EpisodeInfo {
 
 	title = unreverse(title)
 
+	// Curator: provider ID tags are left out of everything but ReleaseTitle,
+	// so "{tvdb-73244}" isn't read as part of the title, a release group or
+	// a number.
+	taggedTitle := ""
+	if bare := StripIDs(title); bare != title {
+		if !validateBeforeParsing(bare) {
+			return nil
+		}
+		taggedTitle = RemoveFileExtension(title)
+		title = bare
+	}
+
 	releaseTitle := RemoveFileExtension(title)
 	releaseTitle = strings.ReplaceAll(releaseTitle, "【", "[")
 	releaseTitle = strings.ReplaceAll(releaseTitle, "】", "]")
@@ -776,6 +808,10 @@ func parseTitle(title string, opts Options) *EpisodeInfo {
 
 		// Curator: every title the name carries, native script and Latin.
 		addNativeTitles(result, removedTitles, matches[0])
+
+		if taggedTitle != "" {
+			result.ReleaseTitle = taggedTitle
+		}
 
 		return result
 	}

@@ -251,6 +251,9 @@ func group(eps []episode) []metadata.Season {
 		if e.Runtime != nil && *e.Runtime > 0 && *e.Runtime < 1000 {
 			ep.Runtime = *e.Runtime
 		}
+		if m := tvdbID(e.LinkedMovie); m != "" {
+			ep.Film = metadata.ID{Provider: metadata.TVDB, Value: m}
+		}
 		s, ok := bySeason[e.SeasonNumber]
 		if !ok {
 			s = &metadata.Season{Number: e.SeasonNumber}

@@ -24,10 +24,10 @@ type MovieInfo struct {
 	// OriginalTitle is the input exactly as given.
 	OriginalTitle string
 	// ReleaseTitle is the input without a media file extension, trailing
-	// "-"/"_" trimmed and 【】 turned into [].
+	// "-"/"_" trimmed and 【】 turned into []. It keeps provider ID tags.
 	ReleaseTitle string
 	// SimpleReleaseTitle is ReleaseTitle with the movie title replaced by
-	// "A Movie" (or "A.Movie") and "<>?*|" removed. Radarr runs release-title
+	// "A Movie" (or "A.Movie") and "<>?*|" and provider ID tags removed. Radarr runs release-title
 	// custom formats against it, so words in the movie title don't match.
 	SimpleReleaseTitle string
 
@@ -44,7 +44,8 @@ type MovieInfo struct {
 	Edition string
 	// Year is 0 when the name has none.
 	Year int
-	// ImdbID is "tt" plus 7 or 8 digits, or "".
+	// ImdbID is "tt" plus at least 7 digits, or "": the first in this name.
+	// ExtractPathIDs returns every provider's IDs, the folders' included.
 	ImdbID string
 	// TmdbID is 0 when the name has none.
 	TmdbID int

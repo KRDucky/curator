@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tvshow>
+  <title>星の図書館 &amp; Friends</title>
+  <originaltitle>星の図書館</originaltitle>
+  <sorttitle>Star Library</sorttitle>
+  <year>2024</year>
+  <uniqueid type="tvdb" default="true">0012345</uniqueid>
+  <tvdbid>12345</tvdbid>
+  <uniqueid type="tmdb">98765</uniqueid>
+  <imdbid>tt12345678</imdbid>
+  <uniqueid type="anidb">42</uniqueid>
+  <uniqueid type="anilist">123</uniqueid>
+  <uniqueid type="anilist">456</uniqueid>
+  <genre>Adventure</genre>
+  <genre>Animation</genre>
+  <plot>A fictional test description.</plot>
+  <ratings><rating name="tmdb" max="10" default="true"><value>8.2</value><votes>17</votes></rating></ratings>
+  <customfield preserve="yes"><child>keep me</child></customfield>
+  <!-- A user comment -->
+  <playcount>7</playcount>
+</tvshow>

@@ -127,8 +127,18 @@ var ErrUnknownItem = errors.New("no such title")
 
 // Store reads and writes metadata tables.
 type Store struct {
-	db *bun.DB
+	db         *bun.DB
+	mergeHooks []MergeHook
 }
+
+// MergeHook runs inside the transaction that folds item from into item
+// into, before from is deleted, so tables that point at items (such as the
+// library's titles) can follow. Returning an error, such as a
+// *ConflictError with the reason, stops the merge and writes nothing.
+type MergeHook func(ctx context.Context, tx bun.Tx, kind Kind, from, into uuid.UUID) error
+
+// OnMerge adds a hook run on every merge. Add hooks before the store is used.
+func (s *Store) OnMerge(h MergeHook) { s.mergeHooks = append(s.mergeHooks, h) }
 
 // NewStore returns a store on d.
 func NewStore(d *db.DB) *Store { return &Store{db: d.Bun} }
@@ -464,6 +474,11 @@ func (s *Store) merge(ctx context.Context, tx bun.Tx, kind Kind, owners []uuid.U
 		}
 		if _, err := tx.ExecContext(ctx, "INSERT INTO metadata_merges (from_id, into_id, reason) VALUES (?, ?, ?)", o, keep, reason); err != nil {
 			return uuid.Nil, err
+		}
+		for _, h := range s.mergeHooks {
+			if err := h(ctx, tx, kind, o, keep); err != nil {
+				return uuid.Nil, err
+			}
 		}
 		if _, err := tx.NewDelete().Table("metadata_items").Where("id = ?", o).Exec(ctx); err != nil {
 			return uuid.Nil, err
