@@ -40,12 +40,23 @@ func TestSnapshotValidate(t *testing.T) {
 		change func(*Snapshot)
 		want   string
 	}{
-		"the user isn't a guide":     {func(s *Snapshot) { s.Guide = customformat.User }, "guide"},
-		"no revision":                {func(s *Snapshot) { s.Revision = "" }, "revision"},
-		"format twice":               {func(s *Snapshot) { s.Formats[1].GuideID = "a" }, "twice"},
-		"format without ID":          {func(s *Snapshot) { s.Formats[0].GuideID = "" }, "guide ID"},
-		"format without conditions":  {func(s *Snapshot) { s.Formats[0].Definition.Conditions = nil }, "conditions"},
-		"renamed from itself":        {func(s *Snapshot) { s.Formats[0].RenamedFrom = []string{"b"} }, "still"},
+		"the user isn't a guide":        {func(s *Snapshot) { s.Guide = customformat.User }, "guide"},
+		"no revision":                   {func(s *Snapshot) { s.Revision = "" }, "revision"},
+		"format twice":                  {func(s *Snapshot) { s.Formats[1].GuideID = "a" }, "twice"},
+		"format without ID":             {func(s *Snapshot) { s.Formats[0].GuideID = "" }, "guide ID"},
+		"format without conditions":     {func(s *Snapshot) { s.Formats[0].Definition.Conditions = nil }, "conditions"},
+		"renamed from a current format": {func(s *Snapshot) { s.Formats[0].RenamedFrom = []string{"b"} }, "still"},
+		"empty old name":                {func(s *Snapshot) { s.Formats[0].RenamedFrom = []string{""} }, "empty"},
+		"old name given twice":          {func(s *Snapshot) { s.Formats[0].RenamedFrom = []string{"o", "o"} }, "twice"},
+		"two formats from one": {func(s *Snapshot) {
+			s.Formats[0].RenamedFrom, s.Formats[1].RenamedFrom = []string{"o"}, []string{"n", "o"}
+		}, "both"},
+		"two profiles from one": {func(s *Snapshot) {
+			p := s.Profiles[0]
+			p.GuideID, p.RenamedFrom = "p2", []string{"o"}
+			s.Profiles[0].RenamedFrom = []string{"o"}
+			s.Profiles = append(s.Profiles, p)
+		}, "both"},
 		"score for a missing format": {func(s *Snapshot) { s.ScoreSets[0].Scores["z"] = 1 }, `"z"`},
 		"score for the other app's": {func(s *Snapshot) {
 			s.ScoreSets[0].App = customformat.Sonarr
@@ -57,16 +68,34 @@ func TestSnapshotValidate(t *testing.T) {
 		"group with a missing format":   {func(s *Snapshot) { s.Groups[0].Formats[0].GuideID = "z" }, `"z"`},
 		"group with a missing profile":  {func(s *Snapshot) { s.Groups[0].Profiles[0] = "z" }, `"z"`},
 		"conflict of one":               {func(s *Snapshot) { s.Conflicts[0].Formats = []string{"a"} }, "two"},
-		"conflict with a missing one":   {func(s *Snapshot) { s.Conflicts[0].Formats[0] = "z" }, `"z"`},
-		"size of an unknown quality":    {func(s *Snapshot) { s.QualitySizes[0].Sizes[0].Quality = "x" }, "quality"},
-		"size limits crossed":           {func(s *Snapshot) { s.QualitySizes[0].Sizes[0].Max = 1 }, "maximum"},
-		"problem without a reason":      {func(s *Snapshot) { s.Problems[0].Reason = "" }, "reason"},
+		"conflict given twice": {func(s *Snapshot) {
+			s.Conflicts = append(s.Conflicts, Conflict{App: customformat.Radarr, Formats: []string{"b", "a"}})
+		}, "twice"},
+		"conflict with itself": {func(s *Snapshot) { s.Conflicts[0].Formats = []string{"a", "a"} }, "twice"},
+		"condition the app lacks": {func(s *Snapshot) {
+			s.Formats[2].Definition.Conditions = []customformat.Condition{{Name: "e", Type: customformat.TypeEdition, Pattern: "x"}}
+		}, "Sonarr has no"},
+		"conflict with a missing one": {func(s *Snapshot) { s.Conflicts[0].Formats[0] = "z" }, `"z"`},
+		"size of an unknown quality":  {func(s *Snapshot) { s.QualitySizes[0].Sizes[0].Quality = "x" }, "quality"},
+		"size limits crossed":         {func(s *Snapshot) { s.QualitySizes[0].Sizes[0].Max = 1 }, "maximum"},
+		"problem without a reason":    {func(s *Snapshot) { s.Problems[0].Reason = "" }, "reason"},
 	} {
 		s := snapshot()
 		tc.change(&s)
 		if err := s.Validate(); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: got %v, want an error mentioning %q", name, err, tc.want)
 		}
+	}
+}
+
+// The same old name is fine for the other app, and for another kind of item.
+func TestSnapshotSharedOldNames(t *testing.T) {
+	s := snapshot()
+	s.Formats[0].RenamedFrom = []string{"o", "older"} // Radarr
+	s.Formats[2].RenamedFrom = []string{"o"}          // Sonarr
+	s.Profiles[0].RenamedFrom = []string{"o"}
+	if err := s.Validate(); err != nil {
+		t.Error(err)
 	}
 }
 
@@ -101,7 +130,7 @@ func TestChangeStored(t *testing.T) {
 	after, _ := json.Marshal(snapshot().Formats[0])
 	now := time.Now()
 	insert := func(change func(*Change)) error {
-		c := Change{ID: db.NewID(), Guide: customformat.TRaSH, App: customformat.Radarr, Item: ItemFormat, GuideID: "a", Revision: "r", After: after, State: ChangePending}
+		c := Change{ID: db.NewID(), Guide: customformat.TRaSH, App: customformat.Radarr, Kind: ItemFormat, ItemID: "a", Revision: "r", After: after, State: ChangePending}
 		change(&c)
 		_, err := d.Bun.NewInsert().Model(&c).Exec(ctx)
 		return err
@@ -112,20 +141,26 @@ func TestChangeStored(t *testing.T) {
 	if err := insert(func(c *Change) { c.State, c.Reason, c.DecidedAt = ChangeSkipped, "skipped by you", &now }); err != nil {
 		t.Errorf("a decided change beside the pending one: %v", err)
 	}
+	if err := insert(func(c *Change) { c.ItemID, c.Blocked = "renamed", "two stored formats claim it" }); err != nil {
+		t.Errorf("a blocked pending change: %v", err)
+	}
 	for name, change := range map[string]func(*Change){
-		"a second pending change":      func(*Change) {},
-		"applied without a reason":     func(c *Change) { c.State, c.DecidedAt = ChangeApplied, &now },
-		"undone without a time":        func(c *Change) { c.State, c.Reason = ChangeUndone, "x" },
-		"neither before nor after":     func(c *Change) { c.GuideID, c.After = "c", nil },
-		"a change to something else":   func(c *Change) { c.GuideID, c.Item = "d", "x" },
-		"a change to the user's items": func(c *Change) { c.GuideID, c.Guide = "e", customformat.User },
+		"a second pending change":  func(*Change) {},
+		"applied without a reason": func(c *Change) { c.State, c.DecidedAt = ChangeApplied, &now },
+		"undone without a time":    func(c *Change) { c.State, c.Reason = ChangeUndone, "x" },
+		"neither before nor after": func(c *Change) { c.ItemID, c.After = "c", nil },
+		"applied while blocked": func(c *Change) {
+			c.State, c.Reason, c.DecidedAt, c.Blocked = ChangeApplied, "x", &now, "two stored formats claim it"
+		},
+		"a change to something else":   func(c *Change) { c.ItemID, c.Kind = "d", "x" },
+		"a change to the user's items": func(c *Change) { c.ItemID, c.Guide = "e", customformat.User },
 	} {
 		if insert(change) == nil {
 			t.Errorf("%s was stored", name)
 		}
 	}
 	var got Change
-	if err := d.Bun.NewSelect().Model(&got).Where("state = ?", ChangePending).Scan(ctx); err != nil {
+	if err := d.Bun.NewSelect().Model(&got).Where("state = ? AND item_id = 'a'", ChangePending).Scan(ctx); err != nil {
 		t.Fatal(err)
 	}
 	var f Format

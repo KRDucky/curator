@@ -1,6 +1,8 @@
 package profile
 
 import (
+	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -64,13 +66,68 @@ func TestScoreKeepsYoursApart(t *testing.T) {
 	}
 }
 
+func ptr[T any](v T) *T { return &v }
+
+// The guide says 0, the user picks 100, the guide moves to 100 and then to
+// 200. The user's 100 must survive the revision where the two were equal.
+func TestEditsSurviveConvergence(t *testing.T) {
+	p := Profile{ID: db.NewID(), Name: "HD", App: customformat.Radarr, Origin: customformat.TRaSH, GuideID: "x", Settings: settings()}
+	guide := func(minScore int, name string) { p.Settings.MinScore, p.Name = minScore, name } // all an update may write
+	guide(0, "HD")
+	p.Edits = &Edits{MinScore: ptr(100), Name: ptr("Mine")}
+	for _, next := range []struct {
+		score int
+		name  string
+	}{{100, "Mine"}, {200, "HD v3"}} {
+		guide(next.score, next.name)
+		// As stored and read back between revisions.
+		raw, err := json.Marshal(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p = Profile{}
+		if err := json.Unmarshal(raw, &p); err != nil {
+			t.Fatal(err)
+		}
+		if got := p.Effective().MinScore; got != 100 || p.EffectiveName() != "Mine" {
+			t.Errorf("guide at %d: min score %d, name %q; want 100, Mine", next.score, got, p.EffectiveName())
+		}
+	}
+	p.Edits = nil // follow the guide again
+	if got := p.Effective().MinScore; got != 200 || p.EffectiveName() != "HD v3" {
+		t.Errorf("after clearing the edits: %d, %q", got, p.EffectiveName())
+	}
+}
+
+// Every setting can be edited, also to its zero value, without touching the
+// guide's own.
+func TestEditsToZeroValues(t *testing.T) {
+	p := Profile{Settings: settings()}
+	p.Settings.MinScore = 5
+	p.Edits = &Edits{UpgradesAllowed: ptr(false), UpgradeUntil: ptr(""), MinScore: ptr(0), UpgradeUntilScore: ptr(0),
+		MinUpgradeScore: ptr(0), Language: ptr("any"), Qualities: settings().Qualities[1:]}
+	raw, err := json.Marshal(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var back Profile
+	if err := json.Unmarshal(raw, &back); err != nil {
+		t.Fatal(err)
+	}
+	if want := (Settings{Qualities: settings().Qualities[1:], Language: "any"}); !reflect.DeepEqual(back.Effective(), want) {
+		t.Errorf("got %+v\nwant %+v", back.Effective(), want)
+	}
+	if back.Settings.MinScore != 5 || !back.Settings.UpgradesAllowed {
+		t.Errorf("the guide's own settings changed: %+v", back.Settings)
+	}
+}
+
 func TestProfileValidate(t *testing.T) {
 	a, b, c := db.NewID(), db.NewID(), db.NewID()
 	five := 5
 	good := func() Profile {
-		up := settings()
 		return Profile{ID: db.NewID(), Name: "P", App: customformat.Sonarr, Origin: customformat.TRaSH, GuideID: "x",
-			Settings: settings(), Upstream: &up,
+			Settings: settings(),
 			Scores:   []Score{{FormatID: a, Guide: &five}, {FormatID: b, User: &five}},
 			Overlaps: []Overlap{{Formats: []uuid.UUID{a, b}, Scoring: []uuid.UUID{a}, Basis: BasisSameConditions, Reason: "same conditions"}}}
 	}
@@ -83,7 +140,9 @@ func TestProfileValidate(t *testing.T) {
 	}{
 		"no name":                 {func(p *Profile) { p.Name = "" }, "name"},
 		"app":                     {func(p *Profile) { p.App = "x" }, "app"},
-		"guide without upstream":  {func(p *Profile) { p.Upstream = nil }, "guide's own"},
+		"edits on your own":       {func(p *Profile) { p.Origin, p.GuideID, p.Edits = customformat.User, "", &Edits{} }, "directly"},
+		"emptied name":            {func(p *Profile) { p.Edits = &Edits{Name: ptr(" ")} }, "name"},
+		"edit an update broke":    {func(p *Profile) { p.Edits = &Edits{UpgradeUntil: ptr("gone")} }, "with your changes"},
 		"by hand with a guide ID": {func(p *Profile) { p.Origin = customformat.User }, "guide ID"},
 		"format scored twice":     {func(p *Profile) { p.Scores[1].FormatID = a }, "twice"},
 		"score without a value":   {func(p *Profile) { p.Scores[1].User = nil }, "no score"},

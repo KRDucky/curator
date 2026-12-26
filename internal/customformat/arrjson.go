@@ -41,6 +41,16 @@ var implementations = []struct {
 	{"YearSpecification", TypeYear, Radarr},
 }
 
+// implementation is app's class name for a condition type.
+func implementation(app App, t ConditionType) (string, error) {
+	for _, i := range implementations {
+		if i.typ == t && (i.only == "" || i.only == app) {
+			return i.name, nil
+		}
+	}
+	return "", fmt.Errorf("%s has no %s condition", app.Name(), t)
+}
+
 type flagNumber struct {
 	flag           Flag
 	sonarr, radarr int64 // 0: the app doesn't have it
@@ -413,14 +423,9 @@ func conditionObject(app App, c Condition) (object, error) {
 		return m, nil
 	}
 
-	impl := ""
-	for _, i := range implementations {
-		if i.typ == c.Type && (i.only == "" || i.only == app) {
-			impl = i.name
-		}
-	}
-	if impl == "" {
-		return nil, fmt.Errorf("%s has no %s condition", app.Name(), c.Type)
+	impl, err := implementation(app, c.Type)
+	if err != nil {
+		return nil, err
 	}
 	fields, err := c.arrFields(app)
 	if err != nil {

@@ -7,9 +7,12 @@
 package guide
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -48,7 +51,9 @@ type Format struct {
 	Tags        []string                `json:"tags,omitempty"`
 	// RenamedFrom are guide IDs it had in earlier revisions. Dictionarry's
 	// ID is the name, so without this a rename would look like a removal and
-	// lose the user's edits and scores.
+	// lose the user's edits and scores. Only names the importer can prove
+	// from the guide's own history belong here, never look-alikes, and no
+	// two items of an app may claim the same one.
 	RenamedFrom []string `json:"renamed_from,omitempty"`
 }
 
@@ -102,6 +107,14 @@ type Conflict struct {
 	App     customformat.App `json:"app"`
 	Formats []string         `json:"formats"` // guide IDs, two or more
 	Reason  string           `json:"reason,omitempty"`
+}
+
+// ID identifies the conflict, as guides give it no ID: the same formats in
+// any order have the same one. It is a hash, as the names can be long.
+func (c Conflict) ID() string {
+	b, _ := json.Marshal(slices.Sorted(slices.Values(c.Formats))) // strings always encode
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
 }
 
 // QualitySizes is a named set of size limits per quality.
@@ -159,7 +172,7 @@ func (s Snapshot) Validate() error {
 		if err := add(formats, "format", f.App, f.GuideID); err != nil {
 			return err
 		}
-		if err := f.Definition.Validate(); err != nil {
+		if err := f.Definition.Validate(f.App); err != nil {
 			return err
 		}
 	}
@@ -168,16 +181,27 @@ func (s Snapshot) Validate() error {
 			return err
 		}
 	}
-	renamed := func(seen map[key]bool, what string, app customformat.App, id string, from []string) error {
+	formatNames, profileNames := map[key]string{}, map[key]string{}
+	renamed := func(seen map[key]bool, claimed map[key]string, what string, app customformat.App, id string, from []string) error {
 		for _, old := range from {
-			if seen[key{app, old}] {
+			k := key{app, old}
+			by, dup := claimed[k]
+			switch {
+			case old == "":
+				return fmt.Errorf("%s %q has an empty old name", what, id)
+			case seen[k]:
 				return fmt.Errorf("%s %q can't be renamed from %q, which still exists", what, id, old)
+			case dup && by == id:
+				return fmt.Errorf("%s %q lists the old name %q twice", what, id, old)
+			case dup:
+				return fmt.Errorf("%ss %q and %q both claim the old name %q", what, by, id, old)
 			}
+			claimed[k] = id
 		}
 		return nil
 	}
 	for _, f := range s.Formats {
-		if err := renamed(formats, "format", f.App, f.GuideID, f.RenamedFrom); err != nil {
+		if err := renamed(formats, formatNames, "format", f.App, f.GuideID, f.RenamedFrom); err != nil {
 			return err
 		}
 	}
@@ -211,7 +235,7 @@ func (s Snapshot) Validate() error {
 		}
 	}
 	for _, p := range s.Profiles {
-		if err := renamed(profiles, "profile", p.App, p.GuideID, p.RenamedFrom); err != nil {
+		if err := renamed(profiles, profileNames, "profile", p.App, p.GuideID, p.RenamedFrom); err != nil {
 			return err
 		}
 		if p.Name == "" {
@@ -245,7 +269,11 @@ func (s Snapshot) Validate() error {
 			}
 		}
 	}
+	conflicts := map[key]bool{}
 	for _, c := range s.Conflicts {
+		if err := add(conflicts, "conflict", c.App, c.ID()); err != nil {
+			return err
+		}
 		if len(c.Formats) < 2 {
 			return errors.New("a conflict needs at least two formats")
 		}
@@ -253,6 +281,9 @@ func (s Snapshot) Validate() error {
 			if !formats[key{c.App, id}] {
 				return fmt.Errorf("a conflict names the missing format %q", id)
 			}
+		}
+		if sorted := slices.Sorted(slices.Values(c.Formats)); len(slices.Compact(sorted)) != len(c.Formats) {
+			return errors.New("a conflict names the same format twice")
 		}
 	}
 	for _, p := range s.Problems {
@@ -270,6 +301,8 @@ type Source struct {
 	Guide customformat.Origin `bun:"guide,pk"`
 	// Revision and Snapshot are the last good copy: "" and nil before the
 	// first, and both unchanged when a check fails.
+	//
+	// This is what the guide says, not what Curator uses. See Accepted.
 	Revision   string     `bun:"revision"`
 	Snapshot   *Snapshot  `bun:"snapshot,type:jsonb"`
 	FetchedAt  *time.Time `bun:"fetched_at"`
@@ -277,13 +310,80 @@ type Source struct {
 	CheckError string     `bun:"check_error"` // why the last check failed, or ""
 }
 
-// ChangeItem is the kind of thing a change is about.
-type ChangeItem string
+// ItemKind is a kind of item that changes one at a time.
+type ItemKind string
 
 const (
-	ItemFormat  ChangeItem = "format"
-	ItemProfile ChangeItem = "profile"
+	ItemFormat       ItemKind = "format"
+	ItemProfile      ItemKind = "profile"
+	ItemScoreSet     ItemKind = "score_set"
+	ItemGroup        ItemKind = "group"
+	ItemConflict     ItemKind = "conflict"
+	ItemQualitySizes ItemKind = "quality_sizes"
 )
+
+// Item is one part of a snapshot, as changes and Accepted hold it.
+type Item struct {
+	App  customformat.App
+	Kind ItemKind
+	// ID is stable between revisions and unique per guide, app and kind: the
+	// guide ID, a score set's name, or Conflict.ID.
+	ID string
+	// Content is the Format, Profile, ScoreSet, Group, Conflict or
+	// QualitySizes, as Kind says.
+	Content json.RawMessage
+}
+
+// Items takes the snapshot apart. Everything in it that has an effect is in
+// one of them, so comparing items finds every change worth reviewing.
+// Importers list things in a stable order: a new order is a change.
+func (s Snapshot) Items() ([]Item, error) {
+	var items []Item
+	var err error
+	add := func(app customformat.App, kind ItemKind, id string, v any) {
+		b, e := json.Marshal(v)
+		if e != nil && err == nil {
+			err = fmt.Errorf("%s %q: %w", kind, id, e)
+		}
+		items = append(items, Item{App: app, Kind: kind, ID: id, Content: b})
+	}
+	for _, f := range s.Formats {
+		add(f.App, ItemFormat, f.GuideID, f)
+	}
+	for _, p := range s.Profiles {
+		add(p.App, ItemProfile, p.GuideID, p)
+	}
+	for _, x := range s.ScoreSets {
+		add(x.App, ItemScoreSet, x.Name, x)
+	}
+	for _, g := range s.Groups {
+		add(g.App, ItemGroup, g.GuideID, g)
+	}
+	for _, c := range s.Conflicts {
+		c.Formats = slices.Sorted(slices.Values(c.Formats))
+		add(c.App, ItemConflict, c.ID(), c)
+	}
+	for _, q := range s.QualitySizes {
+		add(q.App, ItemQualitySizes, q.GuideID, q)
+	}
+	return items, err
+}
+
+// Accepted is a score set, group, conflict or set of quality sizes that is
+// in use (table guide_accepted). Only applying or undoing a change writes it;
+// fetching a new revision doesn't. Accepted formats are in custom_formats,
+// and accepted profiles will be in the profile tables (task 5).
+type Accepted struct {
+	bun.BaseModel `bun:"table:guide_accepted"`
+
+	Guide      customformat.Origin `bun:"guide,pk"`
+	App        customformat.App    `bun:"app,pk"`
+	Kind       ItemKind            `bun:"item,pk"`
+	ItemID     string              `bun:"item_id,pk"` // Item.ID
+	Revision   string              `bun:"revision"`   // the one it came from
+	Content    json.RawMessage     `bun:"content,type:jsonb"`
+	AcceptedAt time.Time           `bun:"accepted_at,nullzero,default:current_timestamp"`
+}
 
 // ChangeState is what became of a change.
 type ChangeState string
@@ -296,23 +396,31 @@ const (
 	ChangeSuperseded ChangeState = "superseded" // a newer revision came first
 )
 
-// Change is one difference between a guide and what Curator uses (table
-// guide_changes). There is at most one pending change per item.
+// Change is one difference between what a guide says and what Curator uses
+// (table guide_changes). There is at most one pending change per item.
+//
+// The comparison is with the accepted content, never with the previous
+// snapshot. A change whose After equals that of the item's last decided one,
+// if that was skipped or undone, isn't offered again; anything else is.
 type Change struct {
 	bun.BaseModel `bun:"table:guide_changes"`
 
 	ID       uuid.UUID           `bun:"id,pk,type:uuid"`
 	Guide    customformat.Origin `bun:"guide"`
 	App      customformat.App    `bun:"app"`
-	Item     ChangeItem          `bun:"item"`
-	GuideID  string              `bun:"guide_id"`
+	Kind     ItemKind            `bun:"item"`
+	ItemID   string              `bun:"item_id"`  // Item.ID; the new one for a rename
 	Revision string              `bun:"revision"` // the one that brought it
-	// Before and After are a Format or Profile, as Item says. No Before: new
-	// in the guide. No After: gone from it.
-	Before    json.RawMessage `bun:"before,type:jsonb,nullzero"`
-	After     json.RawMessage `bun:"after,type:jsonb,nullzero"`
-	State     ChangeState     `bun:"state"`
-	Reason    string          `bun:"reason"` // set once decided
-	CreatedAt time.Time       `bun:"created_at,nullzero,default:current_timestamp"`
-	DecidedAt *time.Time      `bun:"decided_at"`
+	// Before and After are Item.Content. No Before: new in the guide. No
+	// After: gone from it.
+	Before json.RawMessage `bun:"before,type:jsonb,nullzero"`
+	After  json.RawMessage `bun:"after,type:jsonb,nullzero"`
+	// Blocked says what the user has to settle before the change can be
+	// applied, or "". One case is a rename whose old names belong to several
+	// stored formats: Curator must ask which one continues, not guess.
+	Blocked   string      `bun:"blocked"`
+	State     ChangeState `bun:"state"`
+	Reason    string      `bun:"reason"` // set once decided
+	CreatedAt time.Time   `bun:"created_at,nullzero,default:current_timestamp"`
+	DecidedAt *time.Time  `bun:"decided_at"`
 }

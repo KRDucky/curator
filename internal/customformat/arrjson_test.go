@@ -125,7 +125,7 @@ func TestParseArrConditions(t *testing.T) {
 			if !reflect.DeepEqual(d.Conditions, []Condition{tc.want}) {
 				t.Errorf("got %+v\nwant %+v", d.Conditions, tc.want)
 			}
-			if err := d.Validate(); err != nil {
+			if err := d.Validate(tc.app); err != nil {
 				t.Error(err)
 			}
 		})
@@ -159,7 +159,7 @@ func TestParseArrUnsupported(t *testing.T) {
 		if c.Type != TypeUnsupported || !strings.Contains(c.Problem, want) {
 			t.Errorf("%s: type %q, problem %q; want unsupported, mentioning %q", in, c.Type, c.Problem, want)
 		}
-		if err := d.Validate(); err != nil {
+		if err := d.Validate(Sonarr); err != nil {
 			t.Errorf("%s: %v", in, err)
 		}
 		got, err := d.ArrJSON(Sonarr)
@@ -229,6 +229,8 @@ func TestArrJSONRefusesWhatTheAppCannotHold(t *testing.T) {
 		want string
 	}{
 		{Sonarr, Condition{Name: "C", Type: TypeQualityModifier, Modifier: "remux"}, "Sonarr has no"},
+		{Sonarr, Condition{Name: "C", Type: TypeEdition, Pattern: "x"}, "Sonarr has no"},
+		{Sonarr, Condition{Name: "C", Type: TypeYear, Min: ptr(int64(1990)), Max: ptr(int64(1999))}, "Sonarr has no"},
 		{Radarr, Condition{Name: "C", Type: TypeReleaseType, ReleaseType: "season_pack"}, "Radarr has no"},
 		{Sonarr, Condition{Name: "C", Type: TypeIndexerFlag, Flag: FlagPTPGolden}, "ptp_golden"},
 		{Sonarr, Condition{Name: "C", Type: TypeSource, Source: "cam"}, "cam"},
@@ -237,7 +239,12 @@ func TestArrJSONRefusesWhatTheAppCannotHold(t *testing.T) {
 		{Sonarr, Condition{Name: "C", Type: TypeLanguage, Language: "telugu"}, "telugu"},
 		{Radarr, Condition{Name: "C", Type: TypeSize, Min: ptr(int64(1))}, "max"},
 	} {
-		_, err := Definition{Name: "F", Conditions: []Condition{tc.c}}.ArrJSON(tc.app)
+		d := Definition{Name: "F", Conditions: []Condition{tc.c}}
+		// Validate refuses the same ones, except a size with one limit.
+		if err := d.Validate(tc.app); (err == nil) != (tc.c.Type == TypeSize) {
+			t.Errorf("%s %+v: Validate gave %v", tc.app, tc.c, err)
+		}
+		_, err := d.ArrJSON(tc.app)
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s %+v: got %v, want an error mentioning %q", tc.app, tc.c, err, tc.want)
 		}

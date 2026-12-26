@@ -98,8 +98,27 @@ const (
 var ReleaseTypes = []string{"unknown", "single_episode", "multi_episode", "season_pack", "multi_season_pack"}
 
 // Validate checks that the condition has what its type needs and nothing
-// else. It doesn't compile patterns.
-func (c Condition) Validate() error {
+// else, and that app has such a condition. It doesn't compile patterns.
+//
+// One thing passes that app's JSON can't hold: a size or year with only one
+// limit, which Dictionarry has and Curator evaluates itself. ArrJSON refuses
+// to write it. An unsupported condition passes too, as it keeps its original
+// JSON and reason and can only be Undecided.
+func (c Condition) Validate(app App) error {
+	if err := c.validateShape(); err != nil || c.Type == TypeUnsupported {
+		return err
+	}
+	if _, err := implementation(app, c.Type); err != nil {
+		return err
+	}
+	if c.Type == TypeSize || c.Type == TypeYear {
+		return nil
+	}
+	_, err := c.arrFields(app)
+	return err
+}
+
+func (c Condition) validateShape() error {
 	used := Condition{Name: c.Name, Type: c.Type, Negate: c.Negate, Required: c.Required, Raw: c.Raw}
 	switch c.Type {
 	case TypeReleaseTitle, TypeReleaseGroup, TypeEdition:

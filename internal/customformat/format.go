@@ -165,10 +165,10 @@ func (f Format) Validate() error {
 	if f.Edits != nil && !f.Origin.IsGuide() {
 		return errors.New("your own format is changed directly, not through edits")
 	}
-	if err := f.Definition.Validate(); err != nil {
+	if err := f.Definition.Validate(f.App); err != nil {
 		return err
 	}
-	return f.Effective().Validate()
+	return f.Effective().Validate(f.App)
 }
 
 // Definition is what a format is called and what it matches.
@@ -183,8 +183,11 @@ type Definition struct {
 	Raw json.RawMessage `json:"raw,omitempty"`
 }
 
-// Validate checks the name and every condition.
-func (d Definition) Validate() error {
+// Validate checks the name and that every condition is one app has.
+func (d Definition) Validate(app App) error {
+	if !app.Valid() {
+		return fmt.Errorf("unknown app %q", app)
+	}
 	if strings.TrimSpace(d.Name) == "" {
 		return errors.New("a custom format needs a name")
 	}
@@ -192,7 +195,7 @@ func (d Definition) Validate() error {
 		return fmt.Errorf("custom format %q has no conditions, so it would match every release", d.Name)
 	}
 	for i, c := range d.Conditions {
-		if err := c.Validate(); err != nil {
+		if err := c.Validate(app); err != nil {
 			return fmt.Errorf("custom format %q, condition %d (%s): %w", d.Name, i+1, c.Name, err)
 		}
 	}

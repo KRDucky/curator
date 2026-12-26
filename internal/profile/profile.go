@@ -22,20 +22,20 @@ import (
 // Profile is one quality profile. Like formats, it belongs to one app: the
 // formats it scores must be of the same App.
 type Profile struct {
-	ID   uuid.UUID        `json:"id"`
-	Name string           `json:"name"`
-	App  customformat.App `json:"app"`
+	ID  uuid.UUID        `json:"id"`
+	App customformat.App `json:"app"`
 	// Origin and GuideID link a profile made from a guide's to it, so that
 	// guide updates reach it. User and "" for one built by hand.
 	Origin  customformat.Origin `json:"origin"`
 	GuideID string              `json:"guide_id,omitempty"`
 
-	// Settings are the ones in use.
+	// Name and Settings are the origin's own. For a guide's profile only a
+	// guide update writes them; the user's changes go in Edits.
+	Name     string   `json:"name"`
 	Settings Settings `json:"settings"`
-	// Upstream are the guide's own settings as last applied; nil for a
-	// profile built by hand. Where Settings differs from it, the user
-	// changed that setting, and an update leaves it alone.
-	Upstream *Settings `json:"upstream,omitempty"`
+	// Edits are the user's changes to a guide's profile, or nil. A profile
+	// built by hand is changed directly and never has any.
+	Edits *Edits `json:"edits,omitempty"`
 
 	Delay  Delay   `json:"delay"`
 	Scores []Score `json:"scores"`
@@ -59,6 +59,53 @@ type Settings struct {
 	MinUpgradeScore int `json:"min_upgrade_score"`
 	// Language is a language.Language Key; "any" and "original" included.
 	Language string `json:"language"`
+}
+
+// Edits are the settings the user has replaced in a guide's profile. One that
+// isn't set follows the guide. One that is set stays the user's, also while
+// it happens to equal the guide's value, until the user clears it: whether
+// something was edited is never worked out by comparing values.
+type Edits struct {
+	Name              *string       `json:"name,omitempty"`
+	Qualities         []QualityItem `json:"qualities,omitempty"` // the whole list
+	UpgradesAllowed   *bool         `json:"upgrades_allowed,omitempty"`
+	UpgradeUntil      *string       `json:"upgrade_until,omitempty"`
+	MinScore          *int          `json:"min_score,omitempty"`
+	UpgradeUntilScore *int          `json:"upgrade_until_score,omitempty"`
+	MinUpgradeScore   *int          `json:"min_upgrade_score,omitempty"`
+	Language          *string       `json:"language,omitempty"`
+}
+
+// EffectiveName is the name in use.
+func (p Profile) EffectiveName() string {
+	if p.Edits != nil && p.Edits.Name != nil {
+		return *p.Edits.Name
+	}
+	return p.Name
+}
+
+// Effective are the settings in use: the origin's with the user's edits.
+func (p Profile) Effective() Settings {
+	s, e := p.Settings, p.Edits
+	if e == nil {
+		return s
+	}
+	if len(e.Qualities) > 0 {
+		s.Qualities = e.Qualities
+	}
+	set(&s.UpgradesAllowed, e.UpgradesAllowed)
+	set(&s.UpgradeUntil, e.UpgradeUntil)
+	set(&s.MinScore, e.MinScore)
+	set(&s.UpgradeUntilScore, e.UpgradeUntilScore)
+	set(&s.MinUpgradeScore, e.MinUpgradeScore)
+	set(&s.Language, e.Language)
+	return s
+}
+
+func set[T any](to *T, edit *T) {
+	if edit != nil {
+		*to = *edit
+	}
 }
 
 // QualityItem is one quality, or a group whose qualities count as equal.
@@ -91,7 +138,7 @@ type Delay struct {
 type Score struct {
 	FormatID uuid.UUID `json:"format_id"`
 	Guide    *int      `json:"guide,omitempty"` // nil: not in the guide's profile
-	User     *int      `json:"user,omitempty"`  // nil: follow the guide
+	User     *int      `json:"user,omitempty"`  // nil: follow the guide; set: the user's, even if equal
 }
 
 // Value is the score in use.
@@ -170,10 +217,13 @@ func (s Settings) Validate() error {
 	return nil
 }
 
-// Validate checks the profile's structure. That its formats exist and are of
+// Validate checks the profile's structure, both as the origin has it and as
+// edited. An update can make an edit unusable, for example by dropping the
+// group UpgradeUntil names; that must be shown to the user, and the edit
+// kept. That its formats exist and are of
 // the same App is up to the caller.
 func (p Profile) Validate() error {
-	if strings.TrimSpace(p.Name) == "" {
+	if strings.TrimSpace(p.Name) == "" || strings.TrimSpace(p.EffectiveName()) == "" {
 		return errors.New("a quality profile needs a name")
 	}
 	if !p.App.Valid() {
@@ -182,11 +232,14 @@ func (p Profile) Validate() error {
 	if err := customformat.ValidateIdentity(p.Origin, p.GuideID); err != nil {
 		return err
 	}
-	if (p.Upstream != nil) != p.Origin.IsGuide() {
-		return errors.New("a profile keeps the guide's own settings if, and only if, it comes from a guide")
+	if p.Edits != nil && !p.Origin.IsGuide() {
+		return errors.New("your own profile is changed directly, not through edits")
 	}
 	if err := p.Settings.Validate(); err != nil {
 		return err
+	}
+	if err := p.Effective().Validate(); err != nil {
+		return fmt.Errorf("with your changes: %w", err)
 	}
 	if d := p.Delay; d.UsenetMinutes < 0 || d.TorrentMinutes < 0 || (d.Prefer != "" && d.Prefer != Usenet && d.Prefer != Torrent) {
 		return errors.New("the delay isn't valid")

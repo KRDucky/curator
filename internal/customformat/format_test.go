@@ -87,6 +87,30 @@ func TestFormatValidate(t *testing.T) {
 	}
 }
 
+// Both the guide's version and the user's edits must suit the app.
+func TestFormatConditionsSuitTheApp(t *testing.T) {
+	edition := []Condition{{Name: "e", Type: TypeEdition, Pattern: "x"}}
+	pack := []Condition{{Name: "p", Type: TypeReleaseType, ReleaseType: "season_pack"}}
+	for _, tc := range []struct {
+		app         App
+		good, wrong []Condition
+	}{{Radarr, edition, pack}, {Sonarr, pack, edition}} {
+		f := guideFormat()
+		f.App, f.Definition.Conditions = tc.app, tc.good
+		if err := f.Validate(); err != nil {
+			t.Errorf("%s: %v", tc.app, err)
+		}
+		f.Edits = &Edits{Conditions: tc.wrong}
+		if err := f.Validate(); err == nil || !strings.Contains(err.Error(), tc.app.Name()+" has no") {
+			t.Errorf("%s: edits gave %v", tc.app, err)
+		}
+		f.Edits, f.Definition.Conditions = &Edits{Conditions: tc.good}, tc.wrong
+		if err := f.Validate(); err == nil || !strings.Contains(err.Error(), tc.app.Name()+" has no") {
+			t.Errorf("%s: the guide's version gave %v", tc.app, err)
+		}
+	}
+}
+
 func TestFormatStored(t *testing.T) {
 	d := dbtest.Migrated(t)
 	ctx := context.Background()
