@@ -258,7 +258,7 @@ Decisions (2026-12-25):
 Shared rules:
 - Packages: `internal/customformat` (formats, matching), `customformat/trash`, `customformat/dictionarry`, `internal/guide` (storage, sync), `internal/profile`, `internal/profile/recommend`, `internal/decision`.
 - Migrations, numbered now to avoid clashes: 00010 formats and guide sources, 00011 profiles, 00012 decision traces. All three are Claude's.
-- One owner per package. Changing another owner's interface needs a small pull request of its own first.
+- One owner per package (the table in task 1). Changing another owner's interface needs a small pull request of its own first.
 - Both start from `main`. Nobody starts task 3 or later until task 1 is merged.
 
 ### Task 1: Shared data structures (S) — Claude, first
@@ -267,6 +267,42 @@ Shared rules:
 - `Preferences` and `Recommendation`: what the wizard logic takes and returns.
 - Migration 00010. Every format keeps its source (TRaSH, Dictionarry or the user), its guide ID, and the user's changes apart from the guide's own values. The default guide is a stored setting, TRaSH unless changed.
 - **Acceptance:** Codex has reviewed the types; Sonarr and Radarr JSON reads and writes without loss, unknown fields included; the migration goes up, down and up.
+- Written 2026-12-26. Codex's first review found four gaps, fixed the same day: ancillary guide changes, explicit profile edits, rename history, and conditions an app doesn't have. Three smaller validation gaps found by Graphify were closed too: preferred sizes, repeated formats in an overlap, and overrides. Awaiting re-review. The contract is below.
+
+#### The contract
+The Go doc comments are the full reference. This is what each package holds and the rules that aren't obvious from the types.
+
+| Package | Task 1 types | Owner from here |
+|---|---|---|
+| `internal/customformat` | `App`, `Origin`, `Format`, `Definition`, `Edits`, `Condition`, `Flag`, `Release`, `MatchResult`, `ConditionResult`; `ParseArr`, `Definition.ArrJSON` | Claude |
+| `internal/guide` | `Snapshot` (the `GuideSnapshot` above) and its parts, `Item`, `Source`, `Accepted`, `Change`; `Store.Default`, `Store.SetDefault` | Codex (storage and sync, task 3) |
+| `internal/profile` | `Profile`, `Settings`, `Edits`, `QualityItem`, `Delay`, `Score`, `Overlap` | Claude |
+| `internal/profile/recommend` | `Question`, `Preferences`, `Recommendation` | Codex |
+| `internal/decision` | `Verdict`, `Check`, `FormatScore`, `Result` | Claude |
+
+- **One app per item.** Every format, profile and score set belongs to Sonarr (TV, Anime) or Radarr (Movies, Anime Movies). An importer turns a Dictionarry item that serves both into two, each with only that app's conditions and scores.
+- **Guide IDs** are unique per guide and app: TRaSH's `trash_id`; for Dictionarry the name, its only stable ID. A renamed item lists its old names in `RenamedFrom`, or the user's edits would be lost. The importer takes them from a faithful replay of the guide's own operations, never from similar names. Within an app and kind, two items can't claim one old name. The stored format keeps its UUID. If several stored formats fit one renamed item, the change is stored with `Blocked` set, and the user picks which one continues.
+- **A format with no conditions is refused**, as it would match every release. Many Dictionarry formats have conditions for one app only (checked at `7f8638a`): the importer leaves out the empty half and records a `Problem`.
+- **Conditions use Curator's names and units** (source `web`, sizes in bytes), never an app's numbers, which differ between the two. In a source condition an empty modifier means any: Radarr's Bluray includes remuxes, Sonarr's doesn't.
+- **Conditions must suit the app.** `Validate` refuses a typed condition the app doesn't have (an edition in Sonarr, a release type in Radarr), in the guide's version and in the user's edits. An importer that meets one leaves out that format for that app, with a `Problem`: dropping just the condition would change what matches. One extension is allowed: a size or year with a single limit, which Curator evaluates itself but `ArrJSON` won't write.
+- **Lossless JSON.** `ArrJSON` returns what `ParseArr` read, apart from key order and spacing. What Curator doesn't use stays in `Raw`. A condition it can't read becomes `unsupported` with a reason. A condition the app can't express is an error, never left out.
+- **`Undecided` isn't "no match".** An unsupported condition or a timed-out pattern gives `Undecided`, and callers must handle it, or a blocking rule would fail open.
+- **The user's changes stay apart.** Formats: `Definition` is the guide's, `Edits` the user's, `Effective()` the result. Profiles work the same way: `Settings` is the guide's, `Edits` the user's, `Effective()` the result. Scores: `Guide` and `User`. An edit stays the user's even while it equals the guide's value, until the user clears it; nothing works out edits by comparing values. An update that makes an edit unusable is shown to the user, and the edit kept.
+- **Scores in a guide's profile are final.** The importer has already looked them up in the score set, falling back to the default set.
+- **Best quality first** in `Settings.Qualities`; the apps' APIs list the worst first.
+- **Every outcome has a reason**, and the `Validate` methods refuse one without. They don't compile patterns; that is task 2.
+- **An override needs a failed check that can be overridden.** That is any check except title and episodes: the user may set aside their own rules, but not file a release under something it isn't. A wrong match is corrected first.
+- **A preferred size lies within its limits.** A maximum of 0 means no limit, as in every Dictionarry size table at `7f8638a`.
+- **An overlap lists each format once**, both among its formats and among those scoring.
+- **Fetched isn't accepted.** `guide_sources` holds what the guide says; what Curator uses is in `custom_formats` (formats), `guide_accepted` (score sets, groups, conflicts, quality sizes) and, from task 5, the profile tables. Fetching writes only `guide_sources` and `guide_changes`. Recommendations get a `Snapshot` of accepted content.
+- **Every kind of guide item is reviewable.** `Snapshot.Items()` splits a snapshot into items with stable IDs per app and kind; a conflict's ID is a hash of its formats. New content is compared with the accepted content. Content the user last skipped or undid isn't offered again until it changes. An accepted item may refer only to accepted items, so a change is applied together with the ones it needs, or refused with the reason.
+
+Migration 00010 has four tables: `custom_formats`, `guide_sources`, `guide_accepted` and `guide_changes`, which has one row per item to apply or skip, with a reason once decided. The last two are there for task 3, which has no migration of its own. The default guide is the setting `guide.default`; no row means TRaSH.
+
+Planned entry points, to be written in the tasks named:
+- `trash.Read(fsys fs.FS, revision string) (guide.Snapshot, error)` (3) and `dictionarry.Read(schema, database fs.FS, revision string) (guide.Snapshot, error)` (4)
+- `customformat.Evaluate(Format, Release) MatchResult`, with patterns compiled beforehand (2)
+- `recommend.Questions() []Question` and `recommend.Recommend(Preferences, guide.Snapshot, []customformat.Format, *profile.Profile) (Recommendation, error)` (7)
 
 ### Task 2: Format evaluation (M) — Claude
 - All conditions: title, group, edition, source, resolution, quality modifier, language, size, indexer flag, release type, year; with negate and required, grouped as Sonarr and Radarr do.

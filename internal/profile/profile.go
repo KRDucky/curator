@@ -1,0 +1,294 @@
+// Package profile holds quality profiles: which qualities a title accepts
+// and in what order, when Curator stops upgrading, and what each custom
+// format scores (DESIGN.md "Custom formats", "Decision engine").
+//
+// These are the shared types. The tables (migration 00011) and the rules for
+// overlapping formats belong to milestone 5, task 5.
+package profile
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"github.com/KRDucky/curator/internal/customformat"
+	"github.com/KRDucky/curator/internal/parser/language"
+	"github.com/KRDucky/curator/internal/parser/quality"
+)
+
+// Profile is one quality profile. Like formats, it belongs to one app: the
+// formats it scores must be of the same App.
+type Profile struct {
+	ID  uuid.UUID        `json:"id"`
+	App customformat.App `json:"app"`
+	// Origin and GuideID link a profile made from a guide's to it, so that
+	// guide updates reach it. User and "" for one built by hand.
+	Origin  customformat.Origin `json:"origin"`
+	GuideID string              `json:"guide_id,omitempty"`
+
+	// Name and Settings are the origin's own. For a guide's profile only a
+	// guide update writes them; the user's changes go in Edits.
+	Name     string   `json:"name"`
+	Settings Settings `json:"settings"`
+	// Edits are the user's changes to a guide's profile, or nil. A profile
+	// built by hand is changed directly and never has any.
+	Edits *Edits `json:"edits,omitempty"`
+
+	Delay  Delay   `json:"delay"`
+	Scores []Score `json:"scores"`
+	// Overlaps are the groups of formats that match the same releases.
+	Overlaps []Overlap `json:"overlaps,omitempty"`
+}
+
+// Settings are the parts of a profile that a guide also has.
+type Settings struct {
+	// Qualities is every quality the profile knows about, best first.
+	// (Sonarr's and Radarr's APIs list them worst first.)
+	Qualities       []QualityItem `json:"qualities"`
+	UpgradesAllowed bool          `json:"upgrades_allowed"`
+	// UpgradeUntil is the Name of the item at which quality upgrades stop.
+	UpgradeUntil string `json:"upgrade_until"`
+	// MinScore is the lowest total format score that is accepted.
+	MinScore int `json:"min_score"`
+	// UpgradeUntilScore is the total at which score upgrades stop.
+	UpgradeUntilScore int `json:"upgrade_until_score"`
+	// MinUpgradeScore is the smallest gain that counts as an upgrade.
+	MinUpgradeScore int `json:"min_upgrade_score"`
+	// Language is a language.Language Key; "any" and "original" included.
+	Language string `json:"language"`
+}
+
+// Edits are the settings the user has replaced in a guide's profile. One that
+// isn't set follows the guide. One that is set stays the user's, also while
+// it happens to equal the guide's value, until the user clears it: whether
+// something was edited is never worked out by comparing values.
+type Edits struct {
+	Name              *string       `json:"name,omitempty"`
+	Qualities         []QualityItem `json:"qualities,omitempty"` // the whole list
+	UpgradesAllowed   *bool         `json:"upgrades_allowed,omitempty"`
+	UpgradeUntil      *string       `json:"upgrade_until,omitempty"`
+	MinScore          *int          `json:"min_score,omitempty"`
+	UpgradeUntilScore *int          `json:"upgrade_until_score,omitempty"`
+	MinUpgradeScore   *int          `json:"min_upgrade_score,omitempty"`
+	Language          *string       `json:"language,omitempty"`
+}
+
+// EffectiveName is the name in use.
+func (p Profile) EffectiveName() string {
+	if p.Edits != nil && p.Edits.Name != nil {
+		return *p.Edits.Name
+	}
+	return p.Name
+}
+
+// Effective are the settings in use: the origin's with the user's edits.
+func (p Profile) Effective() Settings {
+	s, e := p.Settings, p.Edits
+	if e == nil {
+		return s
+	}
+	if len(e.Qualities) > 0 {
+		s.Qualities = e.Qualities
+	}
+	set(&s.UpgradesAllowed, e.UpgradesAllowed)
+	set(&s.UpgradeUntil, e.UpgradeUntil)
+	set(&s.MinScore, e.MinScore)
+	set(&s.UpgradeUntilScore, e.UpgradeUntilScore)
+	set(&s.MinUpgradeScore, e.MinUpgradeScore)
+	set(&s.Language, e.Language)
+	return s
+}
+
+func set[T any](to *T, edit *T) {
+	if edit != nil {
+		*to = *edit
+	}
+}
+
+// QualityItem is one quality, or a group whose qualities count as equal.
+type QualityItem struct {
+	// Name is the quality's Key for a single quality, or the group's name.
+	// It is unique in the profile.
+	Name string `json:"name"`
+	// Qualities are quality.Quality Keys; one for a single quality.
+	Qualities []string `json:"qualities"`
+	Allowed   bool     `json:"allowed"`
+}
+
+// Protocol is how a release is downloaded.
+type Protocol string
+
+const (
+	Usenet  Protocol = "usenet"
+	Torrent Protocol = "torrent"
+)
+
+// Delay is how long to wait for something better before grabbing.
+type Delay struct {
+	Prefer         Protocol `json:"prefer,omitempty"` // "" for no preference
+	UsenetMinutes  int      `json:"usenet_minutes,omitempty"`
+	TorrentMinutes int      `json:"torrent_minutes,omitempty"`
+}
+
+// Score is what one format is worth in a profile. The guide's value and the
+// user's are kept apart, so a guide update never overwrites the user's.
+type Score struct {
+	FormatID uuid.UUID `json:"format_id"`
+	Guide    *int      `json:"guide,omitempty"` // nil: not in the guide's profile
+	User     *int      `json:"user,omitempty"`  // nil: follow the guide; set: the user's, even if equal
+}
+
+// Value is the score in use.
+func (s Score) Value() int {
+	switch {
+	case s.User != nil:
+		return *s.User
+	case s.Guide != nil:
+		return *s.Guide
+	}
+	return 0
+}
+
+// Edited reports whether the user's score replaces a guide's.
+func (s Score) Edited() bool { return s.Guide != nil && s.User != nil }
+
+// Basis is why formats count as overlapping.
+type Basis string
+
+const (
+	BasisSameConditions Basis = "same_conditions"
+	BasisReviewed       Basis = "reviewed" // on Curator's reviewed list of pairs
+)
+
+// Overlap is a group of formats of which only one scores, so that a profile
+// mixing both guides doesn't count the same thing twice.
+type Overlap struct {
+	Formats []uuid.UUID `json:"formats"`
+	// Scoring are the ones that count: one, unless the user chose more.
+	Scoring []uuid.UUID `json:"scoring"`
+	Basis   Basis       `json:"basis"`
+	Reason  string      `json:"reason"` // always set
+	// ByUser means the user picked Scoring, and nothing may change it.
+	ByUser bool `json:"by_user,omitempty"`
+}
+
+// Validate checks that the settings can be used at all. Whether the score
+// limits make sense together is checked when a profile is saved (task 5).
+func (s Settings) Validate() error {
+	names, seen := map[string]QualityItem{}, map[string]bool{}
+	allowed := false
+	for _, q := range s.Qualities {
+		if len(q.Qualities) == 0 {
+			return fmt.Errorf("%q has no qualities", q.Name)
+		}
+		for _, k := range q.Qualities {
+			if _, ok := quality.ByKey(k); !ok {
+				return fmt.Errorf("unknown quality %q", k)
+			}
+			if seen[k] {
+				return fmt.Errorf("quality %q is listed twice", k)
+			}
+			seen[k] = true
+		}
+		if q.Name == "" {
+			return errors.New("a quality or group has no name")
+		}
+		if _, isKey := quality.ByKey(q.Name); isKey != (len(q.Qualities) == 1 && q.Qualities[0] == q.Name) {
+			return fmt.Errorf("the group name %q is also the name of a quality", q.Name)
+		}
+		if _, dup := names[q.Name]; dup {
+			return fmt.Errorf("the group name %q is used twice", q.Name)
+		}
+		names[q.Name] = q
+		allowed = allowed || q.Allowed
+	}
+	if !allowed {
+		return errors.New("allow at least one quality")
+	}
+	if s.UpgradesAllowed && !names[s.UpgradeUntil].Allowed {
+		return fmt.Errorf("upgrade until %q isn't one of the allowed qualities", s.UpgradeUntil)
+	}
+	if _, ok := language.ByKey(s.Language); !ok {
+		return fmt.Errorf("unknown language %q", s.Language)
+	}
+	return nil
+}
+
+// Validate checks the profile's structure, both as the origin has it and as
+// edited. An update can make an edit unusable, for example by dropping the
+// group UpgradeUntil names; that must be shown to the user, and the edit
+// kept. That its formats exist and are of
+// the same App is up to the caller.
+func (p Profile) Validate() error {
+	if strings.TrimSpace(p.Name) == "" || strings.TrimSpace(p.EffectiveName()) == "" {
+		return errors.New("a quality profile needs a name")
+	}
+	if !p.App.Valid() {
+		return fmt.Errorf("unknown app %q", p.App)
+	}
+	if err := customformat.ValidateIdentity(p.Origin, p.GuideID); err != nil {
+		return err
+	}
+	if p.Edits != nil && !p.Origin.IsGuide() {
+		return errors.New("your own profile is changed directly, not through edits")
+	}
+	if err := p.Settings.Validate(); err != nil {
+		return err
+	}
+	if err := p.Effective().Validate(); err != nil {
+		return fmt.Errorf("with your changes: %w", err)
+	}
+	if d := p.Delay; d.UsenetMinutes < 0 || d.TorrentMinutes < 0 || (d.Prefer != "" && d.Prefer != Usenet && d.Prefer != Torrent) {
+		return errors.New("the delay isn't valid")
+	}
+	scored := map[uuid.UUID]bool{}
+	for _, s := range p.Scores {
+		if scored[s.FormatID] {
+			return fmt.Errorf("format %s is scored twice", s.FormatID)
+		}
+		if s.Guide == nil && s.User == nil {
+			return fmt.Errorf("format %s has no score", s.FormatID)
+		}
+		scored[s.FormatID] = true
+	}
+	for _, o := range p.Overlaps {
+		if err := o.validate(scored); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (o Overlap) validate(scored map[uuid.UUID]bool) error {
+	if len(o.Formats) < 2 {
+		return errors.New("an overlap needs at least two formats")
+	}
+	for i, id := range o.Formats {
+		if slices.Contains(o.Formats[:i], id) {
+			return fmt.Errorf("an overlap lists format %s twice", id)
+		}
+		if !scored[id] {
+			return fmt.Errorf("overlapping format %s isn't in the profile", id)
+		}
+	}
+	for i, id := range o.Scoring {
+		if slices.Contains(o.Scoring[:i], id) {
+			return fmt.Errorf("an overlap scores format %s twice", id)
+		}
+		if !slices.Contains(o.Formats, id) {
+			return fmt.Errorf("format %s scores for an overlap it is outside of", id)
+		}
+	}
+	switch {
+	case len(o.Scoring) == 0:
+		return errors.New("an overlap has none of its formats scoring")
+	case len(o.Scoring) > 1 && !o.ByUser:
+		return errors.New("only one overlapping format scores unless the user chose otherwise")
+	case o.Reason == "" || (o.Basis != BasisSameConditions && o.Basis != BasisReviewed):
+		return errors.New("an overlap needs a basis and a reason")
+	}
+	return nil
+}
