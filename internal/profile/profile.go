@@ -266,12 +266,18 @@ func (o Overlap) validate(scored map[uuid.UUID]bool) error {
 	if len(o.Formats) < 2 {
 		return errors.New("an overlap needs at least two formats")
 	}
-	for _, id := range o.Formats {
+	for i, id := range o.Formats {
+		if slices.Contains(o.Formats[:i], id) {
+			return fmt.Errorf("an overlap lists format %s twice", id)
+		}
 		if !scored[id] {
 			return fmt.Errorf("overlapping format %s isn't in the profile", id)
 		}
 	}
-	for _, id := range o.Scoring {
+	for i, id := range o.Scoring {
+		if slices.Contains(o.Scoring[:i], id) {
+			return fmt.Errorf("an overlap scores format %s twice", id)
+		}
 		if !slices.Contains(o.Formats, id) {
 			return fmt.Errorf("format %s scores for an overlap it is outside of", id)
 		}

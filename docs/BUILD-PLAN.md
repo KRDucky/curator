@@ -267,7 +267,7 @@ Shared rules:
 - `Preferences` and `Recommendation`: what the wizard logic takes and returns.
 - Migration 00010. Every format keeps its source (TRaSH, Dictionarry or the user), its guide ID, and the user's changes apart from the guide's own values. The default guide is a stored setting, TRaSH unless changed.
 - **Acceptance:** Codex has reviewed the types; Sonarr and Radarr JSON reads and writes without loss, unknown fields included; the migration goes up, down and up.
-- Written 2026-12-26. Codex's first review found four gaps, fixed the same day: ancillary guide changes, explicit profile edits, rename history, and conditions an app doesn't have. Awaiting re-review. The contract is below.
+- Written 2026-12-26. Codex's first review found four gaps, fixed the same day: ancillary guide changes, explicit profile edits, rename history, and conditions an app doesn't have. Three smaller validation gaps found by Graphify were closed too: preferred sizes, repeated formats in an overlap, and overrides. Awaiting re-review. The contract is below.
 
 #### The contract
 The Go doc comments are the full reference. This is what each package holds and the rules that aren't obvious from the types.
@@ -291,7 +291,9 @@ The Go doc comments are the full reference. This is what each package holds and 
 - **Scores in a guide's profile are final.** The importer has already looked them up in the score set, falling back to the default set.
 - **Best quality first** in `Settings.Qualities`; the apps' APIs list the worst first.
 - **Every outcome has a reason**, and the `Validate` methods refuse one without. They don't compile patterns; that is task 2.
-
+- **An override needs a failed check that can be overridden.** That is any check except title and episodes: the user may set aside their own rules, but not file a release under something it isn't. A wrong match is corrected first.
+- **A preferred size lies within its limits.** A maximum of 0 means no limit, as in every Dictionarry size table at `7f8638a`.
+- **An overlap lists each format once**, both among its formats and among those scoring.
 - **Fetched isn't accepted.** `guide_sources` holds what the guide says; what Curator uses is in `custom_formats` (formats), `guide_accepted` (score sets, groups, conflicts, quality sizes) and, from task 5, the profile tables. Fetching writes only `guide_sources` and `guide_changes`. Recommendations get a `Snapshot` of accepted content.
 - **Every kind of guide item is reviewable.** `Snapshot.Items()` splits a snapshot into items with stable IDs per app and kind; a conflict's ID is a hash of its formats. New content is compared with the accepted content. Content the user last skipped or undid isn't offered again until it changes. An accepted item may refer only to accepted items, so a change is applied together with the ones it needs, or refused with the reason.
 

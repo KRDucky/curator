@@ -129,8 +129,8 @@ type QualitySizes struct {
 type QualitySize struct {
 	Quality   string  `json:"quality"` // quality.Quality Key
 	Min       float64 `json:"min"`
-	Preferred float64 `json:"preferred"`
-	Max       float64 `json:"max"` // 0: no limit
+	Preferred float64 `json:"preferred"` // within Min and Max
+	Max       float64 `json:"max"`       // 0: no limit
 }
 
 // Problem is something in the guide that Curator left out.
@@ -231,6 +231,9 @@ func (s Snapshot) Validate() error {
 			}
 			if z.Min < 0 || z.Preferred < 0 || z.Max < 0 || (z.Max > 0 && z.Max < z.Min) {
 				return fmt.Errorf("quality size set %q, %s: a limit is below zero or the maximum is below the minimum", q.GuideID, z.Quality)
+			}
+			if z.Preferred < z.Min || (z.Max > 0 && z.Preferred > z.Max) {
+				return fmt.Errorf("quality size set %q, %s: the preferred size %g is outside the limits", q.GuideID, z.Quality, z.Preferred)
 			}
 		}
 	}

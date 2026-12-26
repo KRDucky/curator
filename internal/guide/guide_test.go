@@ -75,15 +75,31 @@ func TestSnapshotValidate(t *testing.T) {
 		"condition the app lacks": {func(s *Snapshot) {
 			s.Formats[2].Definition.Conditions = []customformat.Condition{{Name: "e", Type: customformat.TypeEdition, Pattern: "x"}}
 		}, "Sonarr has no"},
-		"conflict with a missing one": {func(s *Snapshot) { s.Conflicts[0].Formats[0] = "z" }, `"z"`},
-		"size of an unknown quality":  {func(s *Snapshot) { s.QualitySizes[0].Sizes[0].Quality = "x" }, "quality"},
-		"size limits crossed":         {func(s *Snapshot) { s.QualitySizes[0].Sizes[0].Max = 1 }, "maximum"},
-		"problem without a reason":    {func(s *Snapshot) { s.Problems[0].Reason = "" }, "reason"},
+		"conflict with a missing one":          {func(s *Snapshot) { s.Conflicts[0].Formats[0] = "z" }, `"z"`},
+		"size of an unknown quality":           {func(s *Snapshot) { s.QualitySizes[0].Sizes[0].Quality = "x" }, "quality"},
+		"preferred size too big":               {func(s *Snapshot) { s.QualitySizes[0].Sizes[0].Preferred = 2000.5 }, "preferred"},
+		"preferred size too small":             {func(s *Snapshot) { s.QualitySizes[0].Sizes[0].Preferred = 12 }, "preferred"},
+		"preferred size too small, no maximum": {func(s *Snapshot) { s.QualitySizes[0].Sizes[0].Preferred, s.QualitySizes[0].Sizes[0].Max = 12, 0 }, "preferred"},
+		"size limits crossed":                  {func(s *Snapshot) { s.QualitySizes[0].Sizes[0].Max = 1 }, "maximum"},
+		"problem without a reason":             {func(s *Snapshot) { s.Problems[0].Reason = "" }, "reason"},
 	} {
 		s := snapshot()
 		tc.change(&s)
 		if err := s.Validate(); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: got %v, want an error mentioning %q", name, err, tc.want)
+		}
+	}
+}
+
+// The limits themselves are allowed, and a maximum of 0 is no limit, as in
+// all of Dictionarry's tables.
+func TestSnapshotPreferredSize(t *testing.T) {
+	for _, z := range []QualitySize{{Min: 5, Preferred: 5, Max: 9}, {Min: 5, Preferred: 9, Max: 9}, {Preferred: 1990}, {}} {
+		s := snapshot()
+		z.Quality = "webdl-1080p"
+		s.QualitySizes[0].Sizes[0] = z
+		if err := s.Validate(); err != nil {
+			t.Errorf("%+v: %v", z, err)
 		}
 	}
 }

@@ -19,7 +19,7 @@ const (
 	NotNeeded Verdict = "not_needed" // fine, but not better than the file there
 	Waiting   Verdict = "waiting"    // wanted once the delay is over
 	Rejected  Verdict = "rejected"
-	Override  Verdict = "override" // grabbed by the user despite a failed check
+	Override  Verdict = "override" // grabbed by the user despite a failed check; see CheckKind.Overridable
 )
 
 // Verdicts lists every verdict.
@@ -44,6 +44,14 @@ const (
 // CheckKinds lists every check, in the order they are shown.
 var CheckKinds = []CheckKind{CheckTitle, CheckEpisodes, CheckQuality, CheckLanguage, CheckSize,
 	CheckMinScore, CheckUpgrade, CheckCutoff, CheckDelay, CheckNeverGrab}
+
+// Overridable reports whether the user may grab a release that failed this
+// check. The user's own rules can be overridden. That the release is the
+// right title and episodes can't: the download would be filed under
+// something it isn't. A wrong match is corrected first instead.
+func (k CheckKind) Overridable() bool {
+	return slices.Contains(CheckKinds, k) && k != CheckTitle && k != CheckEpisodes
+}
 
 // CheckOutcome is the result of one check.
 type CheckOutcome string
@@ -93,6 +101,7 @@ func (r Result) Validate() error {
 	if len(r.Checks) == 0 {
 		return errors.New("a verdict needs the checks behind it")
 	}
+	failed := false
 	for _, c := range r.Checks {
 		switch {
 		case !slices.Contains(CheckKinds, c.Kind):
@@ -103,7 +112,14 @@ func (r Result) Validate() error {
 			return fmt.Errorf("the %s check has no reason", c.Kind)
 		case c.Outcome == Failed && r.Verdict == Grabbed:
 			return fmt.Errorf("grabbed although the %s check failed; that is an override", c.Kind)
+		case c.Outcome == Failed && r.Verdict == Override && !c.Kind.Overridable():
+			return fmt.Errorf("the %s check failed, which can't be overridden", c.Kind)
+		case c.Outcome == Failed:
+			failed = true
 		}
+	}
+	if r.Verdict == Override && !failed {
+		return errors.New("an override needs a failed check")
 	}
 	total := 0
 	for _, f := range r.Formats {
