@@ -89,39 +89,46 @@ func TestReviewPlanRenames(t *testing.T) {
 // M5.5 writer must preserve profile settings and scores in its own tables.
 type testProfiles struct{}
 
-func (testProfiles) ApplyGuideProfile(ctx context.Context, tx bun.IDB, origin customformat.Origin, before, after *Profile, ids map[string]uuid.UUID) error {
+func (testProfiles) ApplyGuideProfile(ctx context.Context, tx bun.IDB, origin customformat.Origin, before, after *Profile, ids map[string]uuid.UUID) ([]ProfileEffect, error) {
 	if before != nil {
 		if _, e := tx.ExecContext(ctx, "DELETE FROM test_guide_profiles WHERE origin = ? AND app = ? AND guide_id = ?", origin, before.App, before.GuideID); e != nil {
-			return e
+			return nil, e
 		}
 	}
 	if after != nil {
 		for id := range after.Scores {
 			if ids[id] == uuid.Nil {
-				return &missingFormat{id}
+				return nil, &missingFormat{id}
 			}
 		}
 		b, e := json.Marshal(after)
 		if e != nil {
-			return e
+			return nil, e
 		}
 		_, e = tx.ExecContext(ctx, "INSERT INTO test_guide_profiles VALUES (?, ?, ?, ?::jsonb)", origin, after.App, after.GuideID, string(b))
-		return e
+		return nil, e
 	}
-	return nil
+	return nil, nil
 }
 
 type missingFormat struct{ id string }
 
-func (m *missingFormat) Error() string                                                 { return "missing format " + m.id }
-func (testProfiles) GuardFormatRemoval(context.Context, bun.IDB, uuid.UUID) error      { return nil }
-func (testProfiles) ReconcileGuide(context.Context, bun.IDB, Snapshot, Snapshot) error { return nil }
+func (m *missingFormat) Error() string                                            { return "missing format " + m.id }
+func (testProfiles) GuardFormatRemoval(context.Context, bun.IDB, uuid.UUID) error { return nil }
+func (testProfiles) ReconcileGuide(context.Context, bun.IDB, Snapshot, Snapshot) ([]ProfileEffect, error) {
+	return nil, nil
+}
 
 func TestSyncReviewIntegration(t *testing.T) {
 	d := dbtest.Migrated(t)
 	ctx := context.Background()
 	store := NewStore(d)
 	sync := NewSync(store, testProfiles{})
+	// M5.5 owns migration 00011; emulate its accepted-template check in
+	// this isolated test schema until that migration is merged.
+	if _, e := d.Bun.ExecContext(ctx, "ALTER TABLE guide_accepted DROP CONSTRAINT IF EXISTS guide_accepted_item_check, ADD CONSTRAINT guide_accepted_item_check CHECK (item IN ('score_set','group','conflict','quality_sizes','profile'))"); e != nil {
+		t.Fatal(e)
+	}
 	if _, e := d.Bun.ExecContext(ctx, "CREATE TABLE test_guide_profiles (origin text, app text, guide_id text, data jsonb, PRIMARY KEY (origin,app,guide_id))"); e != nil {
 		t.Fatal(e)
 	}
@@ -248,8 +255,8 @@ func TestValidateDownloadSafety(t *testing.T) {
 // rows, so a late overlap/score error may not leave a half-applied review.
 type failingProfiles struct{ testProfiles }
 
-func (failingProfiles) ReconcileGuide(context.Context, bun.IDB, Snapshot, Snapshot) error {
-	return errors.New("overlap conflict")
+func (failingProfiles) ReconcileGuide(context.Context, bun.IDB, Snapshot, Snapshot) ([]ProfileEffect, error) {
+	return nil, errors.New("overlap conflict")
 }
 func TestReviewRollbackOnProfileReconciliation(t *testing.T) {
 	d := dbtest.Migrated(t)

@@ -42,7 +42,7 @@ func TestFetchPinnedRevisionAndReuse(t *testing.T) {
 		var body io.Reader
 		switch r.URL.String() {
 		case upstreamCommit:
-			body = strings.NewReader(`{"sha":"` + sha + `"}`)
+			body = strings.NewReader(`{"object":{"type":"commit","sha":"` + sha + `"}}`)
 		case upstreamZIP + sha:
 			body = bytes.NewReader(buf.Bytes())
 		default:
@@ -70,7 +70,7 @@ func TestFetchRejectsInvalidCommit(t *testing.T) {
 	for _, tc := range []struct {
 		status int
 		body   string
-	}{{500, "upstream error"}, {200, `{"sha":"../bad"}`}, {200, `broken json`}} {
+	}{{500, "upstream error"}, {200, `{"object":{"type":"commit","sha":"../bad"}}`}, {200, `broken json`}} {
 		client := &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
 			if r.URL.String() != upstreamCommit {
 				t.Fatalf("invalid SHA used for archive: %s", r.URL)

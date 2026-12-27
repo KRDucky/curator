@@ -112,6 +112,37 @@ func (r *reader) decode(p string, v any) error {
 	return nil
 }
 
+// A syntactically valid document with a trustworthy ID can be omitted
+// without guessing what upstream item it represented. Missing/unsafe files
+// and documents whose identity cannot be decoded remain whole-guide errors.
+func (r *reader) identified(p string, v any) (string, error, error) {
+	b, e := r.read(p)
+	if e != nil {
+		return "", nil, e
+	}
+	var id struct {
+		ID string `json:"trash_id"`
+	}
+	if e = json.Unmarshal(b, &id); e != nil {
+		return "", nil, fmt.Errorf("%s: %w", p, e)
+	}
+	if !validID(id.ID) {
+		return "", nil, fmt.Errorf("%s: invalid trash_id", p)
+	}
+	return id.ID, json.Unmarshal(b, v), nil
+}
+func problem(s *guide.Snapshot, app customformat.App, kind guide.ItemKind, id, p string, e error) {
+	s.Problems = append(s.Problems, guide.Problem{App: app, Kind: kind, ItemID: id, Item: p, Reason: e.Error()})
+}
+func omitted(s *guide.Snapshot, app customformat.App, kind guide.ItemKind, id string) bool {
+	for _, p := range s.Problems {
+		if p.App == app && p.Kind == kind && p.ItemID == id {
+			return true
+		}
+	}
+	return false
+}
+
 // files expands manifest directories recursively; a referenced missing/empty
 // directory is a failed download, not a request to remove accepted items.
 func (r *reader) paths(paths []string) ([]string, error) {
@@ -279,17 +310,7 @@ func (r *reader) app(s *guide.Snapshot, app customformat.App, m map[string][]str
 		if !validID(meta.ID) {
 			return fmt.Errorf("%s: invalid trash_id %q", p, meta.ID)
 		}
-		d, err := customformat.ParseArr(app, b)
-		if err != nil {
-			return fmt.Errorf("%s: %w", p, err)
-		}
-		if err = d.Validate(app); err != nil {
-			return fmt.Errorf("%s: %w", p, err)
-		}
-		if err = d.CheckPatterns(); err != nil {
-			return fmt.Errorf("%s: %w", p, err)
-		}
-		s.Formats = append(s.Formats, guide.Format{App: app, GuideID: meta.ID, Definition: d, Description: meta.Description})
+		// Keep score metadata even if the format's conditions are unusable.
 		sets["default"][meta.ID] = meta.Scores["default"]
 		for name, score := range meta.Scores {
 			if sets[name] == nil {
@@ -297,6 +318,19 @@ func (r *reader) app(s *guide.Snapshot, app customformat.App, m map[string][]str
 			}
 			sets[name][meta.ID] = score
 		}
+		d, err := customformat.ParseArr(app, b)
+		if err == nil {
+			err = d.Validate(app)
+		}
+		if err == nil {
+			err = d.CheckPatterns()
+		}
+		if err != nil {
+			problem(s, app, guide.ItemFormat, meta.ID, p, err)
+			continue
+		}
+		s.Formats = append(s.Formats, guide.Format{App: app, GuideID: meta.ID, Definition: d, Description: meta.Description})
+
 	}
 	for _, name := range slices.Sorted(maps.Keys(sets)) {
 		// Materialize inherited scores as well, so consumers never need to
@@ -331,26 +365,40 @@ func (r *reader) app(s *guide.Snapshot, app customformat.App, m map[string][]str
 	}
 	for _, p := range files {
 		var q sizeJSON
-		if err = r.decode(p, &q); err != nil {
+		id, itemErr, err := r.identified(p, &q)
+		if err != nil {
 			return err
 		}
-		if !validID(q.ID) || q.Type == "" || len(q.Sizes) == 0 {
-			return fmt.Errorf("%s: invalid quality size set", p)
+		if itemErr == nil && (q.Type == "" || len(q.Sizes) == 0) {
+			itemErr = fmt.Errorf("invalid quality size set")
 		}
-		sizes := guide.QualitySizes{App: app, GuideID: q.ID, Name: q.Type}
+		sizes := guide.QualitySizes{App: app, GuideID: id, Name: q.Type}
 		seen := map[string]bool{}
-		for _, z := range q.Sizes {
-			key, err := qualityKey(app, z.Quality)
-			if err != nil {
-				return fmt.Errorf("%s: %w", p, err)
+		if itemErr == nil {
+			for _, z := range q.Sizes {
+				key, e := qualityKey(app, z.Quality)
+				if e != nil {
+					itemErr = e
+					break
+				}
+				if z.Min == nil || z.Preferred == nil || z.Max == nil || seen[key] {
+					itemErr = fmt.Errorf("duplicate quality or missing limit for %s", key)
+					break
+				}
+				seen[key] = true
+				if *z.Min < 0 || *z.Preferred < *z.Min || *z.Max < 0 || (*z.Max > 0 && *z.Preferred > *z.Max) {
+					itemErr = fmt.Errorf("invalid size limits for %s", key)
+					break
+				}
+				sizes.Sizes = append(sizes.Sizes, guide.QualitySize{Quality: key, Min: *z.Min, Preferred: *z.Preferred, Max: *z.Max})
 			}
-			if z.Min == nil || z.Preferred == nil || z.Max == nil || seen[key] {
-				return fmt.Errorf("%s: duplicate quality or missing limit for %s", p, key)
-			}
-			seen[key] = true
-			sizes.Sizes = append(sizes.Sizes, guide.QualitySize{Quality: key, Min: *z.Min, Preferred: *z.Preferred, Max: *z.Max})
+		}
+		if itemErr != nil {
+			problem(s, app, guide.ItemQualitySizes, id, p, itemErr)
+			continue
 		}
 		s.QualitySizes = append(s.QualitySizes, sizes)
+
 	}
 	files, err = r.paths(m["quality_profiles"])
 	if err != nil {
@@ -358,18 +406,51 @@ func (r *reader) app(s *guide.Snapshot, app customformat.App, m map[string][]str
 	}
 	for _, p := range files {
 		var x profileJSON
-		if err = r.decode(p, &x); err != nil {
+		id, itemErr, err := r.identified(p, &x)
+		if err != nil {
 			return err
 		}
-		if !validID(x.ID) {
-			return fmt.Errorf("%s: invalid trash_id", p)
+		category := categories[id]
+		delete(categories, id)
+		if itemErr != nil {
+			problem(s, app, guide.ItemProfile, id, p, itemErr)
+			continue
 		}
-		q, err := convertProfile(app, x, categories[x.ID], sets)
-		if err != nil {
-			return fmt.Errorf("%s: %w", p, err)
+		// Missing references without a known omitted item are evidence of
+		// an incomplete download, not a recoverable item failure.
+		for _, fid := range slices.Sorted(maps.Values(x.Formats)) {
+			if _, ok := sets["default"][fid]; !ok {
+				return fmt.Errorf("%s: missing format %q", p, fid)
+			}
+			if omitted(s, app, guide.ItemFormat, fid) {
+				itemErr = fmt.Errorf("depends on unreadable format %s", fid)
+			}
+		}
+		for _, qid := range slices.Sorted(maps.Values(x.QualitySizes)) {
+			if omitted(s, app, guide.ItemQualitySizes, qid) {
+				itemErr = fmt.Errorf("depends on unreadable quality sizes %s", qid)
+				continue
+			}
+			if !slices.ContainsFunc(s.QualitySizes, func(q guide.QualitySizes) bool { return q.App == app && q.GuideID == qid }) {
+				return fmt.Errorf("%s: missing quality size set %q", p, qid)
+			}
+		}
+		if x.ScoreSet != "" && sets[x.ScoreSet] == nil {
+			return fmt.Errorf("%s: unknown score set %q", p, x.ScoreSet)
+		}
+		var q guide.Profile
+		if itemErr == nil {
+			q, itemErr = convertProfile(app, x, category, sets)
+		}
+		if itemErr == nil && q.Name == "" {
+			itemErr = fmt.Errorf("profile has no name")
+		}
+		if itemErr != nil {
+			problem(s, app, guide.ItemProfile, id, p, itemErr)
+			continue
 		}
 		s.Profiles = append(s.Profiles, q)
-		delete(categories, x.ID)
+
 	}
 	if len(categories) > 0 {
 		return fmt.Errorf("profile groups reference missing profiles %v", slices.Sorted(maps.Keys(categories)))
@@ -380,23 +461,48 @@ func (r *reader) app(s *guide.Snapshot, app customformat.App, m map[string][]str
 	}
 	for _, p := range files {
 		var x groupJSON
-		if err = r.decode(p, &x); err != nil {
+		id, itemErr, err := r.identified(p, &x)
+		if err != nil {
 			return err
 		}
-		if !validID(x.ID) || x.Name == "" || len(x.Formats) == 0 || len(x.Profiles.Include) == 0 {
-			return fmt.Errorf("%s: invalid format group", p)
+		if itemErr == nil && (x.Name == "" || len(x.Formats) == 0 || len(x.Profiles.Include) == 0) {
+			itemErr = fmt.Errorf("invalid format group")
 		}
-		if x.Default != "" && x.Default != "true" && x.Default != "false" {
-			return fmt.Errorf("%s: invalid default", p)
+		if itemErr == nil && x.Default != "" && x.Default != "true" && x.Default != "false" {
+			itemErr = fmt.Errorf("invalid default")
 		}
-		g := guide.Group{App: app, GuideID: x.ID, Name: x.Name, Description: x.Description, Default: x.Default == "true", Profiles: slices.Sorted(maps.Values(x.Profiles.Include))}
-		for _, f := range x.Formats {
-			if f.Required == nil {
-				return fmt.Errorf("%s: format %s has no required flag", p, f.ID)
+		g := guide.Group{App: app, GuideID: id, Name: x.Name, Description: x.Description, Default: x.Default == "true", Profiles: slices.Sorted(maps.Values(x.Profiles.Include))}
+		if itemErr == nil {
+			for _, f := range x.Formats {
+				if _, ok := sets["default"][f.ID]; !ok {
+					return fmt.Errorf("%s: missing format %q", p, f.ID)
+				}
+				if f.Required == nil {
+					itemErr = fmt.Errorf("format %s has no required flag", f.ID)
+					break
+				}
+				if omitted(s, app, guide.ItemFormat, f.ID) {
+					itemErr = fmt.Errorf("depends on unreadable format %s", f.ID)
+					break
+				}
+				g.Formats = append(g.Formats, guide.GroupFormat{GuideID: f.ID, Required: *f.Required, Default: f.Default})
 			}
-			g.Formats = append(g.Formats, guide.GroupFormat{GuideID: f.ID, Required: *f.Required, Default: f.Default})
+			for _, pid := range g.Profiles {
+				if omitted(s, app, guide.ItemProfile, pid) {
+					itemErr = fmt.Errorf("depends on unreadable profile %s", pid)
+					continue
+				}
+				if !slices.ContainsFunc(s.Profiles, func(p guide.Profile) bool { return p.App == app && p.GuideID == pid }) {
+					return fmt.Errorf("%s: missing profile %q", p, pid)
+				}
+			}
+		}
+		if itemErr != nil {
+			problem(s, app, guide.ItemGroup, id, p, itemErr)
+			continue
 		}
 		s.Groups = append(s.Groups, g)
+
 	}
 	files, err = r.paths(m["conflicts"])
 	if err != nil {
@@ -422,7 +528,24 @@ func (r *reader) app(s *guide.Snapshot, app customformat.App, m map[string][]str
 					reasons = append(reasons, d)
 				}
 			}
-			s.Conflicts = append(s.Conflicts, guide.Conflict{App: app, Formats: ids, Reason: strings.Join(reasons, "; ")})
+			conflict := guide.Conflict{App: app, Formats: ids, Reason: strings.Join(reasons, "; ")}
+			var itemErr error
+			for _, id := range ids {
+				if _, ok := sets["default"][id]; !ok {
+					return fmt.Errorf("%s: missing format %q", p, id)
+				}
+				if omitted(s, app, guide.ItemFormat, id) {
+					itemErr = fmt.Errorf("depends on unreadable format %s", id)
+				}
+			}
+			if len(ids) < 2 {
+				itemErr = fmt.Errorf("conflict needs at least two formats")
+			}
+			if itemErr != nil {
+				problem(s, app, guide.ItemConflict, conflict.ID(), p, itemErr)
+				continue
+			}
+			s.Conflicts = append(s.Conflicts, conflict)
 		}
 	}
 	return nil

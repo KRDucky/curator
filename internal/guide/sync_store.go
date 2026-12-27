@@ -7,10 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/KRDucky/curator/internal/customformat"
+	"github.com/KRDucky/curator/internal/db"
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
 )
@@ -23,13 +25,14 @@ import (
 // profiles from another guide) refers to the format, avoiding cascades.
 // Implementations must use the supplied transaction, not a separate DB.
 type ProfileSync interface {
-	ApplyGuideProfile(context.Context, bun.IDB, customformat.Origin, *Profile, *Profile, map[string]uuid.UUID) error
+	ApplyGuideProfile(context.Context, bun.IDB, customformat.Origin, *Profile, *Profile, map[string]uuid.UUID) ([]ProfileEffect, error)
 	GuardFormatRemoval(context.Context, bun.IDB, uuid.UUID) error
 	// ReconcileGuide runs once per accepted batch, after format/profile
-	// writes. The profile store recalculates affected guide-driven scores
-	// and overlaps (including mixed-guide profiles) without touching user
-	// score/settings/overlap overrides. A failure rolls back the batch.
-	ReconcileGuide(context.Context, bun.IDB, Snapshot, Snapshot) error
+	// writes. Profile.Scores are final; score sets only supply group-added
+	// formats. Recalculate guide-driven scores/overlaps (including mixed
+	// guides), preserve explicit user overrides, and return deterministic
+	// active-profile effects. A failure rolls back the batch.
+	ReconcileGuide(context.Context, bun.IDB, Snapshot, Snapshot) ([]ProfileEffect, error)
 }
 
 // Sync coordinates fetching and accepting guide changes. Readers produce
@@ -80,9 +83,9 @@ func (s *Store) Pending(ctx context.Context, origin customformat.Origin) ([]Chan
 }
 
 // acceptedCatalog uses the separately accepted ancillary rows and the
-// accepted format/profile history. For the formats, actual rows are also
+// accepted format history. For the formats, actual rows are also
 // checked: an edited name or pattern is in Edits, not in guide content. The
-// history retains non-evaluation metadata and previous profile templates.
+// history retains non-evaluation format metadata. Profile templates are accepted rows.
 func acceptedCatalog(ctx context.Context, tx bun.IDB, origin customformat.Origin) (map[itemKey]Item, error) {
 	m := map[itemKey]Item{}
 	var rows []Accepted
@@ -100,7 +103,7 @@ func acceptedCatalog(ctx context.Context, tx bun.IDB, origin customformat.Origin
 		m[keyOf(i)] = i
 	}
 	var history []Change
-	if err := tx.NewSelect().Model(&history).Where("guide = ? AND item IN ('format','profile') AND state IN ('applied','undone')", origin).Order("decided_at", "id").Scan(ctx); err != nil {
+	if err := tx.NewSelect().Model(&history).Where("guide = ? AND item = 'format' AND state IN ('applied','undone')", origin).Order("decided_at", "id").Scan(ctx); err != nil {
 		return nil, err
 	}
 	for _, c := range history {
@@ -184,7 +187,7 @@ func (s *Sync) AcceptedSnapshot(ctx context.Context, origin customformat.Origin)
 			if err != nil {
 				return err
 			}
-			same := len(items) == len(m)
+			same := len(items) == len(m) && !slices.ContainsFunc(src.Snapshot.Problems, func(p Problem) bool { return p.Kind.valid() })
 			for _, i := range items {
 				if !equalContent(i.Content, m[keyOf(i)].Content) {
 					same = false
@@ -230,11 +233,12 @@ func (s *Sync) recordFailure(ctx context.Context, origin customformat.Origin, ca
 // transaction. It does not apply any change. Rechecking identical items
 // preserves their pending IDs; skips and undos suppress only that version.
 func (s *Sync) Refresh(ctx context.Context, snapshot Snapshot) error {
-	return s.refresh(ctx, snapshot, nil)
+	return s.refresh(ctx, snapshot, nil, "")
 }
 
-func (s *Sync) refresh(ctx context.Context, snapshot Snapshot, expected *string) error {
+func (s *Sync) refresh(ctx context.Context, snapshot Snapshot, expected *string, confirmation string) error {
 	var invalid error
+	var lockedRevision *string
 	err := s.store.db.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
 		src, e := lockSource(ctx, tx, snapshot.Guide)
 		if e != nil {
@@ -243,7 +247,27 @@ func (s *Sync) refresh(ctx context.Context, snapshot Snapshot, expected *string)
 		if expected != nil && src.Revision != *expected {
 			return fmt.Errorf("guide changed while download was in progress; retry")
 		}
-		if invalid = validateDownload(snapshot, src.Snapshot); invalid != nil {
+		revision := src.Revision
+		lockedRevision = &revision
+		invalid = validateDownload(snapshot, src.Snapshot)
+		var shrink *ShrinkError
+		if confirmation != "" {
+			if !errors.As(invalid, &shrink) {
+				if invalid != nil {
+					return fmt.Errorf("shrink confirmation cannot override: %w", invalid)
+				}
+				return fmt.Errorf("confirmation requires a valid but suspiciously smaller guide")
+			}
+			audit, e := json.Marshal(map[string]string{"previous": src.Revision, "revision": snapshot.Revision, "reason": confirmation})
+			if e != nil {
+				return e
+			}
+			if _, e = tx.NewRaw("INSERT INTO settings (key,value,updated_at) VALUES (?, ?::jsonb, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()", "guide.sync.confirmed."+string(snapshot.Guide)+"."+snapshot.Revision, string(audit)).Exec(ctx); e != nil {
+				return e
+			}
+			invalid = nil
+		}
+		if invalid != nil {
 			_, e = tx.NewUpdate().Model((*Source)(nil)).Set("checked_at = now()").Set("check_error = ?", invalid.Error()).Where("guide = ?", snapshot.Guide).Exec(ctx)
 			return e
 		}
@@ -261,12 +285,19 @@ func (s *Sync) refresh(ctx context.Context, snapshot Snapshot, expected *string)
 				decided[changeKey(c)] = c
 			}
 		}
-		changes, e := plan(snapshot, catalog, decided)
-		if e != nil {
-			return e
-		}
 		var pending []Change
 		if e = tx.NewSelect().Model(&pending).Where("guide = ? AND state = 'pending'", snapshot.Guide).Scan(ctx); e != nil {
+			return e
+		}
+		for _, c := range pending {
+			if strings.HasPrefix(c.Reason, offeredAgainPrefix) {
+				if old, ok := decided[changeKey(c)]; ok && equalContent(old.After, c.After) {
+					delete(decided, changeKey(c))
+				}
+			}
+		}
+		changes, e := plan(snapshot, catalog, decided)
+		if e != nil {
 			return e
 		}
 		byKey := map[itemKey]Change{}
@@ -275,17 +306,26 @@ func (s *Sync) refresh(ctx context.Context, snapshot Snapshot, expected *string)
 		}
 		for _, old := range pending {
 			next, ok := byKey[changeKey(old)]
-			if ok && equalContent(old.Before, next.Before) && equalContent(old.After, next.After) && old.Blocked == next.Blocked {
+			if ok && equalContent(old.Before, next.Before) && equalContent(old.After, next.After) {
+				if old.Blocked != next.Blocked {
+					if _, e = tx.NewUpdate().Model((*Change)(nil)).Set("blocked = ?", next.Blocked).Where("id = ?", old.ID).Exec(ctx); e != nil {
+						return e
+					}
+				}
 				delete(byKey, changeKey(old))
 				continue
+			}
+			if ok && strings.HasPrefix(old.Reason, offeredAgainPrefix) && equalContent(old.After, next.After) {
+				next.Reason = old.Reason
+				byKey[changeKey(old)] = next
 			}
 			if _, e = tx.NewUpdate().Model((*Change)(nil)).Set("state = ?", ChangeSuperseded).Set("reason = 'new guide revision or accepted content'").Set("decided_at = clock_timestamp()").Where("id = ?", old.ID).Exec(ctx); e != nil {
 				return e
 			}
 		}
 		for _, c := range changes {
-			if _, ok := byKey[changeKey(c)]; ok {
-				if _, e = tx.NewInsert().Model(&c).Exec(ctx); e != nil {
+			if next, ok := byKey[changeKey(c)]; ok {
+				if _, e = tx.NewInsert().Model(&next).Exec(ctx); e != nil {
 					return e
 				}
 			}
@@ -302,6 +342,9 @@ func (s *Sync) refresh(ctx context.Context, snapshot Snapshot, expected *string)
 		return e
 	})
 	if err != nil {
+		if lockedRevision != nil {
+			return errors.Join(err, s.recordFailure(ctx, snapshot.Guide, err, lockedRevision))
+		}
 		return err
 	}
 	return invalid
@@ -312,13 +355,19 @@ func (s *Sync) refresh(ctx context.Context, snapshot Snapshot, expected *string)
 // Review uses the accepted catalog to catch stale decisions and missing
 // dependencies: select the related changes in the same batch to proceed.
 func (s *Sync) Review(ctx context.Context, origin customformat.Origin, ids []uuid.UUID, decision ChangeState, reason string) error {
+	_, err := s.review(ctx, origin, ids, decision, reason, false, "")
+	return err
+}
+
+func (s *Sync) review(ctx context.Context, origin customformat.Origin, ids []uuid.UUID, decision ChangeState, reason string, preview bool, token string) (ReviewPreview, error) {
+	var result ReviewPreview
 	if len(ids) == 0 || strings.TrimSpace(reason) == "" {
-		return fmt.Errorf("review needs changes and a reason")
+		return result, fmt.Errorf("review needs changes and a reason")
 	}
 	if decision != ChangeApplied && decision != ChangeSkipped && decision != ChangeUndone {
-		return fmt.Errorf("invalid review decision %q", decision)
+		return result, fmt.Errorf("invalid review decision %q", decision)
 	}
-	return s.store.db.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
+	err := s.store.db.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
 		src, e := lockSource(ctx, tx, origin)
 		if e != nil {
 			return e
@@ -332,6 +381,9 @@ func (s *Sync) Review(ctx context.Context, origin customformat.Origin, ids []uui
 			seen[id] = true
 			var c Change
 			if e = tx.NewSelect().Model(&c).Where("id = ? AND guide = ?", id, origin).For("UPDATE").Scan(ctx); e != nil {
+				if errors.Is(e, sql.ErrNoRows) {
+					return fmt.Errorf("change %s not found for %s", id, origin)
+				}
 				return e
 			}
 			if decision == ChangeUndone && c.State != ChangeApplied || decision != ChangeUndone && c.State != ChangePending {
@@ -392,11 +444,14 @@ func (s *Sync) Review(ctx context.Context, origin customformat.Origin, ids []uui
 					continue
 				}
 				if c.Kind == ItemProfile {
-					e = s.writeProfile(ctx, tx, c, undo)
-				} else {
-					e = writeAccepted(ctx, tx, c, undo)
+					var effects []ProfileEffect
+					effects, e = s.writeProfile(ctx, tx, c, undo)
+					if e != nil {
+						return e
+					}
+					result.Effects = append(result.Effects, effects...)
 				}
-				if e != nil {
+				if e = writeAccepted(ctx, tx, c, undo); e != nil {
 					return e
 				}
 			}
@@ -404,9 +459,11 @@ func (s *Sync) Review(ctx context.Context, origin customformat.Origin, ids []uui
 			// physical removals, so guide-derived references can be cleared
 			// while the format's UUID still exists. User references survive
 			// and the guard then refuses to delete any such format.
-			if e = s.profiles.ReconcileGuide(ctx, tx, before, after); e != nil {
+			effects, e := s.profiles.ReconcileGuide(ctx, tx, before, after)
+			if e != nil {
 				return fmt.Errorf("reconcile affected profiles: %w", e)
 			}
+			result.Effects = append(result.Effects, effects...)
 			for _, c := range changes {
 				if c.Kind == ItemFormat && len(target(c, undo)) == 0 {
 					if e = s.writeFormat(ctx, tx, c, undo); e != nil {
@@ -414,6 +471,16 @@ func (s *Sync) Review(ctx context.Context, origin customformat.Origin, ids []uui
 					}
 				}
 			}
+		}
+		result.Token, e = previewToken(origin, src.Revision, ids, decision, result.Effects)
+		if e != nil {
+			return e
+		}
+		if preview {
+			return errPreviewRollback
+		}
+		if (token != "" || len(result.Effects) > 0) && token != result.Token {
+			return fmt.Errorf("profile effects require a current review preview")
 		}
 		for _, c := range changes {
 			auditReason := reason
@@ -435,6 +502,10 @@ func (s *Sync) Review(ctx context.Context, origin customformat.Origin, ids []uui
 		}
 		return nil
 	})
+	if preview && errors.Is(err, errPreviewRollback) {
+		err = nil
+	}
+	return result, err
 }
 
 func target(c Change, undo bool) json.RawMessage {
@@ -471,14 +542,11 @@ func (s *Sync) writeFormat(ctx context.Context, tx bun.Tx, c Change, undo bool) 
 		}
 	}
 	if next == nil {
-		if f.Edits != nil {
+		if f.Edited() {
 			return fmt.Errorf("%s has local edits; cannot remove it", f.Definition.Name)
 		}
 		if s.profiles == nil {
 			return fmt.Errorf("format removal requires the profile reference guard (M5.5)")
-		}
-		if len(f.Definition.FormerIDs) > 0 {
-			return fmt.Errorf("removing a renamed format needs explicit identity resolution")
 		}
 		if e := s.profiles.GuardFormatRemoval(ctx, tx, f.ID); e != nil {
 			return e
@@ -499,7 +567,7 @@ func (s *Sync) writeFormat(ctx context.Context, tx bun.Tx, c Change, undo bool) 
 		return e
 	}
 	if old == nil {
-		f.ID = uuid.NewSHA1(uuid.NameSpaceOID, []byte("curator/guide/"+string(f.Origin)+"/"+string(f.App)+"/"+f.GuideID))
+		f.ID = db.NewID()
 		_, e := tx.NewInsert().Model(&f).Exec(ctx)
 		return e
 	}
@@ -507,26 +575,26 @@ func (s *Sync) writeFormat(ctx context.Context, tx bun.Tx, c Change, undo bool) 
 	return e
 }
 
-func (s *Sync) writeProfile(ctx context.Context, tx bun.Tx, c Change, undo bool) error {
+func (s *Sync) writeProfile(ctx context.Context, tx bun.Tx, c Change, undo bool) ([]ProfileEffect, error) {
 	if s.profiles == nil {
-		return fmt.Errorf("profile changes require the M5.5 profile writer")
+		return nil, fmt.Errorf("profile changes require the M5.5 profile writer")
 	}
 	var old, next *Profile
 	if b := prior(c, undo); len(b) > 0 {
 		old = &Profile{}
 		if e := json.Unmarshal(b, old); e != nil {
-			return e
+			return nil, e
 		}
 	}
 	if b := target(c, undo); len(b) > 0 {
 		next = &Profile{}
 		if e := json.Unmarshal(b, next); e != nil {
-			return e
+			return nil, e
 		}
 	}
 	var fs []customformat.Format
 	if e := tx.NewSelect().Model(&fs).Where("origin = ? AND app = ?", c.Guide, c.App).Scan(ctx); e != nil {
-		return e
+		return nil, e
 	}
 	ids := map[string]uuid.UUID{}
 	for _, f := range fs {
@@ -537,21 +605,39 @@ func (s *Sync) writeProfile(ctx context.Context, tx bun.Tx, c Change, undo bool)
 
 func writeAccepted(ctx context.Context, tx bun.Tx, c Change, undo bool) error {
 	b := target(c, undo)
+	var next, old Item
+	var e error
+	if len(b) > 0 {
+		next, e = itemFrom(c.Kind, b)
+		if e != nil {
+			return e
+		}
+	}
+	if raw := prior(c, undo); len(raw) > 0 {
+		old, e = itemFrom(c.Kind, raw)
+		if e != nil {
+			return e
+		}
+		if len(b) == 0 || old.ID != next.ID {
+			if _, e = tx.NewDelete().Model((*Accepted)(nil)).Where("guide = ? AND app = ? AND item = ? AND item_id = ?", c.Guide, c.App, c.Kind, old.ID).Exec(ctx); e != nil {
+				return e
+			}
+		}
+	}
 	if len(b) == 0 {
-		_, e := tx.NewDelete().Model((*Accepted)(nil)).Where("guide = ? AND app = ? AND item = ? AND item_id = ?", c.Guide, c.App, c.Kind, c.ItemID).Exec(ctx)
-		return e
+		return nil
 	}
 	rev := c.Revision
-	if undo { // Recover the revision that originally supplied the restored content.
+	if undo {
 		var previous Change
-		err := tx.NewSelect().Model(&previous).Where("guide = ? AND app = ? AND item = ? AND item_id = ? AND id <> ? AND after = ?::jsonb AND state IN ('applied','undone')", c.Guide, c.App, c.Kind, c.ItemID, c.ID, string(b)).Order("created_at DESC").Limit(1).Scan(ctx)
+		err := tx.NewSelect().Model(&previous).Where("guide = ? AND app = ? AND item = ? AND item_id = ? AND id <> ? AND after = ?::jsonb AND state IN ('applied','undone')", c.Guide, c.App, c.Kind, next.ID, c.ID, string(b)).Order("created_at DESC").Limit(1).Scan(ctx)
 		if err == nil {
 			rev = previous.Revision
 		} else if !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
 	}
-	row := Accepted{Guide: c.Guide, App: c.App, Kind: c.Kind, ItemID: c.ItemID, Revision: rev, Content: b}
-	_, e := tx.NewInsert().Model(&row).On("CONFLICT (guide, app, item, item_id) DO UPDATE").Set("revision = EXCLUDED.revision").Set("content = EXCLUDED.content").Set("accepted_at = now()").Exec(ctx)
+	row := Accepted{Guide: c.Guide, App: c.App, Kind: c.Kind, ItemID: next.ID, Revision: rev, Content: b}
+	_, e = tx.NewInsert().Model(&row).On("CONFLICT (guide, app, item, item_id) DO UPDATE").Set("revision = EXCLUDED.revision").Set("content = EXCLUDED.content").Set("accepted_at = now()").Exec(ctx)
 	return e
 }

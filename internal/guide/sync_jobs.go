@@ -73,5 +73,29 @@ func (d *Downloads) Check(ctx context.Context, origin customformat.Origin) error
 	if err != nil {
 		return errors.Join(err, d.sync.recordFailure(ctx, origin, err, &previous.Revision))
 	}
-	return d.sync.refresh(ctx, snapshot, &previous.Revision)
+	return d.sync.refresh(ctx, snapshot, &previous.Revision, "")
+}
+
+// ConfirmShrink re-downloads the precise candidate the user reviewed; a
+// moving upstream branch cannot accidentally authorize another revision.
+func (d *Downloads) ConfirmShrink(ctx context.Context, origin customformat.Origin, previousRevision, candidateRevision, reason string) error {
+	fetch, ok := d.fetchers[origin]
+	if !ok {
+		return fmt.Errorf("no fetcher for %q", origin)
+	}
+	previous, e := d.sync.store.Source(ctx, origin)
+	if e != nil {
+		return e
+	}
+	if previous.Revision != previousRevision || candidateRevision == "" {
+		return fmt.Errorf("guide changed; refresh confirmation")
+	}
+	snapshot, e := fetch(ctx, previous)
+	if e != nil {
+		return errors.Join(e, d.sync.recordFailure(ctx, origin, e, &previous.Revision))
+	}
+	if snapshot.Guide != origin || snapshot.Revision != candidateRevision {
+		return fmt.Errorf("candidate revision changed; refresh confirmation")
+	}
+	return d.sync.ConfirmShrink(ctx, snapshot, previousRevision, reason)
 }

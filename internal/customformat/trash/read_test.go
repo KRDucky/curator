@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 
 	"github.com/KRDucky/curator/internal/customformat"
+	"github.com/KRDucky/curator/internal/guide"
 )
 
 const aID = "00000000000000000000000000000001"
@@ -103,10 +104,6 @@ func equal(a, b any) bool { x, _ := json.Marshal(a); y, _ := json.Marshal(b); re
 func TestReadRejectsIncompleteOrUnsafe(t *testing.T) {
 	for name, modify := range map[string]func(fstest.MapFS){
 		"missing format": func(f fstest.MapFS) { delete(f, "sonarr/custom/formats/b.json") },
-		"broken regex": func(f fstest.MapFS) {
-			p := "sonarr/custom/formats/a.json"
-			f[p].Data = bytes.ReplaceAll(f[p].Data, []byte(`"value":"x"`), []byte(`"value":"("`))
-		},
 		"bad manifest path": func(f fstest.MapFS) {
 			f["metadata.json"].Data = bytes.ReplaceAll(f["metadata.json"].Data, []byte("sonarr/custom/formats"), []byte("../formats"))
 		},
@@ -223,4 +220,51 @@ func TestPinnedTRaSH(t *testing.T) {
 		}
 	}
 	t.Logf("pinned: %d formats, %d profiles, %d score sets, %d groups, %d size sets, %d conflicts", len(s.Formats), len(s.Profiles), len(s.ScoreSets), len(s.Groups), len(s.QualitySizes), len(s.Conflicts))
+}
+
+func TestReadOmitsIdentifiedInvalidItems(t *testing.T) {
+	for name, modify := range map[string]func(fstest.MapFS){
+		"bad regex": func(f fstest.MapFS) {
+			p := "sonarr/custom/formats/a.json"
+			f[p].Data = bytes.ReplaceAll(f[p].Data, []byte(`"value":"x"`), []byte(`"value":"("`))
+		},
+		"unknown quality": func(f fstest.MapFS) {
+			p := "sonarr/custom/profiles.json"
+			f[p].Data = bytes.ReplaceAll(f[p].Data, []byte("WEBRip-1080p"), []byte("New-Quality"))
+		},
+		"malformed size": func(f fstest.MapFS) {
+			p := "sonarr/custom/sizes.json"
+			f[p].Data = bytes.ReplaceAll(f[p].Data, []byte(`"min":1`), []byte(`"min":"bad"`))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := fixture(t)
+			modify(f)
+			s, e := Read(f, "r")
+			if e != nil {
+				t.Fatal(e)
+			}
+			if len(s.Problems) < 2 || len(s.Profiles) != 1 || len(s.Groups) != 1 {
+				t.Fatalf("unexpected problems or dependent items: %+v", s)
+			}
+			for _, p := range s.Problems {
+				if p.App != customformat.Sonarr || p.ItemID == "" || p.Kind == "" {
+					t.Fatalf("unscoped problem: %+v", p)
+				}
+			}
+			if name == "bad regex" {
+				if len(s.Formats) != 3 || len(s.Conflicts) != 1 {
+					t.Fatal("unusable format or conflict was imported")
+				}
+				for _, set := range s.ScoreSets {
+					if set.App == customformat.Sonarr && set.Name == "default" && set.Scores[aID] != 10 {
+						t.Fatal("score metadata lost")
+					}
+				}
+				if s.Problems[0].Kind != guide.ItemFormat || s.Problems[0].ItemID != aID {
+					t.Fatalf("wrong identity: %+v", s.Problems[0])
+				}
+			}
+		})
+	}
 }

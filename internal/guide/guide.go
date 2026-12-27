@@ -138,6 +138,10 @@ type Problem struct {
 	App    customformat.App `json:"app,omitempty"` // "" when it concerns both
 	Item   string           `json:"item"`
 	Reason string           `json:"reason"`
+	// Kind and ItemID identify a placed-but-unusable item, so sync never
+	// mistakes it for a deletion. Both are set together, within App.
+	Kind   ItemKind `json:"kind,omitempty"`
+	ItemID string   `json:"item_id,omitempty"`
 }
 
 type key struct {
@@ -155,6 +159,24 @@ func (s Snapshot) Validate() error {
 		return errors.New("the snapshot has no revision")
 	}
 	formats, profiles, sets, groups, sizes := map[key]bool{}, map[key]bool{}, map[key]bool{}, map[key]bool{}, map[key]bool{}
+	problems := map[itemKey]bool{}
+	for _, p := range s.Problems {
+		if p.Item == "" || p.Reason == "" {
+			return errors.New("a problem needs an item and a reason")
+		}
+		if p.Kind == "" && p.ItemID == "" {
+			continue
+		}
+		if !p.App.Valid() || p.ItemID == "" || !p.Kind.valid() {
+			return fmt.Errorf("invalid problem identity for %q", p.Item)
+		}
+		k := itemKey{p.App, p.Kind, p.ItemID}
+		if problems[k] {
+			return fmt.Errorf("duplicate problem for %s %q", p.Kind, p.ItemID)
+		}
+		problems[k] = true
+	}
+
 	add := func(seen map[key]bool, what string, app customformat.App, id string) error {
 		switch {
 		case !app.Valid():
@@ -182,14 +204,14 @@ func (s Snapshot) Validate() error {
 		}
 	}
 	formatNames, profileNames := map[key]string{}, map[key]string{}
-	renamed := func(seen map[key]bool, claimed map[key]string, what string, app customformat.App, id string, from []string) error {
+	renamed := func(seen map[key]bool, claimed map[key]string, what string, kind ItemKind, app customformat.App, id string, from []string) error {
 		for _, old := range from {
 			k := key{app, old}
 			by, dup := claimed[k]
 			switch {
 			case old == "":
 				return fmt.Errorf("%s %q has an empty old name", what, id)
-			case seen[k]:
+			case seen[k] || problems[itemKey{app, kind, old}]:
 				return fmt.Errorf("%s %q can't be renamed from %q, which still exists", what, id, old)
 			case dup && by == id:
 				return fmt.Errorf("%s %q lists the old name %q twice", what, id, old)
@@ -201,7 +223,7 @@ func (s Snapshot) Validate() error {
 		return nil
 	}
 	for _, f := range s.Formats {
-		if err := renamed(formats, formatNames, "format", f.App, f.GuideID, f.RenamedFrom); err != nil {
+		if err := renamed(formats, formatNames, "format", ItemFormat, f.App, f.GuideID, f.RenamedFrom); err != nil {
 			return err
 		}
 	}
@@ -217,8 +239,10 @@ func (s Snapshot) Validate() error {
 		if err := add(sets, "score set", set.App, set.Name); err != nil {
 			return err
 		}
-		if err := scores("score set "+set.Name, set.App, set.Scores); err != nil {
-			return err
+		for id := range set.Scores {
+			if !formats[key{set.App, id}] && !problems[itemKey{set.App, ItemFormat, id}] {
+				return fmt.Errorf("score set %q scores missing format %q", set.Name, id)
+			}
 		}
 	}
 	for _, q := range s.QualitySizes {
@@ -238,7 +262,7 @@ func (s Snapshot) Validate() error {
 		}
 	}
 	for _, p := range s.Profiles {
-		if err := renamed(profiles, profileNames, "profile", p.App, p.GuideID, p.RenamedFrom); err != nil {
+		if err := renamed(profiles, profileNames, "profile", ItemProfile, p.App, p.GuideID, p.RenamedFrom); err != nil {
 			return err
 		}
 		if p.Name == "" {
@@ -289,9 +313,24 @@ func (s Snapshot) Validate() error {
 			return errors.New("a conflict names the same format twice")
 		}
 	}
-	for _, p := range s.Problems {
-		if p.Item == "" || p.Reason == "" {
-			return errors.New("a problem needs an item and a reason")
+	for k := range problems {
+		var seen map[key]bool
+		switch k.kind {
+		case ItemFormat:
+			seen = formats
+		case ItemProfile:
+			seen = profiles
+		case ItemScoreSet:
+			seen = sets
+		case ItemGroup:
+			seen = groups
+		case ItemQualitySizes:
+			seen = sizes
+		case ItemConflict:
+			seen = conflicts
+		}
+		if seen[key{k.app, k.id}] {
+			return fmt.Errorf("%s %q is both imported and unreadable", k.kind, k.id)
 		}
 	}
 	return nil
@@ -324,6 +363,14 @@ const (
 	ItemConflict     ItemKind = "conflict"
 	ItemQualitySizes ItemKind = "quality_sizes"
 )
+
+func (k ItemKind) valid() bool {
+	switch k {
+	case ItemFormat, ItemProfile, ItemScoreSet, ItemGroup, ItemConflict, ItemQualitySizes:
+		return true
+	}
+	return false
+}
 
 // Item is one part of a snapshot, as changes and Accepted hold it.
 type Item struct {
@@ -375,7 +422,7 @@ func (s Snapshot) Items() ([]Item, error) {
 // Accepted is a score set, group, conflict or set of quality sizes that is
 // in use (table guide_accepted). Only applying or undoing a change writes it;
 // fetching a new revision doesn't. Accepted formats are in custom_formats,
-// and accepted profiles will be in the profile tables (task 5).
+// and accepted profile templates are held here once migration 00011 is installed. Linked user profiles live in the profile tables (task 5).
 type Accepted struct {
 	bun.BaseModel `bun:"table:guide_accepted"`
 
@@ -404,7 +451,7 @@ const (
 //
 // The comparison is with the accepted content, never with the previous
 // snapshot. A change whose After equals that of the item's last decided one,
-// if that was skipped or undone, isn't offered again; anything else is.
+// if that was skipped or undone, isn't repeatedly offered unless the user explicitly offers it again; anything else is.
 type Change struct {
 	bun.BaseModel `bun:"table:guide_changes"`
 
@@ -423,7 +470,7 @@ type Change struct {
 	// stored formats: Curator must ask which one continues, not guess.
 	Blocked   string      `bun:"blocked"`
 	State     ChangeState `bun:"state"`
-	Reason    string      `bun:"reason"` // set once decided
+	Reason    string      `bun:"reason"` // decision reason or explicit offer-again reason
 	CreatedAt time.Time   `bun:"created_at,nullzero,default:current_timestamp"`
 	DecidedAt *time.Time  `bun:"decided_at"`
 }

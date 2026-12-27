@@ -14,7 +14,7 @@ import (
 	"github.com/KRDucky/curator/internal/guide"
 )
 
-const upstreamCommit = "https://api.github.com/repos/TRaSH-Guides/Guides/commits/master"
+const upstreamCommit = "https://api.github.com/repos/TRaSH-Guides/Guides/git/ref/heads/master"
 const upstreamZIP = "https://codeload.github.com/TRaSH-Guides/Guides/zip/"
 
 // Fetcher downloads a specific immutable revision, not a moving branch ZIP.
@@ -75,18 +75,21 @@ func (f *Fetcher) Fetch(ctx context.Context, previous guide.Source) (guide.Snaps
 		return guide.Snapshot{}, fmt.Errorf("oversized commit response")
 	}
 	var commit struct {
-		SHA string `json:"sha"`
+		Object struct {
+			SHA  string `json:"sha"`
+			Type string `json:"type"`
+		} `json:"object"`
 	}
 	if e = json.Unmarshal(b, &commit); e != nil {
 		return guide.Snapshot{}, e
 	}
-	if len(commit.SHA) != 40 || strings.Trim(commit.SHA, "0123456789abcdef") != "" {
+	if commit.Object.Type != "commit" || len(commit.Object.SHA) != 40 || strings.Trim(commit.Object.SHA, "0123456789abcdef") != "" {
 		return guide.Snapshot{}, fmt.Errorf("invalid upstream commit SHA")
 	}
-	if previous.Guide == customformat.TRaSH && previous.Revision == commit.SHA && previous.Snapshot != nil {
+	if previous.Guide == customformat.TRaSH && previous.Revision == commit.Object.SHA && previous.Snapshot != nil {
 		return *previous.Snapshot, nil
 	}
-	resp, e = f.get(ctx, upstreamZIP+commit.SHA)
+	resp, e = f.get(ctx, upstreamZIP+commit.Object.SHA)
 	if e != nil {
 		return guide.Snapshot{}, e
 	}
@@ -106,5 +109,5 @@ func (f *Fetcher) Fetch(ctx context.Context, previous guide.Source) (guide.Snaps
 	if n > MaxArchiveBytes {
 		return guide.Snapshot{}, fmt.Errorf("TRaSH ZIP exceeds size limit")
 	}
-	return ReadZIP(tmp, n, commit.SHA)
+	return ReadZIP(tmp, n, commit.Object.SHA)
 }

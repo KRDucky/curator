@@ -115,12 +115,19 @@ func plan(s Snapshot, accepted map[itemKey]Item, decided map[itemKey]Change) ([]
 		return nil, err
 	}
 	used := map[itemKey]bool{}
+	// An unreadable item is present upstream, not removed. Keep its last
+	// accepted version and suppress any pending change for it.
+	for _, p := range s.Problems {
+		if p.Kind.valid() && p.App.Valid() && p.ItemID != "" {
+			used[itemKey{p.App, p.Kind, p.ItemID}] = true
+		}
+	}
 	var result []Change
 	add := func(k itemKey, before, after json.RawMessage, blocked string) {
 		if blocked == "" && equalContent(before, after) {
 			return
 		}
-		if c, ok := decided[k]; blocked == "" && ok && (c.State == ChangeSkipped || c.State == ChangeUndone) && equalContent(c.After, after) {
+		if c, ok := decided[k]; ok && (c.State == ChangeSkipped || c.State == ChangeUndone) && equalContent(c.After, after) && (len(after) != 0 || equalContent(c.Before, before)) {
 			return
 		}
 		result = append(result, Change{ID: db.NewID(), Guide: s.Guide, App: k.app, Kind: k.kind, ItemID: k.id, Revision: s.Revision, Before: before, After: after, Blocked: blocked, State: ChangePending})
@@ -275,7 +282,30 @@ func snapshotFromItems(origin customformat.Origin, rev string, items map[itemKey
 			return s, fmt.Errorf("unknown kind %s", i.Kind)
 		}
 	}
+	// Score-set rows retain the entire accepted upstream map; a score only
+	// becomes usable after its format is accepted. Profiles, groups and
+	// conflicts still require every referenced object to be accepted.
+	for i := range s.ScoreSets {
+		for id := range s.ScoreSets[i].Scores {
+			if _, ok := items[itemKey{s.ScoreSets[i].App, ItemFormat, id}]; !ok {
+				delete(s.ScoreSets[i].Scores, id)
+			}
+		}
+	}
 	return s, s.Validate()
+}
+
+// ShrinkError can be confirmed by the user for this exact candidate revision;
+// structural, parsing, reference and pattern errors cannot be overridden.
+type ShrinkError struct {
+	App               customformat.App
+	Kind              ItemKind
+	Previous, Current int
+	Revision          string
+}
+
+func (e *ShrinkError) Error() string {
+	return fmt.Sprintf("suspicious %s %s count: %d (previously %d), revision %s", e.App, e.Kind, e.Current, e.Previous, e.Revision)
 }
 
 // Check an entire download before it can replace the last good copy.
@@ -322,18 +352,23 @@ func validateDownload(s Snapshot, previous *Snapshot) error {
 				}
 			}
 		}
+		for _, p := range s.Problems {
+			if p.App == app && p.Kind == kind && p.ItemID != "" {
+				n++
+			}
+		}
 		return n
 	}
 	for _, app := range customformat.Apps {
+		if previous == nil && !slices.ContainsFunc(s.Formats, func(f Format) bool { return f.App == app }) {
+			return fmt.Errorf("initial download has no usable %s formats", app)
+		}
 		for _, kind := range []ItemKind{ItemFormat, ItemProfile, ItemGroup, ItemQualitySizes, ItemScoreSet} {
 			n := count(s, app, kind)
-			if kind == ItemFormat && n == 0 {
-				return fmt.Errorf("download has no %s formats", app)
-			}
 			if previous != nil {
 				old := count(*previous, app, kind)
 				if old > 0 && (n == 0 || old >= 10 && n*2 < old) {
-					return fmt.Errorf("suspicious %s %s count: %d (previously %d)", app, kind, n, old)
+					return &ShrinkError{App: app, Kind: kind, Previous: old, Current: n, Revision: s.Revision}
 				}
 			}
 		}
