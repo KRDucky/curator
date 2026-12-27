@@ -173,37 +173,46 @@ func acceptedCatalog(ctx context.Context, tx bun.IDB, origin customformat.Origin
 func (s *Sync) AcceptedSnapshot(ctx context.Context, origin customformat.Origin) (Snapshot, error) {
 	var result Snapshot
 	err := s.store.db.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
-		src, e := lockSource(ctx, tx, origin)
-		if e != nil {
-			return e
-		}
-		m, e := acceptedCatalog(ctx, tx, origin)
-		if e != nil {
-			return e
-		}
-		rev := "accepted-mixed"
-		if src.Snapshot != nil {
-			items, err := src.Snapshot.Items()
-			if err != nil {
-				return err
-			}
-			same := len(items) == len(m) && !slices.ContainsFunc(src.Snapshot.Problems, func(p Problem) bool { return p.Kind.valid() })
-			for _, i := range items {
-				if !equalContent(i.Content, m[keyOf(i)].Content) {
-					same = false
-					break
-				}
-			}
-			if same {
-				rev = src.Revision
-			}
-		} else if len(m) == 0 {
-			rev = "unfetched"
-		}
-		result, e = snapshotFromItems(origin, rev, m)
+		var e error
+		result, e = s.AcceptedSnapshotTx(ctx, tx, origin)
 		return e
 	})
 	return result, err
+}
+
+// AcceptedSnapshotTx obtains the same source lock as review and holds it
+// through the caller's transaction. Profile creation must read and write
+// from this transaction so no guide review can slip between them. Lock
+// multiple sources in the same fixed origin order, before profile locks.
+func (s *Sync) AcceptedSnapshotTx(ctx context.Context, tx bun.Tx, origin customformat.Origin) (Snapshot, error) {
+	src, e := lockSource(ctx, tx, origin)
+	if e != nil {
+		return Snapshot{}, e
+	}
+	m, e := acceptedCatalog(ctx, tx, origin)
+	if e != nil {
+		return Snapshot{}, e
+	}
+	rev := "accepted-mixed"
+	if src.Snapshot != nil {
+		items, e := src.Snapshot.Items()
+		if e != nil {
+			return Snapshot{}, e
+		}
+		same := len(items) == len(m) && !slices.ContainsFunc(src.Snapshot.Problems, func(p Problem) bool { return p.Kind.valid() })
+		for _, i := range items {
+			if !equalContent(i.Content, m[keyOf(i)].Content) {
+				same = false
+				break
+			}
+		}
+		if same {
+			rev = src.Revision
+		}
+	} else if len(m) == 0 {
+		rev = "unfetched"
+	}
+	return snapshotFromItems(origin, rev, m)
 }
 
 // RecordFailure keeps the fetched and accepted data intact, even on a bad
@@ -258,7 +267,7 @@ func (s *Sync) refresh(ctx context.Context, snapshot Snapshot, expected *string,
 				}
 				return fmt.Errorf("confirmation requires a valid but suspiciously smaller guide")
 			}
-			audit, e := json.Marshal(map[string]string{"previous": src.Revision, "revision": snapshot.Revision, "reason": confirmation})
+			audit, e := json.Marshal(map[string]any{"previous": src.Revision, "revision": snapshot.Revision, "reason": confirmation, "counts": shrink.Counts})
 			if e != nil {
 				return e
 			}
@@ -414,6 +423,9 @@ func (s *Sync) review(ctx context.Context, origin customformat.Origin, ids []uui
 				if e = changeContent(next, c, undo); e != nil {
 					return e
 				}
+			}
+			if e = validateRenameScoreTransitions(catalog, next, changes, undo, src.Snapshot); e != nil {
+				return fmt.Errorf("review dependencies: %w", e)
 			}
 			before, e := snapshotFromItems(origin, src.Revision, catalog)
 			if e != nil {

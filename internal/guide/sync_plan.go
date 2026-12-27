@@ -120,6 +120,9 @@ func plan(s Snapshot, accepted map[itemKey]Item, decided map[itemKey]Change) ([]
 	for _, p := range s.Problems {
 		if p.Kind.valid() && p.App.Valid() && p.ItemID != "" {
 			used[itemKey{p.App, p.Kind, p.ItemID}] = true
+			for _, old := range p.RenamedFrom {
+				used[itemKey{p.App, p.Kind, old}] = true
+			}
 		}
 	}
 	var result []Change
@@ -295,17 +298,27 @@ func snapshotFromItems(origin customformat.Origin, rev string, items map[itemKey
 	return s, s.Validate()
 }
 
-// ShrinkError can be confirmed by the user for this exact candidate revision;
-// structural, parsing, reference and pattern errors cannot be overridden.
+// ShrinkCount identifies one app and item kind that shrank suspiciously.
+type ShrinkCount struct {
+	App      customformat.App `json:"app"`
+	Kind     ItemKind         `json:"kind"`
+	Previous int              `json:"previous"`
+	Current  int              `json:"current"`
+}
+
+// ShrinkError lists every affected count for the exact candidate revision.
+// Structural, parsing, reference and pattern errors cannot be overridden.
 type ShrinkError struct {
-	App               customformat.App
-	Kind              ItemKind
-	Previous, Current int
-	Revision          string
+	Revision string        `json:"revision"`
+	Counts   []ShrinkCount `json:"counts"`
 }
 
 func (e *ShrinkError) Error() string {
-	return fmt.Sprintf("suspicious %s %s count: %d (previously %d), revision %s", e.App, e.Kind, e.Current, e.Previous, e.Revision)
+	parts := make([]string, 0, len(e.Counts))
+	for _, c := range e.Counts {
+		parts = append(parts, fmt.Sprintf("%s %s count: %d (previously %d)", c.App, c.Kind, c.Current, c.Previous))
+	}
+	return fmt.Sprintf("suspicious guide shrink, revision %s: %s", e.Revision, strings.Join(parts, "; "))
 }
 
 // Check an entire download before it can replace the last good copy.
@@ -351,6 +364,12 @@ func validateDownload(s Snapshot, previous *Snapshot) error {
 					n++
 				}
 			}
+		case ItemConflict:
+			for _, c := range s.Conflicts {
+				if c.App == app {
+					n++
+				}
+			}
 		}
 		for _, p := range s.Problems {
 			if p.App == app && p.Kind == kind && p.ItemID != "" {
@@ -359,19 +378,23 @@ func validateDownload(s Snapshot, previous *Snapshot) error {
 		}
 		return n
 	}
+	shrink := &ShrinkError{Revision: s.Revision}
 	for _, app := range customformat.Apps {
 		if previous == nil && !slices.ContainsFunc(s.Formats, func(f Format) bool { return f.App == app }) {
 			return fmt.Errorf("initial download has no usable %s formats", app)
 		}
-		for _, kind := range []ItemKind{ItemFormat, ItemProfile, ItemGroup, ItemQualitySizes, ItemScoreSet} {
+		for _, kind := range []ItemKind{ItemFormat, ItemProfile, ItemGroup, ItemQualitySizes, ItemScoreSet, ItemConflict} {
 			n := count(s, app, kind)
 			if previous != nil {
 				old := count(*previous, app, kind)
 				if old > 0 && (n == 0 || old >= 10 && n*2 < old) {
-					return &ShrinkError{App: app, Kind: kind, Previous: old, Current: n, Revision: s.Revision}
+					shrink.Counts = append(shrink.Counts, ShrinkCount{App: app, Kind: kind, Previous: old, Current: n})
 				}
 			}
 		}
+	}
+	if len(shrink.Counts) > 0 {
+		return shrink
 	}
 	return nil
 }

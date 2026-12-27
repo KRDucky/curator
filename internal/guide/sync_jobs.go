@@ -73,7 +73,12 @@ func (d *Downloads) Check(ctx context.Context, origin customformat.Origin) error
 	if err != nil {
 		return errors.Join(err, d.sync.recordFailure(ctx, origin, err, &previous.Revision))
 	}
-	return d.sync.refresh(ctx, snapshot, &previous.Revision, "")
+	err = d.sync.refresh(ctx, snapshot, &previous.Revision, "")
+	var shrink *ShrinkError
+	if errors.As(err, &shrink) {
+		return jobs.Permanent(err)
+	}
+	return err
 }
 
 // ConfirmShrink re-downloads the precise candidate the user reviewed; a

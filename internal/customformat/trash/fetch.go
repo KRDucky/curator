@@ -18,7 +18,9 @@ const upstreamCommit = "https://api.github.com/repos/TRaSH-Guides/Guides/git/ref
 const upstreamZIP = "https://codeload.github.com/TRaSH-Guides/Guides/zip/"
 
 // Fetcher downloads a specific immutable revision, not a moving branch ZIP.
-// The existing good copy is reused when the upstream SHA has not changed.
+// The existing complete copy is reused when the upstream SHA has not changed.
+// Incomplete copies are re-read even at the same revision so parser fixes
+// can recover omitted items without waiting for an upstream commit.
 // The optional client enables transport injection in tests.
 type Fetcher struct {
 	client    *http.Client
@@ -86,7 +88,7 @@ func (f *Fetcher) Fetch(ctx context.Context, previous guide.Source) (guide.Snaps
 	if commit.Object.Type != "commit" || len(commit.Object.SHA) != 40 || strings.Trim(commit.Object.SHA, "0123456789abcdef") != "" {
 		return guide.Snapshot{}, fmt.Errorf("invalid upstream commit SHA")
 	}
-	if previous.Guide == customformat.TRaSH && previous.Revision == commit.Object.SHA && previous.Snapshot != nil {
+	if previous.Guide == customformat.TRaSH && previous.Revision == commit.Object.SHA && previous.Snapshot != nil && len(previous.Snapshot.Problems) == 0 {
 		return *previous.Snapshot, nil
 	}
 	resp, e = f.get(ctx, upstreamZIP+commit.Object.SHA)

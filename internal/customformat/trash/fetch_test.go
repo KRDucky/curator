@@ -64,6 +64,15 @@ func TestFetchPinnedRevisionAndReuse(t *testing.T) {
 	if len(urls) != 3 || urls[2] != upstreamCommit {
 		t.Fatalf("unchanged revision redownloaded: %v", urls)
 	}
+	incomplete := s
+	incomplete.Problems = []guide.Problem{{App: customformat.Radarr, Kind: guide.ItemFormat, ItemID: "old", Item: "old.json", Reason: "unreadable by old parser"}}
+	repaired, e := f.Fetch(context.Background(), guide.Source{Guide: customformat.TRaSH, Revision: sha, Snapshot: &incomplete})
+	if e != nil || len(repaired.Problems) != 0 || repaired.Revision != sha {
+		t.Fatalf("same-SHA problem recovery: %+v %v", repaired, e)
+	}
+	if len(urls) != 5 || urls[4] != upstreamZIP+sha {
+		t.Fatalf("incomplete revision was not re-read: %v", urls)
+	}
 }
 
 func TestFetchRejectsInvalidCommit(t *testing.T) {

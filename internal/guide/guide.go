@@ -142,6 +142,9 @@ type Problem struct {
 	// mistakes it for a deletion. Both are set together, within App.
 	Kind   ItemKind `json:"kind,omitempty"`
 	ItemID string   `json:"item_id,omitempty"`
+	// RenamedFrom preserves proven format/profile lineage even when the
+	// new contents cannot be parsed. It has the same rules as Format.RenamedFrom.
+	RenamedFrom []string `json:"renamed_from,omitempty"`
 }
 
 type key struct {
@@ -165,10 +168,16 @@ func (s Snapshot) Validate() error {
 			return errors.New("a problem needs an item and a reason")
 		}
 		if p.Kind == "" && p.ItemID == "" {
+			if len(p.RenamedFrom) > 0 {
+				return fmt.Errorf("unscoped problem %q cannot claim earlier names", p.Item)
+			}
 			continue
 		}
 		if !p.App.Valid() || p.ItemID == "" || !p.Kind.valid() {
 			return fmt.Errorf("invalid problem identity for %q", p.Item)
+		}
+		if len(p.RenamedFrom) > 0 && p.Kind != ItemFormat && p.Kind != ItemProfile {
+			return fmt.Errorf("%s problem %q cannot claim earlier names", p.Kind, p.ItemID)
 		}
 		k := itemKey{p.App, p.Kind, p.ItemID}
 		if problems[k] {
@@ -225,6 +234,18 @@ func (s Snapshot) Validate() error {
 	for _, f := range s.Formats {
 		if err := renamed(formats, formatNames, "format", ItemFormat, f.App, f.GuideID, f.RenamedFrom); err != nil {
 			return err
+		}
+	}
+	for _, p := range s.Problems {
+		switch p.Kind {
+		case ItemFormat:
+			if err := renamed(formats, formatNames, "format", ItemFormat, p.App, p.ItemID, p.RenamedFrom); err != nil {
+				return err
+			}
+		case ItemProfile:
+			if err := renamed(profiles, profileNames, "profile", ItemProfile, p.App, p.ItemID, p.RenamedFrom); err != nil {
+				return err
+			}
 		}
 	}
 	scores := func(what string, app customformat.App, m map[string]int) error {
