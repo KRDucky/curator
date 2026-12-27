@@ -154,8 +154,12 @@ func TestFixCorpus(t *testing.T) {
 			kind = parser.Movies
 		}
 		r := parsed(t, kind, tc.Name)
-		if len(tc.Want) != len(Fixes()) || len(tc.Original) != len(Fixes()) {
-			t.Fatalf("%s: every fix needs a result", tc.Name)
+		for _, results := range []map[string]bool{tc.Want, tc.Original} {
+			for _, fix := range Fixes() {
+				if _, ok := results[fix.ID]; !ok || len(results) != len(Fixes()) {
+					t.Fatalf("%s: the results must be for exactly the fixes there are, not %v", tc.Name, results)
+				}
+			}
 		}
 		if differs := !maps.Equal(tc.Want, tc.Original); differs != (tc.Why != "") {
 			t.Errorf("%s: a difference needs a reason, and only a difference", tc.Name)

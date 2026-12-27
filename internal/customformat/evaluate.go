@@ -62,6 +62,7 @@ func Evaluate(f Format, r Release) MatchResult { return NewMatcher(f, nil).Evalu
 type Matcher struct {
 	format     Format
 	name       string
+	notFixed   string // why the format's Curator fix isn't in effect
 	conditions []matchCondition
 }
 
@@ -81,8 +82,8 @@ type matchCondition struct {
 // can't be evaluated, such as a pattern that doesn't compile, is Undecided.
 func NewMatcher(f Format, off FixesOff) *Matcher {
 	d := f.Effective()
-	fix, hasFix := f.Fix(off)
-	m := &Matcher{format: f, name: d.Name, conditions: make([]matchCondition, len(d.Conditions))}
+	fix, fixAt, notFixed := f.findFix(off)
+	m := &Matcher{format: f, name: d.Name, notFixed: notFixed, conditions: make([]matchCondition, len(d.Conditions))}
 	for i, c := range d.Conditions {
 		mc := matchCondition{Condition: c}
 		switch impl, err := implementation(f.App, c.Type); {
@@ -104,7 +105,7 @@ func NewMatcher(f Format, off FixesOff) *Matcher {
 		}
 		if c.Type.hasPattern() {
 			pattern := c.Pattern
-			if hasFix && fix.appliesTo(c) {
+			if i == fixAt {
 				pattern, mc.fixed = fix.Pattern, true
 			}
 			var err error
@@ -138,6 +139,9 @@ func (m *Matcher) Evaluate(r Release) MatchResult {
 		res.Outcome, res.Reason = Undecided, "the format has no conditions"
 	default:
 		res.Outcome, res.Reason = m.combine(res.Conditions)
+	}
+	if m.notFixed != "" {
+		res.Reason += "; the Curator fix for this format isn't used: " + m.notFixed
 	}
 	return res
 }

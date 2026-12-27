@@ -47,6 +47,16 @@ const (
 	// no 1080p disc uses HEVC. The parser does the same for the BR-DISK
 	// quality (quality/movie.go).
 	reallyDisc = `^(?!(?=.*\b1080[pi]\b)(?=.*\bHEVC\b))(?=.*\b(?:Blu[-_. ]?ray|HD[-_. ]?DVD|BDMV|ISO|(?:\dx)?(?:BD|UHD)[-_. ]?(?:25|50|66|100|ISO)|BD[-_. ]?R|BR[-_. ]?DISK|3D[-_. ]?BD|COMPLETE|UNTOUCHED|Dis[ck])\b)`
+
+	// otherDisc replaces the word list at the end of Dictionarry's pattern.
+	// The list took AVC, VC-1, MPEG-2, NTSC and PAL alone for a disc, but
+	// broadcasts and encodes have those too. What says disc by itself stays:
+	// DVD5, DVD9, VOB IFO, COMPLETE BLURAY and BR-DISK. MPEG-2 or a region
+	// needs DVD, DVD-R, ISO or VIDEO_TS beside it ("PAL DVD" is how trackers
+	// name a whole DVD), and a region no 480p or the like, which is an encode. A
+	// Blu-ray's codecs are for the first part of the pattern. Nothing here
+	// counts in the name of an encode.
+	otherDisc = `^(?!(?=.*\b1080[pi]\b)(?=.*\bHEVC\b))(?!.*\b(?:[xh][-_. ]?26[45]|AV1|XviD|DivX|MKV|(?:BD|BR|DVD)Rip|(?:BD|DVD)?REMUX)\b)(?:.*(?:DVD[59](?!\d|\.[01]\b)|VOB[-_. ]?IFO|COMPLETE[-_. ]?(?:UHD)?[-_. ]?BLU[-_. ]?RAY|BR[-]?DISK)|(?=.*MPEG[-]?2|(?!.*\b\d{3,4}p\b).*(?:NTSC|\bPAL\b)).*(?:\bDVD\b|DVD-?R\b|\bISO\b|\bVIDEO[-_. ]TS\b))`
 )
 
 var fixes = []Fix{
@@ -62,55 +72,181 @@ var fixes = []Fix{
 	{
 		ID:       "full-disc",
 		Name:     "Full Disc",
-		Reason:   `It has the faults of the BR-DISK pattern it is built on, finds "VC-1" inside "HEVC-10bit", and takes "AVC" anywhere for a disc. Encodes and remuxes such as "[Group] Title [BDRip 1080p HEVC-10bit FLAC]" would be blocked.`,
+		Reason:   `It has the faults of the BR-DISK pattern it is built on, finds "VC-1" inside "HEVC-10bit", and takes AVC, VC-1, MPEG-2, NTSC or PAL alone for a disc. Encodes and broadcasts such as "[Group] Title [BDRip 1080p HEVC-10bit FLAC]" and "Title 1080i HDTV MPEG2" would be blocked.`,
 		Origin:   Dictionarry,
 		GuideIDs: map[App]string{Sonarr: "Full Disc", Radarr: "Full Disc"},
 		Original: dictDisc + `|(AVC|DVD5|DVD9|MPEG[-]?2|NTSC|\bPAL\b|VC[-]?1|VOB[-_. ]?IFO|COMPLETE[-_. ]?(UHD)?[-_. ]?BLU[-_. ]?RAY|BR[-]?DISK)`,
-		Pattern:  reallyDisc + `(?:` + dictDisc + `)|(DVD5|DVD9|MPEG[-]?2|NTSC|\bPAL\b|\bVC[-]?1\b|VOB[-_. ]?IFO|COMPLETE[-_. ]?(UHD)?[-_. ]?BLU[-_. ]?RAY|BR[-]?DISK)`,
+		Pattern:  reallyDisc + `(?:` + dictDisc + `)|` + otherDisc,
 	},
 }
 
 // Fixes lists every Curator fix.
 func Fixes() []Fix { return slices.Clone(fixes) }
 
-func (x Fix) appliesTo(c Condition) bool {
-	return c.Type == TypeReleaseTitle && c.Pattern == x.Original
-}
-
-// target is the guide's condition that x replaces: the only one that looks for
-// something in the title or, of several, the one named like the format.
-func (x Fix) target(d Definition) (Condition, bool) {
-	var found []Condition
-	for _, c := range d.Conditions {
-		if c.Type == TypeReleaseTitle && !c.Negate {
-			found = append(found, c)
-		}
-	}
-	if len(found) > 1 {
-		found = slices.DeleteFunc(found, func(c Condition) bool { return c.Name != x.Name })
-	}
-	if len(found) != 1 {
-		return Condition{}, false
-	}
-	return found[0], true
-}
-
-// Fix returns the Curator fix in effect for f, if there is one: f is the
-// guide's format it is for, the user hasn't replaced the pattern with their
-// own, and the fix isn't off.
-func (f Format) Fix(off FixesOff) (Fix, bool) {
+// fixFor is the fix written for f, whether or not it is in effect.
+func (f Format) fixFor() (Fix, bool) {
 	for _, x := range fixes {
-		if x.Origin != f.Origin || f.GuideID == "" || x.GuideIDs[f.App] != f.GuideID || off[x.ID] {
-			continue
-		}
-		if c, ok := x.target(f.Definition); ok {
-			x.Original = c.Pattern
-			if slices.ContainsFunc(f.Effective().Conditions, x.appliesTo) {
-				return x, true
-			}
+		id := x.GuideIDs[f.App]
+		if x.Origin == f.Origin && id != "" && (f.GuideID == id || slices.Contains(f.Definition.FormerIDs, id)) {
+			return x, true
 		}
 	}
 	return Fix{}, false
+}
+
+// Fix returns the Curator fix in effect for f, if there is one.
+func (f Format) Fix(off FixesOff) (Fix, bool) {
+	x, at, _ := f.findFix(off)
+	return x, at >= 0
+}
+
+// WhyNotFixed says why the Curator fix written for f isn't in effect. "" if
+// it is, or there is none.
+func (f Format) WhyNotFixed(off FixesOff) string {
+	_, _, why := f.findFix(off)
+	return why
+}
+
+// findFix returns the fix in effect and which of the effective conditions it
+// replaces the pattern of. at is -1 if there is none, with the reason when f
+// is a format that has a fix.
+func (f Format) findFix(off FixesOff) (x Fix, at int, why string) {
+	x, ok := f.fixFor()
+	if !ok {
+		return Fix{}, -1, ""
+	}
+	if off[x.ID] {
+		return Fix{}, -1, "it is turned off"
+	}
+	if at, why = f.fixTarget(x); at < 0 {
+		return Fix{}, -1, why
+	}
+	x.Original = f.Effective().Conditions[at].Pattern
+	return x, at, ""
+}
+
+// fixTarget finds the one effective condition that x is for, or says why
+// there is none.
+func (f Format) fixTarget(x Fix) (at int, why string) {
+	const replaced = "you replaced the condition it is for with your own"
+	if f.Edits == nil || len(f.Edits.Conditions) == 0 {
+		return x.target(f.Definition.Conditions)
+	}
+	list := f.Edits.Conditions
+	if p := f.Edits.FixAt; p != nil {
+		if *p >= 0 && *p < len(list) && fixable(list[*p]) {
+			return *p, ""
+		}
+		return -1, replaced
+	}
+	// Not recorded. The list is compared with the patterns known to be the
+	// guide's: today's, and the one the fix was written for.
+	known := []Condition{{Name: x.Name, Type: TypeReleaseTitle, Pattern: x.Original}}
+	if t, _ := x.target(f.Definition.Conditions); t >= 0 {
+		known = append(known, f.Definition.Conditions[t])
+	}
+	for _, c := range known {
+		at, n := follow(list, c)
+		if n == 1 {
+			return at, ""
+		}
+		if n > 1 {
+			return -1, "several of your conditions are the same as the one it is for"
+		}
+	}
+	return -1, "none of your conditions is known to be the guide's own"
+}
+
+// target finds the guide's condition that x is for: the only one that looks
+// for something in the title; of several, the one with the pattern the fix
+// was written for, or else the one with the format's name.
+func (x Fix) target(list []Condition) (at int, why string) {
+	for _, is := range []func(Condition) bool{
+		func(Condition) bool { return true },
+		func(c Condition) bool { return c.Pattern == x.Original },
+		func(c Condition) bool { return c.Name == x.Name },
+	} {
+		at, n := only(list, func(c Condition) bool { return fixable(c) && is(c) })
+		if n == 1 {
+			return at, ""
+		}
+	}
+	return -1, "Curator can't tell which of the guide's conditions it is for"
+}
+
+// follow finds c in a list the user edited. A new name or Required doesn't
+// matter, but if another condition has c's name, the user has put that in its
+// place. n is how many fit; at is only right when n is 1.
+func follow(list []Condition, c Condition) (at, n int) {
+	same := func(o Condition) bool { return fixable(o) && o.Pattern == c.Pattern }
+	if at, n = only(list, func(o Condition) bool { return same(o) && o.Name == c.Name }); n > 0 {
+		return at, n
+	}
+	if slices.ContainsFunc(list, func(o Condition) bool { return o.Name == c.Name }) {
+		return -1, 0
+	}
+	return only(list, same)
+}
+
+func ptrTo(n int) *int { return &n }
+
+func only(list []Condition, is func(Condition) bool) (at, n int) {
+	at = -1
+	for i, c := range list {
+		if is(c) {
+			at = i
+			n++
+		}
+	}
+	return at, n
+}
+
+// fixable reports whether c is the kind of condition fixes are for: one that
+// looks for something in the title.
+func fixable(c Condition) bool { return c.Type == TypeReleaseTitle && !c.Negate }
+
+// EditConditions replaces a guide format's conditions with the user's list,
+// and records which one, if any, is still the guide's own for a Curator fix.
+// So the fix survives later guide updates, and never touches a condition the
+// user wrote. An empty list follows the guide again.
+func (f *Format) EditConditions(list []Condition) {
+	var fixAt *int
+	if x, ok := f.fixFor(); ok && len(list) > 0 {
+		// The guide's own is the one that was before this edit, perhaps from
+		// an older guide version, or today's.
+		var own []Condition
+		if at, _ := f.fixTarget(x); at >= 0 {
+			own = append(own, f.Effective().Conditions[at])
+		}
+		at, _ := x.target(f.Definition.Conditions)
+		if at >= 0 {
+			own = append(own, f.Definition.Conditions[at])
+		}
+		// Of a list that was already edited without a record, it isn't known
+		// whether the user replaced it.
+		unknown := f.Edits != nil && len(f.Edits.Conditions) > 0 && f.Edits.FixAt == nil && len(own) < 2
+		if len(own) > 0 && !unknown {
+			fixAt = ptrTo(FixReplaced)
+		}
+		for _, c := range own {
+			if at, n := follow(list, c); n == 1 {
+				fixAt = ptrTo(at)
+				break
+			} else if n > 1 {
+				fixAt = nil // matching says why
+				break
+			}
+		}
+	}
+	var e Edits
+	if f.Edits != nil {
+		e = *f.Edits
+	}
+	e.Conditions, e.FixAt = slices.Clone(list), fixAt
+	f.Edits = &e
+	if !f.Edited() {
+		f.Edits = nil
+	}
 }
 
 // Store reads and writes the custom format settings.
