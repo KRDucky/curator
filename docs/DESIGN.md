@@ -26,7 +26,7 @@ Keep it that way. Scope creep into encoding is the main reason for not using Scr
 | Queries | **bun** with `pgdialect`. Primary keys are `uuid` (UUIDv7 made by Curator), timestamps `timestamptz`, structured data `jsonb`. | |
 | Job queue | Table in the DB, claimed with `FOR UPDATE SKIP LOCKED` | Crash-safe, restartable searches and imports, no Redis |
 | Web | `net/http` + a router; UI served embedded in the binary | |
-| ffmpeg/ffprobe | BtbN FFmpeg-Builds GPL build (every codec, plus libraries such as dav1d and aribcaption) bundled in the image, pinned to a dated autobuild, bumped by CI; path override setting. Both are kept even though Curator doesn't encode: better to have ffmpeg and not need it (Ian, 2026-12-16) | Run as a process and parse JSON output. Don't link libav. |
+| ffmpeg/ffprobe | BtbN FFmpeg-Builds GPL build (every codec, plus libraries such as dav1d and aribcaption) bundled in the image, pinned to the last autobuild of a month (BtbN deletes the other daily builds after about two weeks), bumped by CI; path override setting. Both are kept even though Curator doesn't encode: better to have ffmpeg and not need it (Ian, 2026-12-16) | Run as a process and parse JSON output. Don't link libav. |
 | Tailscale | **`tsnet`** | Curator joins a tailnet as its own node, no sidecar |
 | IRC/XDCC | Built-in IRC client (e.g. goirc). Reference: `ostafen/xdcc-cli`. | |
 
