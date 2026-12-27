@@ -20,7 +20,8 @@ type WarningKind string
 
 const (
 	// WarnSimilar: two formats from different sources nearly always match
-	// the same releases, so a release may be counted twice.
+	// the same releases, or are made for the same purpose, so a release may
+	// be counted twice.
 	WarnSimilar WarningKind = "similar_formats"
 	// WarnScale: a format brought in from another guide scores on that
 	// guide's scale, which may dwarf this profile's own limits.
@@ -97,13 +98,14 @@ func scaleWarnings(p Profile, formats map[uuid.UUID]customformat.Format) []Warni
 	return out
 }
 
-// similarFormats finds pairs from different sources that nearly always match
-// the same names and aren't in one overlap already.
+// similarFormats finds pairs from different sources that both score, and
+// nearly always match the same names or are on the reviewed list, and aren't
+// in one overlap already.
 func similarFormats(p Profile, formats map[uuid.UUID]customformat.Format, more []customformat.Release) []Warning {
 	var fs []customformat.Format
 	origins := map[customformat.Origin]bool{}
 	for _, s := range p.Scores {
-		if f, ok := formats[s.FormatID]; ok {
+		if f, ok := formats[s.FormatID]; ok && s.Value() != 0 {
 			fs = append(fs, f)
 			origins[f.Origin] = true
 		}
@@ -136,6 +138,12 @@ func similarFormats(p Profile, formats map[uuid.UUID]customformat.Format, more [
 			}) {
 				continue
 			}
+			names := fmt.Sprintf("%s (%s) and %s (%s)", a.Effective().Name, sourceName(a.Origin), b.Effective().Name, sourceName(b.Origin))
+			if reviewed(a, b) {
+				out = append(out, Warning{Kind: WarnSimilar, Formats: []uuid.UUID{a.ID, b.ID}, Reason: names +
+					" were made for the same purpose but match differently, so a release that matches both counts twice. Give one of them 0 to count only the other"})
+				continue
+			}
 			both := 0
 			for n := range releases {
 				if met[i][n] && met[j][n] {
@@ -147,8 +155,7 @@ func similarFormats(p Profile, formats map[uuid.UUID]customformat.Format, more [
 				continue
 			}
 			out = append(out, Warning{Kind: WarnSimilar, Formats: []uuid.UUID{a.ID, b.ID}, Reason: fmt.Sprintf(
-				"%s (%s) and %s (%s) matched the same %d of %d release names, so both may count for the same thing",
-				a.Effective().Name, sourceName(a.Origin), b.Effective().Name, sourceName(b.Origin), both, either)})
+				"%s matched the same %d of %d release names, so both may count for the same thing", names, both, either)})
 		}
 	}
 	return out

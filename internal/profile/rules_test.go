@@ -228,10 +228,6 @@ func TestReviewedPairs(t *testing.T) {
 	if !reviewed(a, b) {
 		t.Error("the pair is lost when Dictionarry renames the format")
 	}
-	o := DetectOverlaps(profileWith(customformat.TRaSH, a, b), byFormatID(a, b))
-	if len(o) != 1 || o[0].Basis != BasisReviewed {
-		t.Errorf("%+v", o)
-	}
 	b.Edits = &customformat.Edits{Conditions: b.Definition.Conditions}
 	if reviewed(a, b) {
 		t.Error("a format the user rewrote is still paired")

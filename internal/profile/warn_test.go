@@ -95,7 +95,7 @@ func TestWarnings(t *testing.T) {
 		t.Error("a warning changed the profile")
 	}
 	// Formats already in one overlap need no warning.
-	p.Overlaps = []Overlap{{Formats: []uuid.UUID{x265.ID, hevc.ID}, Scoring: []uuid.UUID{x265.ID}, Basis: BasisReviewed, Reason: "x"}}
+	p.Overlaps = []Overlap{{Formats: []uuid.UUID{x265.ID, hevc.ID}, Scoring: []uuid.UUID{x265.ID}, Basis: BasisSameConditions, Reason: "x"}}
 	for _, w := range similarFormats(p, fs, nil) {
 		if slices.Contains(w.Formats, x265.ID) && slices.Contains(w.Formats, hevc.ID) {
 			t.Error("warned about a known overlap")

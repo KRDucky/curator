@@ -194,7 +194,9 @@ func (f *fixture) byHand(scores map[uuid.UUID]int, mix bool) profile.Profile {
 	for id, v := range scores {
 		p.SetScore(id, &v)
 	}
-	p, err := f.svc.Create(f.ctx, p)
+	p, err := f.svc.Refresh(f.ctx, p)
+	f.must(err)
+	p, err = f.svc.Create(f.ctx, p)
 	f.must(err)
 	return p
 }

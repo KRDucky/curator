@@ -2,7 +2,6 @@ package profile
 
 import (
 	"bytes"
-	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -12,20 +11,22 @@ import (
 	"github.com/KRDucky/curator/internal/customformat"
 )
 
-// reviewedPair is a TRaSH format and the Dictionarry format that means the
-// same thing with different conditions.
+// reviewedPair is a TRaSH format and the Dictionarry format with the same
+// purpose but different conditions.
 type reviewedPair struct {
 	app                customformat.App
 	trash, dictionarry string // guide IDs
 }
 
-// reviewedPairs were compared on about 4,000 episode and 2,700 movie release
-// names (TRaSH-Guides b839273, Dictionarry 7f8638a). Each pair has one
-// purpose and agreed on at least 95% of the names either matched.
+// reviewedPairs each have one purpose (TRaSH-Guides b839273, Dictionarry
+// 7f8638a). docs/M5-5-HANDOFF.md has how they compare on release names.
+//
+// They are related, not equal: no pair has the same conditions. So they are
+// only warned about (similarFormats), and both keep scoring. Should a guide
+// give both the same conditions, DetectOverlaps finds that by itself.
 //
 // Formats made to block releases (BR-DISK and Full Disc, Extras, Upscaled)
-// are left out on purpose. Counting two blocks does no harm, but leaving one
-// out would let through what only that one catches.
+// are left out: counting two blocks does no harm.
 var reviewedPairs = []reviewedPair{
 	{customformat.Sonarr, "7c3a61a9c6cb04f52f1544be6d44a026", "Dolby Vision"}, // DV Boost
 	{customformat.Sonarr, "0c4b99df9206d2cfac3c05ab897dd62a", "HDR10+"},       // HDR10+ Boost
@@ -82,136 +83,171 @@ func reviewed(a, b customformat.Format) bool {
 	})
 }
 
-// DetectOverlaps groups the profile's formats that would count the same
-// thing twice, and says which of each group score. formats must hold every
-// format the profile scores.
+// matchKey identifies what f matches, or is "" if that isn't certain. A
+// Curator fix makes a format match otherwise than its conditions say, and
+// whether it is on is a setting of its own, so such a format equals no other.
+func matchKey(f customformat.Format) string {
+	if _, fixed := f.Fix(nil); fixed {
+		return ""
+	}
+	key, _ := customformat.ConditionKey(f.Effective().Conditions)
+	return key
+}
+
+// DetectOverlaps groups the profile's formats that match exactly the same
+// releases and come from different origins, and says which of each group
+// score. formats must hold every format the profile scores.
 //
-// Only formats from different sources are paired. A guide that has two alike
-// means both to count, and its totals must stay as it intends.
+// Formats stay apart by origin, and one origin scores, with all its formats
+// in the overlap: a guide that has two alike means both to count, and its
+// totals must stay as it intends. Which origin that is, the user decides:
 //
-// Formats stay apart by origin and the user decides which to use: Choices for
-// one overlap come first, then the origin in Prefer. If that has no format in
-// the overlap, a guide's scores, else the user's own.
+//   - Choices for the overlap come first.
+//   - Otherwise a penalty is never left out for a milder score: if any format
+//     in the overlap has a negative score, the origin with the lowest total
+//     scores.
+//   - Otherwise the origin in Prefer, the profile's own guide, a guide, the
+//     user's own.
 func DetectOverlaps(p Profile, formats map[uuid.UUID]customformat.Format) []Overlap {
-	ids := make([]uuid.UUID, 0, len(p.Scores))
-	keys := map[uuid.UUID]string{}
+	groups := map[string][]uuid.UUID{}
 	for _, s := range p.Scores {
-		f, ok := formats[s.FormatID]
-		if !ok {
-			continue
-		}
-		ids = append(ids, s.FormatID)
-		if k, ok := customformat.ConditionKey(f.Effective().Conditions); ok {
-			keys[f.ID] = k
-		}
-	}
-	slices.SortFunc(ids, compareIDs)
-	group := map[uuid.UUID]int{} // each format's group, by its first member's index
-	for i, id := range ids {
-		group[id] = i
-	}
-	basis := map[uuid.UUID]Basis{}
-	for i, x := range ids {
-		for _, y := range ids[i+1:] {
-			a, b := formats[x], formats[y]
-			if a.Origin == b.Origin {
-				continue
-			}
-			how := BasisSameConditions
-			if keys[x] == "" || keys[x] != keys[y] {
-				if how = BasisReviewed; !reviewed(a, b) {
-					continue
-				}
-			}
-			for _, id := range []uuid.UUID{x, y} {
-				if basis[id] != BasisReviewed {
-					basis[id] = how
-				}
-			}
-			from, to := max(group[x], group[y]), min(group[x], group[y])
-			for id, g := range group {
-				if g == from {
-					group[id] = to
-				}
+		if f, ok := formats[s.FormatID]; ok {
+			if k := matchKey(f); k != "" {
+				groups[k] = append(groups[k], f.ID)
 			}
 		}
 	}
 	var out []Overlap
-	for i := range ids {
-		var members []uuid.UUID
-		for _, id := range ids {
-			if group[id] == i {
-				members = append(members, id)
-			}
-		}
-		if len(members) < 2 {
+	for _, members := range groups {
+		if !slices.ContainsFunc(members, func(id uuid.UUID) bool { return formats[id].Origin != formats[members[0]].Origin }) {
 			continue
 		}
+		slices.SortFunc(members, compareIDs)
 		o := Overlap{Formats: members, Basis: BasisSameConditions}
-		for _, id := range members {
-			if basis[id] == BasisReviewed {
-				o.Basis = BasisReviewed
+		var note string
+		if o.Scoring, note = p.chosen(members, formats); note == "" && len(o.Scoring) > 0 {
+			o.ByUser = true
+			for _, id := range members {
+				if v := p.worth([]uuid.UUID{id}); !slices.Contains(o.Scoring, id) && v < min(0, p.worth(o.Scoring)) {
+					o.LeavesOut = min(o.LeavesOut, v)
+				}
 			}
-		}
-		for _, c := range p.Choices {
-			if n := intersect(c.Formats, members); len(n) >= 2 {
-				o.Scoring = append(o.Scoring, intersect(c.Scoring, members)...)
+			if o.LeavesOut < 0 {
+				note = fmt.Sprintf(". That leaves out a penalty of %d", o.LeavesOut)
 			}
-		}
-		o.ByUser = len(o.Scoring) > 0
-		if !o.ByUser {
-			o.Scoring = []uuid.UUID{p.defaultScorer(members, formats)}
+		} else {
+			var why string
+			o.Scoring, why = p.defaultScoring(members, formats)
+			note = why + note
 		}
 		slices.SortFunc(o.Scoring, compareIDs)
-		o.Reason = overlapReason(o, formats)
+		o.Reason = overlapReason(o, formats) + note
 		out = append(out, o)
+	}
+	slices.SortFunc(out, func(a, b Overlap) int { return compareIDs(a.Formats[0], b.Formats[0]) })
+	return out
+}
+
+func (p Profile) worth(ids []uuid.UUID) int {
+	n := 0
+	for _, id := range ids {
+		if s := p.ScoreOf(id); s != nil {
+			n += s.Value()
+		}
+	}
+	return n
+}
+
+func ofOrigin(ids []uuid.UUID, o customformat.Origin, formats map[uuid.UUID]customformat.Format) []uuid.UUID {
+	var out []uuid.UUID
+	for _, id := range ids {
+		if formats[id].Origin == o {
+			out = append(out, id)
+		}
 	}
 	return out
 }
 
-func (p Profile) defaultScorer(members []uuid.UUID, formats map[uuid.UUID]customformat.Format) uuid.UUID {
-	rank := func(o customformat.Origin) int {
+// chosen applies the user's Choices to an overlap; nil if there are none for
+// it. Formats a choice doesn't name score with a chosen one of their origin.
+// If a penalty would be left out that the choice doesn't name, because it
+// joined later, the choice isn't about this overlap and note says so.
+func (p Profile) chosen(members []uuid.UUID, formats map[uuid.UUID]customformat.Format) (scoring []uuid.UUID, note string) {
+	var named []uuid.UUID
+	for _, c := range p.Choices {
+		if n := intersect(c.Formats, members); len(n) >= 2 {
+			named = append(named, n...)
+			scoring = append(scoring, intersect(c.Scoring, members)...)
+		}
+	}
+	if len(scoring) == 0 {
+		return nil, ""
+	}
+	picked := slices.Clone(scoring)
+	var lost []uuid.UUID
+	for _, id := range members {
 		switch {
-		case o == p.Prefer:
-			return 0
-		case o.IsGuide():
-			return 1
+		case slices.Contains(named, id):
+		case len(ofOrigin(picked, formats[id].Origin, formats)) > 0:
+			scoring = append(scoring, id)
+		case p.worth([]uuid.UUID{id}) < 0:
+			lost = append(lost, id)
 		}
-		return 2
 	}
-	worth := func(id uuid.UUID) int {
-		if s := p.ScoreOf(id); s != nil {
-			return max(s.Value(), -s.Value())
+	if len(lost) > 0 && p.worth(lost) < p.worth(scoring) {
+		return nil, ". Your earlier choice doesn't cover " + formatNames(lost, formats) + "; choose again to change this"
+	}
+	return scoring, ""
+}
+
+// defaultScoring picks the origin that scores without a choice. why is set
+// if it isn't the one the user prefers.
+func (p Profile) defaultScoring(members []uuid.UUID, formats map[uuid.UUID]customformat.Format) (scoring []uuid.UUID, why string) {
+	var first, lowest []uuid.UUID
+	order := []customformat.Origin{p.Prefer}
+	if p.Origin.IsGuide() {
+		order = append(order, p.Origin)
+	}
+	for _, o := range slices.Concat(order, customformat.Guides, []customformat.Origin{customformat.User}) {
+		ids := ofOrigin(members, o, formats)
+		if len(ids) == 0 {
+			continue
 		}
-		return 0
+		if first == nil {
+			first, lowest = ids, ids
+		}
+		if p.worth(ids) < p.worth(lowest) {
+			lowest = ids
+		}
 	}
-	return slices.MinFunc(members, func(a, b uuid.UUID) int {
-		x, y := formats[a], formats[b]
-		return cmp.Or(rank(x.Origin)-rank(y.Origin), cmp.Compare(worth(b), worth(a)), strings.Compare(x.GuideID, y.GuideID), compareIDs(a, b))
-	})
+	penalty := slices.ContainsFunc(members, func(id uuid.UUID) bool { return p.worth([]uuid.UUID{id}) < 0 })
+	if penalty && p.worth(lowest) < p.worth(first) {
+		return lowest, ": one of these formats lowers the score, so the lowest total counts unless you choose otherwise"
+	}
+	return first, ""
+}
+
+func formatNames(ids []uuid.UUID, formats map[uuid.UUID]customformat.Format) string {
+	s := make([]string, len(ids))
+	for i, id := range ids {
+		f := formats[id]
+		s[i] = fmt.Sprintf("%s (%s)", f.Effective().Name, sourceName(f.Origin))
+	}
+	slices.Sort(s)
+	return strings.Join(s, " and ")
 }
 
 func overlapReason(o Overlap, formats map[uuid.UUID]customformat.Format) string {
-	names := func(ids []uuid.UUID) string {
-		s := make([]string, len(ids))
-		for i, id := range ids {
-			f := formats[id]
-			s[i] = fmt.Sprintf("%s (%s)", f.Effective().Name, sourceName(f.Origin))
-		}
-		slices.Sort(s)
-		return strings.Join(s, " and ")
-	}
-	why := " have the same conditions"
-	if o.Basis == BasisReviewed {
-		why = " look for the same thing"
-	}
+	all := formatNames(o.Formats, formats) + " have the same conditions"
 	switch {
+	case !o.ByUser && len(o.Scoring) == 1:
+		return all + ", so only " + formatNames(o.Scoring, formats) + " scores"
 	case !o.ByUser:
-		return names(o.Formats) + why + ", so only " + names(o.Scoring) + " scores"
+		return all + ", so only " + formatNames(o.Scoring, formats) + " score"
 	case len(o.Scoring) == len(o.Formats):
-		return names(o.Formats) + why + "; you chose to count them all"
+		return all + "; you chose to count them all"
 	}
-	return names(o.Formats) + why + "; you chose " + names(o.Scoring)
+	return all + "; you chose " + formatNames(o.Scoring, formats)
 }
 
 func sourceName(o customformat.Origin) string {

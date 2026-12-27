@@ -567,6 +567,15 @@ func TestRealGuides(t *testing.T) {
 	check(tr)
 	check(di)
 	t.Logf("%d profiles", len(made))
+	for _, s := range []*guide.Snapshot{tr, di} {
+		for _, x := range s.Profiles {
+			ok := false
+			for id, y := range made {
+				ok = ok || (y.App == x.App && y.GuideID == x.GuideID && f.get(id).Origin == s.Guide)
+			}
+			t.Logf("template | %s | %s | %s | %d scores | saved: %t", s.Guide.Name(), x.App.Name(), x.Name, len(x.Scores), ok)
+		}
+	}
 	if next != nil {
 		f.refresh(*next)
 		cs := ids(f.pending(trash))
@@ -670,9 +679,51 @@ func TestOneGuidePerProfile(t *testing.T) {
 	f.must(err)
 	same.ID, same.Revision, same.MixGuides = old.ID, old.Revision, true
 	same.SetScore(f.format(dict, "a").ID, ptr(5))
+	same, err = f.svc.Refresh(f.ctx, same)
+	f.must(err)
 	got, err := f.svc.Replace(f.ctx, same)
 	f.must(err)
 	if len(got.Overlaps) != 1 || got.Overlaps[0].Scoring[0] != f.format(trash, "a").ID {
 		t.Errorf("the overlap safeguard: %+v", got.Overlaps)
+	}
+}
+
+// Every reason in one preview calls the profile by the same name.
+func TestEffectsUseOneName(t *testing.T) {
+	f := newFixture(t)
+	f.accept(snapshot(trash, "1", map[string]int{"a": 10}, format("a", "a")))
+	f.linked(trash)
+	next := snapshot(trash, "2", map[string]int{"a": 20}, format("a", "a"))
+	next.Profiles[0].Name, next.Profiles[0].Settings.MinUpgradeScore = "Renamed", 7
+	effects := f.accept(next)
+	if len(effects) != 3 {
+		t.Fatalf("%s", encode(effects))
+	}
+	for _, e := range effects {
+		if !strings.HasPrefix(e.Reason, `"Renamed": `) {
+			t.Errorf("%s %s: %s", e.Kind, e.Item, e.Reason)
+		}
+	}
+}
+
+// The user's choice may leave out a penalty, but the preview of the update
+// that brings the penalty says so.
+func TestPreviewShowsAPenaltyLeftOut(t *testing.T) {
+	f := newFixture(t)
+	f.accept(snapshot(trash, "1", map[string]int{"a": 10}, format("a", "av1")))
+	f.accept(snapshot(dict, "1", nil, format("d", "av1")))
+	a, d := f.format(trash, "a").ID, f.format(dict, "d").ID
+	p := f.update(f.linked(trash).ID, func(p *profile.Profile) {
+		p.MixGuides = true
+		p.SetScore(d, ptr(4))
+		p.Choose([]uuid.UUID{a, d}, []uuid.UUID{d})
+	})
+	effects := f.accept(snapshot(trash, "2", map[string]int{"a": -10000}, format("a", "av1")))
+	if e := effect(effects, EffectOverlap, `["dictionarry/radarr/d","trash/radarr/a"]`); !strings.Contains(e, `"leaves_out":-10000`) {
+		t.Errorf("the preview hides it: %s", encode(effects))
+	}
+	got := f.get(p.ID)
+	if o := got.Overlaps[0]; !o.ByUser || !slices.Equal(o.Scoring, []uuid.UUID{d}) || !strings.Contains(o.Reason, "leaves out a penalty of -10000") {
+		t.Errorf("your choice must stay, and say what it does: %+v", o)
 	}
 }

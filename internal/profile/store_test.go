@@ -344,3 +344,85 @@ func TestFormatsKeepToOneGuide(t *testing.T) {
 		t.Errorf("warned about a profile of one guide: %+v", w)
 	}
 }
+
+func TestManualProfileUpdateRejectsUnreviewedGuideSwitch(t *testing.T) {
+	f := newFixture(t)
+	a, b, own := f.format(customformat.TRaSH, "a", "a"), f.format(customformat.Dictionarry, "b", "b"), f.format(customformat.User, "", "c")
+	p := f.manual("P", a, own)
+	to := func(mix bool, trash, dict *int) (Profile, error) {
+		return f.s.Update(f.ctx, p.ID, func(p *Profile) error {
+			p.MixGuides = mix
+			p.SetScore(a.ID, trash)
+			p.SetScore(b.ID, dict)
+			return nil
+		})
+	}
+	const want = "can't be switched to Dictionarry"
+	for _, mix := range []bool{false, true} {
+		_, err := to(mix, nil, ptr(1))
+		f.refused(err, want)
+	}
+	if got, err := f.s.Get(f.ctx, p.ID); err != nil || !same(got, p) {
+		t.Errorf("a refused switch changed the profile: %+v %v", got, err)
+	}
+	// Nor in two steps: by mixing, or by taking the guide's formats out.
+	_, err := to(true, ptr(1), ptr(1))
+	f.must(err)
+	_, err = to(true, nil, ptr(1))
+	f.refused(err, want)
+	_, err = to(false, nil, nil)
+	f.must(err)
+	_, err = to(false, nil, ptr(1))
+	f.refused(err, want)
+	_, err = to(false, ptr(3), nil)
+	f.must(err) // back to its own guide
+}
+
+func TestSingleGuideProfileRejectsImplicitMixing(t *testing.T) {
+	f := newFixture(t)
+	a, b := f.format(customformat.TRaSH, "a", "a"), f.format(customformat.Dictionarry, "b", "b")
+	p := f.manual("P", a)
+	add := func(p *Profile) error { p.SetScore(b.ID, ptr(0)); return nil }
+	_, err := f.s.Update(f.ctx, p.ID, add)
+	f.refused(err, "turn on mixing guides")
+	_, err = f.s.Update(f.ctx, p.ID, func(p *Profile) error { p.MixGuides = true; return add(p) })
+	f.must(err)
+	_, err = f.s.Update(f.ctx, p.ID, func(p *Profile) error { p.MixGuides = false; return nil })
+	f.refused(err, "turn on mixing guides")
+}
+
+func TestSingleGuideProfileAllowsUserFormats(t *testing.T) {
+	f := newFixture(t)
+	for _, g := range customformat.Guides {
+		p := f.manual("P", f.format(g, "a", "a"), f.format(customformat.User, "", "b"))
+		x := f.format(customformat.User, "", "c")
+		p, err := f.s.Update(f.ctx, p.ID, func(p *Profile) error { p.SetScore(x.ID, ptr(-10000)); return nil })
+		if f.must(err); p.MixGuides || len(p.Scores) != 3 {
+			t.Errorf("%s: %+v", g, p)
+		}
+	}
+}
+
+// Prefer is about overlaps, and says nothing about the guide in use.
+func TestGuideIsNotPrefer(t *testing.T) {
+	f := newFixture(t)
+	a, b, own := f.format(customformat.TRaSH, "a", "a"), f.format(customformat.Dictionarry, "b", "b"), f.format(customformat.User, "", "c")
+	check := func(p Profile, on customformat.Origin, uses ...customformat.Origin) {
+		t.Helper()
+		if got, err := f.s.GuidesUsed(f.ctx, p); err != nil || !slices.Equal(got, uses) || p.Guide != on {
+			t.Errorf("built on %q, uses %v %v; want %q, %v", p.Guide, got, err, on, uses)
+		}
+	}
+	p := f.manual("Mine", own)
+	check(p, "")
+	p, err := f.s.Update(f.ctx, p.ID, func(p *Profile) error {
+		p.Prefer, p.Guide = customformat.Dictionarry, customformat.Dictionarry // Guide isn't the caller's to set
+		p.SetScore(a.ID, ptr(1))
+		return nil
+	})
+	f.must(err)
+	check(p, customformat.TRaSH, customformat.TRaSH)
+	p, err = f.s.Update(f.ctx, p.ID, func(p *Profile) error { p.MixGuides = true; p.SetScore(b.ID, ptr(1)); return nil })
+	f.must(err)
+	check(p, customformat.TRaSH, customformat.Guides...)
+}

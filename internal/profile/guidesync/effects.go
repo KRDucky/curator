@@ -202,7 +202,11 @@ func (v view) overlaps(p profile.Profile) map[string]overlapView {
 	}
 	m := map[string]overlapView{}
 	for _, o := range p.Overlaps {
-		m[string(encode(names(o.Formats)))] = overlapView{encode(map[string]any{"scoring": names(o.Scoring), "by_user": o.ByUser}), o.Reason}
+		content := map[string]any{"scoring": names(o.Scoring), "by_user": o.ByUser}
+		if o.LeavesOut != 0 {
+			content["leaves_out"] = o.LeavesOut
+		}
+		m[string(encode(names(o.Formats)))] = overlapView{encode(content), o.Reason}
 	}
 	return m
 }
@@ -233,7 +237,7 @@ func settingEffects(origin customformat.Origin, old, p profile.Profile) ([]guide
 		}
 		if string(a[k]) != string(b[k]) {
 			out = append(out, guide.ProfileEffect{ProfileID: p.ID, Kind: EffectSetting, Item: k, Before: a[k], After: b[k],
-				Reason: fmt.Sprintf("%q: %s changed %s", old.EffectiveName(), origin.Name(), strings.ReplaceAll(k, "_", " "))})
+				Reason: fmt.Sprintf("%q: %s changed %s", p.EffectiveName(), origin.Name(), strings.ReplaceAll(k, "_", " "))})
 		}
 	}
 	return out, nil

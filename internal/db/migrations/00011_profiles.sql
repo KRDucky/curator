@@ -25,6 +25,9 @@ CREATE TABLE quality_profiles (
     -- Whose formats the user wants where they overlap. Stored when the profile
     -- is made, so changing the default guide changes no profile.
     prefer        text        NOT NULL CHECK (prefer IN ('trash', 'dictionarry', 'user')),
+    -- The guide it is built on; '' until it uses one. It never changes: moving
+    -- to the other guide needs a preview the user reviews.
+    guide         text        NOT NULL DEFAULT '' CHECK (guide IN ('', 'trash', 'dictionarry')),
     -- The user chose to use both guides' formats here. Otherwise the profile
     -- keeps to one guide (checked in Go: it depends on the scores).
     mix_guides    boolean     NOT NULL DEFAULT false,
@@ -41,10 +44,11 @@ CREATE TABLE quality_profiles (
     created_at    timestamptz NOT NULL DEFAULT now(),
     updated_at    timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT quality_profiles_guide_id CHECK ((origin = 'user') = (guide_id = '')),
+    CONSTRAINT quality_profiles_guide CHECK (origin = 'user' OR guide = origin),
     CONSTRAINT quality_profiles_edits CHECK (origin <> 'user' OR edits IS NULL),
     CONSTRAINT quality_profiles_id_app UNIQUE (id, app)
 );
-CREATE INDEX quality_profiles_guide ON quality_profiles (origin, app, guide_id) WHERE origin <> 'user';
+CREATE INDEX quality_profiles_template ON quality_profiles (origin, app, guide_id) WHERE origin <> 'user';
 
 -- What a format is worth in a profile. The guide's score and the user's are
 -- apart: an update writes only the first. A format in use can't be deleted.

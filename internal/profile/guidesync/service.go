@@ -78,7 +78,8 @@ func (c content) template(p profile.Profile) (guide.Profile, error) {
 
 // Draft builds a profile from an accepted template, with the groups the guide
 // turns on by default. Nothing is saved: change what is the user's (Edits,
-// Delay, User scores, Choices, Groups) and pass it to Create.
+// Delay, User scores, Choices, Groups), call Refresh to see the result, and
+// pass that to Create.
 func (s *Service) Draft(ctx context.Context, origin customformat.Origin, app customformat.App, templateID string) (p profile.Profile, err error) {
 	if !origin.IsGuide() {
 		return p, fmt.Errorf("%q isn't a guide", origin)
@@ -144,9 +145,10 @@ func (c content) current(p profile.Profile) (profile.Profile, error) {
 }
 
 // Create saves a new profile, built by Draft or by hand. If the guide's side
-// isn't what is accepted now, as after an approval in the meantime, it
-// returns profile.ErrStale: the user should see the difference (Refresh)
-// before saving.
+// isn't what is accepted now, as after an approval in the meantime, or the
+// overlaps come out differently, it returns profile.ErrStale: the user should
+// see the difference (Refresh) before saving. So call Refresh after every
+// change to the scores, Prefer or Choices.
 func (s *Service) Create(ctx context.Context, p profile.Profile) (profile.Profile, error) {
 	return s.save(ctx, p, (*profile.Tx).Create)
 }
@@ -156,35 +158,14 @@ func (s *Service) Create(ctx context.Context, p profile.Profile) (profile.Profil
 // none, but not move to the other app. p.Revision must be that of the profile
 // it replaces.
 //
-// It refuses to switch a profile to the other guide. That needs a preview of
-// everything that changes, which doesn't exist yet. Adding the other guide's
-// formats beside the present one's is possible with MixGuides.
+// Like every save, it refuses to switch a profile to the other guide.
 func (s *Service) Replace(ctx context.Context, p profile.Profile) (profile.Profile, error) {
-	return s.save(ctx, p, func(t *profile.Tx, ctx context.Context, p profile.Profile) (profile.Profile, error) {
-		old, err := t.Get(ctx, p.ID)
-		if err != nil {
-			return p, err
-		}
-		var ids []uuid.UUID
-		for _, x := range slices.Concat(old.Scores, p.Scores) {
-			ids = append(ids, x.FormatID)
-		}
-		formats, err := t.FormatsByID(ctx, ids)
-		if err != nil {
-			return p, err
-		}
-		was, now := old.GuidesUsed(formats), p.GuidesUsed(formats)
-		for _, g := range now {
-			dropped := slices.ContainsFunc(was, func(o customformat.Origin) bool { return !slices.Contains(now, o) })
-			relinked := p.Origin == g && old.Origin.IsGuide() && old.Origin != g
-			if relinked || (dropped && !slices.Contains(was, g)) {
-				return p, &profile.Refused{Reason: fmt.Sprintf("quality profile %q can't be switched to %s yet: that needs a preview of what changes. Make a new profile from %[2]s instead", old.EffectiveName(), g.Name())}
-			}
-		}
-		return t.Save(ctx, p)
-	})
+	return s.save(ctx, p, (*profile.Tx).Save)
 }
 
+// save writes p if it is what the user was shown: the guide's side as it is
+// accepted now, and the overlaps as they come out now. A guide can change
+// those without changing a score, by changing what a format matches.
 func (s *Service) save(ctx context.Context, p profile.Profile, write func(*profile.Tx, context.Context, profile.Profile) (profile.Profile, error)) (profile.Profile, error) {
 	p, err := s.store.WithPrefer(ctx, p)
 	if err != nil {
@@ -195,7 +176,10 @@ func (s *Service) save(ctx context.Context, p profile.Profile, write func(*profi
 		if err != nil {
 			return err
 		}
-		if !profile.SameGuideLayer(p, now) {
+		if now, err = t.Resolve(ctx, now); err != nil {
+			return err
+		}
+		if !profile.SameGuideLayer(p, now) || !profile.SameOverlaps(p, now) {
 			return profile.ErrStale
 		}
 		p, err = write(t, ctx, now)

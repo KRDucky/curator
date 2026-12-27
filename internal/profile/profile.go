@@ -46,6 +46,11 @@ type Profile struct {
 	// Groups are the guides' format groups the user turned on.
 	Groups []GroupUse `json:"groups,omitempty"`
 
+	// Guide is the guide the profile is built on, or "" while it uses none.
+	// The store sets it the first time the profile takes anything from a
+	// guide, and keeps it: also after Detach, and with MixGuides on. It is not
+	// Prefer, which only settles overlaps.
+	Guide customformat.Origin `json:"guide,omitempty"`
 	// Prefer is the origin whose formats the user wants where formats
 	// overlap: a guide's, or their own. It starts as the profile's own guide,
 	// or for one built by hand the default guide at that time. Changing the
@@ -204,19 +209,23 @@ type Basis string
 
 const (
 	BasisSameConditions Basis = "same_conditions"
-	BasisReviewed       Basis = "reviewed" // on Curator's reviewed list of pairs
 )
 
-// Overlap is a group of formats of which only one scores, so that a profile
-// mixing both guides doesn't count the same thing twice.
+// Overlap is a group of formats that match the same releases, of which only
+// one origin's score, so that a profile doesn't count the same thing twice.
 type Overlap struct {
 	Formats []uuid.UUID `json:"formats"`
-	// Scoring are the ones that count: one, unless the user chose more.
+	// Scoring are the ones that count: all of one origin's, unless the user
+	// chose otherwise.
 	Scoring []uuid.UUID `json:"scoring"`
 	Basis   Basis       `json:"basis"`
 	Reason  string      `json:"reason"` // always set
 	// ByUser means Scoring comes from the user's Choices.
 	ByUser bool `json:"by_user,omitempty"`
+	// LeavesOut is the lowest negative score that the user's choice leaves
+	// out, if what scores instead is higher; else 0. Show it: such a format
+	// may be meant to block releases.
+	LeavesOut int `json:"leaves_out,omitempty"`
 }
 
 // Validate checks that the settings can be used at all. Whether the score
@@ -361,9 +370,7 @@ func (o Overlap) validate(scored map[uuid.UUID]bool) error {
 	switch {
 	case len(o.Scoring) == 0:
 		return errors.New("an overlap has none of its formats scoring")
-	case len(o.Scoring) > 1 && !o.ByUser:
-		return errors.New("only one overlapping format scores unless the user chose otherwise")
-	case o.Reason == "" || (o.Basis != BasisSameConditions && o.Basis != BasisReviewed):
+	case o.Reason == "" || o.Basis != BasisSameConditions:
 		return errors.New("an overlap needs a basis and a reason")
 	}
 	return nil
@@ -424,6 +431,11 @@ func (p Profile) Check(formats map[uuid.UUID]customformat.Format) error {
 			if v != nil && (*v > math.MaxInt32 || *v < math.MinInt32) {
 				return fmt.Errorf("the score of %q is out of range", f.Effective().Name)
 			}
+		}
+	}
+	for _, o := range p.Overlaps {
+		if !o.ByUser && slices.ContainsFunc(o.Scoring, func(id uuid.UUID) bool { return formats[id].Origin != formats[o.Scoring[0]].Origin }) {
+			return errors.New("only formats of one origin score in an overlap unless the user chose otherwise")
 		}
 	}
 	if g := p.GuidesUsed(formats); len(g) > 1 && !p.MixGuides {

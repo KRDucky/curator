@@ -64,6 +64,7 @@ type profileRow struct {
 	Settings     Settings            `bun:"settings,type:jsonb"`
 	Edits        *Edits              `bun:"edits,type:jsonb"`
 	Prefer       customformat.Origin `bun:"prefer"`
+	Guide        customformat.Origin `bun:"guide"`
 	MixGuides    bool                `bun:"mix_guides"`
 	DelayPrefer  Protocol            `bun:"delay_prefer"`
 	DelayUsenet  int                 `bun:"delay_usenet"`
@@ -96,7 +97,7 @@ type choiceRow struct {
 
 func rowOf(p Profile) profileRow {
 	r := profileRow{ID: p.ID, App: p.App, Origin: p.Origin, GuideID: p.GuideID, Name: p.Name, Settings: p.Settings, Edits: p.Edits,
-		Prefer: p.Prefer, MixGuides: p.MixGuides, DelayPrefer: p.Delay.Prefer, DelayUsenet: p.Delay.UsenetMinutes, DelayTorrent: p.Delay.TorrentMinutes,
+		Guide: p.Guide, Prefer: p.Prefer, MixGuides: p.MixGuides, DelayPrefer: p.Delay.Prefer, DelayUsenet: p.Delay.UsenetMinutes, DelayTorrent: p.Delay.TorrentMinutes,
 		Groups: p.Groups, Overlaps: p.Overlaps, Revision: p.Revision, UpdatedAt: time.Now()}
 	if r.Groups == nil {
 		r.Groups = []GroupUse{}
@@ -153,7 +154,7 @@ func load(ctx context.Context, tx bun.IDB, lock bool, filter func(*bun.SelectQue
 	for i, r := range rows {
 		out[i] = Profile{ID: r.ID, App: r.App, Origin: r.Origin, GuideID: r.GuideID, Name: r.Name, Settings: r.Settings, Edits: r.Edits,
 			Delay:  Delay{Prefer: r.DelayPrefer, UsenetMinutes: r.DelayUsenet, TorrentMinutes: r.DelayTorrent},
-			Groups: r.Groups, Prefer: r.Prefer, MixGuides: r.MixGuides, Overlaps: r.Overlaps, Revision: r.Revision}
+			Groups: r.Groups, Guide: r.Guide, Prefer: r.Prefer, MixGuides: r.MixGuides, Overlaps: r.Overlaps, Revision: r.Revision}
 		ids[i], at[r.ID] = r.ID, &out[i]
 	}
 	var scores []scoreRow
@@ -369,8 +370,11 @@ func (t *Tx) save(ctx context.Context, old, p Profile) (Profile, error) {
 		return Profile{}, refuse("a profile can't move from %s to %s", old.App.Name(), p.App.Name())
 	}
 	p.normalize()
-	formats, err := t.FormatsByID(ctx, p.formatIDs())
+	formats, err := t.FormatsByID(ctx, slices.Concat(old.formatIDs(), p.formatIDs()))
 	if err != nil {
+		return Profile{}, err
+	}
+	if p.Guide, err = builtOn(old, p, formats); err != nil {
 		return Profile{}, err
 	}
 	for _, c := range p.Choices {
@@ -411,6 +415,32 @@ func (t *Tx) save(ctx context.Context, old, p Profile) (Profile, error) {
 		return Profile{}, fmt.Errorf("save the overlap choices of %q: %w", p.EffectiveName(), err)
 	}
 	return p, nil
+}
+
+// builtOn says which guide p is built on, and refuses to move it to the
+// other. That needs a preview of everything that changes, which doesn't exist
+// yet. It holds across saves: neither emptying a profile first, nor mixing
+// the guides and then dropping the first, is a way around it.
+func builtOn(old, p Profile, formats map[uuid.UUID]customformat.Format) (customformat.Origin, error) {
+	uses := p.GuidesUsed(formats)
+	on := old.Guide
+	switch {
+	case on != "":
+	case p.Origin.IsGuide():
+		on = p.Origin
+	case len(uses) > 1 && p.Prefer.IsGuide():
+		on = p.Prefer
+	case len(uses) > 0:
+		on = uses[0]
+	}
+	if (p.Origin.IsGuide() && p.Origin != on) || (len(uses) > 0 && !slices.Contains(uses, on)) {
+		other := uses[0]
+		if p.Origin.IsGuide() {
+			other = p.Origin
+		}
+		return "", refuse("quality profile %q is built on %s and can't be switched to %s yet: that needs a preview of what changes. Make a new profile from %[3]s instead", old.EffectiveName(), on.Name(), other.Name())
+	}
+	return on, nil
 }
 
 // Recalculate works out every profile's overlaps again. Whoever changes a
@@ -642,6 +672,14 @@ func SameGuideLayer(a, b Profile) bool {
 		(!a.Origin.IsGuide() || (a.Name == b.Name && same(a.Settings, b.Settings)))
 }
 
+// SameOverlaps reports whether two versions of a profile settle the same
+// overlaps the same way.
+func SameOverlaps(a, b Profile) bool {
+	return slices.EqualFunc(a.Overlaps, b.Overlaps, func(x, y Overlap) bool {
+		return x.ByUser == y.ByUser && x.LeavesOut == y.LeavesOut && slices.Equal(x.Formats, y.Formats) && slices.Equal(x.Scoring, y.Scoring)
+	})
+}
+
 // Detach stops a profile from following its guide. It keeps what is in use
 // now, the guide's scores included, as the user's own.
 func (s *Store) Detach(ctx context.Context, id uuid.UUID) (p Profile, err error) {
@@ -697,4 +735,15 @@ func (s *Store) Delete(ctx context.Context, id uuid.UUID) error {
 		_, err = t.db.NewDelete().Model((*profileRow)(nil)).Where("id = ?", id).Exec(ctx)
 		return err
 	})
+}
+
+// GuidesUsed are the guides a profile takes anything from. Prefer doesn't say
+// that: it only settles overlaps, and a profile built by hand always has one.
+// It works for unsaved profiles too, which have no Guide yet.
+func (s *Store) GuidesUsed(ctx context.Context, p Profile) ([]customformat.Origin, error) {
+	formats, err := (&Tx{db: s.db}).FormatsByID(ctx, p.formatIDs())
+	if err != nil {
+		return nil, err
+	}
+	return p.GuidesUsed(formats), nil
 }
