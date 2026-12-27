@@ -22,12 +22,14 @@ import (
 	"github.com/KRDucky/curator/internal/parser/quality"
 )
 
-// implementations maps condition types to the apps' class names.
-var implementations = []struct {
+type implementationName struct {
 	name string
 	typ  ConditionType
 	only App // "" when both apps have it
-}{
+}
+
+// implementations maps condition types to the apps' class names.
+var implementations = []implementationName{
 	{"ReleaseTitleSpecification", TypeReleaseTitle, ""},
 	{"ReleaseGroupSpecification", TypeReleaseGroup, ""},
 	{"EditionSpecification", TypeEdition, Radarr},

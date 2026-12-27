@@ -368,5 +368,6 @@
   {"name": "Movie.Title.2016.2160p.UHD.Blu-ray.HEVC.TrueHD.Atmos-GRP", "from": "curator", "app": "radarr", "quality": "br-disk"},
   {"name": "Movie.Title.2016.COMPLETE.BLURAY-GRP", "from": "curator", "app": "radarr", "quality": "br-disk"},
   {"name": "Movie.Title.2016.BD25.AVC-GRP", "from": "curator", "app": "radarr", "quality": "br-disk"},
-  {"name": "[BDMV] Movie Title (2016) [BD-R] [AVC]", "from": "curator", "app": "radarr", "quality": "br-disk"}
+  {"name": "[BDMV] Movie Title (2016) [BD-R] [AVC]", "from": "curator", "app": "radarr", "quality": "br-disk"},
+  {"name": "Movie Title 2010 EUR BD-untouched VC1 DTSHD", "from": "curator", "app": "radarr", "quality": "br-disk"}
 ]
