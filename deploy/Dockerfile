@@ -23,16 +23,18 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 # ffmpeg and ffprobe from BtbN's FFmpeg-Builds: the GPL build with every
 # codec, demuxer and parser plus external libraries such as dav1d and
-# aribcaption (ffplay is left out). Pin a dated
-# autobuild (never "latest") and take both checksums from its
-# checksums.sha256. The binaries need glibc, hence the Debian runtime.
+# aribcaption (ffplay is left out). Pin the last
+# autobuild of a month (never "latest"): BtbN deletes the other daily builds
+# after about two weeks, and the image can't be built once its pin is gone.
+# Take both checksums from the release's checksums.sha256. The binaries need
+# glibc, hence the Debian runtime.
 FROM --platform=$BUILDPLATFORM debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS ffmpeg
 ARG TARGETARCH
-ARG FFMPEG_RELEASE=autobuild-2026-12-15-12-47
-ARG FFMPEG_BUILD=ffmpeg-n9.1-36-g6a99270c64
+ARG FFMPEG_RELEASE=autobuild-2026-11-30-12-45
+ARG FFMPEG_BUILD=ffmpeg-n9.1-7-gb19b76de55
 ARG FFMPEG_SERIES=9.1
-ARG FFMPEG_SHA256_AMD64=17e5b60099628f77abf8960c383f68614004693212834ecea03da6f20309af6a
-ARG FFMPEG_SHA256_ARM64=b92a15ab6fd61f35f4e67391288045bfd48184fc8dbeaa8d1324978a6b2d6a5e
+ARG FFMPEG_SHA256_AMD64=1baa4ab43583a6c9882e7c7e61ed3bf16f8f09254c9a4265d616c30fe1fdf173
+ARG FFMPEG_SHA256_ARM64=4d1269102e02fc809d6564c8c914b955e8210c7cda4a0ae6abaa8601a6388c0f
 # Optional mirror holding the same tarball (the checksum is still checked).
 ARG FFMPEG_MIRROR=
 RUN apt-get update \
