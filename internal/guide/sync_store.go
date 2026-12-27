@@ -31,7 +31,14 @@ type ProfileSync interface {
 	// writes. Profile.Scores are final; score sets only supply group-added
 	// formats. Recalculate guide-driven scores/overlaps (including mixed
 	// guides), preserve explicit user overrides, and return deterministic
-	// active-profile effects. A failure rolls back the batch.
+	// active-profile effects. Re-derive guide scores of ALL linked profiles
+	// by logical ID from the accepted after.Profiles, even when template JSON
+	// is unchanged: an occupied-target rename can transfer that logical ID
+	// to another UUID without calling ApplyGuideProfile. During reconciliation
+	// a retiring row may have a temporary rename-retirement: ID; exclude it
+	// from logical-ID resolution and user-visible effects. Explicit user UUID
+	// references are protected by GuardFormatRemoval, never silently moved.
+	// A failure rolls back the batch.
 	ReconcileGuide(context.Context, bun.IDB, Snapshot, Snapshot) ([]ProfileEffect, error)
 }
 
@@ -199,7 +206,7 @@ func (s *Sync) AcceptedSnapshotTx(ctx context.Context, tx bun.Tx, origin customf
 		if e != nil {
 			return Snapshot{}, e
 		}
-		same := len(items) == len(m) && !slices.ContainsFunc(src.Snapshot.Problems, func(p Problem) bool { return p.Kind.valid() })
+		same := len(items) == len(m) && !slices.ContainsFunc(src.Snapshot.Problems, func(p Problem) bool { return p.Kind.valid() && !p.NotApplicable })
 		for _, i := range items {
 			if !equalContent(i.Content, m[keyOf(i)].Content) {
 				same = false
@@ -290,6 +297,11 @@ func (s *Sync) refresh(ctx context.Context, snapshot Snapshot, expected *string,
 		}
 		decided := map[itemKey]Change{}
 		for _, c := range history {
+			// A grouped retirement is a decision about the merge, not an
+			// independent removal. Never let it suppress a later deletion.
+			if group := choiceID(c); group != uuid.Nil && group != c.ID {
+				continue
+			}
 			if _, ok := decided[changeKey(c)]; !ok {
 				decided[changeKey(c)] = c
 			}
@@ -299,7 +311,7 @@ func (s *Sync) refresh(ctx context.Context, snapshot Snapshot, expected *string,
 			return e
 		}
 		for _, c := range pending {
-			if strings.HasPrefix(c.Reason, offeredAgainPrefix) {
+			if strings.HasPrefix(c.Reason, offeredAgainPrefix) || choiceID(c) == c.ID {
 				if old, ok := decided[changeKey(c)]; ok && equalContent(old.After, c.After) {
 					delete(decided, changeKey(c))
 				}
@@ -309,13 +321,17 @@ func (s *Sync) refresh(ctx context.Context, snapshot Snapshot, expected *string,
 		if e != nil {
 			return e
 		}
+		changes, e = keepChoices(changes, pending, catalog, snapshot.Revision)
+		if e != nil {
+			return e
+		}
 		byKey := map[itemKey]Change{}
 		for _, c := range changes {
 			byKey[changeKey(c)] = c
 		}
 		for _, old := range pending {
 			next, ok := byKey[changeKey(old)]
-			if ok && equalContent(old.Before, next.Before) && equalContent(old.After, next.After) {
+			if ok && choiceID(old) == choiceID(next) && equalContent(old.Before, next.Before) && equalContent(old.After, next.After) {
 				if old.Blocked != next.Blocked {
 					if _, e = tx.NewUpdate().Model((*Change)(nil)).Set("blocked = ?", next.Blocked).Where("id = ?", old.ID).Exec(ctx); e != nil {
 						return e
@@ -413,6 +429,10 @@ func (s *Sync) review(ctx context.Context, origin customformat.Origin, ids []uui
 			changes = append(changes, c)
 		}
 		undo := decision == ChangeUndone
+		if e = requireChoiceGroups(ctx, tx, origin, changes); e != nil {
+			return e
+		}
+		orderChoices(changes, undo)
 		if decision != ChangeSkipped {
 			catalog, e := acceptedCatalog(ctx, tx, origin)
 			if e != nil {
@@ -442,6 +462,10 @@ func (s *Sync) review(ctx context.Context, origin customformat.Origin, ids []uui
 				return fmt.Errorf("applying or undoing guide changes requires the M5.5 profile writer")
 			}
 
+			staged, e := stageChoiceRetirements(ctx, tx, changes, undo)
+			if e != nil {
+				return e
+			}
 			// Upsert formats first, then apply profile and ancillary changes, then
 			// guard and remove formats. Any failure rolls back the entire batch.
 			for _, c := range changes {
@@ -478,6 +502,9 @@ func (s *Sync) review(ctx context.Context, origin customformat.Origin, ids []uui
 			result.Effects = append(result.Effects, effects...)
 			for _, c := range changes {
 				if c.Kind == ItemFormat && len(target(c, undo)) == 0 {
+					if physical, ok := staged[c.ID]; ok {
+						c = physical
+					}
 					if e = s.writeFormat(ctx, tx, c, undo); e != nil {
 						return e
 					}
@@ -498,6 +525,11 @@ func (s *Sync) review(ctx context.Context, origin customformat.Origin, ids []uui
 			auditReason := reason
 			if undo {
 				auditReason = "Applied: " + c.Reason + "; undone: " + reason
+			}
+			if id := choiceID(c); id != uuid.Nil {
+				auditReason = choiceReason(id, c.Reason+"; "+string(decision)+": "+reason)
+			} else if strings.HasPrefix(auditReason, choicePrefix) {
+				auditReason = "Reviewed: " + auditReason
 			}
 			if _, e = tx.NewUpdate().Model((*Change)(nil)).Set("state = ?", decision).Set("reason = ?", auditReason).Set("decided_at = clock_timestamp()").Where("id = ?", c.ID).Exec(ctx); e != nil {
 				return e

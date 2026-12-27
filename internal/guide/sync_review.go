@@ -129,6 +129,9 @@ func (s *Sync) OfferAgain(ctx context.Context, origin customformat.Origin, ids [
 			if e != nil {
 				return e
 			}
+			if group := choiceID(old); group != uuid.Nil && group != old.ID {
+				return fmt.Errorf("offer the continuing format choice %s again, not individual retirements", group)
+			}
 			if old.State != ChangeSkipped && old.State != ChangeUndone {
 				return fmt.Errorf("change %s is %s", id, old.State)
 			}

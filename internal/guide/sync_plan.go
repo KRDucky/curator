@@ -118,7 +118,7 @@ func plan(s Snapshot, accepted map[itemKey]Item, decided map[itemKey]Change) ([]
 	// An unreadable item is present upstream, not removed. Keep its last
 	// accepted version and suppress any pending change for it.
 	for _, p := range s.Problems {
-		if p.Kind.valid() && p.App.Valid() && p.ItemID != "" {
+		if !p.NotApplicable && p.Kind.valid() && p.App.Valid() && p.ItemID != "" {
 			used[itemKey{p.App, p.Kind, p.ItemID}] = true
 			for _, old := range p.RenamedFrom {
 				used[itemKey{p.App, p.Kind, old}] = true
@@ -372,7 +372,7 @@ func validateDownload(s Snapshot, previous *Snapshot) error {
 			}
 		}
 		for _, p := range s.Problems {
-			if p.App == app && p.Kind == kind && p.ItemID != "" {
+			if !p.NotApplicable && p.App == app && p.Kind == kind && p.ItemID != "" {
 				n++
 			}
 		}
