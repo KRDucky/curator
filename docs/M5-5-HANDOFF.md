@@ -191,7 +191,7 @@ All 36 have the same outcome: warning only, both formats count. No pair has equa
 
 ## Test results (2026-12-27)
 
-**Tested commit: `498f23c01ece09a6a911c90ef857c13ab4cd8109`**, the merge of `main` with the FFmpeg repair (#23, `0cd5ece`). The commit after it changes only this file. The merge had no conflicts and changed only `deploy/Dockerfile`, `docs/DESIGN.md` and `docs/FFMPEG-PIN-HANDOFF.md`; code and tests are those of `517d0ea`, which Codex reviewed. Everything below was run again on `498f23c`, except the "before" run. "Before" is `05805bdfbd6fbb41e9faabd6a40bd1110a1a822a`.
+**Tested commit: `498f23c01ece09a6a911c90ef857c13ab4cd8109`**, the merge of `main` with the FFmpeg repair (#23, `0cd5ece`). The commits after it change only this file. The merge had no conflicts and changed only `deploy/Dockerfile`, `docs/DESIGN.md` and `docs/FFMPEG-PIN-HANDOFF.md`; code and tests are those of `517d0ea`, which Codex reviewed. Everything below was run again on `498f23c`, except the "before" run. "Before" is `05805bdfbd6fbb41e9faabd6a40bd1110a1a822a`.
 
 | Tool | Version |
 |---|---|
@@ -421,7 +421,7 @@ Schema version 11 is this PR's migration, applied by the image to an empty datab
 | `TestRealGuides` in the full suite | skipped there, passed in its own run above | Needs guide snapshots (each a `guide.Snapshot` as JSON) that aren't in the repository, so CI skips it too |
 | `TestPinnedTRaSH`, `TestPinnedDictionarry`, `TestPinnedReplayParity`, `TestPinnedSchemaSmoke`, `TestFetchPinnedCorpus` | skipped | Need upstream checkouts. They test the importers, which this PR doesn't change |
 | `TestLive` for TVDB, TMDB, AniList and the anime lists | skipped | Need API keys or call outside services. Not part of M5.5 |
-| 5 corpus names (3 language, 1 language in the full parser, 1 episode) | skipped | Deliberate differences, with the reason in the corpus |
+| 5 corpus names (2 language, the same 2 in the full parser, 1 episode) | skipped | Deliberate differences, with the reason in the corpus |
 | `TestCrashHelper` | skipped | Only a helper process for another test |
 | 16 deliberate faults in the protections | not repeated | Each was caught by a test before PR #22 was opened. After the review only the tests above were run, so the changed overlap rules have had no such check |
 | `internal/health` `TestHealthy` | failed once on PG18 before the review, passed since | Its 5-second limit ran out waiting for the migration lock while six heavy jobs shared the machine. It passed five times alone and in every full run since |
