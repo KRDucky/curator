@@ -325,6 +325,7 @@ Planned entry points, to be written in the tasks named:
 - The importer is a pure reader: folder or archive in, `GuideSnapshot` out. The archive is untrusted: limit size, file count and paths.
 - Sync for both guides: a daily job downloads, compares and stores a reviewable change. Nothing applies until accepted. The user's scores and edits survive every update. Apply, skip and undo each record a reason. A broken or much smaller download keeps the old copy.
 - **Acceptance:** every format in a pinned copy of the guide imports and compiles; an update after local edits keeps them.
+- **In progress:** see [M5.3 handoff](M5-3-HANDOFF.md) for reader/sync implementation, pinned guide validation, passing focused PostgreSQL 18 integration tests before and after PR #20 review corrections (offer-again, partial score sets, scoped omissions, rename/removal safety, shrink confirmation), the M5.5 transactional preview boundary, and remaining CI/profile integration gates. Re-review follow-up: protect former names of unreadable items, review scored renames with matching score-set changes, expose transactional `AcceptedSnapshotTx` for profile creation, aggregate shrink warnings and retry incomplete same-SHA snapshots. M5.5 extends migration 00011 to allow `profile` in `guide_accepted`; M5.3 writes the accepted templates.
 
 ### Task 4: Dictionarry importer (M) — Codex
 - Replay the schema, then the operations in numeric order, exactly as Profilarr does. In memory only, with no file access, `ATTACH` or extensions, and with time and size limits.

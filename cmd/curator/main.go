@@ -140,6 +140,9 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen fu
 	if err := setupMetadata(ctx, d, keys, runner, log); err != nil {
 		return err
 	}
+	if err := setupGuideJobs(ctx, d, runner); err != nil {
+		return err
+	}
 	handler := server.Handler(server.Deps{Log: log, Health: health.NewChecker(d, m, Version()), UI: web.Handler()})
 
 	// Either part failing stops the other; both are joined before the
