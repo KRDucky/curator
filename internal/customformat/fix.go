@@ -3,7 +3,9 @@ package customformat
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -128,30 +130,28 @@ func (f Format) findFix(off FixesOff) (x Fix, at int, why string) {
 // fixTarget finds the one effective condition that x is for, or says why
 // there is none.
 func (f Format) fixTarget(x Fix) (at int, why string) {
-	const replaced = "you replaced the condition it is for with your own"
 	if f.Edits == nil || len(f.Edits.Conditions) == 0 {
 		return x.target(f.Definition.Conditions)
 	}
 	list := f.Edits.Conditions
 	if p := f.Edits.FixAt; p != nil {
-		if *p >= 0 && *p < len(list) && fixable(list[*p]) {
+		switch {
+		case *p >= 0 && *p < len(list) && fixable(list[*p]):
 			return *p, ""
+		case *p == FixUnclear:
+			return -1, "Curator can't tell which of your conditions it is for"
 		}
-		return -1, replaced
+		return -1, "you replaced the condition it is for with your own"
 	}
-	// Not recorded. The list is compared with the patterns known to be the
-	// guide's: today's, and the one the fix was written for.
-	known := []Condition{{Name: x.Name, Type: TypeReleaseTitle, Pattern: x.Original}}
+	// Not recorded, so only a condition with a name and pattern known to be
+	// the guide's counts: today's, or the one the fix was written for.
+	known := []Condition{{Name: x.Name, Pattern: x.Original}}
 	if t, _ := x.target(f.Definition.Conditions); t >= 0 {
 		known = append(known, f.Definition.Conditions[t])
 	}
 	for _, c := range known {
-		at, n := follow(list, c)
-		if n == 1 {
+		if at, n := only(list, func(o Condition) bool { return samePattern(o, c) && o.Name == c.Name }); n == 1 {
 			return at, ""
-		}
-		if n > 1 {
-			return -1, "several of your conditions are the same as the one it is for"
 		}
 	}
 	return -1, "none of your conditions is known to be the guide's own"
@@ -174,19 +174,39 @@ func (x Fix) target(list []Condition) (at int, why string) {
 	return -1, "Curator can't tell which of the guide's conditions it is for"
 }
 
-// follow finds c in a list the user edited. A new name or Required doesn't
-// matter, but if another condition has c's name, the user has put that in its
-// place. n is how many fit; at is only right when n is 1.
-func follow(list []Condition, c Condition) (at, n int) {
-	same := func(o Condition) bool { return fixable(o) && o.Pattern == c.Pattern }
-	if at, n = only(list, func(o Condition) bool { return same(o) && o.Name == c.Name }); n > 0 {
-		return at, n
+// follow finds where before[own] is in the list the user made of before. It
+// is the condition with the same name and pattern. Under another name it only
+// counts if that is all that is new in the list; otherwise it could be a rule
+// of the user's, and the answer is FixUnclear.
+func follow(before []Condition, own int, list []Condition) int {
+	c := before[own]
+	at, n := only(list, func(o Condition) bool { return samePattern(o, c) && o.Name == c.Name })
+	switch {
+	case n == 1:
+		return at
+	case n > 1:
+		return FixUnclear
+	case slices.ContainsFunc(list, func(o Condition) bool { return o.Name == c.Name }),
+		!slices.ContainsFunc(list, func(o Condition) bool { return samePattern(o, c) }):
+		return FixReplaced
 	}
-	if slices.ContainsFunc(list, func(o Condition) bool { return o.Name == c.Name }) {
-		return -1, 0
+	at, n = only(list, func(o Condition) bool {
+		o.Raw = nil
+		return !slices.ContainsFunc(before, func(b Condition) bool {
+			b.Raw = nil
+			return reflect.DeepEqual(o, b)
+		})
+	})
+	switch {
+	case n == 0: // it was removed; what has its pattern was there before
+		return FixReplaced
+	case n == 1 && samePattern(list[at], c):
+		return at
 	}
-	return only(list, same)
+	return FixUnclear
 }
+
+func samePattern(o, c Condition) bool { return fixable(o) && o.Pattern == c.Pattern }
 
 func ptrTo(n int) *int { return &n }
 
@@ -208,34 +228,19 @@ func fixable(c Condition) bool { return c.Type == TypeReleaseTitle && !c.Negate 
 // EditConditions replaces a guide format's conditions with the user's list,
 // and records which one, if any, is still the guide's own for a Curator fix.
 // So the fix survives later guide updates, and never touches a condition the
-// user wrote. An empty list follows the guide again.
+// user wrote. Once the user has replaced it, or it can't be told apart, that
+// stays so, even if a pattern equals the guide's again: only AttachFix, or an
+// empty list, which follows the guide again, brings the fix back.
 func (f *Format) EditConditions(list []Condition) {
 	var fixAt *int
 	if x, ok := f.fixFor(); ok && len(list) > 0 {
-		// The guide's own is the one that was before this edit, perhaps from
-		// an older guide version, or today's.
-		var own []Condition
+		edited := f.Edits != nil && len(f.Edits.Conditions) > 0
 		if at, _ := f.fixTarget(x); at >= 0 {
-			own = append(own, f.Effective().Conditions[at])
-		}
-		at, _ := x.target(f.Definition.Conditions)
-		if at >= 0 {
-			own = append(own, f.Definition.Conditions[at])
-		}
-		// Of a list that was already edited without a record, it isn't known
-		// whether the user replaced it.
-		unknown := f.Edits != nil && len(f.Edits.Conditions) > 0 && f.Edits.FixAt == nil && len(own) < 2
-		if len(own) > 0 && !unknown {
-			fixAt = ptrTo(FixReplaced)
-		}
-		for _, c := range own {
-			if at, n := follow(list, c); n == 1 {
-				fixAt = ptrTo(at)
-				break
-			} else if n > 1 {
-				fixAt = nil // matching says why
-				break
-			}
+			fixAt = ptrTo(follow(f.Effective().Conditions, at, list))
+		} else if edited {
+			fixAt = f.Edits.FixAt
+		} else {
+			fixAt = ptrTo(FixUnclear)
 		}
 	}
 	var e Edits
@@ -247,6 +252,24 @@ func (f *Format) EditConditions(list []Condition) {
 	if !f.Edited() {
 		f.Edits = nil
 	}
+}
+
+// AttachFix is the user's explicit choice of which of their edited conditions
+// the Curator fix for f replaces the pattern of. FixReplaced: none.
+func (f *Format) AttachFix(at int) error {
+	if _, ok := f.fixFor(); !ok {
+		return errors.New("there is no Curator fix for this format")
+	}
+	if f.Edits == nil || len(f.Edits.Conditions) == 0 {
+		return errors.New("the conditions follow the guide, so the fix finds its own")
+	}
+	if at != FixReplaced && (at < 0 || at >= len(f.Edits.Conditions) || !fixable(f.Edits.Conditions[at])) {
+		return fmt.Errorf("a Curator fix can't be put on condition %d: it must look for something in the release title", at+1)
+	}
+	e := *f.Edits
+	e.FixAt = &at
+	f.Edits = &e
+	return nil
 }
 
 // Store reads and writes the custom format settings.

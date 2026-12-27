@@ -159,6 +159,24 @@ func TestFixThroughEditsAndUpdates(t *testing.T) {
 	negate := change(func(l []Condition, at int) []Condition { l[at].Negate = true; return l })
 	remove := change(func(l []Condition, at int) []Condition { return append(slices.Delete(l, at, at+1), extra) })
 	twice := change(func(l []Condition, at int) []Condition { return append(l, l[at]) })
+	replaceRenameKeepOld := change(func(l []Condition, at int) []Condition {
+		l = append(l, title("My other rule", l[at].Pattern))
+		l[at].Name, l[at].Pattern = "My disc rule", `MYDISC`
+		return l
+	})
+	renameAndAdd := change(func(l []Condition, at int) []Condition { l[at].Name = "My discs"; return append(l, extra) })
+	justRemove := change(func(l []Condition, at int) []Condition { return slices.Delete(l, at, at+1) })
+	attach := func(at int) func(*steps) {
+		return func(s *steps) {
+			if at >= 0 {
+				at += s.at
+			}
+			if err := s.f.AttachFix(at); err != nil {
+				s.Fatal(err)
+			}
+			store(s)
+		}
+	}
 	reset := func(s *steps) { s.f.EditConditions(nil) }
 
 	for name, tc := range map[string]struct {
@@ -166,28 +184,41 @@ func TestFixThroughEditsAndUpdates(t *testing.T) {
 		want  int // which condition is fixed, counted from the guide's; -1: none
 		says  string
 	}{
-		"nothing":                               {nil, 0, ""},
-		"update":                                {[]func(*steps){update(updated)}, 0, ""},
-		"unrelated edit":                        {[]func(*steps){add}, 0, ""},
-		"unrelated edit, update":                {[]func(*steps){add, update(updated)}, 0, ""},
-		"update, unrelated edit, update":        {[]func(*steps){update(`v2`), add, update(updated)}, 0, ""},
-		"update, edit, update, edit, update":    {[]func(*steps){update(`v2`), add, update(`v3`), rename, update(updated)}, 0, ""},
-		"moved down, update":                    {[]func(*steps){update(`v2`), addFirst, update(updated)}, 1, ""},
-		"renamed, update":                       {[]func(*steps){update(`v2`), rename, update(updated)}, 0, ""},
-		"made optional, update":                 {[]func(*steps){update(`v2`), optional, update(updated)}, 0, ""},
-		"copies beside it, update":              {[]func(*steps){update(`v2`), addCopy, update(updated)}, 0, ""},
-		"replaced":                              {[]func(*steps){replace}, -1, "you replaced"},
-		"replaced, update":                      {[]func(*steps){replace, update(updated)}, -1, "you replaced"},
-		"replaced, guide adopts the same":       {[]func(*steps){replace, update(`MYDISC`)}, -1, "you replaced"},
-		"replaced, old pattern kept":            {[]func(*steps){replaceAndKeepOld, update(updated)}, -1, "you replaced"},
-		"replaced after an update and an edit":  {[]func(*steps){update(`v2`), add, update(`v3`), replace}, -1, "you replaced"},
-		"replaced, then an unrelated edit":      {[]func(*steps){replace, add, update(updated)}, -1, "you replaced"},
-		"negated":                               {[]func(*steps){negate, update(updated)}, -1, "you replaced"},
-		"removed":                               {[]func(*steps){remove, update(updated)}, -1, "you replaced"},
-		"two identical ones":                    {[]func(*steps){twice}, -1, "several of your conditions"},
-		"two identical ones, then an update":    {[]func(*steps){twice, update(updated)}, -1, "several of your conditions"},
-		"replaced, then following the guide":    {[]func(*steps){replace, update(updated), reset}, 0, ""},
-		"replaced, then the guide's own chosen": {[]func(*steps){replace, change(func(l []Condition, at int) []Condition { l[at].Pattern = fixes[0].Original; return l }), update(updated)}, 0, ""},
+		"nothing":                            {nil, 0, ""},
+		"update":                             {[]func(*steps){update(updated)}, 0, ""},
+		"unrelated edit":                     {[]func(*steps){add}, 0, ""},
+		"unrelated edit, update":             {[]func(*steps){add, update(updated)}, 0, ""},
+		"update, unrelated edit, update":     {[]func(*steps){update(`v2`), add, update(updated)}, 0, ""},
+		"update, edit, update, edit, update": {[]func(*steps){update(`v2`), add, update(`v3`), rename, update(updated)}, 0, ""},
+		"moved down, update":                 {[]func(*steps){update(`v2`), addFirst, update(updated)}, 1, ""},
+		"renamed, update":                    {[]func(*steps){update(`v2`), rename, update(updated)}, 0, ""},
+		"made optional, update":              {[]func(*steps){update(`v2`), optional, update(updated)}, 0, ""},
+		"copies beside it, update":           {[]func(*steps){update(`v2`), addCopy, update(updated)}, 0, ""},
+		"replaced":                           {[]func(*steps){replace}, -1, "you replaced"},
+		"replaced, update":                   {[]func(*steps){replace, update(updated)}, -1, "you replaced"},
+		"replaced, guide adopts the same":    {[]func(*steps){replace, update(`MYDISC`)}, -1, "you replaced"},
+		"replaced, guide adopts the same, unrelated edit": {[]func(*steps){replace, update(`MYDISC`), add}, -1, "you replaced"},
+		"replaced and renamed, old pattern in a new one":  {[]func(*steps){replaceRenameKeepOld}, -1, "can't tell"},
+		"replaced, old pattern kept":                      {[]func(*steps){replaceAndKeepOld, update(updated)}, -1, "you replaced"},
+		"replaced after an update and an edit":            {[]func(*steps){update(`v2`), add, update(`v3`), replace}, -1, "you replaced"},
+		"replaced, then an unrelated edit":                {[]func(*steps){replace, add, update(updated)}, -1, "you replaced"},
+		"negated":                                         {[]func(*steps){negate, update(updated)}, -1, "you replaced"},
+		"removed":                                         {[]func(*steps){remove, update(updated)}, -1, "you replaced"},
+		"two identical ones":                              {[]func(*steps){twice}, -1, "can't tell"},
+		"two identical ones, then an update":              {[]func(*steps){twice, update(updated)}, -1, "can't tell"},
+		"replaced, then following the guide":              {[]func(*steps){replace, update(updated), reset}, 0, ""},
+		"replaced, then the guide's own chosen":           {[]func(*steps){replace, change(func(l []Condition, at int) []Condition { l[at].Pattern = fixes[0].Original; return l }), update(updated)}, -1, "you replaced"},
+
+		"replaced, guide adopts the same, followed again":  {[]func(*steps){replace, update(`MYDISC`), reset, add, update(updated)}, 0, ""},
+		"replaced, guide adopts the same, attached again":  {[]func(*steps){replace, update(`MYDISC`), attach(0), add, update(updated)}, 0, ""},
+		"replaced and renamed, then an unrelated edit":     {[]func(*steps){replaceRenameKeepOld, add, update(updated)}, -1, "can't tell"},
+		"replaced and renamed, then attached to the other": {[]func(*steps){replaceRenameKeepOld, attach(1), addFirst, update(updated)}, 2, ""},
+		"replaced and renamed, then attached to none":      {[]func(*steps){replaceRenameKeepOld, attach(FixReplaced), add}, -1, "you replaced"},
+		"renamed beside another new one":                   {[]func(*steps){renameAndAdd}, -1, "can't tell"},
+		"renamed beside another new one, attached":         {[]func(*steps){renameAndAdd, attach(0), update(updated)}, 0, ""},
+		"renamed with a copy that was there":               {[]func(*steps){addCopy, rename, update(updated)}, 0, ""},
+		"removed with a copy that was there":               {[]func(*steps){addCopy, justRemove, update(updated)}, -1, "you replaced"},
+		"detached":                                         {[]func(*steps){add, attach(FixReplaced), add, update(updated)}, -1, "you replaced"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f, at := brDisk(t)
@@ -249,6 +280,14 @@ func TestFixTargetIsNotGuessed(t *testing.T) {
 	if got := fixedAt(f); got != nil || !strings.Contains(f.WhyNotFixed(nil), "can't tell") {
 		t.Errorf("fixed %v, why %q", got, f.WhyNotFixed(nil))
 	}
+	// An edit made meanwhile stays unclear when the guide is clear again.
+	g := f
+	g.EditConditions(append(slices.Clone(f.Definition.Conditions), title(fixes[0].Name, fixes[0].Original)))
+	first, _ := brDisk(t)
+	g.Definition = first.Definition
+	if got := fixedAt(g); got != nil || *g.Edits.FixAt != FixUnclear {
+		t.Errorf("fixed %v, recorded %d", got, *g.Edits.FixAt)
+	}
 	// With its pattern unchanged it is still known, whatever it is called.
 	f.Definition.Conditions[at].Pattern = fixes[0].Original
 	if got := fixedAt(f); !slices.Equal(got, []int{at}) {
@@ -277,7 +316,7 @@ func TestEditConditions(t *testing.T) {
 	if f.Edits.Conditions[at].Pattern == "changed later" || *f.Edits.Name != "Mine" || *f.Edits.FixAt != at {
 		t.Errorf("edits are %+v", f.Edits)
 	}
-	for _, bad := range []int{-2, at + 1 + len(list), len(list) - 1} {
+	for _, bad := range []int{-3, at + 1 + len(list), len(list) - 1} {
 		g := f
 		e := *f.Edits
 		e.Conditions = append(slices.Clone(e.Conditions[:len(e.Conditions)-1]), with(title("", `n`), "n", false, true))
@@ -290,7 +329,16 @@ func TestEditConditions(t *testing.T) {
 			t.Errorf("fix_at %d: fixed %v", bad, got)
 		}
 	}
+	saved := *f.Edits.FixAt
+	for _, bad := range []int{FixUnclear, len(list)} {
+		if f.AttachFix(bad) == nil || *f.Edits.FixAt != saved {
+			t.Errorf("attached the fix to condition %d", bad)
+		}
+	}
 	f.EditConditions(nil)
+	if f.AttachFix(at) == nil || f.AttachFix(FixReplaced) == nil {
+		t.Error("attached the fix to conditions that follow the guide")
+	}
 	if f.Edits == nil || f.Edits.Conditions != nil || f.Edits.FixAt != nil || *f.Edits.Name != "Mine" {
 		t.Errorf("following the guide again left %+v", f.Edits)
 	}
@@ -304,5 +352,8 @@ func TestEditConditions(t *testing.T) {
 	other.EditConditions([]Condition{title("a", `a`)})
 	if other.Edits.FixAt != nil {
 		t.Error("recorded a fix for a format that has none")
+	}
+	if other.AttachFix(0) == nil {
+		t.Error("attached a fix to a format that has none")
 	}
 }
