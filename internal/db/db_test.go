@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -243,4 +244,55 @@ func TestIsUniqueViolation(t *testing.T) {
 	if db.IsUniqueViolation(&pgconn.PgError{Code: "23503"}) || db.IsUniqueViolation(errors.New("23505")) || db.IsUniqueViolation(nil) {
 		t.Error("something else was taken for a unique violation")
 	}
+}
+
+// Going back from 11 must work with templates and profiles stored.
+func TestProfilesMigrationDownWithData(t *testing.T) {
+	d := dbtest.Open(t)
+	ctx := context.Background()
+	m, err := db.NewMigrator(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.UpTo(ctx, 11); err != nil {
+		t.Fatal(err)
+	}
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := d.Bun.ExecContext(ctx, q, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	accepted := "INSERT INTO guide_accepted (guide, app, item, item_id, revision, content) VALUES ('trash', 'radarr', ?, ?, '1', ?::jsonb)"
+	exec(accepted, "profile", "p", `{"guide_id":"p"}`)
+	exec(accepted, "group", "for p", `{"profiles":["p"]}`)
+	exec(accepted, "group", "for any", `{"profiles":[]}`)
+	exec(accepted, "group", "none", `{"profiles":null}`)
+	exec(accepted, "score_set", "default", `{}`)
+	format, profile := db.NewID(), db.NewID()
+	exec("INSERT INTO custom_formats (id, app, origin, definition) VALUES (?, 'radarr', 'user', ?::jsonb)", format, `{"name":"F"}`)
+	exec("INSERT INTO quality_profiles (id, app, origin, name, settings, prefer) VALUES (?, 'radarr', 'user', 'P', '{}', 'trash')", profile)
+	exec("INSERT INTO quality_profile_scores (profile_id, format_id, app, user_score) VALUES (?, ?, 'radarr', 1)", profile, format)
+	exec("INSERT INTO library_profiles (library, app, profile_id) VALUES ('movies', 'radarr', ?)", profile)
+	if err := m.DownTo(ctx, 10); err != nil {
+		t.Fatal(err)
+	}
+	var left []string
+	if err := d.Bun.NewRaw("SELECT item_id FROM guide_accepted ORDER BY item_id").Scan(ctx, &left); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"default", "for any", "none"}; !slices.Equal(left, want) {
+		t.Errorf("accepted content left: %q, want %q", left, want)
+	}
+	if _, err := d.Bun.ExecContext(ctx, accepted, "profile", "p", `{}`); err == nil {
+		t.Error("version 10 accepts a template")
+	}
+	var formats int
+	if err := d.Bun.NewRaw("SELECT count(*) FROM custom_formats").Scan(ctx, &formats); err != nil || formats != 1 {
+		t.Errorf("%d formats left (%v): they aren't this migration's to remove", formats, err)
+	}
+	if err := m.UpTo(ctx, 11); err != nil {
+		t.Fatal(err)
+	}
+	exec(accepted, "profile", "p", `{}`)
 }

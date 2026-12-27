@@ -251,8 +251,8 @@ What this step delivers: both guides imported and kept up to date without losing
 
 Decisions (2026-12-25):
 - **Dictionarry is imported natively.** Its database is a list of SQL operations in SQLite's dialect (493 when checked). Curator replays them in a throwaway in-memory SQLite, reads the result and stores that in PostgreSQL. The operations never run against Curator's own database, and SQLite never holds Curator's data, so "PostgreSQL only" still stands.
-- **One profile may mix TRaSH and Dictionarry.** Formats that overlap are detected, and only one of them scores (task 5).
-- **TRaSH is the default guide, and the user can change that** (Ian, 2026-12-25). The default guide is what new profiles and the wizard start from; any one profile can still start from the other. Changing it never alters existing profiles.
+- **One guide per profile, unless the user chooses to mix** (Ian, 2026-12-27). The user picks TRaSH or Dictionarry in Settings. New profiles and recommendations use only that guide, beside the user's own formats; one profile can use the other guide, and mixing both in a profile is an explicit choice for advanced users. In a mixed profile, formats that overlap are detected and only one of them scores (task 5).
+- **TRaSH is the default guide, and the user can change that** (Ian, 2026-12-25). The default guide is what new profiles and the wizard start from; any one profile can still start from the other. Changing it never alters existing profiles. Switching an existing profile to the other guide needs a preview the user reviews; that preview is later work, and until then a switch is refused (Ian, 2026-12-27).
 - **Profile wizard:** the recommendation engine is built now, its screens in step 10.
 
 Shared rules:
@@ -336,9 +336,11 @@ Planned entry points, to be written in the tasks named:
 ### Task 5: Quality profiles (M) — Claude
 - Migration 00011: qualities and groups in order, upgrade-until quality and score, minimum score, smallest upgrade, language, delay, scores; a default per library and a profile per title.
 - Refuse impossible settings, such as a minimum score above the upgrade-until score. A profile made from a guide's stays linked to it.
-- **Overlaps when guides are mixed.** Formats overlap when their conditions are the same, when a reviewed list pairs them, or (as a warning only) when they nearly always match the same corpus names. Overlapping formats form a group in which one scores: by default the one from the guide the profile started from, or from the default guide if it was built by hand. The user can pick the other, or choose to count both. Traces show the formats that matched but didn't score, and why.
+- **Mixing is explicit.** A profile keeps to one guide unless its `MixGuides` is on; saving one that uses both without it is refused.
+- **Overlaps when guides are mixed.** Formats overlap when their conditions are the same, when a reviewed list pairs them, or (as a warning only) when they nearly always match the same corpus names. Formats stay separate by origin, and the user decides which origin a profile uses where they overlap (Ian, 2026-12-27). It starts as the guide the profile was made from, or the default guide if it was built by hand. The user can settle one overlap differently, or choose to count both. Traces show the formats that matched but didn't score, and why.
 - The two guides score on different scales, so adding a format from the other guide shows its score beside the profile's own limits before saving. Curator never rescales silently.
 - **Acceptance:** a mixed profile scores an overlapping pair once; changing the default guide leaves existing profiles and their scores as they were; a guide update that creates a new overlap is part of the reviewable change.
+- **Written, awaiting Codex's review:** see [M5.5 handoff](M5-5-HANDOFF.md) for the profile store, the guide adapter, lock order, overlap and scoring rules, the interfaces for tasks 6 and 7, and test results.
 
 ### Task 6: Decision engine and traces (L) — Claude
 - A pure function: release, title, current file, profile and settings in; ordered checks and one verdict out.
@@ -350,7 +352,7 @@ Planned entry points, to be written in the tasks named:
 
 ### Task 7: Profile recommendations (M) — Codex, after 1, 3 and 4
 - Per library, `Preferences` in and a `Recommendation` out: the profile, its formats and scores, the guide and reason behind each choice, and a diff against the current profile. Pure logic; saving goes through task 5.
-- Recommendations start from the default guide unless the user picks the other for that profile.
+- Recommendations use only one guide, beside the user's own formats: the guide chosen in Settings, unless the user picks the other for that profile. They never turn on mixing themselves, and never switch an existing profile's guide (Ian, 2026-12-27). See "For M5.7" in the [M5.5 handoff](M5-5-HANDOFF.md).
 - Questions and answers are data, as DESIGN.md "Profile wizard" lists them. Answers that contradict each other are reported, not guessed at.
 - **Acceptance:** these three answers each give a working profile without touching a custom format, proven by verdicts on real release names: prefer Dolby Vision with HDR10 fallback (Dolby Vision without a fallback layer is not preferred); prefer dual-audio anime; reject AV1 releases while keeping AV1 files FileFlows made.
 
