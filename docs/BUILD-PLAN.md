@@ -331,7 +331,7 @@ Planned entry points, to be written in the tasks named:
 - Replay the schema, then the operations in numeric order, exactly as Profilarr does. In memory only, with no file access, `ATTACH` or extensions, and with time and size limits.
 - Convert to `GuideSnapshot`, keeping Sonarr and Radarr scores apart.
 - **Acceptance:** the result matches Profilarr's for a pinned revision; hostile operations fail with a reason and leave PostgreSQL untouched; the database's own pattern tests run.
-- **In progress:** [M5.4 handoff](M5-4-HANDOFF.md) — isolated PCD replay, separate app conversions, actual Profilarr parity and download registration implemented; explicit custom-format survivor selection implemented; focused race tests on PostgreSQL 18, full race suite without a database and pinned parity suite pass; PostgreSQL 15, full CI and Claude cross-review remain.
+- **In progress:** [M5.4 handoff](M5-4-HANDOFF.md) — isolated PCD replay, separate app conversions, actual Profilarr parity and download registration implemented; explicit custom-format survivor selection implemented; focused race tests on PostgreSQL 18, full race suite without a database and pinned parity suite pass; Claude independently validated PostgreSQL 15/18 and upstream history. PR #21 review fixes: verified SQLite heap cap, declined merge retirement handling, scoped unsupported conditions, logical-ID score recalculation contract, and explicit not-applicable omissions; re-review and green CI remain.
 
 ### Task 5: Quality profiles (M) — Claude
 - Migration 00011: qualities and groups in order, upgrade-until quality and score, minimum score, smallest upgrade, language, delay, scores; a default per library and a profile per title.

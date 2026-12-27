@@ -209,3 +209,57 @@ func TestChoiceGuardRollsBackOccupiedTarget(t *testing.T) {
 		t.Fatal("stale choice applied")
 	}
 }
+
+// A group retirement is contingent on the merge—not a separate opinion
+// about deleting the losing format after the upstream target disappears.
+func TestDeclinedMergeDoesNotHideLaterRemoval(t *testing.T) {
+	for _, decision := range []ChangeState{ChangeSkipped, ChangeUndone} {
+		t.Run(string(decision), func(t *testing.T) {
+			f := newReviewFixture(t, testProfiles{})
+			base, merge := choiceSnapshots(false)
+			// Keep another Radarr format so the disappearance of the target
+			// does not trigger the unrelated whole-app shrink safeguard.
+			extra := base.Formats[0]
+			extra.GuideID, extra.Definition.Name = "d", "D"
+			base.Formats = append(base.Formats, extra)
+			merge.Formats = append(merge.Formats, extra)
+			f.must(f.sync.Refresh(f.ctx, base))
+			f.all(ChangeApplied)
+			f.must(f.sync.Refresh(f.ctx, merge))
+			choice, e := f.sync.ResolveFormatRename(f.ctx, f.origin, f.pending()[0].ID, f.format("a").ID, "keep a")
+			f.must(e)
+			ids := changeIDs(choice)
+			if decision == ChangeUndone {
+				f.must(f.sync.Review(f.ctx, f.origin, ids, ChangeApplied, "apply"))
+			}
+			f.must(f.sync.Review(f.ctx, f.origin, ids, decision, "decline merge"))
+			f.must(f.sync.Refresh(f.ctx, merge))
+			if len(f.pending()) != 0 {
+				t.Fatal("declined merge was offered again at the same revision")
+			}
+
+			deleted := merge
+			deleted.Revision = "target disappeared"
+			deleted.Formats = slices.Delete(slices.Clone(merge.Formats), 0, 1)
+			f.must(f.sync.Refresh(f.ctx, deleted))
+			removals := f.pending()
+			var names []string
+			for _, c := range removals {
+				if c.Kind != ItemFormat || len(c.Before) == 0 || len(c.After) != 0 || choiceID(c) != uuid.Nil {
+					t.Fatalf("not an independent removal: %+v", c)
+				}
+				names = append(names, c.ItemID)
+			}
+			slices.Sort(names)
+			if !slices.Equal(names, []string{"a", "b"}) {
+				t.Fatalf("later deletions hidden after %s: %v", decision, names)
+			}
+			f.all(ChangeApplied)
+			got, e := f.sync.AcceptedSnapshot(f.ctx, f.origin)
+			f.must(e)
+			if got.Revision != deleted.Revision {
+				t.Fatalf("not fully accepted: %s", got.Revision)
+			}
+		})
+	}
+}

@@ -11,7 +11,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/KRDucky/curator/internal/customformat"
 	"github.com/KRDucky/curator/internal/guide"
+	"github.com/KRDucky/curator/internal/jobs"
 )
 
 type roundTrip func(*http.Request) (*http.Response, error)
@@ -68,7 +70,7 @@ func TestFetchRejectsUnsupportedSchema(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(body), Request: r}, nil
 	})}
-	if _, e := NewFetcher("Curator/test", client).Fetch(context.Background(), guide.Source{}); e == nil || !strings.Contains(e.Error(), "unsupported Dictionarry schema") {
+	if _, e := NewFetcher("Curator/test", client).Fetch(context.Background(), guide.Source{}); e == nil || !jobs.IsPermanent(e) || !strings.Contains(e.Error(), "unsupported Dictionarry schema") {
 		t.Fatalf("got %v", e)
 	}
 	if n != 2 {
@@ -150,5 +152,65 @@ func TestFetchPinnedCorpus(t *testing.T) {
 	}
 	if n != 3 || s.Revision != sha || len(s.Formats) != 491 || len(s.Profiles) != 22 {
 		t.Fatalf("download result: requests %d rev %s formats %d profiles %d", n, s.Revision, len(s.Formats), len(s.Profiles))
+	}
+}
+
+func TestSameRevisionIntentionalOmissionCache(t *testing.T) {
+	sha := strings.Repeat("a", 40)
+	for _, tc := range []struct {
+		name          string
+		version       int
+		notApplicable bool
+		wantRequests  int
+	}{
+		{"known intentional absence", readerVersion, true, 1},
+		{"older reader", readerVersion - 1, true, 2},
+		{"unreadable item", readerVersion, false, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			n := 0
+			client := &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+				n++
+				if r.URL.String() == databaseRef {
+					return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"object":{"type":"commit","sha":"` + sha + `"}}`))}, nil
+				}
+				return &http.Response{StatusCode: 503, Body: io.NopCloser(strings.NewReader(""))}, nil
+			})}
+			s := guide.Snapshot{Guide: customformat.Dictionarry, Revision: sha, ReaderVersion: tc.version, Problems: []guide.Problem{{App: customformat.Sonarr, Kind: guide.ItemFormat, ItemID: "movie", Item: "movie", Reason: "omitted", NotApplicable: tc.notApplicable}}}
+			got, e := NewFetcher("Curator/test", client).Fetch(context.Background(), guide.Source{Guide: s.Guide, Revision: sha, Snapshot: &s})
+			if n != tc.wantRequests {
+				t.Fatalf("requests %d want %d", n, tc.wantRequests)
+			}
+			if tc.wantRequests == 1 && (e != nil || got.Revision != sha) {
+				t.Fatalf("didn't reuse valid snapshot: %+v %v", got, e)
+			}
+			if tc.wantRequests == 2 && (e == nil || jobs.IsPermanent(e)) {
+				t.Fatalf("transient HTTP failure misclassified: %v", e)
+			}
+		})
+	}
+}
+
+func TestRefusedOperationPermanent(t *testing.T) {
+	sha := strings.Repeat("a", 40)
+	db := zipped(t, map[string]string{"repo/pcd.json": `{"dependencies":{"https://github.com/Dictionarry-Hub/schema":"1.1.0"}}`, "repo/ops/1.refused.sql": "ATTACH ':memory:' AS bad;"})
+	schema := zipped(t, map[string]string{"schema/pcd.json": `{"version":"1.1.0"}`, "schema/ops/0.schema.sql": "CREATE TABLE test(id INTEGER);"})
+	client := &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+		var b io.Reader
+		switch r.URL.String() {
+		case databaseRef:
+			b = strings.NewReader(`{"object":{"type":"commit","sha":"` + sha + `"}}`)
+		case databaseZIP + sha:
+			b = bytes.NewReader(db)
+		case schemaZIP + schemaCommit:
+			b = bytes.NewReader(schema)
+		default:
+			t.Fatalf("unexpected fetch %s", r.URL)
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(b)}, nil
+	})}
+	s, e := NewFetcher("Curator/test", client).Fetch(context.Background(), guide.Source{})
+	if e == nil || !jobs.IsPermanent(e) || s.Revision != "" || !strings.Contains(e.Error(), "1.refused.sql") {
+		t.Fatalf("refused operation not permanently failed: %+v %v", s, e)
 	}
 }

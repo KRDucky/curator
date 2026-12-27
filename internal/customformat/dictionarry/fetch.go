@@ -5,16 +5,19 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"net/http"
 	"path"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/KRDucky/curator/internal/customformat"
 	"github.com/KRDucky/curator/internal/guide"
+	"github.com/KRDucky/curator/internal/jobs"
 )
 
 const (
@@ -23,6 +26,8 @@ const (
 	schemaZIP   = "https://codeload.github.com/Dictionarry-Hub/schema/zip/"
 	// PCD manifests declare the schema version. Only an explicitly supported,
 	// tested version resolves to a pinned immutable commit, never a moving tag.
+	// Bump when decoding semantics change so an unchanged SHA is reread.
+	readerVersion      = 1
 	schemaVersion      = "1.1.0"
 	schemaCommit       = "e1c2bd73d7003f254ad135eeefbbed7b47f095b1"
 	schemaDependency   = "https://github.com/Dictionarry-Hub/schema"
@@ -65,17 +70,17 @@ func (f *Fetcher) get(ctx context.Context, url string, limit int) ([]byte, error
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("Dictionarry download returned HTTP %d", resp.StatusCode)
+		return nil, fmt.Errorf("download Dictionarry: HTTP %d", resp.StatusCode)
 	}
 	if resp.ContentLength > int64(limit) {
-		return nil, fmt.Errorf("Dictionarry response exceeds size limit")
+		return nil, fmt.Errorf("download Dictionarry: response exceeds size limit")
 	}
 	b, e := io.ReadAll(io.LimitReader(resp.Body, int64(limit)+1))
 	if e != nil {
 		return nil, e
 	}
 	if len(b) > limit {
-		return nil, fmt.Errorf("Dictionarry response exceeds size limit")
+		return nil, fmt.Errorf("download Dictionarry: response exceeds size limit")
 	}
 	return b, nil
 }
@@ -99,10 +104,9 @@ func (f *Fetcher) Fetch(ctx context.Context, previous guide.Source) (guide.Snaps
 	if commit.Object.Type != "commit" || len(sha) != 40 || strings.Trim(sha, "0123456789abcdef") != "" {
 		return guide.Snapshot{}, fmt.Errorf("invalid Dictionarry commit reference")
 	}
-	// Empty/non-applicable halves are normal at every Dictionarry release.
-	// Re-read same-SHA copies with problems so Curator parser fixes can recover
-	// any previously unreadable app-specific item.
-	if previous.Guide == customformat.Dictionarry && previous.Revision == sha && previous.Snapshot != nil && len(previous.Snapshot.Problems) == 0 {
+	// Intentional absent halves are not bad downloads. Re-read old reader
+	// versions and snapshots containing genuinely unreadable items.
+	if previous.Guide == customformat.Dictionarry && previous.Revision == sha && previous.Snapshot != nil && previous.Snapshot.Revision == sha && previous.Snapshot.ReaderVersion == readerVersion && !slices.ContainsFunc(previous.Snapshot.Problems, func(p guide.Problem) bool { return !p.NotApplicable }) {
 		return *previous.Snapshot, nil
 	}
 	b, e = f.get(ctx, databaseZIP+sha, maxArchive)
@@ -120,7 +124,7 @@ func (f *Fetcher) Fetch(ctx context.Context, previous guide.Source) (guide.Snaps
 		return guide.Snapshot{}, e
 	}
 	if len(manifest.Dependencies) != 1 || manifest.Dependencies[schemaDependency] != schemaVersion {
-		return guide.Snapshot{}, fmt.Errorf("unsupported Dictionarry schema dependency: %v; Curator supports %s", manifest.Dependencies, schemaVersion)
+		return guide.Snapshot{}, jobs.Permanent(fmt.Errorf("unsupported Dictionarry schema dependency: %v; Curator supports %s", manifest.Dependencies, schemaVersion))
 	}
 	b, e = f.get(ctx, schemaZIP+schemaCommit, maxArchive)
 	if e != nil {
@@ -137,9 +141,16 @@ func (f *Fetcher) Fetch(ctx context.Context, previous guide.Source) (guide.Snaps
 		return guide.Snapshot{}, e
 	}
 	if version.Version != schemaVersion {
-		return guide.Snapshot{}, fmt.Errorf("schema manifest has unexpected version %q", version.Version)
+		return guide.Snapshot{}, jobs.Permanent(fmt.Errorf("schema manifest has unexpected version %q", version.Version))
 	}
-	return ReadContext(ctx, schema, database, sha)
+	snap, e := ReadContext(ctx, schema, database, sha)
+	// Immutable SQL input that fails replay should not download repeatedly.
+	// Cancellation/deadlines remain retryable. A new daily check can still
+	// fetch a new revision (or retry after a Curator update).
+	if e != nil && ctx.Err() == nil && !errors.Is(e, context.Canceled) && !errors.Is(e, context.DeadlineExceeded) {
+		e = jobs.Permanent(e)
+	}
+	return snap, e
 }
 func readManifest(fsys fs.FS, v any) error {
 	f, e := fsys.Open("pcd.json")

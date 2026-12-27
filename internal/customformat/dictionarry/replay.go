@@ -12,9 +12,11 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/KRDucky/curator/internal/guide"
+	"modernc.org/libc"
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
 )
@@ -24,6 +26,9 @@ const (
 	maxInputBytes     = 96 << 20
 	maxOperations     = 5000
 	replayTimeout     = 90 * time.Second
+	// SQLite-owned heap across all replay connections, including sorters and
+	// temporary b-trees. SQLite is used only by the PCD reader in Curator.
+	maxSQLiteHeap = 128 << 20
 )
 
 type operation struct {
@@ -32,7 +37,8 @@ type operation struct {
 	sql   string
 }
 
-// operations reads only immediate numbered SQL files, ordered numerically.
+// operations reads immediate SQL files, ordered numerically. Unnumbered
+// tweaks run last in filename order; schema and base operations stay strict.
 // Reject aliases, links and ambiguous ordering rather than silently selecting
 // an operation. The caller must provide an immutable filesystem while reading.
 func operations(fsys fs.FS, dir string, optional bool, total *int) ([]operation, error) {
@@ -64,6 +70,7 @@ func operations(fsys fs.FS, dir string, optional bool, total *int) ([]operation,
 	}
 	var result []operation
 	seen := map[uint64]bool{}
+	var unnumbered []operation
 	for _, e := range entries {
 		name := e.Name()
 		if !strings.HasSuffix(name, ".sql") {
@@ -74,10 +81,15 @@ func operations(fsys fs.FS, dir string, optional bool, total *int) ([]operation,
 		}
 		prefix, _, ok := strings.Cut(name, ".")
 		n, parseErr := strconv.ParseUint(prefix, 10, 64)
-		if !ok || parseErr != nil || strings.Trim(prefix, "0123456789") != "" || seen[n] {
-			return nil, fmt.Errorf("invalid or duplicate operation number: %s/%s", dir, name)
+		numbered := ok && prefix != "" && strings.Trim(prefix, "0123456789") == ""
+		if numbered {
+			if parseErr != nil || seen[n] {
+				return nil, fmt.Errorf("invalid or duplicate operation number: %s/%s", dir, name)
+			}
+			seen[n] = true
+		} else if dir != "tweaks" {
+			return nil, fmt.Errorf("invalid operation number: %s/%s", dir, name)
 		}
-		seen[n] = true
 		p := dir + "/" + name
 		f, err := fsys.Open(p)
 		if err != nil {
@@ -101,13 +113,18 @@ func operations(fsys fs.FS, dir string, optional bool, total *int) ([]operation,
 			return nil, fmt.Errorf("NUL in operation %s", p)
 		}
 		*total += len(b)
-		result = append(result, operation{p, n, string(b)})
+		if numbered {
+			result = append(result, operation{p, n, string(b)})
+		} else {
+			unnumbered = append(unnumbered, operation{p, 0, string(b)})
+		}
 	}
 	if len(result) == 0 && !optional {
 		return nil, fmt.Errorf("no SQL operations in %s", dir)
 	}
 	slices.SortFunc(result, func(a, b operation) int { return intCompare(a.order, b.order) })
-	return result, nil
+	slices.SortFunc(unnumbered, func(a, b operation) int { return strings.Compare(a.name, b.name) })
+	return append(result, unnumbered...), nil
 }
 func intCompare(a, b uint64) int {
 	if a < b {
@@ -166,7 +183,10 @@ func readWithReplay(ctx context.Context, schema, database fs.FS, revision string
 			}
 			policy.denied = ""
 			if _, err := c.ExecContext(ctx, op.sql); err != nil {
-				return guide.Snapshot{}, fmt.Errorf("Dictionarry %s %s: %w (policy: %s)", layer.name, op.name, err, policy.denied)
+				if ctx.Err() != nil {
+					err = ctx.Err()
+				}
+				return guide.Snapshot{}, fmt.Errorf("replay Dictionarry %s %s: %w (policy: %s)", layer.name, op.name, err, policy.denied)
 			}
 			if lineage.err != nil {
 				return guide.Snapshot{}, fmt.Errorf("%s: identity history: %w", op.name, lineage.err)
@@ -175,6 +195,9 @@ func readWithReplay(ctx context.Context, schema, database fs.FS, revision string
 	}
 	snapshot, err := readSnapshot(ctx, c, lineage, revision)
 	if err != nil {
+		if ctx.Err() != nil {
+			err = ctx.Err()
+		}
 		return guide.Snapshot{}, err
 	}
 	if inspect != nil {
@@ -208,7 +231,7 @@ func (p *replayPolicy) authorize(action sqlite.AuthorizerActionCode, arg1, arg2,
 			switch strings.ToLower(arg2) {
 			case "printf":
 				allowed = p.schema // SQLite uses this internally during ALTER TABLE.
-			case "abs", "cast", "coalesce", "count", "current_timestamp", "current_date", "current_time", "date", "datetime", "glob", "ifnull", "iif", "instr", "json", "json_array", "json_extract", "json_object", "json_valid", "length", "like", "lower", "ltrim", "max", "min", "nullif", "replace", "round", "rtrim", "strftime", "substr", "substring", "sum", "total", "trim", "typeof", "unixepoch", "upper":
+			case "abs", "cast", "char", "coalesce", "group_concat", "count", "current_timestamp", "current_date", "current_time", "date", "datetime", "glob", "ifnull", "iif", "instr", "json", "json_array", "json_extract", "json_object", "json_valid", "length", "like", "lower", "ltrim", "max", "min", "nullif", "replace", "round", "rtrim", "strftime", "substr", "substring", "sum", "total", "trim", "typeof", "unixepoch", "upper":
 				allowed = true
 			}
 		}
@@ -219,7 +242,30 @@ func (p *replayPolicy) authorize(action sqlite.AuthorizerActionCode, arg1, arg2,
 	p.denied = fmt.Sprintf("action %d (%s, %s)", action, arg1, arg2)
 	return sqlite.AuthorizerDeny
 }
+
+// The pure-Go driver is built with SQLITE_DEFAULT_MEMSTATUS=0. Setting
+// hard_heap_limit without enabling memory accounting can report success while
+// imposing no limit at all. Configure once before the first SQLite connection;
+// if another consumer has already initialized SQLite, fail closed.
+var configureSQLiteMemory = sync.OnceValue(func() error {
+	tls := libc.NewTLS()
+	defer tls.Close()
+	// ccgo's varargs ABI uses an eight-byte aligned slot for this integer.
+	args := libc.Xmalloc(tls, 8)
+	if args == 0 {
+		return fmt.Errorf("could not allocate SQLite configuration argument")
+	}
+	defer libc.Xfree(tls, args)
+	if rc := sqlite3.Xsqlite3_config(tls, sqlite3.SQLITE_CONFIG_MEMSTATUS, libc.VaList(args, int32(1))); rc != sqlite3.SQLITE_OK {
+		return fmt.Errorf("could not enable SQLite memory accounting (code %d)", rc)
+	}
+	return nil
+})
+
 func openReplay(ctx context.Context) (*sql.DB, *sql.Conn, *history, *replayPolicy, error) {
+	if err := configureSQLiteMemory(); err != nil {
+		return nil, nil, nil, nil, err
+	}
 	db, err := sql.Open("sqlite", "file::memory:?mode=memory&cache=private&_defensive=1")
 	if err != nil {
 		return nil, nil, nil, nil, err
@@ -234,6 +280,23 @@ func openReplay(ctx context.Context) (*sql.DB, *sql.Conn, *history, *replayPolic
 		c.Close()
 		db.Close()
 		return nil, nil, nil, nil, e
+	}
+	// A database page limit alone does not cover in-memory SQL sorts.
+	// PRAGMA hard_heap_limit is global to this SQLite library and can only
+	// lower the limit. Do not restore it: concurrent replays must share
+	// the ceiling, and no untrusted SQL can change it after authorization.
+	var heapLimit int64
+	if e := c.QueryRowContext(ctx, fmt.Sprintf("PRAGMA hard_heap_limit=%d", maxSQLiteHeap)).Scan(&heapLimit); e != nil {
+		return fail(fmt.Errorf("set SQLite heap limit: %w", e))
+	}
+	if e := c.QueryRowContext(ctx, "PRAGMA hard_heap_limit").Scan(&heapLimit); e != nil || heapLimit <= 0 || heapLimit > maxSQLiteHeap {
+		return fail(fmt.Errorf("could not verify SQLite heap limit (%d): %v", heapLimit, e))
+	}
+	tls := libc.NewTLS()
+	used := sqlite3.Xsqlite3_memory_used(tls)
+	tls.Close()
+	if used <= 0 || used > maxSQLiteHeap {
+		return fail(fmt.Errorf("could not verify SQLite memory accounting (%d bytes)", used))
 	}
 	for _, pragma := range []string{"PRAGMA foreign_keys=ON", "PRAGMA temp_store=MEMORY", "PRAGMA trusted_schema=OFF", "PRAGMA max_page_count=16384", "PRAGMA cache_size=-8192"} {
 		if _, e := c.ExecContext(ctx, pragma); e != nil {

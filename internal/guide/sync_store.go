@@ -31,7 +31,14 @@ type ProfileSync interface {
 	// writes. Profile.Scores are final; score sets only supply group-added
 	// formats. Recalculate guide-driven scores/overlaps (including mixed
 	// guides), preserve explicit user overrides, and return deterministic
-	// active-profile effects. A failure rolls back the batch.
+	// active-profile effects. Re-derive guide scores of ALL linked profiles
+	// by logical ID from the accepted after.Profiles, even when template JSON
+	// is unchanged: an occupied-target rename can transfer that logical ID
+	// to another UUID without calling ApplyGuideProfile. During reconciliation
+	// a retiring row may have a temporary rename-retirement: ID; exclude it
+	// from logical-ID resolution and user-visible effects. Explicit user UUID
+	// references are protected by GuardFormatRemoval, never silently moved.
+	// A failure rolls back the batch.
 	ReconcileGuide(context.Context, bun.IDB, Snapshot, Snapshot) ([]ProfileEffect, error)
 }
 
@@ -199,7 +206,7 @@ func (s *Sync) AcceptedSnapshotTx(ctx context.Context, tx bun.Tx, origin customf
 		if e != nil {
 			return Snapshot{}, e
 		}
-		same := len(items) == len(m) && !slices.ContainsFunc(src.Snapshot.Problems, func(p Problem) bool { return p.Kind.valid() })
+		same := len(items) == len(m) && !slices.ContainsFunc(src.Snapshot.Problems, func(p Problem) bool { return p.Kind.valid() && !p.NotApplicable })
 		for _, i := range items {
 			if !equalContent(i.Content, m[keyOf(i)].Content) {
 				same = false
@@ -290,6 +297,11 @@ func (s *Sync) refresh(ctx context.Context, snapshot Snapshot, expected *string,
 		}
 		decided := map[itemKey]Change{}
 		for _, c := range history {
+			// A grouped retirement is a decision about the merge, not an
+			// independent removal. Never let it suppress a later deletion.
+			if group := choiceID(c); group != uuid.Nil && group != c.ID {
+				continue
+			}
 			if _, ok := decided[changeKey(c)]; !ok {
 				decided[changeKey(c)] = c
 			}

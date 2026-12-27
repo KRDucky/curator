@@ -442,3 +442,54 @@ func TestRenamedFormatRemovalStillProtectsEditsAndReferences(t *testing.T) {
 	p.blocked = uuid.Nil
 	f.all(ChangeApplied)
 }
+
+func TestNotApplicableIsReviewableRemoval(t *testing.T) {
+	base := formatOnlySnapshot()
+	base.ScoreSets = nil
+	next := formatOnlySnapshot()
+	next.ScoreSets = nil
+	next.Revision = "app applicability changed"
+	// b is no longer applicable in Radarr; Sonarr's independent items remain.
+	next.Formats = slices.Delete(next.Formats, 1, 2)
+	next.Problems = []Problem{{App: customformat.Radarr, Kind: ItemFormat, ItemID: "b", Item: "b", Reason: "no applicable conditions", NotApplicable: true}}
+	if e := next.Validate(); e != nil {
+		t.Fatal(e)
+	}
+	changes, e := plan(next, itemsMap(t, base), nil)
+	if e != nil || len(changes) != 1 || changes[0].ItemID != "b" || len(changes[0].After) != 0 {
+		t.Fatalf("expected reviewable b retirement: %+v %v", changes, e)
+	}
+	// An unsupported or malformed condition, however, must preserve b.
+	next.Problems[0].NotApplicable = false
+	changes, e = plan(next, itemsMap(t, base), nil)
+	if e != nil || len(changes) != 0 {
+		t.Fatalf("unreadable format became a removal: %+v %v", changes, e)
+	}
+}
+
+func TestNotApplicableAcceptedRevisionPostgres(t *testing.T) {
+	f := newReviewFixture(t, testProfiles{})
+	base := formatOnlySnapshot()
+	base.ScoreSets = nil
+	f.must(f.sync.Refresh(f.ctx, base))
+	f.all(ChangeApplied)
+	next := base
+	next.Revision = "not applicable"
+	next.Formats = slices.Delete(slices.Clone(base.Formats), 1, 2)
+	next.Problems = []Problem{{App: customformat.Radarr, Kind: ItemFormat, ItemID: "b", Item: "b", Reason: "no applicable conditions", NotApplicable: true}}
+	f.must(f.sync.Refresh(f.ctx, next))
+	mixed, e := f.sync.AcceptedSnapshot(f.ctx, f.origin)
+	f.must(e)
+	if mixed.Revision != "accepted-mixed" {
+		t.Fatal("unreviewed retirement was fully accepted")
+	}
+	if cs := f.pending(); len(cs) != 1 || cs[0].ItemID != "b" || len(cs[0].After) > 0 {
+		t.Fatalf("missing explicit removal: %+v", cs)
+	}
+	f.all(ChangeApplied)
+	accepted, e := f.sync.AcceptedSnapshot(f.ctx, f.origin)
+	f.must(e)
+	if accepted.Revision != next.Revision || len(accepted.Formats) != len(next.Formats) {
+		t.Fatalf("fully accepted snapshot has wrong revision: %+v", accepted)
+	}
+}

@@ -30,14 +30,16 @@ import (
 //
 // Items refer to each other by guide ID within the same App.
 type Snapshot struct {
-	Guide        customformat.Origin `json:"guide"`
-	Revision     string              `json:"revision"` // the guide's Git commit
-	Formats      []Format            `json:"formats"`
-	ScoreSets    []ScoreSet          `json:"score_sets"`
-	Profiles     []Profile           `json:"profiles"`
-	Groups       []Group             `json:"groups"`
-	Conflicts    []Conflict          `json:"conflicts"`
-	QualitySizes []QualitySizes      `json:"quality_sizes"`
+	Guide    customformat.Origin `json:"guide"`
+	Revision string              `json:"revision"` // the guide's Git commit
+	// ReaderVersion invalidates cached snapshots when the reader changes.
+	ReaderVersion int            `json:"reader_version,omitempty"`
+	Formats       []Format       `json:"formats"`
+	ScoreSets     []ScoreSet     `json:"score_sets"`
+	Profiles      []Profile      `json:"profiles"`
+	Groups        []Group        `json:"groups"`
+	Conflicts     []Conflict     `json:"conflicts"`
+	QualitySizes  []QualitySizes `json:"quality_sizes"`
 	// Problems are the parts that couldn't be used, each with its reason.
 	Problems []Problem `json:"problems"`
 }
@@ -138,13 +140,17 @@ type Problem struct {
 	App    customformat.App `json:"app,omitempty"` // "" when it concerns both
 	Item   string           `json:"item"`
 	Reason string           `json:"reason"`
-	// Kind and ItemID identify a placed-but-unusable item, so sync never
-	// mistakes it for a deletion. Both are set together, within App.
+	// Kind and ItemID identify a scoped omission. Unreadable items keep
+	// their last accepted copy; NotApplicable marks an intentional absence.
+	// Both identity fields are set together, within App.
 	Kind   ItemKind `json:"kind,omitempty"`
 	ItemID string   `json:"item_id,omitempty"`
 	// RenamedFrom preserves proven format/profile lineage even when the
 	// new contents cannot be parsed. It has the same rules as Format.RenamedFrom.
 	RenamedFrom []string `json:"renamed_from,omitempty"`
+	// NotApplicable is true only for a Dictionarry format with no conditions
+	// for this app. Its last accepted copy may be offered for removal.
+	NotApplicable bool `json:"not_applicable,omitempty"`
 }
 
 type key struct {
@@ -166,6 +172,9 @@ func (s Snapshot) Validate() error {
 	for _, p := range s.Problems {
 		if p.Item == "" || p.Reason == "" {
 			return errors.New("a problem needs an item and a reason")
+		}
+		if p.NotApplicable && (s.Guide != customformat.Dictionarry || p.Kind != ItemFormat || !p.App.Valid() || p.ItemID == "") {
+			return fmt.Errorf("invalid not-applicable problem for %q", p.Item)
 		}
 		if p.Kind == "" && p.ItemID == "" {
 			if len(p.RenamedFrom) > 0 {

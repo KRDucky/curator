@@ -25,7 +25,7 @@ type reader struct {
 }
 
 func readSnapshot(ctx context.Context, c *sql.Conn, h *history, revision string) (guide.Snapshot, error) {
-	r := reader{ctx: ctx, conn: c, history: h, snap: guide.Snapshot{Guide: customformat.Dictionarry, Revision: revision}, formats: map[customformat.App]map[string]bool{}, notApplicable: map[customformat.App]map[string]bool{}}
+	r := reader{ctx: ctx, conn: c, history: h, snap: guide.Snapshot{Guide: customformat.Dictionarry, Revision: revision, ReaderVersion: readerVersion}, formats: map[customformat.App]map[string]bool{}, notApplicable: map[customformat.App]map[string]bool{}}
 	for _, app := range customformat.Apps {
 		r.formats[app] = map[string]bool{}
 		r.notApplicable[app] = map[string]bool{}
@@ -36,7 +36,7 @@ func readSnapshot(ctx context.Context, c *sql.Conn, h *history, revision string)
 		}
 	}
 	if err := r.snap.Validate(); err != nil {
-		return guide.Snapshot{}, fmt.Errorf("Dictionarry snapshot: %w", err)
+		return guide.Snapshot{}, fmt.Errorf("validate Dictionarry snapshot: %w", err)
 	}
 	return r.snap, nil
 }
@@ -127,28 +127,13 @@ func (r *reader) readFormats() error {
 			if rename != 0 && rename != 1 {
 				bad = fmt.Errorf("invalid include_in_rename")
 			}
-			for _, c := range all[n] {
-				if c.app != "all" && c.app != "sonarr" && c.app != "radarr" {
-					bad = fmt.Errorf("condition %q has unknown app %q", c.name, c.app)
-					break
-				}
-				if c.app != "all" && c.app != string(app) {
-					continue
-				}
-				// These are app-specific by definition, as in Profilarr's transformer.
-				if c.app == "all" && ((app == customformat.Sonarr && (c.typ == "quality_modifier" || c.typ == "edition" || c.typ == "year")) || (app == customformat.Radarr && c.typ == "release_type")) {
-					continue
-				}
-				v, e := c.convert(app)
-				if e != nil {
-					bad = fmt.Errorf("condition %q: %w", c.name, e)
-					break
-				}
-				f.Definition.Conditions = append(f.Definition.Conditions, v)
+			if bad == nil {
+				f.Definition.Conditions, bad = convertConditions(all[n], app)
 			}
 			if bad == nil && len(f.Definition.Conditions) == 0 {
 				r.notApplicable[app][n] = true
-				bad = fmt.Errorf("no applicable conditions for %s; would match every release", app)
+				r.snap.Problems = append(r.snap.Problems, guide.Problem{App: app, Kind: guide.ItemFormat, ItemID: n, Item: n, RenamedFrom: old, NotApplicable: true, Reason: fmt.Sprintf("no applicable conditions for %s; would match every release", app)})
+				continue
 			}
 			if bad == nil {
 				bad = f.Definition.Validate(app)
@@ -166,6 +151,34 @@ func (r *reader) readFormats() error {
 		return nil
 	})
 }
+
+// convertConditions returns no partial list on a malformed applicable condition.
+// An empty, successfully converted list means the format has no app-specific
+// conditions; it is not the same as a failure.
+func convertConditions(conditions []pcdCondition, app customformat.App) ([]customformat.Condition, error) {
+	var result []customformat.Condition
+	for _, c := range conditions {
+		if c.app != "all" && c.app != "sonarr" && c.app != "radarr" {
+			return nil, fmt.Errorf("condition %q has unknown app %q", c.name, c.app)
+		}
+		if c.app != "all" && c.app != string(app) {
+			continue
+		}
+		// Profilarr excludes quality_modifier for Sonarr and release_type
+		// for Radarr. Edition/year stay applicable when marked all;
+		// conversion must fail rather than silently broadening a match.
+		if c.app == "all" && ((app == customformat.Sonarr && c.typ == "quality_modifier") || (app == customformat.Radarr && c.typ == "release_type")) {
+			continue
+		}
+		v, e := c.convert(app)
+		if e != nil {
+			return nil, fmt.Errorf("condition %q: %w", c.name, e)
+		}
+		result = append(result, v)
+	}
+	return result, nil
+}
+
 func normalized(s string) string {
 	return strings.NewReplacer("-", "_", " ", "_").Replace(strings.ToLower(s))
 }
@@ -218,7 +231,7 @@ func (c pcdCondition) convert(app customformat.App) (customformat.Condition, err
 		if app == customformat.Sonarr {
 			v.Modifier = m
 		} else if m != "none" {
-			return v, fmt.Errorf("Radarr has no compound source %q", c.source.String)
+			return v, fmt.Errorf("compound source %q is unsupported by Radarr", c.source.String)
 		}
 	case customformat.TypeResolution:
 		n, e := strconv.Atoi(strings.TrimSuffix(strings.ToLower(c.resolution.String), "p"))
@@ -412,7 +425,7 @@ func (r *reader) profileLanguage(p *guide.Profile) error {
 			return fmt.Errorf("unknown profile language %q", n)
 		}
 		if _, ok = l.RadarrID(); !ok {
-			return fmt.Errorf("Radarr cannot represent language %q", n)
+			return fmt.Errorf("language %q cannot be represented by Radarr", n)
 		}
 		p.Settings.Language = l.Key
 		return nil

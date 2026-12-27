@@ -76,7 +76,7 @@ func validateRenameScoreTransitions(before, after map[itemKey]Item, changes []Ch
 			addPending(f.App, f.GuideID, f.RenamedFrom)
 		}
 		for _, p := range source.Problems {
-			if p.Kind == ItemFormat {
+			if p.Kind == ItemFormat && !p.NotApplicable {
 				addPending(p.App, p.ItemID, p.RenamedFrom)
 				for _, old := range p.RenamedFrom {
 					unreadable[formatRename{app: p.App, from: old, to: p.ItemID}] = p.Reason
