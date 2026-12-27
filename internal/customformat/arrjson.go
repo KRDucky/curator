@@ -22,12 +22,14 @@ import (
 	"github.com/KRDucky/curator/internal/parser/quality"
 )
 
-// implementations maps condition types to the apps' class names.
-var implementations = []struct {
+type implementationName struct {
 	name string
 	typ  ConditionType
 	only App // "" when both apps have it
-}{
+}
+
+// implementations maps condition types to the apps' class names.
+var implementations = []implementationName{
 	{"ReleaseTitleSpecification", TypeReleaseTitle, ""},
 	{"ReleaseGroupSpecification", TypeReleaseGroup, ""},
 	{"EditionSpecification", TypeEdition, Radarr},
@@ -188,14 +190,20 @@ func parseCondition(app App, m object) Condition {
 	bad := func(format string, a ...any) Condition {
 		return Condition{Name: c.Name, Type: TypeUnsupported, Negate: c.Negate, Required: c.Required, Problem: fmt.Sprintf(format, a...)}
 	}
-	var ok bool
-	if c.Name, ok = m["name"].(string); !ok && m["name"] != nil {
+	// All three are read before any is refused: whether the condition is
+	// required decides what an unreadable one does to the format.
+	name, nameOK := m["name"].(string)
+	negate, negateOK := readBool(m, "negate")
+	required, requiredOK := readBool(m, "required")
+	// One that may be required counts as required, or the format could be met
+	// without it.
+	c.Name, c.Negate, c.Required = name, negate, required || !requiredOK
+	switch {
+	case !nameOK && m["name"] != nil:
 		return bad("its name isn't text")
-	}
-	if c.Negate, ok = readBool(m, "negate"); !ok {
+	case !negateOK:
 		return bad("negate isn't true or false")
-	}
-	if c.Required, ok = readBool(m, "required"); !ok {
+	case !requiredOK:
 		return bad("required isn't true or false")
 	}
 	impl, _ := m["implementation"].(string)

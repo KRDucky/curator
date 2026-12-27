@@ -2,8 +2,9 @@
 // as they do under .NET's System.Text.RegularExpressions.
 //
 // Release names come from indexers and are untrusted, so every pattern runs
-// with a match timeout. A timed-out match counts as no match, which is the
-// same outcome as a name the pattern doesn't recognise.
+// with a match timeout. For Regex, Curator's own patterns, a timed-out match
+// counts as no match, which is the same outcome as a name the pattern doesn't
+// recognise. Pattern is for patterns from guides and users, and reports it.
 package rx
 
 import (

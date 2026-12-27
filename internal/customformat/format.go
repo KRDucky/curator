@@ -127,9 +127,22 @@ type Edits struct {
 	Name                *string `json:"name,omitempty"`
 	IncludeWhenRenaming *bool   `json:"include_when_renaming,omitempty"`
 	// Conditions replaces the whole list. Conditions have no ID and may
-	// share a name, so single ones can't be followed across an update.
+	// share a name, so single ones can't be followed across an update. Set it
+	// with Format.EditConditions, which keeps FixAt right.
 	Conditions []Condition `json:"conditions,omitempty"`
+	// FixAt says which of Conditions a Curator fix belongs to: the one that
+	// was still the guide's own when the list was saved, or that the user
+	// chose (Format.AttachFix). Else FixReplaced or FixUnclear. nil: not
+	// recorded, or the format has no fix.
+	FixAt *int `json:"fix_at,omitempty"`
 }
+
+// The values of Edits.FixAt when no condition gets the fix. Both stay until
+// the user decides otherwise.
+const (
+	FixReplaced = -1 // the user changed or removed the guide's, so theirs wins
+	FixUnclear  = -2 // several of the user's conditions could be the guide's
+)
 
 // Edited reports whether the user has changed the guide's format.
 func (f Format) Edited() bool {
@@ -168,6 +181,10 @@ func (f Format) Validate() error {
 	if err := f.Definition.Validate(f.App); err != nil {
 		return err
 	}
+	if e := f.Edits; e != nil && e.FixAt != nil && *e.FixAt != FixReplaced && *e.FixAt != FixUnclear &&
+		(*e.FixAt < 0 || *e.FixAt >= len(e.Conditions) || !fixable(e.Conditions[*e.FixAt])) {
+		return fmt.Errorf("the edits put a Curator fix on condition %d, which can't have one", *e.FixAt+1)
+	}
 	return f.Effective().Validate(f.App)
 }
 
@@ -181,6 +198,10 @@ type Definition struct {
 	// trash_scores or an app's own ID). Only ArrJSON uses it, and the typed
 	// fields win over it.
 	Raw json.RawMessage `json:"raw,omitempty"`
+	// FormerIDs are the guide IDs the format had before the guide renamed it
+	// (guide.Format.RenamedFrom), so that a Curator fix follows it. Only a
+	// guide's own definition has any.
+	FormerIDs []string `json:"former_ids,omitempty"`
 }
 
 // Validate checks the name and that every condition is one app has.

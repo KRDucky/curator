@@ -50,9 +50,9 @@ var (
 	// as "[Group] Title (2016) [BD 1080p HEVC FLAC]" became BR-DISK, which
 	// TRaSH profiles block. A disc now also needs disc evidence: Blu-ray or
 	// HD-DVD spelled out, BDMV, ISO, BD25/50/66/100, BD-R, UHD-50 and the
-	// like, COMPLETE, Disc, BR-DISK or 3D BD; and 1080p with HEVC anywhere
-	// is an encode (no 1080p Blu-ray disc uses HEVC).
-	curatorDiscEvidence = rx.I(`\b(?:Blu[-_. ]?ray|HD[-_. ]?DVD|BDMV|ISO|(?:BD|UHD)[-_. ]?(?:25|50|66|100|ISO)|BD[-_. ]?R|BR[-_. ]?DISK|3D[-_. ]?BD|COMPLETE|Dis[ck])\b`)
+	// like, COMPLETE, UNTOUCHED, Disc, BR-DISK or 3D BD; and 1080p with HEVC
+	// anywhere is an encode (no 1080p Blu-ray disc uses HEVC).
+	curatorDiscEvidence = rx.I(`\b(?:Blu[-_. ]?ray|HD[-_. ]?DVD|BDMV|ISO|(?:BD|UHD)[-_. ]?(?:25|50|66|100|ISO)|BD[-_. ]?R|BR[-_. ]?DISK|3D[-_. ]?BD|COMPLETE|UNTOUCHED|Dis[ck])\b`)
 	curator1080p        = rx.I(`\b1080[pi]\b`)
 	curatorHEVC         = rx.I(`\bHEVC\b`)
 	radarrProperRegex   = rx.I(`\b(?<proper>proper)\b`)

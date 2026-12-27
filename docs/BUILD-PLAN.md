@@ -267,7 +267,7 @@ Shared rules:
 - `Preferences` and `Recommendation`: what the wizard logic takes and returns.
 - Migration 00010. Every format keeps its source (TRaSH, Dictionarry or the user), its guide ID, and the user's changes apart from the guide's own values. The default guide is a stored setting, TRaSH unless changed.
 - **Acceptance:** Codex has reviewed the types; Sonarr and Radarr JSON reads and writes without loss, unknown fields included; the migration goes up, down and up.
-- Written 2026-12-26. Codex's first review found four gaps, fixed the same day: ancillary guide changes, explicit profile edits, rename history, and conditions an app doesn't have. Three smaller validation gaps found by Graphify were closed too: preferred sizes, repeated formats in an overlap, and overrides. Awaiting re-review. The contract is below.
+- Written 2026-12-26. Codex's first review found four gaps, fixed the same day: ancillary guide changes, explicit profile edits, rename history, and conditions an app doesn't have. Three smaller validation gaps found by Graphify were closed too: preferred sizes, repeated formats in an overlap, and overrides. Merged in PR #18. The contract is below.
 
 #### The contract
 The Go doc comments are the full reference. This is what each package holds and the rules that aren't obvious from the types.
@@ -301,7 +301,7 @@ Migration 00010 has four tables: `custom_formats`, `guide_sources`, `guide_accep
 
 Planned entry points, to be written in the tasks named:
 - `trash.Read(fsys fs.FS, revision string) (guide.Snapshot, error)` (3) and `dictionarry.Read(schema, database fs.FS, revision string) (guide.Snapshot, error)` (4)
-- `customformat.Evaluate(Format, Release) MatchResult`, with patterns compiled beforehand (2)
+- `customformat.Evaluate(Format, Release) MatchResult` for one release; `NewMatcher(Format, FixesOff)` keeps the patterns compiled for many (2, written)
 - `recommend.Questions() []Question` and `recommend.Recommend(Preferences, guide.Snapshot, []customformat.Format, *profile.Profile) (Recommendation, error)` (7)
 
 ### Task 2: Format evaluation (M) — Claude
@@ -309,6 +309,16 @@ Planned entry points, to be written in the tasks named:
 - .NET regex through `internal/parser/rx`. A pattern that won't compile is refused on save. One that times out is reported in the trace, never silently "no match", or a block rule could fail open.
 - "Curator fix" layer: BR-DISK and Full Disc first, each switchable, with the original pattern and corpus cases.
 - **Acceptance:** table tests for every condition type, and the corpus gives the formats the guides intend.
+- Written 2026-12-26. What other packages need to know:
+  - **Whoever saves a format calls `Definition.CheckPatterns()` after `Validate`**, and refuses it on an error. An importer leaves the format out, with a `Problem`. `Validate` still doesn't compile. A stored pattern that doesn't compile is `Undecided`, never "no match".
+  - **A pattern that compiles means the same as in .NET.** Refused besides what .NET refuses: Unicode blocks (`\p{IsGreek}`), which the engine lacks, and syntax only the engine has (`\x{53}`, `\pL`, `(?u)`). Emoji count as two characters, as in .NET. Each match may take 100 ms.
+  - **`NotMet` and `Met` are final.** They are returned only when no undecided condition could change them; otherwise the format is `Undecided` and names the condition.
+  - **Unknown facts follow the apps:** an unknown size, year or original language isn't met, so it is met when negated. A missing release group matches no pattern; a missing edition matches as empty text.
+  - **One difference from the apps:** for a file, they match a title pattern against the original release name and the file's current name. Curator matches only the name in `Release.Parsed`.
+  - **Curator fixes** (`br-disk`, `full-disc`) are applied when matching and never stored in the format. Each is a setting, `customformat.fix.<id>`, on unless turned off (`Store.FixesOff`, `Store.SetFix`). A fix outranks the guide (Ian, 2026-12-27): it is tied to the format's guide ID and stays in effect when the guide changes its pattern. Only the switch, or the user's own edit of that pattern, sets it aside. `Format.Fix` gives the reason and the guide's current pattern to show, `Format.WhyNotFixed` why it isn't used; a match result says so too.
+  - **Save an edited condition list with `Format.EditConditions`.** It records in `Edits.FixAt` which condition is still the guide's own, so a fix survives unrelated edits and later guide updates, and never touches a condition the user wrote. Once the user has replaced it, or Curator can't tell which one it was, the fix stays off, even if a pattern equals the guide's again. Only an explicit choice brings it back: `Format.AttachFix`, or clearing the list. A guide update writes only `Definition` and leaves `Edits` as they are.
+  - **A renamed Dictionarry format keeps its fix** through `Definition.FormerIDs`: the importer copies `guide.Format.RenamedFrom` into it.
+  - **An unreadable condition keeps its `required`.** If that is what can't be read, it counts as required, so the format can't be met without it.
 
 ### Task 3: TRaSH importer and sync (M) — Codex
 - Follow the guide repo's `metadata.json`: formats, profiles, score sets, groups, quality sizes and conflicts, for both Sonarr and Radarr.
