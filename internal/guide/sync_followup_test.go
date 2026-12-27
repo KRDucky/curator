@@ -44,7 +44,7 @@ func TestUnreadableRenameProtectsEarlierAcceptedNames(t *testing.T) {
 	if e = changeContent(next, cs[0], false); e != nil {
 		t.Fatal(e)
 	}
-	if e = validateRenameScoreTransitions(catalog, next, cs, false, &s); e == nil || !strings.Contains(e.Error(), "same review") {
+	if e = validateRenameScoreTransitions(catalog, next, cs, false, &s); e == nil || !strings.Contains(e.Error(), "unreadable") || !strings.Contains(e.Error(), "bad pattern") {
 		t.Fatalf("unreadable rename lost score: %v", e)
 	}
 	// Recovery at the same SHA offers a rename, not an add/remove pair.

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/KRDucky/curator/internal/customformat"
+	"github.com/google/uuid"
 )
 
 type formatRename struct {
@@ -26,6 +27,20 @@ type formatRename struct {
 func validateRenameScoreTransitions(before, after map[itemKey]Item, changes []Change, undo bool, source *Snapshot) error {
 	var selected []formatRename
 	for _, c := range changes {
+		// Losing aliases are explicit retirements, but must not silently
+		// drop accepted scores either. The occupied target name (if any)
+		// stays a valid score key for the chosen continuing UUID.
+		if !undo && choiceID(c) != uuid.Nil && c.Kind == ItemFormat && len(c.After) == 0 {
+			old, e := itemFrom(ItemFormat, c.Before)
+			if e != nil {
+				return e
+			}
+			for _, parent := range changes {
+				if parent.ID == choiceID(c) && parent.ItemID != old.ID {
+					selected = append(selected, formatRename{app: c.App, from: old.ID, to: parent.ItemID})
+				}
+			}
+		}
 		if c.Kind != ItemFormat || len(prior(c, undo)) == 0 || len(target(c, undo)) == 0 {
 			continue
 		}
@@ -44,6 +59,7 @@ func validateRenameScoreTransitions(before, after map[itemKey]Item, changes []Ch
 	// A score-set-only review must not move a scored ID to the new name
 	// while the old format is still the accepted identity.
 	var pending []formatRename
+	unreadable := map[formatRename]string{}
 	addPending := func(app customformat.App, id string, old []string) {
 		for _, former := range old {
 			k := itemKey{app, ItemFormat, former}
@@ -62,6 +78,9 @@ func validateRenameScoreTransitions(before, after map[itemKey]Item, changes []Ch
 		for _, p := range source.Problems {
 			if p.Kind == ItemFormat {
 				addPending(p.App, p.ItemID, p.RenamedFrom)
+				for _, old := range p.RenamedFrom {
+					unreadable[formatRename{app: p.App, from: old, to: p.ItemID}] = p.Reason
+				}
 			}
 		}
 	}
@@ -148,6 +167,9 @@ func validateRenameScoreTransitions(before, after map[itemKey]Item, changes []Ch
 				if _, transfers := next.Scores[r.to]; !transfers {
 					continue
 				}
+			}
+			if reason := unreadable[r]; reason != "" {
+				return fmt.Errorf("%s score set %q cannot change the score for %q: renamed format %q is unreadable: %s", r.app, k.id, r.from, r.to, reason)
 			}
 			return fmt.Errorf("%s score set %q needs the format rename %q → %q in the same review", r.app, k.id, r.from, r.to)
 		}

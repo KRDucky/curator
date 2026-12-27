@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/KRDucky/curator/internal/customformat"
+	"github.com/KRDucky/curator/internal/customformat/dictionarry"
 	"github.com/KRDucky/curator/internal/customformat/trash"
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/guide"
@@ -16,7 +17,8 @@ import (
 func setupGuideJobs(ctx context.Context, d *db.DB, runner *jobs.Runner) error {
 	sync := guide.NewSync(guide.NewStore(d), nil)
 	fetch := trash.NewFetcher("Curator/"+Version(), nil)
-	downloads, err := guide.NewDownloads(sync, map[customformat.Origin]guide.FetchFunc{customformat.TRaSH: fetch.Fetch})
+	dictionary := dictionarry.NewFetcher("Curator/"+Version(), nil)
+	downloads, err := guide.NewDownloads(sync, map[customformat.Origin]guide.FetchFunc{customformat.TRaSH: fetch.Fetch, customformat.Dictionarry: dictionary.Fetch})
 	if err != nil {
 		return err
 	}

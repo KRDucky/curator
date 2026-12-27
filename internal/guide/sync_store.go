@@ -299,7 +299,7 @@ func (s *Sync) refresh(ctx context.Context, snapshot Snapshot, expected *string,
 			return e
 		}
 		for _, c := range pending {
-			if strings.HasPrefix(c.Reason, offeredAgainPrefix) {
+			if strings.HasPrefix(c.Reason, offeredAgainPrefix) || choiceID(c) == c.ID {
 				if old, ok := decided[changeKey(c)]; ok && equalContent(old.After, c.After) {
 					delete(decided, changeKey(c))
 				}
@@ -309,13 +309,17 @@ func (s *Sync) refresh(ctx context.Context, snapshot Snapshot, expected *string,
 		if e != nil {
 			return e
 		}
+		changes, e = keepChoices(changes, pending, catalog, snapshot.Revision)
+		if e != nil {
+			return e
+		}
 		byKey := map[itemKey]Change{}
 		for _, c := range changes {
 			byKey[changeKey(c)] = c
 		}
 		for _, old := range pending {
 			next, ok := byKey[changeKey(old)]
-			if ok && equalContent(old.Before, next.Before) && equalContent(old.After, next.After) {
+			if ok && choiceID(old) == choiceID(next) && equalContent(old.Before, next.Before) && equalContent(old.After, next.After) {
 				if old.Blocked != next.Blocked {
 					if _, e = tx.NewUpdate().Model((*Change)(nil)).Set("blocked = ?", next.Blocked).Where("id = ?", old.ID).Exec(ctx); e != nil {
 						return e
@@ -413,6 +417,10 @@ func (s *Sync) review(ctx context.Context, origin customformat.Origin, ids []uui
 			changes = append(changes, c)
 		}
 		undo := decision == ChangeUndone
+		if e = requireChoiceGroups(ctx, tx, origin, changes); e != nil {
+			return e
+		}
+		orderChoices(changes, undo)
 		if decision != ChangeSkipped {
 			catalog, e := acceptedCatalog(ctx, tx, origin)
 			if e != nil {
@@ -442,6 +450,10 @@ func (s *Sync) review(ctx context.Context, origin customformat.Origin, ids []uui
 				return fmt.Errorf("applying or undoing guide changes requires the M5.5 profile writer")
 			}
 
+			staged, e := stageChoiceRetirements(ctx, tx, changes, undo)
+			if e != nil {
+				return e
+			}
 			// Upsert formats first, then apply profile and ancillary changes, then
 			// guard and remove formats. Any failure rolls back the entire batch.
 			for _, c := range changes {
@@ -478,6 +490,9 @@ func (s *Sync) review(ctx context.Context, origin customformat.Origin, ids []uui
 			result.Effects = append(result.Effects, effects...)
 			for _, c := range changes {
 				if c.Kind == ItemFormat && len(target(c, undo)) == 0 {
+					if physical, ok := staged[c.ID]; ok {
+						c = physical
+					}
 					if e = s.writeFormat(ctx, tx, c, undo); e != nil {
 						return e
 					}
@@ -498,6 +513,11 @@ func (s *Sync) review(ctx context.Context, origin customformat.Origin, ids []uui
 			auditReason := reason
 			if undo {
 				auditReason = "Applied: " + c.Reason + "; undone: " + reason
+			}
+			if id := choiceID(c); id != uuid.Nil {
+				auditReason = choiceReason(id, c.Reason+"; "+string(decision)+": "+reason)
+			} else if strings.HasPrefix(auditReason, choicePrefix) {
+				auditReason = "Reviewed: " + auditReason
 			}
 			if _, e = tx.NewUpdate().Model((*Change)(nil)).Set("state = ?", decision).Set("reason = ?", auditReason).Set("decided_at = clock_timestamp()").Where("id = ?", c.ID).Exec(ctx); e != nil {
 				return e
