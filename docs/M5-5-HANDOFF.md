@@ -1,6 +1,6 @@
 # M5.5 handoff: quality profiles and guide integration
 
-Base: `e500bff` (PR #21 merged). Branch `m5-5-5-claude`. No M5.6, M5.7 or UI work is included, and no Codex-owned package is changed.
+Base: `main` at `0cd5ece` (PR #23 merged). Branch `m5-5-5-claude`. No M5.6, M5.7 or UI work is included, and no Codex-owned package is changed.
 
 ## What is new
 
@@ -114,7 +114,7 @@ One existing check moved. `Validate` refused more than one scoring format in an 
 
 ### The 27 regression tests
 
-26 were asked for. The 27th came from a last self-review: a guide with a penalty and a bonus on the same releases could still lose the penalty. "Before" is the same test run on `05805bd` (PostgreSQL 18). 19 failed there; the other 8 cover what already worked. All 27 pass on `517d0ea`, on both PostgreSQL versions. They are in `internal/profile` (`overlap_test.go`, `store_test.go`) and `internal/profile/guidesync/switch_test.go`.
+26 were asked for. The 27th came from a last self-review: a guide with a penalty and a bonus on the same releases could still lose the penalty. "Before" is the same test run on `05805bd` (PostgreSQL 18). 19 failed there; the other 8 cover what already worked. All 27 pass on `498f23c`, on both PostgreSQL versions. They are in `internal/profile` (`overlap_test.go`, `store_test.go`) and `internal/profile/guidesync/switch_test.go`.
 
 | # | Test | Before | What went wrong before | After, PG15 | After, PG18 |
 |---|---|---|---|---|---|
@@ -134,16 +134,16 @@ One existing check moved. `Validate` refused more than one scoring format in an 
 | 14 | `TestReviewedOverlapInvalidatedWhenDictionarryConditionsChange` | failed | 100 instead of 130 after the change | passed, 0.00s | passed, 0.00s |
 | 15 | `TestReviewedOverlapInvalidatedByUserConditionEdit` | passed |  | passed, 0.00s | passed, 0.00s |
 | 16 | `TestOverlapRespectsCuratorFixLayer` | failed | BR-DISK and Full Disc overlapped despite their Curator fixes | passed, 0.00s | passed, 0.00s |
-| 17 | `TestNearEquivalentFormatsProduceWarningOnly` | passed |  | passed, 0.57s | passed, 0.57s |
+| 17 | `TestNearEquivalentFormatsProduceWarningOnly` | passed |  | passed, 0.59s | passed, 0.60s |
 | 18 | `TestManualProfileUpdateRejectsUnreviewedGuideSwitch` | failed | the switch was saved | passed, 0.06s | passed, 0.06s |
-| 19 | `TestSetGroupsRejectsUnreviewedGuideSwitch` | failed | the switch was saved | passed, 0.07s | passed, 0.07s |
-| 20 | `TestReplaceRejectsUnreviewedGuideSwitch` | passed |  | passed, 0.06s | passed, 0.07s |
+| 19 | `TestSetGroupsRejectsUnreviewedGuideSwitch` | failed | the switch was saved | passed, 0.07s | passed, 0.08s |
+| 20 | `TestReplaceRejectsUnreviewedGuideSwitch` | passed |  | passed, 0.07s | passed, 0.08s |
 | 21 | `TestDefaultGuideChangePreservesExistingProfiles` | passed |  | passed, 0.07s | passed, 0.07s |
-| 22 | `TestSingleGuideProfileRejectsImplicitMixing` | passed |  | passed, 0.05s | passed, 0.05s |
-| 23 | `TestSingleGuideProfileAllowsUserFormats` | passed |  | passed, 0.05s | passed, 0.05s |
-| 24 | `TestDraftCreateRejectsChangedOverlapWithUnchangedScores` | failed | saved with overlaps not shown | passed, 0.07s | passed, 0.07s |
-| 25 | `TestDraftReplaceRejectsChangedOverlapWithUnchangedScores` | failed | saved with overlaps not shown | passed, 0.07s | passed, 0.07s |
-| 26 | `TestRefreshedDraftRequiresNewConfirmation` | failed | saved with overlaps not shown | passed, 0.08s | passed, 0.08s |
+| 22 | `TestSingleGuideProfileRejectsImplicitMixing` | passed |  | passed, 0.05s | passed, 0.06s |
+| 23 | `TestSingleGuideProfileAllowsUserFormats` | passed |  | passed, 0.05s | passed, 0.06s |
+| 24 | `TestDraftCreateRejectsChangedOverlapWithUnchangedScores` | failed | saved with overlaps not shown | passed, 0.07s | passed, 0.08s |
+| 25 | `TestDraftReplaceRejectsChangedOverlapWithUnchangedScores` | failed | saved with overlaps not shown | passed, 0.07s | passed, 0.08s |
+| 26 | `TestRefreshedDraftRequiresNewConfirmation` | failed | saved with overlaps not shown | passed, 0.09s | passed, 0.08s |
 | 27 | `TestOverlapPenaltyBesideABonus` | failed | 10500 or 5000 instead of 500; 10500 instead of 300 | passed, 0.00s | passed, 0.00s |
 
 ### The 36 reviewed pairs
@@ -191,7 +191,7 @@ All 36 have the same outcome: warning only, both formats count. No pair has equa
 
 ## Test results (2026-12-27)
 
-**Tested commit: `517d0eade5e9a6231a1e40b98f18294e15e1754a`.** The commit after it changes only this file. "Before" is `05805bdfbd6fbb41e9faabd6a40bd1110a1a822a`.
+**Tested commit: `498f23c01ece09a6a911c90ef857c13ab4cd8109`**, the merge of `main` with the FFmpeg repair (#23, `0cd5ece`). The commit after it changes only this file. The merge had no conflicts and changed only `deploy/Dockerfile`, `docs/DESIGN.md` and `docs/FFMPEG-PIN-HANDOFF.md`; code and tests are those of `517d0ea`, which Codex reviewed. Everything below was run again on `498f23c`, except the "before" run. "Before" is `05805bdfbd6fbb41e9faabd6a40bd1110a1a822a`.
 
 | Tool | Version |
 |---|---|
@@ -207,77 +207,96 @@ All 36 have the same outcome: warning only, both formats count. No pair has equa
 
 | Command | Result | Time |
 |---|---|---|
-| `go test -race -count=1 -json ./...`, PG15 | passed: 494 tests and 4,303 subtests, 0 failed, 16 skipped | 46.0s |
-| the same, PG18 | passed: 494 tests and 4,303 subtests, 0 failed, 16 skipped | 45.7s |
+| `go test -race -count=1 -json ./...`, PG15 | passed: 494 tests and 4,303 subtests, 0 failed, 16 skipped | 49.47s |
+| the same, PG18 | passed: 494 tests and 4,303 subtests, 0 failed, 16 skipped | 49.10s |
 | `go test -count=1 -v -run '^(<the 27 names>)$' ./internal/profile ./internal/profile/guidesync` at `05805bd`, PG18 | 19 failed, 8 passed (expected) | 1.9s |
-| the same at `517d0ea`, PG15 / PG18 | passed: 27 of 27 on each | 1.0s / 1.1s |
-| `go test -race -count=1 -v -run 'MergeMatrix\|Migration\|Migrate\|Concurrent\|LockOrder\|LockIsShared\|Rollback\|RollsBack\|RefusedWhole\|Stale\|Retiring\|Guard' ./internal/profile/... ./internal/db ./internal/guide`, PG15 / PG18 | passed | 13.3s / 12.3s |
-| `CURATOR_TRASH_SNAPSHOT=… CURATOR_DICTIONARRY_SNAPSHOT=… CURATOR_TRASH_SNAPSHOT_NEXT=… go test -count=1 -v -run '^(TestRealGuides\|TestReviewedPairs)$' ./internal/profile ./internal/profile/guidesync`, PG15 / PG18 | passed: 84 templates | 25.4s / 25.1s |
-| `go vet ./...` | passed, no output | 0.1s |
-| `go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...` | passed, no output | 0.6s |
-| `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...` | passed: "No vulnerabilities found." | 2.4s |
-| `gofmt -l .` | passed, no files | <0.1s |
-| `go mod tidy -diff` | passed, no difference | <0.1s |
-| `go mod verify` | passed: "all modules verified" | 0.7s |
-| `git diff --check e500bff HEAD` | passed, no output | <0.1s |
+| the same at `498f23c`, PG15 / PG18 | passed: 27 of 27 on each | 1.05s / 1.07s |
+| `go test -race -count=1 -v -run 'MergeMatrix\|Migration\|Migrate\|Concurrent\|LockOrder\|LockIsShared\|Rollback\|RollsBack\|RefusedWhole\|Stale\|Retiring\|Guard' ./internal/profile/... ./internal/db ./internal/guide`, PG15 / PG18 | passed | 14.03s / 14.84s |
+| `CURATOR_TRASH_SNAPSHOT=… CURATOR_DICTIONARRY_SNAPSHOT=… CURATOR_TRASH_SNAPSHOT_NEXT=… go test -count=1 -v -run '^(TestRealGuides\|TestReviewedPairs)$' ./internal/profile ./internal/profile/guidesync`, PG15 / PG18 | passed: 84 templates | 26.68s / 26.62s |
+| `go vet ./...` | passed, no output | 0.13s |
+| `go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...` | passed, no output | 0.81s |
+| `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...` | passed: "No vulnerabilities found." | 2.63s |
+| `gofmt -l .` | passed, no files | 0.06s |
+| `go mod tidy -diff` | passed, no difference | 0.03s |
+| `go mod verify` | passed: "all modules verified" | 0.52s |
+| `git diff --check origin/main HEAD` | passed, no output | 0.01s |
+| `docker build --no-cache-filter ffmpeg -f deploy/Dockerfile --build-arg VERSION=ci .`, AMD64 | passed, FFmpeg downloaded again and `/tmp/ff.tar.xz: OK` | 9.95s |
+| that image: versions, start with PostgreSQL 18, health check | passed, see Container | 6.08s |
 
 For the "before" run, the new test files were copied onto `05805bd`; the three tests from `store_test.go` went into a file of their own.
+
+Independent commands ran side by side, so their times overlap.
+
+### Container (AMD64)
+
+```
+curator ci
+ffprobe version n9.1-7-gb19b76de55-20261130
+ffmpeg version n9.1-7-gb19b76de55-20261130
+health: healthy after 6 checks
+healthcheck command exit 0
+Uid: 1000  Gid: 1500
+msg="database ready" schema_version=11 postgres=180007
+msg=listening addr=[::]:5500
+```
+
+Schema version 11 is this PR's migration, applied by the image to an empty database.
 
 ### Full suite by package (race detection on)
 
 | Package | PG15 | PG18 |
 |---|---|---|
-| `cmd/curator` | passed, 3.5s | passed, 14.3s |
+| `cmd/curator` | passed, 6.4s | passed, 3.4s |
 | `internal/config` | passed, 1.0s | passed, 1.0s |
-| `internal/customformat` | passed, 5.9s | passed, 6.8s |
-| `internal/customformat/dictionarry` | passed, 5.1s | passed, 4.8s |
-| `internal/customformat/trash` | passed, 1.2s | passed, 1.2s |
-| `internal/db` | passed, 11.5s | passed, 6.5s |
+| `internal/customformat` | passed, 7.2s | passed, 10.5s |
+| `internal/customformat/dictionarry` | passed, 5.7s | passed, 5.7s |
+| `internal/customformat/trash` | passed, 1.2s | passed, 1.3s |
+| `internal/db` | passed, 6.6s | passed, 3.7s |
 | `internal/db/dbtest` | no tests | no tests |
 | `internal/decision` | passed, 1.1s | passed, 1.1s |
-| `internal/guide` | passed, 19.4s | passed, 9.5s |
-| `internal/health` | passed, 8.3s | passed, 5.3s |
-| `internal/jobs` | passed, 19.7s | passed, 26.8s |
-| `internal/library` | passed, 24.9s | passed, 25.0s |
-| `internal/library/nfo` | passed, 1.2s | passed, 1.2s |
-| `internal/metadata` | passed, 15.3s | passed, 14.1s |
-| `internal/metadata/anilist` | passed, 1.1s | passed, 1.1s |
+| `internal/guide` | passed, 24.6s | passed, 13.4s |
+| `internal/health` | passed, 11.3s | passed, 6.3s |
+| `internal/jobs` | passed, 23.1s | passed, 22.9s |
+| `internal/library` | passed, 24.2s | passed, 29.3s |
+| `internal/library/nfo` | passed, 1.3s | passed, 1.4s |
+| `internal/metadata` | passed, 17.1s | passed, 21.5s |
+| `internal/metadata/anilist` | passed, 1.1s | passed, 1.2s |
 | `internal/metadata/animelists` | passed, 1.2s | passed, 1.2s |
-| `internal/metadata/mappings` | passed, 1.8s | passed, 2.9s |
-| `internal/metadata/provider` | passed, 1.1s | passed, 1.1s |
+| `internal/metadata/mappings` | passed, 6.0s | passed, 7.0s |
+| `internal/metadata/provider` | passed, 1.1s | passed, 1.2s |
 | `internal/metadata/tmdb` | passed, 1.1s | passed, 1.1s |
 | `internal/metadata/tvdb` | passed, 1.1s | passed, 1.1s |
-| `internal/parser` | passed, 45.0s | passed, 44.8s |
-| `internal/parser/language` | passed, 1.9s | passed, 1.9s |
-| `internal/parser/quality` | passed, 1.9s | passed, 1.8s |
+| `internal/parser` | passed, 47.7s | passed, 47.5s |
+| `internal/parser/language` | passed, 2.4s | passed, 2.3s |
+| `internal/parser/quality` | passed, 2.3s | passed, 2.2s |
 | `internal/parser/rx` | passed, 1.4s | passed, 1.4s |
-| `internal/profile` | passed, 17.0s | passed, 17.9s |
-| `internal/profile/guidesync` | passed, 21.6s | passed, 21.7s |
+| `internal/profile` | passed, 22.6s | passed, 16.7s |
+| `internal/profile/guidesync` | passed, 26.3s | passed, 23.4s |
 | `internal/profile/recommend` | passed, 1.0s | passed, 1.0s |
-| `internal/secrets` | passed, 2.4s | passed, 2.4s |
-| `internal/server` | passed, 1.6s | passed, 1.5s |
+| `internal/secrets` | passed, 6.4s | passed, 7.4s |
+| `internal/server` | passed, 1.5s | passed, 1.6s |
 | `web` | passed, 1.0s | passed, 1.0s |
 
 ### Migrations, concurrency and rollback
 
 | Test | Covers | PG15 | PG18 |
 |---|---|---|---|
-| `TestMigrationsEachFileUpAndDown` | every migration, 00011 included: up, down, up again; then all down to 0 with no table left | passed, 3.14s | passed, 1.13s |
-| `TestProfilesMigrationDownWithData` | 00011 with data: up, down to 10, up again; removes only what version 10 can't hold | passed, 0.07s | passed, 0.07s |
-| `TestConcurrentMigrateIsSafe` | several instances migrating at once | passed, 4.04s | passed, 3.04s |
-| `TestMigrateRefusesNewerSchema` | an older Curator refuses a newer schema | passed, 0.07s | passed, 1.06s |
-| `TestConcurrentEverything` | approvals of both guides beside creation, edits, deletion and assignment | passed, 1.21s | passed, 1.29s |
-| `TestConcurrentUpdatesAllCount` | simultaneous edits of one profile all count | passed, 1.12s | passed, 0.13s |
-| `TestLockOrder` | the lock order holds between approvals and saves | passed, 2.20s | passed, 2.21s |
-| `TestProfileLockIsShared` | one profile lock for all writers | passed, 0.09s | passed, 0.11s |
-| `TestStaleSaveAndRecalculate` | a stale save is refused | passed, 10.78s | passed, 10.76s |
-| `TestCreateRefusesAStaleDraft` | a draft older than the accepted guide is refused | passed, 0.11s | passed, 0.12s |
-| `TestStalePreviewIsRejected` | a stale preview is refused | passed, 0.13s | passed, 0.14s |
-| `TestInvalidUpdateIsRefusedWhole` | an update that would break a profile changes nothing | passed, 0.10s | passed, 0.11s |
-| `TestGuardCoversEveryReference` | a format in use can't be removed | passed, 0.17s | passed, 0.18s |
-| `TestReviewRollbackOnProfileReconciliation` | rollback when profiles can't follow | passed, 0.07s | passed, 0.07s |
-| `TestProfilePreviewRollbackAndStaleness` | a preview leaves nothing behind | passed, 0.08s | passed, 0.08s |
-| `TestChoiceGuardRollsBackOccupiedTarget` | rollback when a rename's target is taken | passed, 0.08s | passed, 3.09s |
+| `TestMigrationsEachFileUpAndDown` | every migration, 00011 included: up, down, up again; then all down to 0 with no table left | passed, 1.16s | passed, 0.18s |
+| `TestProfilesMigrationDownWithData` | 00011 with data: up, down to 10, up again; removes only what version 10 can't hold | passed, 0.08s | passed, 0.10s |
+| `TestConcurrentMigrateIsSafe` | several instances migrating at once | passed, 4.05s | passed, 3.05s |
+| `TestMigrateRefusesNewerSchema` | an older Curator refuses a newer schema | passed, 0.07s | passed, 0.09s |
+| `TestConcurrentEverything` | approvals of both guides beside creation, edits, deletion and assignment | passed, 1.79s | passed, 1.97s |
+| `TestConcurrentUpdatesAllCount` | simultaneous edits of one profile all count | passed, 0.18s | passed, 1.15s |
+| `TestLockOrder` | the lock order holds between approvals and saves | passed, 3.24s | passed, 2.26s |
+| `TestProfileLockIsShared` | one profile lock for all writers | passed, 0.13s | passed, 0.12s |
+| `TestStaleSaveAndRecalculate` | a stale save is refused | passed, 12.21s | passed, 12.06s |
+| `TestCreateRefusesAStaleDraft` | a draft older than the accepted guide is refused | passed, 0.14s | passed, 0.15s |
+| `TestStalePreviewIsRejected` | a stale preview is refused | passed, 0.15s | passed, 0.17s |
+| `TestInvalidUpdateIsRefusedWhole` | an update that would break a profile changes nothing | passed, 0.13s | passed, 0.12s |
+| `TestGuardCoversEveryReference` | a format in use can't be removed | passed, 0.20s | passed, 0.24s |
+| `TestReviewRollbackOnProfileReconciliation` | rollback when profiles can't follow | passed, 0.08s | passed, 3.10s |
+| `TestProfilePreviewRollbackAndStaleness` | a preview leaves nothing behind | passed, 0.09s | passed, 0.11s |
+| `TestChoiceGuardRollsBackOccupiedTarget` | rollback when a rename's target is taken | passed, 2.10s | passed, 3.11s |
 
 ### The 18 rename and merge combinations
 
@@ -285,24 +304,24 @@ For the "before" run, the new test files were copied onto `05805bd`; the three t
 
 | # | Combination | Outcome | PG15 | PG18 |
 |---|---|---|---|---|
-| 1 | `occupied=false/keep=a/both/user=none` | applied | passed, 0.14s | passed, 0.14s |
-| 2 | `occupied=false/keep=a/both/user=survivor` | applied | passed, 0.14s | passed, 0.14s |
-| 3 | `occupied=false/keep=a/both/user=loser` | refused whole, nothing changed: the user's own score is on the one that goes | passed, 0.11s | passed, 0.12s |
-| 4 | `occupied=false/keep=b/both/user=none` | applied | passed, 0.15s | passed, 0.14s |
-| 5 | `occupied=false/keep=b/both/user=survivor` | applied | passed, 0.14s | passed, 0.14s |
-| 6 | `occupied=false/keep=b/both/user=loser` | refused whole, nothing changed: the user's own score is on the one that goes | passed, 0.12s | passed, 1.12s |
-| 7 | `occupied=true/keep=a/unchanged/user=none` | applied | passed, 1.13s | passed, 0.13s |
-| 8 | `occupied=true/keep=a/unchanged/user=survivor` | applied | passed, 0.14s | passed, 0.14s |
-| 9 | `occupied=true/keep=a/unchanged/user=loser` | refused whole, nothing changed: the user's own score is on the one that goes | passed, 0.11s | passed, 0.11s |
-| 10 | `occupied=true/keep=a/both/user=none` | applied | passed, 0.14s | passed, 0.14s |
-| 11 | `occupied=true/keep=a/both/user=survivor` | applied | passed, 0.15s | passed, 0.14s |
-| 12 | `occupied=true/keep=a/both/user=loser` | refused whole, nothing changed: the user's own score is on the one that goes | passed, 0.12s | passed, 0.12s |
-| 13 | `occupied=true/keep=b/unchanged/user=none` | applied | passed, 0.12s | passed, 0.13s |
-| 14 | `occupied=true/keep=b/unchanged/user=survivor` | applied | passed, 0.12s | passed, 0.13s |
-| 15 | `occupied=true/keep=b/unchanged/user=loser` | refused whole, nothing changed: the user's own score is on the one that goes | passed, 0.11s | passed, 1.11s |
-| 16 | `occupied=true/keep=b/both/user=none` | applied | passed, 0.15s | passed, 0.14s |
-| 17 | `occupied=true/keep=b/both/user=survivor` | applied | passed, 0.16s | passed, 0.15s |
-| 18 | `occupied=true/keep=b/both/user=loser` | refused whole, nothing changed: the user's own score is on the one that goes | passed, 0.11s | passed, 0.12s |
+| 1 | `occupied=false/keep=a/both/user=none` | applied | passed, 0.16s | passed, 0.17s |
+| 2 | `occupied=false/keep=a/both/user=survivor` | applied | passed, 0.16s | passed, 0.17s |
+| 3 | `occupied=false/keep=a/both/user=loser` | refused whole, nothing changed: the user's own score is on the one that goes | passed, 0.12s | passed, 0.13s |
+| 4 | `occupied=false/keep=b/both/user=none` | applied | passed, 0.15s | passed, 0.18s |
+| 5 | `occupied=false/keep=b/both/user=survivor` | applied | passed, 0.17s | passed, 1.19s |
+| 6 | `occupied=false/keep=b/both/user=loser` | refused whole, nothing changed: the user's own score is on the one that goes | passed, 0.14s | passed, 0.14s |
+| 7 | `occupied=true/keep=a/unchanged/user=none` | applied | passed, 0.16s | passed, 0.17s |
+| 8 | `occupied=true/keep=a/unchanged/user=survivor` | applied | passed, 0.16s | passed, 0.17s |
+| 9 | `occupied=true/keep=a/unchanged/user=loser` | refused whole, nothing changed: the user's own score is on the one that goes | passed, 0.13s | passed, 0.14s |
+| 10 | `occupied=true/keep=a/both/user=none` | applied | passed, 0.17s | passed, 0.18s |
+| 11 | `occupied=true/keep=a/both/user=survivor` | applied | passed, 0.17s | passed, 0.19s |
+| 12 | `occupied=true/keep=a/both/user=loser` | refused whole, nothing changed: the user's own score is on the one that goes | passed, 0.14s | passed, 0.14s |
+| 13 | `occupied=true/keep=b/unchanged/user=none` | applied | passed, 1.16s | passed, 0.16s |
+| 14 | `occupied=true/keep=b/unchanged/user=survivor` | applied | passed, 0.16s | passed, 0.15s |
+| 15 | `occupied=true/keep=b/unchanged/user=loser` | refused whole, nothing changed: the user's own score is on the one that goes | passed, 0.12s | passed, 0.14s |
+| 16 | `occupied=true/keep=b/both/user=none` | applied | passed, 0.18s | passed, 0.17s |
+| 17 | `occupied=true/keep=b/both/user=survivor` | applied | passed, 0.18s | passed, 0.18s |
+| 18 | `occupied=true/keep=b/both/user=loser` | refused whole, nothing changed: the user's own score is on the one that goes | passed, 0.14s | passed, 0.15s |
 
 ### The 84 guide templates
 
@@ -402,11 +421,12 @@ For the "before" run, the new test files were copied onto `05805bd`; the three t
 | `TestRealGuides` in the full suite | skipped there, passed in its own run above | Needs guide snapshots (each a `guide.Snapshot` as JSON) that aren't in the repository, so CI skips it too |
 | `TestPinnedTRaSH`, `TestPinnedDictionarry`, `TestPinnedReplayParity`, `TestPinnedSchemaSmoke`, `TestFetchPinnedCorpus` | skipped | Need upstream checkouts. They test the importers, which this PR doesn't change |
 | `TestLive` for TVDB, TMDB, AniList and the anime lists | skipped | Need API keys or call outside services. Not part of M5.5 |
-| 5 corpus names (2 language, the same 2 in the full parser, 1 episode) | skipped | Deliberate differences, with the reason in the corpus |
+| 5 corpus names (3 language, 1 language in the full parser, 1 episode) | skipped | Deliberate differences, with the reason in the corpus |
 | `TestCrashHelper` | skipped | Only a helper process for another test |
 | 16 deliberate faults in the protections | not repeated | Each was caught by a test before PR #22 was opened. After the review only the tests above were run, so the changed overlap rules have had no such check |
 | `internal/health` `TestHealthy` | failed once on PG18 before the review, passed since | Its 5-second limit ran out waiting for the migration lock while six heavy jobs shared the machine. It passed five times alone and in every full run since |
-| Container image | not tested on this branch | The FFmpeg pin it has from `main` is gone upstream (404). Fixed in a separate PR; see `docs/FFMPEG-PIN-HANDOFF.md` there |
+| ARM64 container image | not tested | This machine can't run ARM64 build steps, and CI builds AMD64 only. `docs/FFMPEG-PIN-HANDOFF.md` has what was checked for ARM64 |
+| The "before" run on `05805bd` | not repeated | Neither that commit nor the tests changed. Its result is the earlier one |
 
 ## Known limits
 
