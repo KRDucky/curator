@@ -1,0 +1,342 @@
+package guide
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"reflect"
+	"slices"
+	"strings"
+
+	"github.com/KRDucky/curator/internal/customformat"
+	"github.com/KRDucky/curator/internal/db"
+)
+
+type itemKey struct {
+	app  customformat.App
+	kind ItemKind
+	id   string
+}
+
+func keyOf(i Item) itemKey       { return itemKey{i.App, i.Kind, i.ID} }
+func changeKey(c Change) itemKey { return itemKey{c.App, c.Kind, c.ItemID} }
+
+// JSONB can reorder object members. Compare the semantic document, not bytes.
+func equalContent(a, b json.RawMessage) bool {
+	if len(a) == 0 || len(b) == 0 {
+		return len(a) == len(b)
+	}
+	decode := func(raw []byte) (any, error) {
+		d := json.NewDecoder(bytes.NewReader(raw))
+		d.UseNumber()
+		var v any
+		err := d.Decode(&v)
+		return v, err
+	}
+	av, ae := decode(a)
+	bv, be := decode(b)
+	return ae == nil && be == nil && reflect.DeepEqual(av, bv)
+}
+
+func itemFrom(kind ItemKind, raw json.RawMessage) (Item, error) {
+	i := Item{Kind: kind, Content: raw}
+	switch kind {
+	case ItemFormat:
+		var x Format
+		if e := json.Unmarshal(raw, &x); e != nil {
+			return i, e
+		}
+		i.App = x.App
+		i.ID = x.GuideID
+	case ItemProfile:
+		var x Profile
+		if e := json.Unmarshal(raw, &x); e != nil {
+			return i, e
+		}
+		i.App = x.App
+		i.ID = x.GuideID
+	case ItemScoreSet:
+		var x ScoreSet
+		if e := json.Unmarshal(raw, &x); e != nil {
+			return i, e
+		}
+		i.App = x.App
+		i.ID = x.Name
+	case ItemGroup:
+		var x Group
+		if e := json.Unmarshal(raw, &x); e != nil {
+			return i, e
+		}
+		i.App = x.App
+		i.ID = x.GuideID
+	case ItemConflict:
+		var x Conflict
+		if e := json.Unmarshal(raw, &x); e != nil {
+			return i, e
+		}
+		i.App = x.App
+		i.ID = x.ID()
+	case ItemQualitySizes:
+		var x QualitySizes
+		if e := json.Unmarshal(raw, &x); e != nil {
+			return i, e
+		}
+		i.App = x.App
+		i.ID = x.GuideID
+	default:
+		return i, fmt.Errorf("unknown item kind %q", kind)
+	}
+	if !i.App.Valid() || i.ID == "" {
+		return i, fmt.Errorf("invalid %s item identity", kind)
+	}
+	return i, nil
+}
+
+func formerIDs(i Item) ([]string, error) {
+	switch i.Kind {
+	case ItemFormat:
+		var x Format
+		e := json.Unmarshal(i.Content, &x)
+		return x.RenamedFrom, e
+	case ItemProfile:
+		var x Profile
+		e := json.Unmarshal(i.Content, &x)
+		return x.RenamedFrom, e
+	}
+	return nil, nil
+}
+
+// plan compares the last accepted guide content (never the prior download).
+// Renames use only the published lineage; ambiguous candidates are not also
+// offered as removals while the user is deciding which one continues.
+func plan(s Snapshot, accepted map[itemKey]Item, decided map[itemKey]Change) ([]Change, error) {
+	items, err := s.Items()
+	if err != nil {
+		return nil, err
+	}
+	used := map[itemKey]bool{}
+	var result []Change
+	add := func(k itemKey, before, after json.RawMessage, blocked string) {
+		if blocked == "" && equalContent(before, after) {
+			return
+		}
+		if c, ok := decided[k]; blocked == "" && ok && (c.State == ChangeSkipped || c.State == ChangeUndone) && equalContent(c.After, after) {
+			return
+		}
+		result = append(result, Change{ID: db.NewID(), Guide: s.Guide, App: k.app, Kind: k.kind, ItemID: k.id, Revision: s.Revision, Before: before, After: after, Blocked: blocked, State: ChangePending})
+	}
+	for _, i := range items {
+		k := keyOf(i)
+		var matches []itemKey
+		if _, ok := accepted[k]; ok {
+			matches = append(matches, k)
+		}
+		old, err := formerIDs(i)
+		if err != nil {
+			return nil, err
+		}
+		for _, id := range old {
+			p := itemKey{k.app, k.kind, id}
+			if _, ok := accepted[p]; ok {
+				matches = append(matches, p)
+			}
+		}
+		for _, p := range matches {
+			used[p] = true
+		}
+		switch len(matches) {
+		case 0:
+			add(k, nil, i.Content, "")
+		case 1:
+			add(k, accepted[matches[0]].Content, i.Content, "")
+		default:
+			var ids []string
+			for _, p := range matches {
+				ids = append(ids, p.id)
+			}
+			slices.Sort(ids)
+			add(k, nil, i.Content, "ambiguous rename: choose which stored item continues ("+strings.Join(ids, ", ")+")")
+		}
+	}
+	for k, i := range accepted {
+		if !used[k] {
+			add(k, i.Content, nil, "")
+		}
+	}
+	slices.SortFunc(result, func(a, b Change) int {
+		if n := strings.Compare(string(a.App), string(b.App)); n != 0 {
+			return n
+		}
+		if n := strings.Compare(string(a.Kind), string(b.Kind)); n != 0 {
+			return n
+		}
+		return strings.Compare(a.ItemID, b.ItemID)
+	})
+	return result, nil
+}
+
+// changeContent updates a prospective accepted catalog, rejecting stale
+// reviews even if a caller retained the old change ID across a refresh.
+func changeContent(m map[itemKey]Item, c Change, undo bool) error {
+	from, to := c.Before, c.After
+	if undo {
+		from, to = to, from
+	}
+	var old, next Item
+	var err error
+	if len(from) > 0 {
+		old, err = itemFrom(c.Kind, from)
+		if err != nil {
+			return err
+		}
+		if old.App != c.App {
+			return fmt.Errorf("cross-app change")
+		}
+		if !equalContent(m[keyOf(old)].Content, from) {
+			return fmt.Errorf("%s %s accepted content changed; refresh review", c.Kind, c.ItemID)
+		}
+	}
+	if len(to) > 0 {
+		next, err = itemFrom(c.Kind, to)
+		if err != nil {
+			return err
+		}
+		if next.App != c.App {
+			return fmt.Errorf("cross-app change")
+		}
+		if existing := m[keyOf(next)]; len(existing.Content) > 0 && (len(from) == 0 || keyOf(old) != keyOf(next)) {
+			return fmt.Errorf("%s %s already accepted", c.Kind, next.ID)
+		}
+	}
+	if len(from) > 0 {
+		delete(m, keyOf(old))
+	}
+	if len(to) > 0 {
+		m[keyOf(next)] = next
+	}
+	return nil
+}
+
+func snapshotFromItems(origin customformat.Origin, rev string, items map[itemKey]Item) (Snapshot, error) {
+	s := Snapshot{Guide: origin, Revision: rev}
+	// Accumulate first, then sort by key to guarantee stable output.
+	var ordered []Item
+	for _, i := range items {
+		ordered = append(ordered, i)
+	}
+	slices.SortFunc(ordered, func(a, b Item) int {
+		if n := strings.Compare(string(a.App), string(b.App)); n != 0 {
+			return n
+		}
+		if n := strings.Compare(string(a.Kind), string(b.Kind)); n != 0 {
+			return n
+		}
+		return strings.Compare(a.ID, b.ID)
+	})
+	for _, i := range ordered {
+		switch i.Kind {
+		case ItemFormat:
+			var x Format
+			if e := json.Unmarshal(i.Content, &x); e != nil {
+				return s, e
+			}
+			s.Formats = append(s.Formats, x)
+		case ItemProfile:
+			var x Profile
+			if e := json.Unmarshal(i.Content, &x); e != nil {
+				return s, e
+			}
+			s.Profiles = append(s.Profiles, x)
+		case ItemScoreSet:
+			var x ScoreSet
+			if e := json.Unmarshal(i.Content, &x); e != nil {
+				return s, e
+			}
+			s.ScoreSets = append(s.ScoreSets, x)
+		case ItemGroup:
+			var x Group
+			if e := json.Unmarshal(i.Content, &x); e != nil {
+				return s, e
+			}
+			s.Groups = append(s.Groups, x)
+		case ItemConflict:
+			var x Conflict
+			if e := json.Unmarshal(i.Content, &x); e != nil {
+				return s, e
+			}
+			s.Conflicts = append(s.Conflicts, x)
+		case ItemQualitySizes:
+			var x QualitySizes
+			if e := json.Unmarshal(i.Content, &x); e != nil {
+				return s, e
+			}
+			s.QualitySizes = append(s.QualitySizes, x)
+		default:
+			return s, fmt.Errorf("unknown kind %s", i.Kind)
+		}
+	}
+	return s, s.Validate()
+}
+
+// Check an entire download before it can replace the last good copy.
+func validateDownload(s Snapshot, previous *Snapshot) error {
+	if err := s.Validate(); err != nil {
+		return err
+	}
+	for _, f := range s.Formats {
+		if err := f.Definition.CheckPatterns(); err != nil {
+			return fmt.Errorf("%s %s: %w", f.App, f.GuideID, err)
+		}
+	}
+	count := func(s Snapshot, app customformat.App, kind ItemKind) int {
+		n := 0
+		switch kind {
+		case ItemFormat:
+			for _, f := range s.Formats {
+				if f.App == app {
+					n++
+				}
+			}
+		case ItemProfile:
+			for _, p := range s.Profiles {
+				if p.App == app {
+					n++
+				}
+			}
+		case ItemGroup:
+			for _, g := range s.Groups {
+				if g.App == app {
+					n++
+				}
+			}
+		case ItemQualitySizes:
+			for _, q := range s.QualitySizes {
+				if q.App == app {
+					n++
+				}
+			}
+		case ItemScoreSet:
+			for _, x := range s.ScoreSets {
+				if x.App == app {
+					n++
+				}
+			}
+		}
+		return n
+	}
+	for _, app := range customformat.Apps {
+		for _, kind := range []ItemKind{ItemFormat, ItemProfile, ItemGroup, ItemQualitySizes, ItemScoreSet} {
+			n := count(s, app, kind)
+			if kind == ItemFormat && n == 0 {
+				return fmt.Errorf("download has no %s formats", app)
+			}
+			if previous != nil {
+				old := count(*previous, app, kind)
+				if old > 0 && (n == 0 || old >= 10 && n*2 < old) {
+					return fmt.Errorf("suspicious %s %s count: %d (previously %d)", app, kind, n, old)
+				}
+			}
+		}
+	}
+	return nil
+}

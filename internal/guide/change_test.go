@@ -51,7 +51,7 @@ func (l ledger) accepted(i Item) json.RawMessage {
 
 func (l ledger) accept(i Item, content json.RawMessage, rev string) {
 	l.t.Helper()
-	l.exec("DELETE FROM guide_accepted WHERE app = ? AND item = ? AND item_id = ?", i.App, i.Kind, i.ID)
+	l.exec("DELETE FROM guide_accepted WHERE guide = 'trash' AND app = ? AND item = ? AND item_id = ?", i.App, i.Kind, i.ID)
 	if content == nil {
 		return
 	}
@@ -71,7 +71,7 @@ func (l ledger) fetch(s Snapshot) []Change {
 	if _, err := l.db.Bun.NewInsert().Model(&src).On("CONFLICT (guide) DO UPDATE").Set("revision = EXCLUDED.revision, snapshot = EXCLUDED.snapshot").Exec(l.ctx); err != nil {
 		l.t.Fatal(err)
 	}
-	l.exec("UPDATE guide_changes SET state = 'superseded', reason = 'newer revision', decided_at = now() WHERE state = 'pending'")
+	l.exec("UPDATE guide_changes SET state = 'superseded', reason = 'newer revision', decided_at = now() WHERE guide = ? AND state = 'pending'", s.Guide)
 	items, err := s.Items()
 	if err != nil {
 		l.t.Fatal(err)
