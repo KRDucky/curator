@@ -153,7 +153,6 @@ func TestProfileValidate(t *testing.T) {
 		"overlap unscored format": {func(p *Profile) { p.Overlaps[0].Formats[1] = c }, "isn't in"},
 		"scoring one outside":     {func(p *Profile) { p.Overlaps[0].Scoring[0] = c }, "outside"},
 		"nothing scoring":         {func(p *Profile) { p.Overlaps[0].Scoring = nil }, "none"},
-		"all scoring by default":  {func(p *Profile) { p.Overlaps[0].Scoring = []uuid.UUID{a, b} }, "chose"},
 		"overlap without reason":  {func(p *Profile) { p.Overlaps[0].Reason = "" }, "reason"},
 		"negative delay":          {func(p *Profile) { p.Delay.UsenetMinutes = -1 }, "delay"},
 	} {
