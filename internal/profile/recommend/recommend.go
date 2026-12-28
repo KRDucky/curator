@@ -1,6 +1,5 @@
 // Package recommend turns plain answers into a quality profile (DESIGN.md
-// "Profile wizard"). These are the shared types; the questions and the logic
-// belong to milestone 5, task 7. Nothing here reads or writes the database.
+// "Profile wizard"). Nothing here reads or writes the database.
 package recommend
 
 import (
@@ -10,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/KRDucky/curator/internal/customformat"
+	"github.com/KRDucky/curator/internal/guide"
 	"github.com/KRDucky/curator/internal/metadata"
 	"github.com/KRDucky/curator/internal/profile"
 )
@@ -28,9 +28,10 @@ type Question struct {
 
 // Choice is one possible answer.
 type Choice struct {
-	ID   string `json:"id"` // stable, unique in its question
-	Text string `json:"text"`
-	Help string `json:"help,omitempty"`
+	ID            string                `json:"id"` // stable, unique in its question
+	Text          string                `json:"text"`
+	Help          string                `json:"help,omitempty"`
+	UnavailableIn []customformat.Origin `json:"unavailable_in,omitempty"`
 }
 
 // Preferences are the answers for one library.
@@ -82,6 +83,10 @@ type Recommendation struct {
 	// Guide is the one it started from.
 	Guide   customformat.Origin `json:"guide"`
 	Profile profile.Profile     `json:"profile"`
+	// Formats contains the complete scored set, with the stored definitions and edits.
+	Formats []customformat.Format `json:"formats"`
+	// Sizes is the selected accepted quality-size set used by the decision engine.
+	Sizes guide.QualitySizes `json:"sizes"`
 	// Reasons explain every setting and score that an answer decided.
 	Reasons []Reason `json:"reasons"`
 	// Conflicts are answers that contradict each other. With any, Profile
