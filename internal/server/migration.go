@@ -2,22 +2,53 @@ package server
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/json"
 	"errors"
-	"fmt"
+	"strconv"
+
 	"net/http"
 	"strings"
 
 	"github.com/uptrace/bun"
 
-	"github.com/KRDucky/curator/internal/db"
+	"github.com/KRDucky/curator/internal/jobs"
 	"github.com/KRDucky/curator/internal/migrate"
 	"github.com/KRDucky/curator/internal/secrets"
+	"github.com/google/uuid"
 )
 
-// Source credentials exist only for the current request. A preview revision
-// prevents applying a changed inventory after the user reviewed it.
+func (a *Application) imports() migrate.Queue {
+	return migrate.Queue{DB: a.db, Keys: a.Keys, Library: a.lib, Meta: a.Meta}
+}
+
+func (a *Application) RegisterImports(r *jobs.Runner) {
+	r.Register(migrate.ImportJob, a.imports().Handle)
+}
+
+func (a *Application) importProgress(w http.ResponseWriter, r *http.Request) error {
+	q := r.URL.Query()
+	var id uuid.UUID
+	var err error
+	if q.Get("id") != "" {
+		id, err = uuid.Parse(q.Get("id"))
+	}
+	offset, e := strconv.Atoi(q.Get("offset"))
+	if err != nil || offset < 0 || (e != nil && q.Get("offset") != "") {
+		problem(w, 400, "Invalid report position.")
+		return nil
+	}
+	p, err := a.imports().Progress(r.Context(), id, offset)
+	if err != nil {
+		return err
+	}
+	if p.ID == uuid.Nil {
+		writeJSON(w, 200, map[string]any{})
+		return nil
+	}
+	writeJSON(w, 200, p)
+	return nil
+}
+
 func (a *Application) migration(w http.ResponseWriter, r *http.Request) error {
 	var req struct {
 		Source        migrate.Source
@@ -35,69 +66,36 @@ func (a *Application) migration(w http.ResponseWriter, r *http.Request) error {
 		problem(w, 422, strings.ReplaceAll(err.Error(), req.Key, "[redacted]"))
 		return nil
 	}
-	raw, err := json.Marshal([]any{req.Source, batch.Entries, batch.Catalog.Revision})
+	revision, err := batch.Revision()
 	if err != nil {
 		return err
 	}
-	revision := fmt.Sprintf("%x", sha256.Sum256(raw))
-	ctx := r.Context()
-	var target *db.DB
 	if req.Revision != "" {
 		if req.Revision != revision {
 			problem(w, 409, "The inventory changed. Preview again before importing.")
 			return nil
 		}
-		if !a.importing.CompareAndSwap(false, true) {
-			problem(w, 409, "An import is already running. Wait for it to finish before trying again.")
+		id, err := a.imports().Start(r.Context(), batch, req.Key)
+		if errors.Is(err, migrate.ErrBusy) {
+			problem(w, 409, "An import is already running. Reopen Migrate to check progress.")
 			return nil
 		}
-		defer a.importing.Store(false)
-		ctx = context.WithoutCancel(ctx)
-		target = a.db
+		if err != nil {
+			return err
+		}
+		writeJSON(w, 202, map[string]any{"id": id})
+		return nil
 	}
 	w.Header().Set("Content-Type", "application/x-ndjson")
 	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("X-Accel-Buffering", "no")
 	enc := json.NewEncoder(w)
-	detached := false
-	send := func(v any) error {
-		if detached || (target != nil && r.Context().Err() != nil) {
-			return nil
-		}
-		if err := enc.Encode(v); err != nil {
-			if target != nil {
-				detached = true
-				return nil
-			}
-			return err
-		}
-		if f, ok := w.(http.Flusher); ok {
-			f.Flush()
-		}
+	if err := enc.Encode(map[string]any{"total": len(batch.Entries), "profiles": len(batch.Catalog.Profiles), "formats": len(batch.Catalog.Formats)}); err != nil {
 		return nil
 	}
-	if err := send(map[string]any{"total": len(batch.Entries), "profiles": len(batch.Catalog.Profiles), "formats": len(batch.Catalog.Formats)}); err != nil {
-		return nil
+	summary, err := batch.Run(r.Context(), req.Key, nil, a.lib, a.Meta, func(out migrate.Outcome) error { return enc.Encode(map[string]any{"row": out}) })
+	if err == nil {
+		_ = enc.Encode(map[string]any{"summary": summary, "revision": revision})
 	}
-	processed := 0
-	summary, err := batch.Run(ctx, req.Key, target, a.lib, a.Meta, func(out migrate.Outcome) error {
-		processed++
-		return send(map[string]any{"row": out})
-	})
-	if err != nil {
-		if r.Context().Err() == nil {
-			message := "Could not save profiles. Check the profile settings and preview again."
-			var conflict *migrate.Conflict
-			if errors.As(err, &conflict) {
-				message = conflict.Reason
-			} else if processed == len(batch.Entries) && req.Source.ImportHistory {
-				message = "Title processing finished. History import stopped. Retry during a quiet period to finish history."
-			}
-			_ = send(map[string]string{"error": message})
-		}
-		return nil
-	}
-	_ = send(map[string]any{"summary": summary, "revision": revision})
 	return nil
 }
 
@@ -122,6 +120,9 @@ func (a *Application) providers(w http.ResponseWriter, r *http.Request) error {
 			return nil
 		})
 		if err != nil {
+			if failed == "" {
+				return err
+			}
 			problem(w, 422, "Provider keys were not updated. Check the supplied values for "+string(failed)+".")
 			return nil
 		}

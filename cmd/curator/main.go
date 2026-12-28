@@ -222,6 +222,7 @@ func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *j
 	app.Indexers = indexer.NewService(indexer.NewStore(d, keys), indexer.NewClient("Curator/"+Version()), log)
 	app.Meta = svc
 	app.Keys = keys
+	app.RegisterImports(runner)
 	return app, nil
 }
 
