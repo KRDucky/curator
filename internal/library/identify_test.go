@@ -36,6 +36,7 @@ type nsMeta struct {
 	episodes map[metadata.ID][]metadata.Season
 	names    map[string][]metadata.SearchResult
 	asked    map[string]int
+	epErr    map[metadata.ID]error
 }
 
 func (m *nsMeta) Get(ctx context.Context, kind metadata.Kind, id metadata.ID) (metadata.Item, metadata.Title, error) {
@@ -91,6 +92,12 @@ func (m *nsMeta) Search(ctx context.Context, lib metadata.Library, query string,
 }
 
 func (m *nsMeta) Episodes(_ context.Context, id metadata.ID, _ string) ([]metadata.Season, string, error) {
+	if err := m.epErr[id]; err != nil {
+		return nil, "", err
+	}
+	if id.Provider != metadata.TVDB && id.Provider != metadata.TMDB { // as metadata.Service
+		return nil, "", errors.New("episodes come from TMDB or TVDB, not " + id.Provider.Name())
+	}
 	return m.episodes[id], "", nil
 }
 

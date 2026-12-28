@@ -460,6 +460,13 @@ func (ix *Index) Holds(entry, series metadata.ID, s Slot) (holds, known bool) {
 // holds reports whether an episode of the entry leads to the slot. listed
 // means a mapping row says so, rather than where the entry starts.
 func (r *record) holds(to metadata.Provider, s Slot) (has, listed bool) {
+	_, _, has, listed = r.source(to, s)
+	return has, listed
+}
+
+// source is the entry's own episode that leads to the slot, with AniDB's
+// season (1, or 0 for a special).
+func (r *record) source(to metadata.Provider, s Slot) (season, episode int, has, listed bool) {
 	leads := func(season, episode int) bool {
 		if episode < 1 {
 			return false
@@ -479,19 +486,54 @@ func (r *record) holds(to metadata.Provider, s Slot) (has, listed bool) {
 		}
 		for _, em := range m.Episodes {
 			if slices.Contains(em.Targets, n) && leads(m.AniDBSeason, em.AniDB) {
-				return true, true
+				return m.AniDBSeason, em.AniDB, true, true
 			}
 		}
 		if e := n - m.Offset; m.Range && e >= m.Start && (m.End == 0 || e <= m.End) && leads(m.AniDBSeason, e) {
-			return true, true
+			return m.AniDBSeason, e, true, true
 		}
 	}
 	if p := r.placement(to); p != nil {
-		if n, ok := s.in(p.Season); ok {
-			return leads(1, n-p.Offset), false
+		if n, ok := s.in(p.Season); ok && leads(1, n-p.Offset) {
+			return 1, n - p.Offset, true, false
 		}
 	}
-	return false, false
+	return 0, 0, false, false
+}
+
+// Translate says where an episode of one series is in the same series at
+// another provider. from and to are TVDB or TMDB series; from may also be an
+// AniDB, AniList, MAL or Kitsu entry, whose episodes count from 1. ok is false
+// when the lists don't say, or say several things.
+func (ix *Index) Translate(from, to metadata.ID, s Slot) (at Episode, ok bool) {
+	if to.Provider != metadata.TVDB && to.Provider != metadata.TMDB {
+		return Episode{}, false
+	}
+	ix.mu.RLock()
+	defer ix.mu.RUnlock()
+	for _, i := range ix.byKey[key{p: from.Provider, v: from.Value}] {
+		r := &ix.recs[i]
+		if !slices.Contains(r.ids, to) {
+			continue
+		}
+		season, episode := s.Season, s.Number
+		if !entryProvider(from.Provider) {
+			var has, listed bool
+			season, episode, has, listed = r.source(from.Provider, s)
+			if !has || !listed && ix.later(from, r, s) {
+				continue
+			}
+		}
+		got, mapped := r.mapEpisode(to.Provider, season, episode)
+		if !mapped {
+			continue
+		}
+		if ok && (got.Season != at.Season || got.Number != at.Number || !slices.Equal(got.Also, at.Also)) {
+			return Episode{}, false
+		}
+		at, ok = got, true
+	}
+	return at, ok
 }
 
 // settles reports whether not holding a slot means it isn't the entry's. The

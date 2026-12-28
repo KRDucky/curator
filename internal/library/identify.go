@@ -366,6 +366,12 @@ type Identity struct {
 	Item  metadata.Item
 	By    string // "tvdb-73244 tag"
 	Notes []string
+	// same are IDs at other providers that a folder's name and year fit just
+	// as well. ByName: only the name says which title it is.
+	same   []metadata.ID
+	ByName bool
+	// tagged is set when ID is the source the folder's own name asks for.
+	tagged bool
 
 	// Reason says why not, for "Needs you", with the titles it might be.
 	Reason     string

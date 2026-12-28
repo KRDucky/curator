@@ -359,33 +359,32 @@ func (t *Title) otherSeason(ids []IDTrace, placed []uuid.UUID, anime *animelists
 	if anime == nil || t.Ordering != "" { // the lists follow the provider's own order
 		return ""
 	}
-	left, first := slices.Clone(placed), ""
+	var stated []metadata.ID
 	for _, i := range ids {
-		if i.Finding != IDMatches || i.Provider.OnePerTitle(t.Kind) {
-			continue
-		}
-		tag, any, sure := fmt.Sprintf("%s-%s", i.Provider, i.Value), false, false
-		for _, ep := range t.Episodes {
-			if !slices.Contains(placed, ep.ID) {
-				continue
-			}
-			has, known := anime.Holds(metadata.ID{Provider: i.Provider, Value: i.Value}, t.Source(), animelists.Slot{Season: ep.Season, Number: ep.Number, Absolute: ep.Absolute})
-			any, sure = any || has || !known, sure || known
-			if has || !known {
-				left = slices.DeleteFunc(left, func(id uuid.UUID) bool { return id == ep.ID })
-			}
-		}
-		if !any {
-			return fmt.Sprintf("%s is another part of %s, which doesn't have %s", tag, t.Name, codes(t.refs(placed)))
-		}
-		if sure && first == "" {
-			first = tag
+		if i.Finding == IDMatches {
+			stated = append(stated, metadata.ID{Provider: i.Provider, Value: i.Value})
 		}
 	}
-	if first != "" && len(left) > 0 {
-		return fmt.Sprintf("%s is only part of that: it doesn't have %s", first, codes(t.refs(left)))
+	var slots []animelists.Slot
+	var at []uuid.UUID
+	for _, ep := range t.Episodes {
+		if slices.Contains(placed, ep.ID) {
+			slots, at = append(slots, animelists.Slot{Season: ep.Season, Number: ep.Number, Absolute: ep.Absolute}), append(at, ep.ID)
+		}
 	}
-	return ""
+	c := library.OtherPart(anime, t.Source(), stated, slots)
+	if c == nil {
+		return ""
+	}
+	tag := fmt.Sprintf("%s-%s", c.ID.Provider, c.ID.Value)
+	if c.Whole {
+		return fmt.Sprintf("%s is another part of %s, which doesn't have %s", tag, t.Name, codes(t.refs(placed)))
+	}
+	var left []uuid.UUID
+	for _, i := range c.Lacks {
+		left = append(left, at[i])
+	}
+	return fmt.Sprintf("%s is only part of that: it doesn't have %s", tag, codes(t.refs(left)))
 }
 
 // episode finds the episode an ID names: by the provider's own episode ID, or
