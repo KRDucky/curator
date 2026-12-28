@@ -41,7 +41,41 @@ $('profiles').onclick = () => {
           min_score:0,upgrade_until_score:10000,min_upgrade_score:1
         });
         panel.replaceChildren();
-        if (row) panel.append(element('p',row.Scores + ' custom format scores · ' + (row.Local ? 'Saved locally' : 'Managed by a guide')));
+        if (row) panel.append(element('p',Object.keys(row.Scores).length + ' custom format scores · ' + (row.Local ? 'Saved locally' : 'Managed by a guide')));
+        const changed = {};
+        const formats = Object.entries(data.formats).sort((a,b) => a[1].localeCompare(b[1]));
+        if (formats.length) {
+          const box = element('details');
+          const search = field('Find custom formats','search');
+          const assigned = field('Scored only','checkbox');
+          assigned.input.checked = !!row && Object.keys(row.Scores).length > 0;
+          const group = element('div',null,'mapping');
+          box.append(element('summary','Custom format scores'),element('p','Zero keeps the format. Clear the field to remove it from this profile.'),search.label,assigned.label,group);
+          panel.append(box);
+          const inputs = formats.map(([id,label]) => {
+            const f = field(label,'number','Unscored');
+            const before = row?.Scores[id] ?? null;
+            f.input.value = before ?? '';
+            f.input.min = -2147483648;
+            f.input.max = 2147483647;
+            f.input.readOnly = !!row && !row.Local;
+            f.input.oninput = () => {
+              const value = f.input.value === '' ? null : Number(f.input.value);
+              if (before === value) delete changed[id];
+              else changed[id] = value;
+            };
+            group.append(f.label);
+            return f;
+          });
+          function filter() {
+            inputs.forEach(f => {
+              f.label.hidden = (assigned.input.checked && f.input.value === '') ||
+                !f.label.textContent.toLowerCase().includes(search.input.value.toLowerCase());
+            });
+          }
+          search.input.oninput = assigned.input.onchange = filter;
+          filter();
+        }
         if (row && !row.Local) {
           for (const group of settings.qualities) panel.append(element('p',group.name + (group.allowed ? ' · Allowed' : ' · Blocked')));
           return;
@@ -96,7 +130,15 @@ $('profiles').onclick = () => {
         });
         const language = field('Language key','text','original');
         language.input.value = settings.language;
-        panel.append(language.label,element('p','Use original, any or a language key. Updating a profile affects all titles using it. Custom format scores stay unchanged.'),action(row ? 'Save profile' : 'Create profile',async () => {
+        panel.append(language.label,element('p','Use original, any or a language key. Updating a profile affects all titles using it.'),action(row ? 'Save profile' : 'Create profile',async () => {
+          const invalid = panel.querySelector('input:invalid');
+          if (invalid) {
+            const box = invalid.closest('details');
+            if (box) box.open = true;
+            invalid.closest('label').hidden = false;
+            invalid.reportValidity();
+            return;
+          }
           for (const [key,el] of scores) {
             if (!el.reportValidity()) return;
             settings[key] = Number(el.value);
@@ -104,7 +146,7 @@ $('profiles').onclick = () => {
           settings.language = language.input.value.trim();
           settings.upgrades_allowed = upgrades.input.checked;
           settings.upgrade_until = cutoff.value;
-          const result = await api(path,{action:row ? 'update' : 'create',name:name.input.value,settings,id:row?.ID,revision:row?.Revision});
+          const result = await api(path,{action:row ? 'update' : 'create',name:name.input.value,settings,scores:changed,id:row?.ID,revision:row?.Revision});
           if (!panel.isConnected || token !== generation) return;
           $('notice').textContent = 'Profile saved.';
           await refresh(result.id);
