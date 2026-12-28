@@ -15,15 +15,18 @@ import (
 	"crypto/cipher"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 	"unicode"
 
+	"github.com/google/uuid"
 	"github.com/uptrace/bun"
 
 	"github.com/KRDucky/curator/internal/config"
@@ -59,7 +62,23 @@ var envVars = map[Name]string{
 // EnvVar is the environment variable that overrides the named secret.
 func (n Name) EnvVar() string { return envVars[n] }
 
-func (n Name) valid() bool { _, ok := envVars[n]; return ok }
+// ownedName is a secret that belongs to one row, such as an indexer.
+var ownedName = regexp.MustCompile(`^(indexer|indexersource)\.[0-9a-f]{32}\.api_key$`)
+
+// IndexerKey names the API key of an indexer added by hand.
+func IndexerKey(id uuid.UUID) Name { return ownedKey("indexer", id) }
+
+// IndexerSourceKey names the API key of an indexer manager.
+func IndexerSourceKey(id uuid.UUID) Name { return ownedKey("indexersource", id) }
+
+func ownedKey(kind string, id uuid.UUID) Name {
+	return Name(kind + "." + hex.EncodeToString(id[:]) + ".api_key")
+}
+
+func (n Name) valid() bool {
+	_, ok := envVars[n]
+	return ok || ownedName.MatchString(string(n))
+}
 
 // Source says where a secret's value comes from.
 type Source string
@@ -96,6 +115,14 @@ func New(idb bun.IDB, key []byte, overrides config.SecretOverrides) (*Store, err
 	return &Store{idb: idb, aead: aead, overrides: overrides}, nil
 }
 
+// With returns the store working in idb, for a secret that is saved or deleted
+// together with what it belongs to.
+func (s *Store) With(idb bun.IDB) *Store {
+	c := *s
+	c.idb = idb
+	return &c
+}
+
 type row struct {
 	bun.BaseModel `bun:"table:secrets"`
 	Name          string    `bun:"name,pk"`
@@ -114,6 +141,9 @@ func (s *Store) Get(ctx context.Context, n Name) (string, Source, error) {
 	}
 	var r row
 	err := s.idb.NewSelect().Model(&r).Where("name = ?", string(n)).Scan(ctx)
+	if db.IsNoRows(err) && n.EnvVar() == "" {
+		return "", NotSet, fmt.Errorf("the API key is %w; enter it in Settings", ErrNotSet)
+	}
 	if db.IsNoRows(err) {
 		return "", NotSet, fmt.Errorf("%s: %w; set it in Settings or with %s", n, ErrNotSet, n.EnvVar())
 	}

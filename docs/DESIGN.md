@@ -185,7 +185,10 @@ Three ways in, usable together; every indexer, however it arrived, can be limite
 - **NZBHydra2:** one Newznab (`/api`) and one Torznab (`/torznab/api`) feed by default. Optional one entry per Hydra indexer using Hydra's `indexers=` search parameter; listing them needs "Allow stats access via API" in Hydra (verify the endpoint, see open items).
 - **By hand:** Newznab or Torznab with presets, URL, API path, key; categories and search capabilities read from `t=caps`; libraries; RSS / automatic / interactive; priority; tags; download client; API-hit and grab limits; torrent seed goals and minimum seeders.
 - **Duplicates:** the same tracker from two sources (e.g. Nyaa via Prowlarr and Jackett) is detected and only the higher-priority copy is used; the other shows as "Duplicate · paused" with the reason.
-- Failures back off with increasing delays; limits the indexer reports are respected exactly.
+- Failures back off with increasing delays (1, 5, 15 and 30 minutes, then 1, 3, 6, 12 and 24 hours); limits the indexer reports are respected exactly. A refused key waits a day or until it's changed. An answer that only says "can't do this search" is no failure.
+- A daily limit you set counts any 24 hours, and is checked and counted in one step, so searches running at once can't pass it.
+- API keys are kept encrypted, never in the URL. Moving an indexer to another server asks for its key again, so a saved key can't be sent elsewhere.
+- Two copies are one tracker when they come from different places, use the same protocol and have the same site, or the same name when a site isn't known. Two feeds you added by hand are never taken for copies.
 
 ## Download clients
 - Usenet: SABnzbd, NZBGet. Torrent: qBittorrent, ruTorrent/rTorrent, Deluge, Transmission. Debrid: Real-Debrid, AllDebrid, Premiumize, TorBox, plus rdt-client/Decypharr as qBittorrent stand-ins. XDCC: built in.
@@ -378,6 +381,6 @@ All names, IDs, counts, versions and release groups in the mockups are sample da
 ## Open items to verify before coding against them
 - Provider rate limits and API terms (TVDB, TMDB, AniList, AniDB, MAL, Trakt).
 - XDCC network details for Abjects and SceneP2P.
-- NZBHydra2: which endpoint (externalapi or `/api/stats`) lists configured indexers, and what auth it needs.
+- NZBHydra2: `POST /api/stats/indexers` with `{"apikey": "…"}` as JSON answered with an empty list on a fresh install (2026-12-28). Still to check: what it returns for real indexers, and whether it includes ones that were never used.
 - Exact .NET regex features used across current TRaSH CFs (drives the compatibility test).
 - The project name "Curator": check for conflicts.
