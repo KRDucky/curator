@@ -130,6 +130,7 @@ type fakeSab struct {
 	paused         bool
 	refuse, hang   bool
 	host           bool
+	asked          func() // runs at the next call
 	urls           []string
 	fields         map[string]string
 	deleted        []string
@@ -152,6 +153,10 @@ func (f *fakeSab) serve(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.urls = append(f.urls, r.URL.String())
+	if f.asked != nil {
+		f.asked()
+		f.asked = nil
+	}
 	if f.host {
 		w.WriteHeader(403)
 		fmt.Fprint(w, "Access denied - Hostname verification failed: https://sabnzbd.org/hostname-check")

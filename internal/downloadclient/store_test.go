@@ -101,6 +101,49 @@ func TestNoClientSaysWhy(t *testing.T) {
 	}
 }
 
+// The user may edit the next client while Curator waits for the one before.
+func TestGrabUsesTheSettingsOfTheMoment(t *testing.T) {
+	for name, pause := range map[string]bool{"paused": true, "other category": false} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			first, second := newSab(t), newSab(t)
+			first.categories = []string{"*"}
+			f.add(t, SABnzbd, "First", first.URL, 1)
+			c := f.add(t, SABnzbd, "Second", second.URL, 2)
+			first.asked = func() {
+				s := c.Settings
+				s.Categories[metadata.LibraryTV] = "movies"
+				err := f.store.Update(t.Context(), c.ID, Change{Name: c.Name, URL: c.URL, Settings: s})
+				if pause {
+					err = f.store.SetPaused(t.Context(), c.ID, true)
+				}
+				if err != nil {
+					t.Error(err)
+				}
+			}
+			_, err := f.Add(t.Context(), metadata.LibraryTV, profile.Usenet, nzb("Show"))
+			var none *NoClient
+			if pause && (!errors.As(err, &none) || len(second.urls) != 0) {
+				t.Error("a paused client was asked", err)
+			}
+			if !pause && (err != nil || second.fields["cat"] != "movies") {
+				t.Error(err, second.fields)
+			}
+		})
+	}
+}
+
+func TestUnknownLibraryIsNoFailureOfTheClient(t *testing.T) {
+	f := newFixture(t)
+	sab := newSab(t)
+	f.add(t, SABnzbd, "S", sab.URL, 1)
+	_, err := f.Add(t.Context(), "books", profile.Usenet, nzb("Show"))
+	var refused *InputError
+	if !errors.As(err, &refused) || len(sab.urls) != 0 || f.listed(t, "S").Status != Healthy {
+		t.Error(err, sab.urls)
+	}
+}
+
 // A download that may have arrived must not be sent to another client too.
 func TestUnclearOrRejectedGrabIsNotSentElsewhere(t *testing.T) {
 	f := newFixture(t)

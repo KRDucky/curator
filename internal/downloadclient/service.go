@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -127,6 +128,9 @@ func (s *Service) Add(ctx context.Context, lib metadata.Library, p profile.Proto
 	if err := r.check(p); err != nil {
 		return Sent{}, &Error{Client: "Curator", Kind: Rejected, Reason: err.Error()}
 	}
+	if !slices.Contains(metadata.Libraries, lib) {
+		return Sent{}, refuse("unknown library %q", clean(string(lib)))
+	}
 	all, err := s.store.List(ctx)
 	if err != nil {
 		return Sent{}, err
@@ -136,12 +140,14 @@ func (s *Service) Add(ctx context.Context, lib metadata.Library, p profile.Proto
 		if l.Kind.Protocol() != p {
 			continue
 		}
-		if l.Paused {
-			skipped = append(skipped, l.Name+": "+l.Reason)
+		// The list only gives the order: the user may have changed this one
+		// while those before it were tried.
+		c, a, err := s.session(ctx, l.ID)
+		if c.Paused {
+			skipped = append(skipped, c.Name+": "+c.listed().Reason)
 			continue
 		}
-		category := l.Settings.Categories[lib]
-		c, a, err := s.session(ctx, l.ID)
+		category := c.Settings.Categories[lib]
 		if err == nil {
 			err = s.note(ctx, c, a.ready(ctx, category))
 		}
