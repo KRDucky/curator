@@ -134,6 +134,9 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 	route("POST /api/v1/migration", false, a.migration)
 	route("GET /api/v1/providers", false, a.providers)
 	route("POST /api/v1/providers", false, a.providers)
+	route("GET /api/v1/manage", false, a.manage)
+	route("POST /api/v1/manage", false, a.manage)
+	route("GET /api/v1/titles/{id}/episodes", false, a.episodeList)
 	route("GET /api/v1/titles", false, a.list)
 	route("GET /api/v1/titles/{id}", false, a.detail)
 	route("POST /api/v1/titles/{id}", false, a.edit)
@@ -221,16 +224,24 @@ func (a *Application) edit(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	var in struct {
-		Action  string
-		Tracked *bool
-		Profile *uuid.UUID
-		Release string
+		Action   string
+		Episodes []uuid.UUID
+		Tracked  *bool
+		Profile  *uuid.UUID
+		Release  string
 	}
 	if !input(w, r, &in) {
 		return nil
 	}
 	ctx := r.Context()
 	switch {
+	case in.Action == "rescan":
+		_, err = a.lib.QueueRescanTitle(ctx, t.ID)
+	case in.Action == "episodes" && in.Tracked != nil && len(in.Episodes) > 0:
+		err = a.lib.Store().SetEpisodesTracked(ctx, t.ID, in.Episodes, *in.Tracked)
+	case in.Action == "episodes":
+		problem(w, 400, "Choose at least one episode and its tracking state.")
+		return nil
 	case in.Action == "track" && in.Tracked != nil:
 		err = a.lib.Store().SetTracked(ctx, t.ID, *in.Tracked)
 	case in.Action == "profile":

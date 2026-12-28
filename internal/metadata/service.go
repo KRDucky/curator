@@ -500,8 +500,15 @@ var (
 	numericIDRe = regexp.MustCompile(`^[0-9]{1,10}$`)
 )
 
-// parseIDQuery reads "tmdb:123", "tvdb:123", "anilist:123", "imdb:tt123"
-// or a bare "tt123" (DESIGN.md "Add title").
+// ValidateSearchQuery checks title and provider ID input before contacting providers.
+func ValidateSearchQuery(q string) error {
+	if len([]rune(q)) > 200 || strings.TrimSpace(q) == "" {
+		return errors.New("enter 1 to 200 characters")
+	}
+	_, _, err := parseIDQuery(q)
+	return err
+}
+
 func parseIDQuery(q string) (ID, bool, error) {
 	if bareIMDbRe.MatchString(q) {
 		return ID{Provider: IMDb, Value: q}, true, nil

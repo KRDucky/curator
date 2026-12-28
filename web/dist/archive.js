@@ -120,7 +120,7 @@ async function load() {
     $('next').disabled = offset + titles.length >= total;
     $('list').replaceChildren(...titles.map(row));
     if (!titles.length) $('list').append(element('p', search || tracked ?
-      'No titles match these filters.' : 'No titles here yet. Choose Migrate to bring in your library.'));
+      'No titles match these filters.' : 'No titles here yet. Add a title or choose Migrate to bring in your library.'));
   } catch (e) {
     if (current === generation) {
       $('count').textContent = '';
@@ -184,6 +184,7 @@ async function detail(t) {
     const panel = $('content');
     panel.append(element('p', [libraries[title.Library],title.Year || '',title.SourceProvider.toUpperCase() + ' ' + title.SourceID].filter(Boolean).join(' · ')),
       element('code',title.Path), track, label);
+    titleActions(panel, title, path);
     const test = element('form');
     const release = element('input');
     release.placeholder = 'Paste a release name';
