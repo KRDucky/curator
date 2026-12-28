@@ -182,6 +182,7 @@ $('guide').onclick = () => {
         buffer = lines.pop();
         for (const line of lines) receive(JSON.parse(line));
       }
+      if (buffer.trim()) receive(JSON.parse(buffer));
       if (!done) throw new Error('Connection lost. Check your report and preview again.');
     } catch (e) { progress.textContent = e.message; }
     finally {
