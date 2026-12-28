@@ -298,9 +298,9 @@ func (s *Service) describe(ctx context.Context, t *Title, j *judge) error {
 	if err != nil {
 		return err
 	}
-	if !found {
+	own := found
+	if !own {
 		info = metadata.Title{Kind: t.Kind, Name: t.Name, Year: t.Year}
-		j.notes = append(j.notes, "Curator has no stored metadata for this title, so its other names, original language and running time weren't known")
 	}
 	for _, id := range t.IDs {
 		if id == t.Source() || !s.wholeTitle(*t, id, j.engine.rules.Anime) {
@@ -325,9 +325,38 @@ func (s *Service) describe(ctx context.Context, t *Title, j *judge) error {
 		if info.Runtime == 0 {
 			info.Runtime = more.Runtime
 		}
+		if info.Year == 0 {
+			info.Year = more.Year
+		}
 	}
 	t.Info = info
+	if n := missingNote(info, t.SourceProvider, own, found); n != "" {
+		j.notes = append(j.notes, n)
+	}
 	return nil
+}
+
+// missingNote says what Curator doesn't know of a title once every provider's
+// copy was looked at, "" for nothing. own is whether there's a copy from the
+// provider the title is from, found whether there's any.
+func missingNote(info metadata.Title, source metadata.Provider, own, found bool) string {
+	if !found {
+		return "Curator has no stored metadata for this title, so its other names, original language and running time weren't known"
+	}
+	var out, missing []string
+	if !own {
+		out = append(out, fmt.Sprintf("Curator has no stored metadata from %s for this title, so its details are from other providers", source.Name()))
+	}
+	if info.OriginalLanguage == "" {
+		missing = append(missing, "original language")
+	}
+	if info.Runtime == 0 {
+		missing = append(missing, "running time")
+	}
+	if len(missing) > 0 {
+		out = append(out, "The stored metadata for this title doesn't have its "+strings.Join(missing, " or "))
+	}
+	return strings.Join(out, ". ")
 }
 
 // wholeTitle reports whether an ID's names are the title's. An anime provider

@@ -181,9 +181,12 @@ func TestDecisionMatchesVerifiedProviderID(t *testing.T) {
 	}
 	in := offer("Fri.Ren.S01E01.1080p.WEB-DL-GRP")
 	want(t, decide(t, testRules(), in), Rejected, CheckTitle, Failed, "Fri Ren")
+	// The indexer's word isn't the name's own: see TestDecisionDoubtsIndexerIDs.
 	in.Release.IDs = []metadata.ID{pid(metadata.TVDB, "424536")}
-	if d := decide(t, testRules(), in); d.Verdict != Grabbed || d.Identity.IDs[0].From != "indexer" {
-		t.Errorf("the indexer's ID: %s, %+v", d.Verdict, d.Identity)
+	d := decide(t, testRules(), in)
+	want(t, d, Rejected, CheckTitle, Failed, "repeat")
+	if d.Identity.Verified || d.Identity.IDs[0].From != "indexer" || d.Identity.IDs[0].Finding != IDMatches {
+		t.Errorf("the indexer's ID: %+v", d.Identity)
 	}
 }
 
@@ -194,10 +197,20 @@ func TestDecisionDoubtsIndexerIDs(t *testing.T) {
 	in.Release.IDs = []metadata.ID{pid(metadata.TVDB, "424536")}
 	in.Title.Others = append(in.Title.Others, library.Title{ID: uid(90), ItemID: uid(91), Kind: metadata.Series, Library: metadata.LibraryTV, Name: "One Piece", Year: 1999})
 	want(t, decide(t, testRules(), in), Rejected, CheckTitle, Failed, "One Piece")
-	// Its own name still counts when another title shares it.
+	// Beside a name that fits it is only mentioned.
 	in.Release.Name = goodName
+	d := decide(t, testRules(), in)
+	want(t, d, Grabbed, CheckTitle, Passed, "424536")
+	if d.Identity.Verified {
+		t.Errorf("an ID only the indexer gives verified the title: %+v", d.Identity)
+	}
+	// Nor can it tell two titles of one name apart: a year or a tag can.
 	in.Title.Others[len(in.Title.Others)-1].Name = in.Title.Name
-	want(t, decide(t, testRules(), in), Grabbed, CheckTitle, Passed, "424536")
+	want(t, decide(t, testRules(), in), Rejected, CheckTitle, Failed, "1999")
+	in.Release.Name = "Frieren.Beyond.Journeys.End.2023.S01E01.1080p.WEB-DL-GRP"
+	want(t, decide(t, testRules(), in), Grabbed, CheckTitle, Passed, "")
+	in.Release.Name = "Frieren Beyond Journeys End {tvdb-424536} - S01E01 (WEB-DL 1080p)-GRP"
+	want(t, decide(t, testRules(), in), Grabbed, CheckTitle, Passed, "confirmed by TVDB ID 424536")
 
 	in = offer("d41d8cd98f00b204e9800998ecf8427e")
 	in.Release.IDs = []metadata.ID{pid(metadata.TVDB, "424536")}
@@ -267,7 +280,7 @@ func TestDecisionRejectsWrongTitle(t *testing.T) {
 	want(t, decide(t, testRules(), in), Rejected, CheckTitle, Failed, "1999")
 	in.Release.Name = "Frieren.Beyond.Journeys.End.2023.S01E01.1080p.WEB-DL-GRP"
 	want(t, decide(t, testRules(), in), Grabbed, CheckTitle, Passed, "")
-	in.Release.Name, in.Release.IDs = goodName, []metadata.ID{pid(metadata.TVDB, "424536")}
+	in.Release.Name = "Frieren Beyond Journeys End {tvdb-424536} - S01E01 (WEB-DL 1080p)-GRP"
 	want(t, decide(t, testRules(), in), Grabbed, CheckTitle, Passed, "")
 }
 

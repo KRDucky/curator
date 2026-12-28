@@ -1173,3 +1173,63 @@ func TestStoredAsksNoProvider(t *testing.T) {
 		t.Errorf("a provider titles can't be fetched from: %v, %v", found, err)
 	}
 }
+
+// A provider that was turned off leaves its copies usable, and isn't asked.
+func TestStoredServesCopiesOfAProviderNoLongerSetUp(t *testing.T) {
+	ctx := context.Background()
+	e := newEnv(t)
+	ids := map[ID]string{got(TMDB, "1399"): "Game of Thrones", got(TVDB, "121361"): "Game of Thrones", got(AniList, "290"): "Crest of the Stars"}
+	for id := range ids {
+		if _, _, err := e.svc.Get(ctx, Series, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cached := func() (s string) {
+		t.Helper()
+		if err := e.db.SQL.QueryRowContext(ctx, `SELECT string_agg(c::text, E'\n' ORDER BY c::text) FROM metadata_cache c`).Scan(&s); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	before := cached()
+	stored := func(cfg ServiceConfig, kind Kind, id ID) (Title, bool) {
+		t.Helper()
+		cfg.Store, cfg.Keys, cfg.Now = e.store, &fakeKeys{}, e.clock.now
+		s, err := NewService(cfg) // no clients at all
+		if err != nil {
+			t.Fatal(err)
+		}
+		title, found, err := s.Stored(ctx, kind, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return title, found
+	}
+	lang := ServiceConfig{TMDBLanguage: e.tm.Language()}
+	e.clock.add(8 * day) // due for a refresh, still usable
+	for id, name := range ids {
+		if title, found := stored(lang, Series, id); !found || title.Name != name {
+			t.Errorf("%s: %q, %v", id, title.Name, found)
+		}
+		if _, found := stored(lang, Movie, id); found {
+			t.Errorf("%s: a series was given as a movie", id)
+		}
+	}
+	// A copy in another language isn't the one asked for.
+	if _, found := stored(ServiceConfig{TMDBLanguage: "de-DE"}, Series, got(TMDB, "1399")); found {
+		t.Error("TMDB: a copy in another language was given")
+	}
+	if _, found := stored(ServiceConfig{Language: "de"}, Series, got(TVDB, "121361")); found {
+		t.Error("TVDB: a copy in another language was given")
+	}
+	if after := cached(); after != before {
+		t.Errorf("reading changed the cache:\n%s\nwas\n%s", after, before)
+	}
+	// Expiry isn't put off: the providers' terms don't allow it.
+	e.clock.add(400 * day)
+	for id := range ids {
+		if _, found := stored(lang, Series, id); found {
+			t.Errorf("%s: served past its expiry", id)
+		}
+	}
+}

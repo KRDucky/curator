@@ -91,7 +91,8 @@ const (
 type IdentityTrace struct {
 	Name     string   `json:"name,omitempty"` // the title's name that matched
 	NameKind NameKind `json:"name_kind,omitempty"`
-	// Verified means a provider ID confirms the title.
+	// Verified means a provider ID tagged in the name confirms the title. One
+	// that only the indexer gives doesn't: it may be the ID it was asked for.
 	Verified bool      `json:"verified,omitempty"`
 	IDs      []IDTrace `json:"ids,omitempty"`
 }
@@ -140,7 +141,8 @@ type FileTrace struct {
 	Size int64     `json:"size,omitempty"`
 	// Ignored says why the file played no part.
 	Ignored string `json:"ignored,omitempty"`
-	// ValuedAs is the release name its formats were matched on.
+	// ValuedAs is the release name its formats were matched on, with Quality
+	// and the codec Probe has in place of the name's own.
 	ValuedAs string `json:"valued_as,omitempty"`
 	Quality  string `json:"quality,omitempty"`
 	// Score is what a release has to beat. ScoreLow and ScoreHigh are the
@@ -148,7 +150,7 @@ type FileTrace struct {
 	Score     int `json:"score"`
 	ScoreLow  int `json:"score_low"`
 	ScoreHigh int `json:"score_high"`
-	// AcquisitionScore is what the name would score as a new release. It
+	// AcquisitionScore is what the file would score as a new release. It
 	// differs from Score for AV1 files: see Engine.keepAV1.
 	AcquisitionScore int `json:"acquisition_score"`
 	// CodecCredit is the part of Score for codec bonuses the release gets and

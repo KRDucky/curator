@@ -59,6 +59,10 @@ type AnimeIDs interface {
 	OtherIDs(kind Kind, id ID) (ids []ID, note string)
 }
 
+// DefaultTMDBLanguage is the language TMDB is asked in unless its client is
+// given another.
+const DefaultTMDBLanguage = "en-US"
+
 // AnimeListsSource is the source recorded for IDs from the mapping lists.
 const AnimeListsSource = "anime-lists"
 
@@ -89,8 +93,11 @@ type ServiceConfig struct {
 	// Language is the ISO 639-1 language for TVDB names and overviews;
 	// "" means English. TMDB uses its client's own language.
 	Language string
-	Now      func() time.Time // nil: time.Now
-	Log      *slog.Logger
+	// TMDBLanguage is the language of the stored TMDB copies to read when
+	// there's no TMDB client; "" means DefaultTMDBLanguage.
+	TMDBLanguage string
+	Now          func() time.Time // nil: time.Now
+	Log          *slog.Logger
 	// SweepBudget caps how many cached titles one sweep re-fetches; 0
 	// means DefaultSweepBudget.
 	SweepBudget int
@@ -106,6 +113,7 @@ type Service struct {
 	anilist AniListClient
 	anime   AnimeIDs
 	lang    string
+	tmLang  string // TMDB's, with or without a client
 	now     func() time.Time
 	log     *slog.Logger
 	budget  int
@@ -134,8 +142,13 @@ func NewService(cfg ServiceConfig) (*Service, error) {
 	if cfg.SweepBudget <= 0 {
 		cfg.SweepBudget = DefaultSweepBudget
 	}
+	if cfg.TMDB != nil {
+		cfg.TMDBLanguage = cfg.TMDB.Language()
+	} else if cfg.TMDBLanguage == "" {
+		cfg.TMDBLanguage = DefaultTMDBLanguage
+	}
 	return &Service{store: cfg.Store, keys: cfg.Keys, tmdb: cfg.TMDB, tvdb: cfg.TVDB, anilist: cfg.AniList, anime: cfg.Anime,
-		lang: cfg.Language, now: cfg.Now, log: cfg.Log.With("component", "metadata"), budget: cfg.SweepBudget}, nil
+		lang: cfg.Language, tmLang: cfg.TMDBLanguage, now: cfg.Now, log: cfg.Log.With("component", "metadata"), budget: cfg.SweepBudget}, nil
 }
 
 // Skip is a provider that wasn't asked, failed, or answered from an older
@@ -289,7 +302,7 @@ func (s *Service) titleKey(kind Kind, id ID) CacheKey {
 	k := CacheKey{Provider: string(id.Provider), Key: id.Value}
 	switch id.Provider {
 	case TMDB:
-		k.Resource, k.Language = resTMDBSeries, s.tmdb.Language()
+		k.Resource, k.Language = resTMDBSeries, s.tmLang
 		if kind == Movie {
 			k.Resource = resTMDBMovie
 		}
@@ -313,7 +326,7 @@ func (s *Service) searchKey(p Provider, kind Kind, query string, year int) Cache
 	}
 	switch p {
 	case TMDB:
-		k.Language = s.tmdb.Language()
+		k.Language = s.tmLang
 	case TVDB:
 		k.Language = s.lang
 	}
@@ -347,11 +360,12 @@ func (s *Service) Get(ctx context.Context, kind Kind, id ID) (Item, Title, error
 }
 
 // Stored returns the copy of a title Curator already has. It asks no provider
-// and writes nothing, so the copy may be due for a refresh. found is false
-// when there is none.
+// and writes nothing, so the copy may be due for a refresh, and the provider
+// needn't be set up any more. found is false when there is none, or it's past
+// its expiry.
 func (s *Service) Stored(ctx context.Context, kind Kind, id ID) (t Title, found bool, err error) {
-	if s.configured(id.Provider) != "" {
-		return Title{}, false, nil
+	if !slices.Contains(SearchProviders, id.Provider) {
+		return Title{}, false, nil // titles are never fetched from it
 	}
 	c, err := s.store.CacheGet(ctx, s.titleKey(kind, id), s.now())
 	if errors.Is(err, ErrNotCached) {
@@ -643,7 +657,7 @@ func (s *Service) searchByID(ctx context.Context, lib Library, prio []Provider, 
 		}
 		k := CacheKey{Provider: string(p), Resource: resFindIMDb, Key: id.Value}
 		if p == TMDB {
-			k.Language = s.tmdb.Language()
+			k.Language = s.tmLang
 		}
 		res, stale, err := cached(ctx, s, k, searchPolicy, func(ctx context.Context) ([]SearchResult, error) {
 			if p == TMDB {
@@ -757,7 +771,7 @@ func (s *Service) episodes(ctx context.Context, id ID, ordering string) ([]Seaso
 func (s *Service) episodesKey(id ID, ordering string) CacheKey {
 	k := CacheKey{Provider: string(id.Provider), Resource: resTVDBEpisodes, Key: id.Value + "/" + ordering, Language: s.lang}
 	if id.Provider == TMDB {
-		k.Resource, k.Language = resTMDBEpisodes, s.tmdb.Language()
+		k.Resource, k.Language = resTMDBEpisodes, s.tmLang
 	}
 	return k
 }

@@ -272,7 +272,7 @@ func (s *Service) Sweep(ctx context.Context, job *jobs.Job) error {
 		lang := ""
 		switch p {
 		case TMDB:
-			lang = s.tmdb.Language()
+			lang = s.tmLang
 		case TVDB:
 			lang = s.lang
 		}

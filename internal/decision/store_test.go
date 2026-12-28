@@ -31,12 +31,16 @@ type world struct {
 	meta  *metadata.Store
 	title library.Title
 	eps   []library.Episode
-	info  *metadata.Title // what the cache holds; nil for nothing
+	info  *metadata.Title                // what the cache holds; nil for nothing
+	more  map[metadata.ID]metadata.Title // and from other providers
 	block []Blocked
 	now   time.Time
 }
 
 func (w *world) Stored(_ context.Context, _ metadata.Kind, id metadata.ID) (metadata.Title, bool, error) {
+	if m, ok := w.more[id]; ok {
+		return m, true, nil
+	}
 	if w.info == nil || id != w.title.Source() {
 		return metadata.Title{}, false, nil
 	}

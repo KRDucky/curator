@@ -91,13 +91,23 @@ func (e *Engine) value(f File, in Input, r reading, release profile.ScoreResult)
 		}
 	}
 	if f.Processed == nil && f.Probe != nil {
-		if seen := probed(q, *f.Probe); seen != q {
-			v.Notes = append(v.Notes, fmt.Sprintf("Recorded as %s, but the video is %d×%d, so it counts as %s", q.Name(), f.Probe.Width, f.Probe.Height, seen.Name()))
-			q = seen
+		if real := probed(q, *f.Probe); real != q {
+			v.Notes = append(v.Notes, fmt.Sprintf("Recorded as %s, but the video is %d×%d, so it counts as %s", q.Name(), f.Probe.Width, f.Probe.Height, real.Name()))
+			q = real
 		}
 	}
 	v.Quality = q.Key
-	file := readName(v.ValuedAs, size, nil, nil, in).release
+	// Formats go by the same quality as the comparison does, and by the codec
+	// the video has, whatever the name says. What a processed file was made
+	// from had its own codec.
+	codec := ""
+	if f.Processed == nil && f.Probe != nil {
+		codec = f.Probe.Codec
+	}
+	file, renamed := seen(readName(v.ValuedAs, size, nil, nil, in).release, in.Title, q, codec)
+	if renamed {
+		v.Notes = append(v.Notes, fmt.Sprintf("The name gives another codec, but the video is %s, so it counts as that", codec))
+	}
 	s, err := e.score(file)
 	if err != nil {
 		return v, s, err
@@ -105,8 +115,8 @@ func (e *Engine) value(f File, in Input, r reading, release profile.ScoreResult)
 	v.AcquisitionScore = s.Total
 	total := span{score: s.Total}
 	total.low, total.high = bounds(s)
-	if f.isAV1() {
-		if s, total, err = e.keepAV1(file, s, release, codecOf(r.release), &v); err != nil {
+	if f.isAV1(in) {
+		if s, total, err = e.keepAV1(file, in.Title, s, release, codecOf(r.release, in.Title), &v); err != nil {
 			return v, s, err
 		}
 	}

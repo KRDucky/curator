@@ -37,6 +37,7 @@ import (
 
 	"golang.org/x/time/rate"
 
+	"github.com/KRDucky/curator/internal/metadata"
 	"github.com/KRDucky/curator/internal/metadata/provider"
 	"github.com/KRDucky/curator/internal/secrets"
 )
@@ -46,7 +47,7 @@ const (
 	DefaultBaseURL      = "https://api.themoviedb.org/3"
 	DefaultImageBaseURL = "https://image.tmdb.org/t/p/"
 	DefaultImageSize    = "original"
-	DefaultLanguage     = "en-US"
+	DefaultLanguage     = metadata.DefaultTMDBLanguage
 	// DefaultRate and DefaultBurst stay well under TMDB's limit of about 40
 	// requests a second.
 	DefaultRate  = rate.Limit(20)

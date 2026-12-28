@@ -346,6 +346,7 @@ Planned entry points, to be written in the tasks named:
 - A pure function: release, title, current file, profile and settings in; ordered checks and one verdict out.
 - Checks: right title (any known name or ID), right episodes, quality allowed, language, size, minimum score, upgrade or not, cutoff, delay, never-grab list. Verdicts: Grabbed, Not needed, Waiting, Rejected, Override. Every check says why.
 - Codec preferences decide what is downloaded, not whether an AV1 file already here is replaced, whoever made it (Ian, 2026-12-28). A penalty only about the codec isn't held against an AV1 file, and a bonus the release gets only for its codec counts for both. Other penalties and genuine upgrades count as usual. See DESIGN.md "Decision engine".
+- An ID that only the indexer gives can reject a release but not identify it. Contradicting evidence on title, year, season or episode always rejects, also with Grab anyway.
 - Migration 00012: every decision stored and listed per title; kept 90 days, grabs and overrides for good.
 - Release tester: any name plus a title or library gives the parse, formats, score, checks and verdict from the same engine, and stores nothing.
 - **Acceptance:** every verdict and check has a test; the tester and a real decision agree on the same input.

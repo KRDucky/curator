@@ -125,16 +125,24 @@ A special under a TV or Anime series that is actually a movie belongs in **Movie
 - RSS sync, backlog search (rate-capped), upgrades, cutoffs, delay profiles, blocklist on failure.
 - **Every release considered gets a stored trace**: each check, pass/fail, custom-format matches and scores, verdict. Browse per title; "Why" links everywhere.
 - **Only matching releases are offered** (Ian, 2026-12-16): search results for a title list only releases whose parsed name matches that title (by any of its names: English, romaji, native script, aliases, provider IDs). Each shows a match indicator saying what it matched on, e.g. "Matches · native title 葬送のフリーレン". Releases that don't match are hidden, but counted with their reason ("14 hidden · different title"), as every rejection records a reason. No translation is needed: the indicator is what tells the user a foreign-script name is the right thing.
+- **A wrong grab is worse than a missed one.** Any evidence in a release that contradicts the title, its year, season or episode rejects it, and Grab anyway can't get past that.
+  - A known name is enough; a release needs no provider ID.
+  - An ID written in the release's name confirms the title, and can identify a name Curator doesn't know. It doesn't outweigh a wrong year or another library title's name.
+  - An ID that only the indexer gives can reject a release but never vouch for it, since indexers often repeat the ID they were asked for. So it can't tell two titles of one name apart either: the name needs a year or an ID.
+  - All entries of the anime lists for an ID are looked at, in any order. Several parts of one series agree; an entry for another series is a contradiction. The provider the title comes from decides where the others split a series differently.
+  - An anime ID for one season or part only fits that part's episodes. A pack needs the IDs it has to cover all its episodes.
 - **Release decision tester:** paste any name, see parse, CF matches, checks, verdict.
 - Interactive search per episode/movie across Usenet, torrent, debrid and XDCC with reasons. Grabbing a rejected release asks to confirm and logs an override; rules don't change.
 - **Getting a release and keeping a file are judged differently for AV1** (Ian, 2026-12-28). Codec preferences say what to download; they are no reason to replace an AV1 file that's already in the library, wherever it came from.
   - A new AV1 release gets its full score, so a profile can still reject AV1.
   - A penalty that is only about the codec isn't held against an AV1 file. Every other penalty is, such as one for a poor release group.
   - A bonus that a release gets only for its codec counts for the AV1 file too. So an equal H.264 or HEVC release is no upgrade. A better source, resolution, group or other score still is.
-  - Curator doesn't need to know who encoded the file, only that it's AV1, from its name or from ffprobe.
-  - Which formats are about the codec is worked out by matching them again with another codec in the file's name, never from their names. So combined conditions work: "AV1 from group X" is a codec rule, while in "AV1 or group X" the group alone still counts.
+  - Curator doesn't need to know who encoded the file, only that it's AV1. ffprobe decides that when it has looked at the file; only without it does the name.
+  - Files are matched against formats with the quality Curator knows they have, and with the codec ffprobe saw, not what an old name says.
+  - Which formats are about the codec is worked out by matching them again with another codec in the file's name, never from their names. The rest of the name stays as it is, also when its title or group looks like a codec. So combined conditions work: "AV1 from group X" is a codec rule, while in "AV1 or group X" the group alone still counts.
   - The trace shows the file's score both ways, and why they differ.
-- **Intentional difference from Sonarr and Radarr:** they score a file as if it were a new release. So with AV1 blocked and upgrades on, an equal release in another codec replaces an AV1 file, and so does one with a codec bonus. For files that aren't AV1, Curator scores as they do.
+- **Intentional difference from Sonarr and Radarr on identity:** Sonarr can match a release by the TVDB ID its indexer gives, and Radarr by an ID in the name whatever the year. Curator wants a name, or an ID in the name, and nothing against it.
+- **Intentional difference from Sonarr and Radarr on AV1:** they score a file as if it were a new release. So with AV1 blocked and upgrades on, an equal release in another codec replaces an AV1 file, and so does one with a codec bonus. For files that aren't AV1, Curator scores as they do.
 
 ## Custom formats (TRaSH-Guides first, Dictionarry second)
 - Same JSON schema as Sonarr/Radarr (specs: release title/group, source, resolution, quality modifier, language, indexer flags, size, release type, edition; negate/required).

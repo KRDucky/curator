@@ -89,6 +89,37 @@ func TestDecisionServiceGathersAndStores(t *testing.T) {
 	want(t, one(t, s, w, rel(goodName)).Decision, Grabbed, CheckUpgrade, Skipped, "")
 }
 
+func TestDecisionServiceNotesOnlyWhatIsMissing(t *testing.T) {
+	w := newWorld(t)
+	w.profile()
+	s := w.service()
+	notes := func() string {
+		t.Helper()
+		return strings.Join(one(t, s, w, rel(goodName)).Notes, " | ")
+	}
+	if n := notes(); n != "" {
+		t.Errorf("nothing is missing: %q", n)
+	}
+	// TVDB's copy is gone, and TMDB's has the names.
+	w.info = nil
+	other := metadata.Title{Kind: metadata.Series, Name: "Frieren the Slayer", Year: 2023, OriginalLanguage: "ja", Runtime: 24}
+	w.more = map[metadata.ID]metadata.Title{pid(metadata.TMDB, "209867"): other}
+	want(t, one(t, s, w, rel("Frieren.the.Slayer.S01E01.1080p.WEB-DL-GRP")).Decision, Grabbed, CheckTitle, Passed, "Frieren the Slayer")
+	if n := notes(); strings.Contains(n, "weren't known") || !strings.Contains(n, "from TVDB") || strings.Contains(n, "doesn't have") {
+		t.Errorf("another provider's copy was used: %q", n)
+	}
+	// Only the fields nobody has are said to be missing.
+	other.Runtime = 0
+	w.more[pid(metadata.TMDB, "209867")] = other
+	if n := notes(); !strings.Contains(n, "doesn't have its running time") || strings.Contains(n, "language") {
+		t.Errorf("no running time: %q", n)
+	}
+	w.more = nil
+	if n := notes(); !strings.Contains(n, "no stored metadata for this title") {
+		t.Errorf("nothing stored: %q", n)
+	}
+}
+
 func TestDecisionServiceChecksIDs(t *testing.T) {
 	w := newWorld(t)
 	w.profile()

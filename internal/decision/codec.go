@@ -13,6 +13,7 @@ import (
 
 	"github.com/KRDucky/curator/internal/customformat"
 	"github.com/KRDucky/curator/internal/parser"
+	"github.com/KRDucky/curator/internal/parser/quality"
 	"github.com/KRDucky/curator/internal/profile"
 )
 
@@ -42,22 +43,164 @@ func findCodecs(name string) [][]int {
 	})
 }
 
-// isAV1 reports whether a file is known to be AV1: the video itself or one of
-// its names says so.
-func (f File) isAV1() bool {
-	if f.Probe != nil && isAV1(f.Probe.Codec) {
-		return true
+// spellings are the codecs by ffprobe's names for them: the words that names
+// have for each, and how one is written into a name. H.264 and HEVC get two
+// spellings, as formats look for either.
+var spellings = []struct{ codec, written, words string }{
+	{"h264", "H.264.AVC", "h264 x264 avc"},
+	{"hevc", "H.265.HEVC", "h265 x265 hevc"},
+	{"av1", "AV1", "av1 av01"},
+	{"vvc", "H.266.VVC", "h266 x266 vvc"},
+	{"vp9", "VP9", "vp9"},
+	{"vp8", "VP8", "vp8"},
+	{"vc1", "VC-1", "vc1"},
+	{"mpeg2video", "MPEG2", "mpeg2 h262 x262"},
+	{"mpeg4", "XviD", "mpeg4 xvid divx"},
+	{"h263", "H.263", "h263 x263"},
+}
+
+// codecNamed is the codec a word in a name stands for, as ffprobe calls it.
+func codecNamed(word string) string {
+	word = strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return unicode.ToLower(r)
+		}
+		return -1
+	}, word)
+	for _, s := range spellings {
+		if s.codec == word || slices.Contains(strings.Fields(s.words), word) {
+			return s.codec
+		}
 	}
-	for _, name := range []string{filepath.Base(f.Path), f.Release} {
-		if slices.ContainsFunc(findCodecs(name), func(at []int) bool { return isAV1(name[at[0]:at[1]]) }) {
+	return word
+}
+
+// codecWords gives the places of the words that say which codec a release has,
+// in its titleText. Words like it in the title or for the group aren't that:
+// the group of "WEB-DL.AV1-AVC" is AVC.
+func codecWords(r customformat.Release, t *Title) [][]int {
+	text := titleText(r)
+	all := findCodecs(text)
+	at := func(w []int) string { return text[w[0]:w[1]] }
+	if e := r.Parsed.Episode; e != nil && t != nil { // a movie's title is taken out of the text
+		read := e.SeriesTitleInfo.Title
+		for _, w := range findCodecs(read) {
+			word := read[w[0]:w[1]]
+			// The parser may take a codec in front of the numbers for part of
+			// the title, so the title has to have it too.
+			if !slices.ContainsFunc(t.names(), func(n titleName) bool {
+				return slices.ContainsFunc(findCodecs(n.name), func(k []int) bool { return strings.EqualFold(n.name[k[0]:k[1]], word) })
+			}) {
+				continue
+			}
+			if i := slices.IndexFunc(all, func(w []int) bool { return strings.EqualFold(at(w), word) }); i >= 0 {
+				all = slices.Delete(all, i, i+1)
+			}
+		}
+	}
+	from, to := groupAt(r)
+	var out, inGroup [][]int
+	for _, w := range all {
+		switch {
+		case w[0] < from || w[1] > to:
+			out = append(out, w)
+		case w[1] < to || isAV1(at(w)):
+			// "1080p-AV1-GRP" is read as the group AV1-GRP. A name that ends
+			// in "-AV1" and has no other codec most likely means the codec.
+			inGroup = append(inGroup, w)
+		}
+	}
+	if len(out) == 0 {
+		return inGroup
+	}
+	return out
+}
+
+// groupAt is where the release group is in a release's titleText; from == to
+// without one.
+func groupAt(r customformat.Release) (from, to int) {
+	text, group := titleText(r), ""
+	switch p := r.Parsed; {
+	case p.Episode != nil:
+		group = p.Episode.ReleaseGroup
+	case p.Movie != nil:
+		group = p.Movie.ReleaseGroup
+	}
+	if group == "" {
+		// The parser reads no group from "Title [1080p] - GRP".
+		if i := strings.LastIndex(text, " - "); i > 0 && strings.ContainsRune("])", rune(text[i-1])) && !strings.ContainsAny(text[i+3:], " []()") {
+			return i + 3, len(text)
+		}
+		return 0, 0
+	}
+	for _, f := range []struct{ before, after string }{{"-", ""}, {"[", "]"}, {"", ""}} {
+		if i := strings.LastIndex(text, f.before+group+f.after); i >= 0 {
+			return i + len(f.before), i + len(f.before) + len(group)
+		}
+	}
+	return 0, 0
+}
+
+// isAV1 reports whether a file is known to be AV1. The video itself says so if
+// it was probed; only without that do its names.
+func (f File) isAV1(in Input) bool {
+	if f.Probe != nil && f.Probe.Codec != "" {
+		return isAV1(f.Probe.Codec)
+	}
+	for _, name := range []string{strings.TrimSuffix(filepath.Base(f.Path), filepath.Ext(f.Path)), f.Release} {
+		if name == "" {
+			continue
+		}
+		r := readName(name, 0, nil, nil, in).release
+		text := titleText(r)
+		if slices.ContainsFunc(codecWords(r, in.Title), func(at []int) bool { return isAV1(text[at[0]:at[1]]) }) {
 			return true
 		}
 	}
 	return false
 }
 
-func isAV1(codec string) bool {
-	return strings.EqualFold(codec, "av1") || strings.EqualFold(codec, "av01")
+func isAV1(codec string) bool { return codecNamed(codec) == "av1" }
+
+// seen is a file as a release with what is known about the file itself in
+// place of what its name says: its quality, and the codec of its video.
+func seen(r customformat.Release, t *Title, q quality.Quality, codec string) (out customformat.Release, renamed bool) {
+	if q.Key != quality.KeyUnknown {
+		switch p := r.Parsed; {
+		case p.Episode != nil:
+			e := *p.Episode
+			e.Quality.Quality, r.Parsed.Episode = q, &e
+		case p.Movie != nil:
+			m := *p.Movie
+			m.Quality.Quality, r.Parsed.Movie = q, &m
+		case p.Kind.IsMovie():
+			r.Parsed.Movie = &parser.MovieInfo{SimpleReleaseTitle: parser.SimplifyMovieReleaseTitle(p.Name), Quality: quality.Model{Quality: q}}
+		default:
+			r.Parsed.Episode = &parser.EpisodeInfo{ReleaseTitle: p.Name, Quality: quality.Model{Quality: q}}
+		}
+	}
+	if codec == "" {
+		return r, false
+	}
+	text, words, right := titleText(r), codecWords(r, t), []string{}
+	for _, at := range words {
+		if w := text[at[0]:at[1]]; codecNamed(w) == codecNamed(codec) {
+			right = append(right, w)
+		}
+	}
+	if len(words) > 0 && len(right) == len(words) {
+		return r, false
+	}
+	written := codec
+	for _, s := range spellings {
+		if s.codec == codecNamed(codec) {
+			written = s.written
+		}
+	}
+	if len(right) > 0 {
+		written = strings.Join(right, ".")
+	}
+	return withCodec(r, t, written), len(words) > 0
 }
 
 // titleText is the text that release title conditions look at.
@@ -71,27 +214,21 @@ func titleText(r customformat.Release) string {
 	return r.Parsed.Name
 }
 
-// withCodec is the release with another codec in that text. Everything else
-// that was read from the name stays as it was.
-func withCodec(r customformat.Release, codec string) customformat.Release {
-	text, group := titleText(r), ""
-	switch p := r.Parsed; {
-	case p.Episode != nil:
-		group = p.Episode.ReleaseGroup
-	case p.Movie != nil:
-		group = p.Movie.ReleaseGroup
-	}
+// withCodec is the release with another codec in that text. Everything else in
+// the name, its title and group included, stays as it was.
+func withCodec(r customformat.Release, t *Title, codec string) customformat.Release {
+	text := titleText(r)
 	var b strings.Builder
 	from := 0
-	for _, at := range findCodecs(text) {
+	for _, at := range codecWords(r, t) {
 		b.WriteString(text[from:at[0]])
 		b.WriteString(codec)
 		from, codec = at[1], otherCodec
 	}
 	if from == 0 { // it names none
 		end := len(text)
-		if group != "" && strings.HasSuffix(text, "-"+group) {
-			end -= len(group) + 1
+		if at, to := groupAt(r); to == end && at > 0 {
+			end = len(strings.TrimRight(text[:at], " -"))
 		}
 		b.WriteString(text[:end] + "." + codec)
 		from = end
@@ -137,12 +274,12 @@ func part(s profile.ScoreResult, f profile.FormatScore) span {
 
 // keepAV1 values an AV1 file against one release, by the rules above. s is how
 // its name scores as a release, and is changed to what counts for the file.
-func (e *Engine) keepAV1(file customformat.Release, s, release profile.ScoreResult, codec string, v *FileTrace) (profile.ScoreResult, span, error) {
-	bare, err := e.score(withCodec(file, otherCodec))
+func (e *Engine) keepAV1(file customformat.Release, t *Title, s, release profile.ScoreResult, codec string, v *FileTrace) (profile.ScoreResult, span, error) {
+	bare, err := e.score(withCodec(file, t, otherCodec))
 	if err != nil {
 		return s, span{}, err
 	}
-	swapped, err := e.score(withCodec(file, codec))
+	swapped, err := e.score(withCodec(file, t, codec))
 	if err != nil {
 		return s, span{}, err
 	}
@@ -185,10 +322,10 @@ func (e *Engine) keepAV1(file customformat.Release, s, release profile.ScoreResu
 }
 
 // codecOf is the codec a release names, all its words for it together.
-func codecOf(r customformat.Release) string {
+func codecOf(r customformat.Release, t *Title) string {
 	text := titleText(r)
 	var out []string
-	for _, at := range findCodecs(text) {
+	for _, at := range codecWords(r, t) {
 		if c := text[at[0]:at[1]]; !slices.Contains(out, c) {
 			out = append(out, c)
 		}

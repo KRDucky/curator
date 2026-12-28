@@ -86,7 +86,12 @@ func (n titleName) text() string {
 }
 
 // identify compares a release with the title, by the provider IDs it states
-// and by its name. One conflicting ID rejects it, whatever its name says.
+// and by its name. One conflicting ID rejects it, whatever its name says, and
+// so does a name or year that is another title's, whatever its IDs say.
+//
+// An ID tagged in the name is the releaser's word for what it is. One that
+// only the indexer gives often just repeats what was asked for, whatever was
+// found. So it can speak against a release, never for it.
 func identify(in Input, r reading, anime *animelists.Index) (IdentityTrace, CheckOutcome, string) {
 	if in.Title == nil {
 		ids := idsOf(in.Release)
@@ -98,57 +103,54 @@ func identify(in Input, r reading, anime *animelists.Index) (IdentityTrace, Chec
 		return IdentityTrace{IDs: ids}, Skipped, "No title was given to compare with"
 	}
 	t, out := in.Title, IdentityTrace{}
-	conflict, verifiedBy, tagged := "", "", false
+	conflict, tagged, listed := "", "", ""
 	for _, id := range idsOf(in.Release) {
 		if id.Finding == "" {
 			id.Finding, id.Reason = t.finding(metadata.ID{Provider: id.Provider, Value: id.Value}, anime)
 		}
+		text := fmt.Sprintf("%s ID %s", id.Provider.Name(), id.Value)
 		switch {
 		case id.Finding == IDConflicts && conflict == "":
 			conflict = id.Reason
-		case id.Finding == IDMatches && verifiedBy == "":
-			// The IDs in the name come first.
-			verifiedBy, tagged = fmt.Sprintf("%s ID %s", id.Provider.Name(), id.Value), id.From == fromName
+		case id.Finding == IDMatches && id.From == fromName && tagged == "":
+			tagged = text
+		case id.Finding == IDMatches && id.From != fromName && listed == "":
+			listed = text
 		}
 		out.IDs = append(out.IDs, id)
 	}
-	out.Verified = verifiedBy != "" && conflict == ""
-
-	matched, year, yearless, near := t.byName(r.titles())
+	given := r.titles()
+	matched, year, yearless, near := t.byName(given)
 	if matched != nil {
 		out.Name, out.NameKind = matched.name, matched.kind
 	}
-	if conflict != "" {
-		return out, Failed, conflict
-	}
-	if r.unread != nil {
-		if tagged {
-			return out, Passed, "Matched by " + verifiedBy
-		}
-		out.Verified = false
-		return out, Failed, fmt.Sprintf("The name can't be read: %s", r.unread)
-	}
-	given := "no title"
-	if ts := r.titles(); len(ts) > 0 {
-		given = fmt.Sprintf("%q", ts[0].name)
+	fail := func(format string, args ...any) (IdentityTrace, CheckOutcome, string) {
+		return out, Failed, fmt.Sprintf(format, args...)
 	}
 	switch {
-	case out.Verified && matched != nil:
-		return out, Passed, fmt.Sprintf("Matches %s, confirmed by %s", matched.text(), verifiedBy)
-	case out.Verified:
-		// An indexer often repeats the ID it was asked for beside whatever it
-		// found.
-		if o := t.otherNamed(r.titles()); o != "" {
-			out.Verified = false
-			return out, Failed, fmt.Sprintf("The name is that of %s, although it's listed with the %s of %s", o, verifiedBy, t.Name)
-		}
-		return out, Passed, fmt.Sprintf("Matched by %s; the name has %s, which isn't one of the title's known names", verifiedBy, given)
+	case conflict != "":
+		return fail("%s", conflict)
+	case r.unread != nil && tagged == "":
+		return fail("The name can't be read: %s", r.unread)
 	case matched == nil && near != nil:
-		return out, Failed, fmt.Sprintf("The name says %d, and %s is from %d", year, t.Name, t.year())
+		return fail("The name says %d, and %s is from %d", year, t.Name, t.year())
+	case matched == nil && tagged != "":
+		if o := t.otherNamed(given); o != "" {
+			return fail("The name is that of %s, although it's tagged with the %s of %s", o, tagged, t.Name)
+		}
+		if y := t.wrongYear(given); y != 0 {
+			return fail("The name says %d, and %s is from %d, although it's tagged with its %s", y, t.Name, t.year(), tagged)
+		}
 	case matched == nil:
-		return out, Failed, fmt.Sprintf("The name has %s, which isn't a known name of %s", given, t.Name)
-	}
-	if yearless {
+		name := "no title"
+		if len(given) > 0 {
+			name = fmt.Sprintf("%q", given[0].name)
+		}
+		if listed != "" {
+			return fail("The name has %s, which isn't a known name of %s. The indexer gives its %s, but indexers often repeat the ID they were asked for", name, t.Name, listed)
+		}
+		return fail("The name has %s, which isn't a known name of %s", name, t.Name)
+	case yearless && tagged == "":
 		for _, o := range t.Others {
 			if o.ID == t.ID || o.ItemID == t.ItemID || o.Kind != t.Kind || library.MatchKey(o.Name) != library.MatchKey(matched.name) {
 				continue
@@ -157,10 +159,36 @@ func identify(in Input, r reading, anime *animelists.Index) (IdentityTrace, Chec
 			if o.Year != 0 {
 				which = fmt.Sprintf("%s (%d)", o.Name, o.Year)
 			}
-			return out, Failed, fmt.Sprintf("The library also has %s, and the name has no year or ID to tell them apart", which)
+			return fail("The library also has %s, and the name has no year or ID to tell them apart", which)
 		}
 	}
+	out.Verified = tagged != ""
+	switch {
+	case matched == nil && len(given) == 0:
+		return out, Passed, "Matched by " + tagged
+	case matched == nil:
+		return out, Passed, fmt.Sprintf("Matched by %s; the name has %q, which isn't one of the title's known names", tagged, given[0].name)
+	case tagged != "":
+		return out, Passed, fmt.Sprintf("Matches %s, confirmed by %s", matched.text(), tagged)
+	case listed != "":
+		return out, Passed, fmt.Sprintf("Matches %s; the indexer gives its %s too", matched.text(), listed)
+	}
 	return out, Passed, "Matches " + matched.text()
+}
+
+// years are those the title is known to be from.
+func (t *Title) years() []int {
+	return slices.DeleteFunc([]int{t.Year, t.Info.Year}, func(y int) bool { return y == 0 })
+}
+
+// wrongYear is a year that a name states and the title isn't from, or 0.
+func (t *Title) wrongYear(given []releaseTitle) int {
+	for _, g := range given {
+		if known := t.years(); g.year != 0 && len(known) > 0 && !slices.Contains(known, g.year) {
+			return g.year
+		}
+	}
+	return 0
 }
 
 // byName finds the title's name a release goes by. yearless means the release
@@ -172,7 +200,7 @@ func (t *Title) byName(given []releaseTitle) (matched *titleName, year int, year
 			if library.MatchKey(n.name) != library.MatchKey(g.name) {
 				continue
 			}
-			known := slices.DeleteFunc([]int{t.Year, t.Info.Year}, func(y int) bool { return y == 0 })
+			known := t.years()
 			if g.year == 0 || len(known) == 0 || slices.Contains(known, g.year) {
 				return &n, g.year, g.year == 0, nil
 			}
@@ -238,25 +266,35 @@ func (t *Title) finding(id metadata.ID, anime *animelists.Index) (IDFinding, str
 			return IDConflicts, fmt.Sprintf("%s is %s, not %s", tag, o.Name, t.Name)
 		}
 	}
-	if why, ok := t.inLists(id, anime); ok {
-		if why == "" {
-			return IDMatches, fmt.Sprintf("%s is part of %s in the anime lists", tag, t.Name)
-		}
-		return IDConflicts, fmt.Sprintf("%s is %s, not %s", tag, why, t.Name)
+	other, ours := t.inLists(id, anime)
+	if other != "" {
+		return IDConflicts, fmt.Sprintf("%s is %s, not %s", tag, other, t.Name)
 	}
-	if id.Provider.OnePerTitle(t.Kind) {
-		for _, have := range t.IDs {
-			if have.Provider == id.Provider {
-				return IDConflicts, fmt.Sprintf("%s isn't %s, which is %s-%s", tag, t.Name, have.Provider, have.Value)
-			}
-		}
+	// Where a title has one ID, a different one is another title's, also if
+	// the lists link it to this one some other way.
+	if have, ok := t.only(id.Provider); ok {
+		return IDConflicts, fmt.Sprintf("%s isn't %s, which is %s-%s", tag, t.Name, have.Provider, have.Value)
+	}
+	if ours {
+		return IDMatches, fmt.Sprintf("%s is part of %s in the anime lists", tag, t.Name)
 	}
 	return IDUnknown, fmt.Sprintf("Curator can't tell whose %s is", tag)
 }
 
-// inLists looks an ID up in the anime lists. ok means they settle it: other is
-// "" for this title, or else the name of the one it is.
-func (t *Title) inLists(id metadata.ID, anime *animelists.Index) (other string, ok bool) {
+// only is the title's ID at a provider that has one per title.
+func (t *Title) only(p metadata.Provider) (metadata.ID, bool) {
+	i := slices.IndexFunc(t.IDs, func(id metadata.ID) bool { return id.Provider == p })
+	if i < 0 || !p.OnePerTitle(t.Kind) {
+		return metadata.ID{}, false
+	}
+	return t.IDs[i], true
+}
+
+// inLists looks an ID up in the anime lists. Every entry that has the ID
+// counts, in any order: one that is another title's gives that title's name in
+// other, and otherwise one that is this title's sets ours. Several seasons or
+// cours of one series are all that series'.
+func (t *Title) inLists(id metadata.ID, anime *animelists.Index) (other string, ours bool) {
 	if anime == nil {
 		return "", false
 	}
@@ -267,20 +305,87 @@ func (t *Title) inLists(id metadata.ID, anime *animelists.Index) (other string, 
 			ids = slices.DeleteFunc(slices.Clone(ids), func(i metadata.ID) bool { return i.Provider == metadata.TVDB || i.Provider == metadata.TMDB })
 			ids = append(ids, m.TMDBMovies...)
 		}
-		for _, i := range ids {
-			if slices.Contains(t.IDs, i) {
-				return "", true
+		switch is, not := t.compare(ids); {
+		case not != metadata.ID{} && other == "":
+			if other = m.Name; other == "" {
+				other = fmt.Sprintf("%s-%s", not.Provider, not.Value)
 			}
-			// Only a provider with one ID per title can tell two titles apart.
-			if i != id && i.Provider.OnePerTitle(t.Kind) && slices.ContainsFunc(t.IDs, func(h metadata.ID) bool { return h.Provider == i.Provider }) && other == "" {
-				other = m.Name
-				if other == "" {
-					other = fmt.Sprintf("%s-%s", i.Provider, i.Value)
-				}
-			}
+		case is:
+			ours = true
 		}
 	}
-	return other, other != ""
+	return other, ours && other == ""
+}
+
+// compare says whether the IDs of one anime entry are the title's: is, or not
+// with an ID that shows it. The provider that numbers the title's episodes
+// decides if the entry has its ID, since others divide a series differently:
+// IMDb often lists a later season apart. Without it, one that disagrees is
+// enough.
+func (t *Title) compare(ids []metadata.ID) (is bool, not metadata.ID) {
+	at := func(p metadata.Provider) (same bool, other metadata.ID) {
+		have, ok := t.only(p)
+		if !ok {
+			return false, metadata.ID{}
+		}
+		for _, i := range ids {
+			if i == have {
+				return true, metadata.ID{}
+			}
+			if i.Provider == p && other == (metadata.ID{}) {
+				other = i
+			}
+		}
+		return false, other
+	}
+	if same, other := at(t.SourceProvider); same || other != (metadata.ID{}) {
+		return same, other
+	}
+	for _, i := range ids {
+		if _, other := at(i.Provider); other != (metadata.ID{}) {
+			return false, other
+		}
+		is = is || slices.Contains(t.IDs, i)
+	}
+	return is, metadata.ID{}
+}
+
+// otherSeason compares the episodes a release holds by its numbers with the
+// part of the series its anime IDs are for, and says how they contradict each
+// other, if they do. AniDB, AniList, MyAnimeList and Kitsu have an ID for each
+// season or cour. Every one stated has to have some of the episodes, and
+// between them they need all.
+func (t *Title) otherSeason(ids []IDTrace, placed []uuid.UUID, anime *animelists.Index) string {
+	if anime == nil || t.Ordering != "" { // the lists follow the provider's own order
+		return ""
+	}
+	left, first := slices.Clone(placed), ""
+	for _, i := range ids {
+		if i.Finding != IDMatches || i.Provider.OnePerTitle(t.Kind) {
+			continue
+		}
+		tag, any, sure := fmt.Sprintf("%s-%s", i.Provider, i.Value), false, false
+		for _, ep := range t.Episodes {
+			if !slices.Contains(placed, ep.ID) {
+				continue
+			}
+			has, known := anime.Holds(metadata.ID{Provider: i.Provider, Value: i.Value}, t.Source(), animelists.Slot{Season: ep.Season, Number: ep.Number, Absolute: ep.Absolute})
+			any, sure = any || has || !known, sure || known
+			if has || !known {
+				left = slices.DeleteFunc(left, func(id uuid.UUID) bool { return id == ep.ID })
+			}
+		}
+		if !any {
+			return fmt.Sprintf("%s is another part of %s, which doesn't have %s", tag, t.Name, codes(t.refs(placed)))
+		}
+		if sure && first == "" {
+			first = tag
+		}
+	}
+	if first != "" && len(left) > 0 {
+		return fmt.Sprintf("%s is only part of that: it doesn't have %s", first, codes(t.refs(left)))
+	}
+	return ""
 }
 
 // episode finds the episode an ID names: by the provider's own episode ID, or
@@ -338,6 +443,9 @@ func (e *Engine) episodes(in Input, r reading, title CheckOutcome, id IdentityTr
 		if ep, ok := t.episode(metadata.ID{Provider: i.Provider, Value: i.Value}); ok && !slices.Contains(at.Episodes, ep.ID) {
 			return nil, c, Failed, fmt.Sprintf("%s-%s is %s, and the name says %s", i.Provider, i.Value, ep.Code(), codes(c.Episodes))
 		}
+	}
+	if why := t.otherSeason(id.IDs, at.Episodes, e.rules.Anime); why != "" {
+		return nil, c, Failed, fmt.Sprintf("The name says %s, and %s", codes(c.Episodes), why)
 	}
 	if len(in.Want) > 0 && len(c.Missing) == len(in.Want) {
 		return nil, c, Failed, fmt.Sprintf("It has %s, and %s was looked for", codes(c.Episodes), codes(c.Missing))
