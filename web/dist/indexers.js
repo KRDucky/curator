@@ -73,6 +73,7 @@ $('indexers').onclick = async () => {
     kind.onchange = change;
     change();
     page.replaceChildren(kind,name.label,url.label,key.label,buttons);
+    await prowlarrPanel(page);
     for (const m of data.managers || []) {
       const key = field('Replacement key','password','Keep current key');
       page.append(element('h3',m.Name+' · '+m.Host),key.label);
@@ -94,7 +95,8 @@ $('indexers').onclick = async () => {
       if (['bad_key','backing_off','limit_hit'].includes(f.Status)) box.append(action('Retry now',() => send('retry')));
       const read = feedSettings(box,f.Settings,f.Protocol === 'torrent');
       const replacement = field('Replacement key','password','Keep current key');
-      if (!f.Synced) box.append(replacement.label);
+      if (f.Prowlarr) box.append(element('p','Managed by Prowlarr ('+f.Prowlarr+'). Sync may overwrite settings. Pauses and daily limits are kept.'));
+      if (!f.Synced && !f.Prowlarr) box.append(replacement.label);
       box.append(action('Save settings',() => save({action:'update',id:f.ID,settings:read(),key:replacement.input.value})));
       if (!f.Synced || f.Status === 'gone') box.append(action('Remove feed',() => {
         if (confirm('Remove '+f.Name+' and its settings?')) return send('delete');
@@ -104,3 +106,52 @@ $('indexers').onclick = async () => {
   }
   try { await refresh(); } catch (e) { $('notice').textContent = e.message; }
 };
+
+async function prowlarrPanel(container) {
+  const data = await api('prowlarr');
+  const panel = element('details');
+  const fields = element('div',null,'stack');
+  panel.append(element('summary','Prowlarr sync' + (data.base ? ' · Enabled' : '')),fields);
+  const server = field('Prowlarr server URL','url','http://prowlarr:9696');
+  server.input.value = data.base;
+  const note = element('p','Use the same Prowlarr URL in both apps. In Prowlarr, add Sonarr and Radarr with Full Sync. Point them at the Curator addresses below, adjusting the host for your network.');
+  const result = element('div',null,'stack');
+  const connect = action(data.base ? 'Replace sync key' : 'Create sync key',async button => {
+    if (!server.input.value || !server.input.reportValidity()) throw new Error('Enter the Prowlarr server address.');
+    if (data.base && !confirm('Replace the key? Both applications will need the new one.')) return;
+    const saved = await api('prowlarr',{base:server.input.value.trim()});
+    data.base = server.input.value;
+    const key = field('Curator sync key','text');
+    key.input.readOnly = true;
+    key.input.value = saved.key;
+    key.input.onclick = () => key.input.select();
+    result.replaceChildren(key.label,element('p','Copy this key now. It is shown only once. Use it for both applications.'));
+    const callback = field('Curator URL reachable from Prowlarr','url');
+    callback.input.value = location.origin;
+    const apiKey = field('Prowlarr API key','password');
+    apiKey.input.autocomplete = 'off';
+    const register = action('Register both apps',async () => {
+      if (!apiKey.input.value || !callback.input.value) throw new Error('Enter both the Curator URL and Prowlarr API key.');
+      const credentials = {callback:callback.input.value.trim(),apiKey:apiKey.input.value.trim(),token:saved.key};
+      apiKey.input.value = '';
+      await api('prowlarr',credentials);
+      result.replaceChildren(element('p','Both applications saved. Check Indexers after Prowlarr syncs.'));
+    });
+    result.append(element('p','Or let Curator create both Full Sync apps. Existing Curator apps at these addresses keep their sync settings. The Prowlarr key is used once for registration. Synced feeds store their own encrypted credentials.'),callback.label,apiKey.label,register);
+    button.textContent = 'Replace sync key';
+    revoke.hidden = false;
+    panel.querySelector('summary').textContent = 'Prowlarr sync · Enabled';
+  });
+  const revoke = action('Revoke sync key',async () => {
+    if (!confirm('Stop Prowlarr sync? Existing feeds will remain configured.')) return;
+    await api('prowlarr',{revoke:true});
+    result.replaceChildren();
+    data.base = '';
+    revoke.hidden = true;
+    connect.textContent = 'Create sync key';
+    panel.querySelector('summary').textContent = 'Prowlarr sync';
+  });
+  revoke.hidden = !data.base;
+  fields.append(note,element('code',location.origin+'/sonarr'),element('code',location.origin+'/radarr'),server.label,connect,result,revoke);
+  container.prepend(panel);
+}
