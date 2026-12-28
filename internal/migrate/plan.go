@@ -71,7 +71,9 @@ func Plan(s Source, rows []Entry) error {
 			continue
 		}
 		st, err := os.Stat(resolved)
-		if err != nil || !st.IsDir() {
+		if s.IncludeWanted && e.NoFiles && e.Monitored && errors.Is(err, os.ErrNotExist) && absentLeaf(folder) {
+			e.Wanted = true
+		} else if err != nil || !st.IsDir() {
 			e.Problem = "title folder is missing or not mounted"
 			continue
 		}
@@ -112,6 +114,17 @@ func Plan(s Source, rows []Entry) error {
 		}
 	}
 	return nil
+}
+
+// Require an existing parent and a genuinely absent leaf, never a dangling
+// symlink or a missing intermediate mount.
+func absentLeaf(folder string) bool {
+	parent, err := os.Stat(filepath.Dir(folder))
+	if err != nil || !parent.IsDir() {
+		return false
+	}
+	_, err = os.Lstat(folder)
+	return errors.Is(err, os.ErrNotExist)
 }
 
 func (e Entry) validate() string {
@@ -195,7 +208,11 @@ func Apply(ctx context.Context, lib *library.Service, meta library.Metadata, e E
 	if root, err := conf.Check(e.Root); err != nil || root == resolved {
 		return fail(errors.New("title folder resolves to the library root"))
 	}
-	if st, err := os.Stat(resolved); err != nil || !st.IsDir() {
+	if e.Wanted {
+		if !e.NoFiles || !e.Monitored || !absentLeaf(e.Folder) {
+			return fail(errors.New("wanted folder changed, preview again"))
+		}
+	} else if st, err := os.Stat(resolved); err != nil || !st.IsDir() {
 		return fail(errors.New("title folder disappeared"))
 	}
 	store := lib.Store()
@@ -278,6 +295,13 @@ func Apply(ctx context.Context, lib *library.Service, meta library.Metadata, e E
 		out.Added = true
 	}
 	out.TitleID = title.ID
+	if e.Wanted {
+		if !out.Added {
+			out.Problem += " existing title has no mounted folder; verify its files"
+		}
+		out.Notes = append(out.Notes, "Wanted title only. No folder created or files scanned.")
+		return out
+	}
 	scan, err := lib.RescanTitle(ctx, title.ID)
 	if err != nil {
 		out.Status = "scan failed"

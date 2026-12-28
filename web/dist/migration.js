@@ -74,7 +74,7 @@ $('guide').onclick = () => {
           saved.sort((a,b) => Number(!!b.Problem) - Number(!!a.Problem));
           for (const row of saved.slice(0,100)) {
             const line = element('div',null,'line');
-            line.append(element('b',row.Name),element('p',row.Problem || row.Status,row.Problem ? 'bad' : 'good'));
+            line.append(element('b',row.Name),element('p',row.Problem || (row.Wanted ? row.Status + ' · Wanted, no files' : row.Status),row.Problem ? 'bad' : 'good'));
             results.append(line);
           }
           if (saved.length > 100) results.append(element('p','Download the report for all titles.'));
@@ -110,6 +110,7 @@ $('guide').onclick = () => {
     roots.append(row);
   }
   const profiles = field('Copy profiles and custom formats','checkbox');
+  const wanted = field('Include monitored titles with no files or folder','checkbox');
   const history = field('Copy history','checkbox');
   const anime = field('Import as Anime Movies','checkbox');
   const preview = element('button','Preview library','primary');
@@ -132,7 +133,7 @@ $('guide').onclick = () => {
     $('notice').textContent = '';
   }
   function options() {
-    profiles.label.hidden = history.label.hidden = source.value === 'scryer';
+    profiles.label.hidden = wanted.label.hidden = history.label.hidden = source.value === 'scryer';
     anime.label.hidden = source.value !== 'radarr';
     url.input.placeholder = {sonarr:'http://sonarr:8989',radarr:'http://radarr:7878',scryer:'https://scryer.example.com'}[source.value];
   }
@@ -148,7 +149,7 @@ $('guide').onclick = () => {
   add.onclick = () => { mapping(); invalidate(); };
   mapping();
   form.append(element('p','Media stays in place. Imports run in the background. Reopen Migrate to check progress. Use an address reachable from Curator. Curator encrypts the source key while importing and removes it when the job ends.'),
-    sourceLabel,url.label,key.label,roots,add,profiles.label,history.label,anime.label,preview);
+    sourceLabel,url.label,key.label,roots,add,wanted.label,profiles.label,history.label,anime.label,preview);
   report.append(progress,details,apply,download);
   $('content').append(form,report);
   follow();
@@ -178,7 +179,7 @@ $('guide').onclick = () => {
     }
     const request = {
       source:{app:source.value,url:url.input.value.trim(),roots:mappings,
-        importProfiles:!profiles.label.hidden && profiles.input.checked,
+        includeWanted:!wanted.label.hidden && wanted.input.checked,importProfiles:!profiles.label.hidden && profiles.input.checked,
         importHistory:!history.label.hidden && history.input.checked,
         library:!anime.label.hidden && anime.input.checked ? 'anime_movies' : ''},
       key:key.input.value,revision:applying ? revision : ''
@@ -247,7 +248,7 @@ $('guide').onclick = () => {
       for (const row of rows.slice(0,100)) {
         const line = element('div',null,'line');
         line.append(element('b',row.Name),element('p',row.SourcePath + (row.Folder ? ' → ' + row.Folder : '')),
-          element('p',row.Problem || row.Status,row.Problem ? 'bad' : 'good'));
+          element('p',row.Problem || (row.Wanted ? row.Status + ' · Wanted, no files' : row.Status),row.Problem ? 'bad' : 'good'));
         details.append(line);
       }
       if (rows.length > 100) details.append(element('p','Download the report for all titles.'));
