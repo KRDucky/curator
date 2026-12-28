@@ -68,6 +68,11 @@ func (p Provider) manyPerSeries() bool {
 // single reports whether a title of kind k holds at most one ID from p.
 func single(p Provider, k Kind) bool { return k == Movie || !p.manyPerSeries() }
 
+// OnePerTitle reports whether a title of kind k has at most one ID from p, so
+// that a different one means a different title. An anime provider numbers each
+// season of a series apart.
+func (p Provider) OnePerTitle(k Kind) bool { return single(p, k) }
+
 // ID is one provider's ID for a title.
 type ID struct {
 	Provider Provider
@@ -76,7 +81,10 @@ type ID struct {
 
 func (id ID) String() string { return string(id.Provider) + ":" + id.Value }
 
-func (id ID) check() error {
+func (id ID) check() error { return id.Check() }
+
+// Check says why this can't be a provider's ID, or nil.
+func (id ID) Check() error {
 	if !id.Provider.valid() {
 		return fmt.Errorf("unknown provider %q", id.Provider)
 	}

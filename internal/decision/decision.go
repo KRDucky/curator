@@ -1,6 +1,10 @@
 // Package decision holds the verdict on a release and the checks behind it
-// (DESIGN.md "Decision engine"). These are the shared types; the engine and
-// the stored traces belong to milestone 5, task 6.
+// (DESIGN.md "Decision engine").
+//
+// Engine.Decide is the whole judgement. It is pure: everything it goes by is
+// in its Rules and Input, time included, and the same input gives the same
+// Decision. Service gathers that input from the database, for a real decision
+// and for the release tester alike, and Store keeps the traces.
 package decision
 
 import (
@@ -9,6 +13,7 @@ import (
 	"slices"
 
 	"github.com/KRDucky/curator/internal/customformat"
+	"github.com/KRDucky/curator/internal/profile"
 )
 
 // Verdict is what Curator does with a release.
@@ -62,7 +67,21 @@ const (
 	// Skipped means the check didn't apply or couldn't run, as when the
 	// release tester has no title to compare with.
 	Skipped CheckOutcome = "skipped"
+	// Undecided means Curator lacks a fact that would settle the check. A
+	// release isn't grabbed on one; like a failure, the user may override it.
+	Undecided CheckOutcome = "undecided"
 )
+
+// blocks reports whether the outcome keeps a release from being grabbed.
+func (o CheckOutcome) blocks() bool { return o == Failed || o == Undecided }
+
+// verb continues "the size check …" for an outcome that blocks.
+func (o CheckOutcome) verb() string {
+	if o == Undecided {
+		return "is undecided"
+	}
+	return "failed"
+}
 
 // Check is one step of a decision.
 type Check struct {
@@ -71,15 +90,9 @@ type Check struct {
 	Reason  string       `json:"reason"` // always set, also when it passed
 }
 
-// FormatScore is a format's result and its part in the total.
-type FormatScore struct {
-	customformat.MatchResult
-	Score int `json:"score"`
-	// Counted reports whether Score is in the total. A format that matched
-	// but wasn't counted says why, such as an overlap with another guide's.
-	Counted          bool   `json:"counted"`
-	NotCountedReason string `json:"not_counted_reason,omitempty"`
-}
+// FormatScore is a format's result and its part in the total, as the profile
+// worked it out.
+type FormatScore = profile.FormatScore
 
 // Result is a decision on one release.
 type Result struct {
@@ -106,15 +119,15 @@ func (r Result) Validate() error {
 		switch {
 		case !slices.Contains(CheckKinds, c.Kind):
 			return fmt.Errorf("unknown check %q", c.Kind)
-		case c.Outcome != Passed && c.Outcome != Failed && c.Outcome != Skipped:
+		case !slices.Contains([]CheckOutcome{Passed, Failed, Skipped, Undecided}, c.Outcome):
 			return fmt.Errorf("the %s check has no outcome", c.Kind)
 		case c.Reason == "":
 			return fmt.Errorf("the %s check has no reason", c.Kind)
-		case c.Outcome == Failed && r.Verdict == Grabbed:
-			return fmt.Errorf("grabbed although the %s check failed; that is an override", c.Kind)
-		case c.Outcome == Failed && r.Verdict == Override && !c.Kind.Overridable():
-			return fmt.Errorf("the %s check failed, which can't be overridden", c.Kind)
-		case c.Outcome == Failed:
+		case c.Outcome.blocks() && r.Verdict == Grabbed:
+			return fmt.Errorf("grabbed although the %s check %s; that is an override", c.Kind, c.Outcome.verb())
+		case c.Outcome.blocks() && r.Verdict == Override && !c.Kind.Overridable():
+			return fmt.Errorf("the %s check %s, which can't be overridden", c.Kind, c.Outcome.verb())
+		case c.Outcome.blocks():
 			failed = true
 		}
 	}

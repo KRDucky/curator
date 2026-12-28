@@ -190,3 +190,19 @@ func TestParseRefusesNUL(t *testing.T) {
 		}
 	}
 }
+
+// An air date more than two weeks ahead isn't one, going by the time given and
+// not the clock, so that a decision can be repeated later.
+func TestParseAtUsesTheGivenTime(t *testing.T) {
+	const name = "Show.Name.2026.12.24.720p.HDTV.x264-GROUP"
+	day := time.Date(2026, 12, 24, 0, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		now  time.Time
+		want bool
+	}{{day.AddDate(0, 0, -1), true}, {day.AddDate(0, -2, 0), false}} {
+		r, err := ParseAt(name, TV, tc.now)
+		if got := err == nil && r.Episode.AirDate != ""; got != tc.want {
+			t.Errorf("at %s: read as an air date = %v, want %v (%v)", tc.now.Format(time.DateOnly), got, tc.want, err)
+		}
+	}
+}

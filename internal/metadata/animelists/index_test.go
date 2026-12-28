@@ -352,3 +352,59 @@ func TestNewIndexEmptyAndDuplicates(t *testing.T) {
 		t.Errorf("duplicates: len %d, %+v", ix.Len(), m)
 	}
 }
+
+func TestIndexHolds(t *testing.T) {
+	entries, err := ParseAnimeLists(strings.NewReader(`<anime-list>
+		<anime anidbid="1" tvdbid="50" defaulttvdbseason="1"><name>First cour</name><mapping-list><mapping anidbseason="0" tvdbseason="0">;1-3;</mapping></mapping-list></anime>
+		<anime anidbid="2" tvdbid="50" defaulttvdbseason="1" episodeoffset="12"><name>Second cour</name></anime>
+		<anime anidbid="3" tvdbid="50" defaulttvdbseason="0" episodeoffset="4"><name>OVA</name></anime>
+		<anime anidbid="4" tvdbid="50" defaulttvdbseason="1" episodeoffset="5"><name>Film</name></anime>
+		<anime anidbid="5" tvdbid="50"><name>Not placed</name></anime>
+		<anime anidbid="6" tvdbid="60" defaulttvdbseason="a"><name>Absolute</name></anime>
+		<anime anidbid="7" tvdbid="70" defaulttvdbseason="1"><name>Over two seasons</name><mapping-list><mapping anidbseason="1" tvdbseason="2" start="11" end="20" offset="-10"/><mapping anidbseason="1" tvdbseason="3">;21-1+2;</mapping></mapping-list></anime>
+		<anime anidbid="8" tvdbid="80" defaulttvdbseason="1"><name>First season</name></anime>
+		<anime anidbid="9" tvdbid="80" defaulttvdbseason="2" episodeoffset="1"><name>Second, with a special among the first</name><mapping-list><mapping anidbseason="0" tvdbseason="1">;1-3;</mapping></mapping-list></anime>
+		</anime-list>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ix := NewIndex(entries, []FribbEntry{{AniDBID: 4, Type: "MOVIE", MALID: 44}, {AniDBID: 1, AniListID: 11}, {AniDBID: 1, KitsuID: 12}, {AniDBID: 6, KitsuID: 12}})
+	for _, c := range []struct {
+		entry        metadata.ID
+		series       string
+		slot         Slot
+		holds, known bool
+	}{
+		{id(metadata.AniDB, "1"), "50", Slot{1, 1, 0}, true, true},
+		{id(metadata.AniList, "11"), "50", Slot{1, 12, 0}, true, true}, // the film at 6 ends nothing
+		{id(metadata.AniDB, "1"), "50", Slot{1, 13, 0}, false, true},
+		{id(metadata.AniDB, "1"), "50", Slot{2, 1, 0}, false, true},
+		{id(metadata.AniDB, "2"), "50", Slot{1, 13, 0}, true, true},
+		{id(metadata.AniDB, "2"), "50", Slot{1, 12, 0}, false, true},
+		{id(metadata.AniDB, "1"), "50", Slot{0, 3, 0}, true, true},
+		{id(metadata.AniDB, "2"), "50", Slot{0, 3, 0}, false, true},  // it's the first's
+		{id(metadata.AniDB, "2"), "50", Slot{0, 1, 0}, false, false}, // nobody's
+		{id(metadata.AniDB, "3"), "50", Slot{0, 5, 0}, true, true},
+		{id(metadata.AniDB, "3"), "50", Slot{0, 4, 0}, false, true},
+		{id(metadata.AniDB, "3"), "50", Slot{1, 5, 0}, false, true},
+		{id(metadata.MAL, "44"), "50", Slot{1, 6, 0}, true, true},
+		{id(metadata.AniDB, "5"), "50", Slot{1, 1, 0}, false, false},
+		{id(metadata.AniDB, "1"), "60", Slot{1, 1, 0}, false, false}, // another series
+		{id(metadata.AniDB, "6"), "60", Slot{21, 1, 892}, true, true},
+		{id(metadata.AniDB, "6"), "60", Slot{21, 1, 0}, false, false},
+		{id(metadata.AniDB, "7"), "70", Slot{1, 10, 0}, true, true},
+		{id(metadata.AniDB, "7"), "70", Slot{2, 10, 0}, true, true},
+		{id(metadata.AniDB, "7"), "70", Slot{2, 11, 0}, false, true},
+		{id(metadata.AniDB, "7"), "70", Slot{3, 2, 0}, true, true},
+		{id(metadata.AniDB, "7"), "70", Slot{3, 3, 0}, false, true},
+		{id(metadata.AniDB, "8"), "80", Slot{1, 3, 0}, true, true}, // another season's entry ends nothing
+		{id(metadata.Kitsu, "12"), "50", Slot{1, 1, 0}, true, true},
+		{id(metadata.Kitsu, "12"), "50", Slot{2, 1, 0}, false, false}, // it's in another series as well
+		{id(metadata.AniDB, "99"), "50", Slot{1, 1, 0}, false, false},
+		{id(metadata.IMDb, "tt0000001"), "50", Slot{1, 1, 0}, false, false},
+	} {
+		if holds, known := ix.Holds(c.entry, id(metadata.TVDB, c.series), c.slot); holds != c.holds || known != c.known {
+			t.Errorf("%s in %s, %+v: %v, %v; want %v, %v", c.entry, c.series, c.slot, holds, known, c.holds, c.known)
+		}
+	}
+}

@@ -12,6 +12,7 @@ package parser
 import (
 	"errors"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/KRDucky/curator/internal/parser/rx"
@@ -81,7 +82,11 @@ type Release struct {
 // same episode rules (as Sonarr does); whether a numbering style fits the
 // series is decided when the release is matched to a title. The error says
 // why a name was refused, for the decision trace.
-func Parse(name string, kind Kind) (Release, error) {
+func Parse(name string, kind Kind) (Release, error) { return ParseAt(name, kind, time.Time{}) }
+
+// ParseAt is Parse as of a given time, which decides whether an air date in
+// the name is too far ahead to be one. Zero is the current time.
+func ParseAt(name string, kind Kind, now time.Time) (Release, error) {
 	r := Release{Name: name, Kind: kind}
 	if utf8.RuneCountInString(name) > MaxNameLength {
 		return r, ErrTooLong
@@ -92,7 +97,9 @@ func Parse(name string, kind Kind) (Release, error) {
 	var ok bool
 	switch kind {
 	case TV, Anime:
-		r.Episode, ok = ParseEpisode(name)
+		opts := defaultOptions
+		opts.Now = now
+		r.Episode, ok = ParseEpisodeWith(name, opts)
 	case Movies, AnimeMovies:
 		r.Movie, ok = ParseMovie(name)
 	default:

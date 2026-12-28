@@ -324,20 +324,37 @@ func (ix *Index) MapEpisode(to metadata.Provider, anidbID, anidbSeason, episode 
 	if !ok {
 		return Episode{}, false
 	}
-	r := &ix.recs[i]
+	return ix.recs[i].mapEpisode(to, anidbSeason, episode)
+}
+
+// target is the season a mapping row leads to at TVDB or TMDB.
+func (m *Mapping) target(to metadata.Provider) Season {
+	if to == metadata.TVDB {
+		return m.TVDBSeason
+	}
+	return m.TMDBSeason
+}
+
+// placement is where the entry sits at TVDB or TMDB; nil when unknown.
+func (r *record) placement(at metadata.Provider) *Placement {
+	p := r.tvdb
+	if at == metadata.TMDB {
+		p = r.tmdb
+	}
+	if p == nil || !p.Season.Set {
+		return nil
+	}
+	return p
+}
+
+func (r *record) mapEpisode(to metadata.Provider, anidbSeason, episode int) (Episode, bool) {
 	if !r.has(to) {
 		return Episode{}, false
-	}
-	target := func(m *Mapping) Season {
-		if to == metadata.TVDB {
-			return m.TVDBSeason
-		}
-		return m.TMDBSeason
 	}
 	unmapped := false
 	for mi := range r.mappings {
 		m := &r.mappings[mi]
-		s := target(m)
+		s := m.target(to)
 		if !s.Set || m.AniDBSeason != anidbSeason {
 			continue
 		}
@@ -366,17 +383,14 @@ func (ix *Index) MapEpisode(to metadata.Provider, anidbID, anidbSeason, episode 
 	}
 	for mi := range r.mappings {
 		m := &r.mappings[mi]
-		s := target(m)
+		s := m.target(to)
 		if !s.Set || !m.Range || m.AniDBSeason != anidbSeason || episode < m.Start || (m.End != 0 && episode > m.End) {
 			continue
 		}
 		return episodeAt(s, episode+m.Offset)
 	}
-	p := r.tvdb
-	if to == metadata.TMDB {
-		p = r.tmdb
-	}
-	if anidbSeason != 1 || p == nil || !p.Season.Set {
+	p := r.placement(to)
+	if anidbSeason != 1 || p == nil {
 		return Episode{}, false
 	}
 	return episodeAt(p.Season, episode+p.Offset)
@@ -387,6 +401,128 @@ func episodeAt(s Season, n int) (Episode, bool) {
 		return Episode{}, false
 	}
 	return Episode{Season: s.Number, Number: n}, true
+}
+
+// Slot is an episode of a TVDB or TMDB series.
+type Slot struct {
+	Season, Number int
+	Absolute       int // its number in the whole series; 0 when unknown
+}
+
+// in is the slot's number in a season as the lists write it: "a" counts
+// through the whole series. ok is false for another season.
+func (s Slot) in(season Season) (n int, ok bool) {
+	if season.Absolute {
+		return s.Absolute, s.Absolute > 0
+	}
+	return s.Number, season.Set && season.Number == s.Season
+}
+
+// Holds reports whether the anime entry with an ID (AniDB, AniList, MAL or
+// Kitsu) has an episode of a TVDB or TMDB series: MapEpisode the other way
+// round. known is false when the lists don't settle it: they don't place the
+// entry in that series, or it's a special that they place nowhere.
+//
+// The lists don't say how many episodes an entry has. One that starts later in
+// the same season ends the ones before it.
+func (ix *Index) Holds(entry, series metadata.ID, s Slot) (holds, known bool) {
+	to := series.Provider
+	if to != metadata.TVDB && to != metadata.TMDB || !entryProvider(entry.Provider) {
+		return false, false
+	}
+	ix.mu.RLock()
+	defer ix.mu.RUnlock()
+	unknown := false
+	for _, i := range ix.byKey[key{p: entry.Provider, v: entry.Value}] {
+		r := &ix.recs[i]
+		if !slices.Contains(r.ids, series) {
+			unknown = true
+			continue
+		}
+		switch has, listed := r.holds(to, s); {
+		case has && !listed && ix.later(series, r, s):
+			known = true
+		case has:
+			return true, true
+		case r.settles(to, s) || s.Season == 0 && slices.ContainsFunc(ix.byKey[key{p: to, v: series.Value}], func(o int) bool {
+			// Of an entry placed among the specials only the first is sure.
+			has, listed := ix.recs[o].holds(to, s)
+			return has && (listed || s.Number == ix.recs[o].placement(to).Offset+1)
+		}):
+			known = true
+		default:
+			unknown = true
+		}
+	}
+	return false, known && !unknown
+}
+
+// holds reports whether an episode of the entry leads to the slot. listed
+// means a mapping row says so, rather than where the entry starts.
+func (r *record) holds(to metadata.Provider, s Slot) (has, listed bool) {
+	leads := func(season, episode int) bool {
+		if episode < 1 {
+			return false
+		}
+		at, ok := r.mapEpisode(to, season, episode)
+		if !ok {
+			return false
+		}
+		n, ok := s.in(Season{Set: true, Number: at.Season, Absolute: at.Season == AbsoluteSeason})
+		return ok && (at.Number == n || slices.Contains(at.Also, n))
+	}
+	for i := range r.mappings {
+		m := &r.mappings[i]
+		n, ok := s.in(m.target(to))
+		if !ok {
+			continue
+		}
+		for _, em := range m.Episodes {
+			if slices.Contains(em.Targets, n) && leads(m.AniDBSeason, em.AniDB) {
+				return true, true
+			}
+		}
+		if e := n - m.Offset; m.Range && e >= m.Start && (m.End == 0 || e <= m.End) && leads(m.AniDBSeason, e) {
+			return true, true
+		}
+	}
+	if p := r.placement(to); p != nil {
+		if n, ok := s.in(p.Season); ok {
+			return leads(1, n-p.Offset), false
+		}
+	}
+	return false, false
+}
+
+// settles reports whether not holding a slot means it isn't the entry's. The
+// lists leave many specials out, and a series' absolute numbers may be missing.
+func (r *record) settles(at metadata.Provider, s Slot) bool {
+	p := r.placement(at)
+	switch {
+	case p == nil:
+		return false
+	case p.Season.Absolute:
+		return s.Season != 0 && s.Absolute > 0
+	}
+	return s.Season != 0 || p.Season.Number == 0
+}
+
+// later reports whether another entry that starts later in the same season
+// has the slot: the next cour. Films and extras placed there don't end one.
+func (ix *Index) later(series metadata.ID, r *record, s Slot) bool {
+	to := series.Provider
+	from := r.placement(to)
+	for _, i := range ix.byKey[key{p: to, v: series.Value}] {
+		o := &ix.recs[i]
+		p := o.placement(to)
+		if p == nil || p.Season != from.Season || p.Offset <= from.Offset || o.typ != "" && o.typ != "TV" && o.typ != "ONA" {
+			continue
+		}
+		if has, _ := o.holds(to, s); has {
+			return true
+		}
+	}
+	return false
 }
 
 // Override is a hand-made correction. Overrides win over both lists.

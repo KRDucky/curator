@@ -1141,3 +1141,95 @@ func TestSweepBacksOffFailures(t *testing.T) {
 		t.Errorf("still flagged: %+v", dropped)
 	}
 }
+
+// Stored only reads: no provider is asked, and nothing is written.
+func TestStoredAsksNoProvider(t *testing.T) {
+	ctx := context.Background()
+	e := newEnv(t)
+	id := got(TMDB, "1399")
+	rows := func() (n int) {
+		t.Helper()
+		if err := e.db.SQL.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM metadata_items) + (SELECT count(*) FROM metadata_cache)`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if _, found, err := e.svc.Stored(ctx, Series, id); found || err != nil || e.tm.count("series") != 0 || rows() != 0 {
+		t.Fatalf("without a copy: found %v, %v, %d calls, %d rows", found, err, e.tm.count("series"), rows())
+	}
+	if _, _, err := e.svc.Get(ctx, Series, id); err != nil {
+		t.Fatal(err)
+	}
+	calls, before := e.tm.count("series"), rows()
+	e.clock.add(8 * day) // due for a refresh, still usable
+	title, found, err := e.svc.Stored(ctx, Series, id)
+	if err != nil || !found || title.Name != "Game of Thrones" {
+		t.Fatalf("stored copy = %+v, %v, %v", title, found, err)
+	}
+	if e.tm.count("series") != calls || rows() != before {
+		t.Errorf("Stored called the provider or wrote: %d calls (was %d), %d rows (was %d)", e.tm.count("series"), calls, rows(), before)
+	}
+	if _, found, err := e.svc.Stored(ctx, Series, got(IMDb, "tt0944947")); found || err != nil {
+		t.Errorf("a provider titles can't be fetched from: %v, %v", found, err)
+	}
+}
+
+// A provider that was turned off leaves its copies usable, and isn't asked.
+func TestStoredServesCopiesOfAProviderNoLongerSetUp(t *testing.T) {
+	ctx := context.Background()
+	e := newEnv(t)
+	ids := map[ID]string{got(TMDB, "1399"): "Game of Thrones", got(TVDB, "121361"): "Game of Thrones", got(AniList, "290"): "Crest of the Stars"}
+	for id := range ids {
+		if _, _, err := e.svc.Get(ctx, Series, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cached := func() (s string) {
+		t.Helper()
+		if err := e.db.SQL.QueryRowContext(ctx, `SELECT string_agg(c::text, E'\n' ORDER BY c::text) FROM metadata_cache c`).Scan(&s); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	before := cached()
+	stored := func(cfg ServiceConfig, kind Kind, id ID) (Title, bool) {
+		t.Helper()
+		cfg.Store, cfg.Keys, cfg.Now = e.store, &fakeKeys{}, e.clock.now
+		s, err := NewService(cfg) // no clients at all
+		if err != nil {
+			t.Fatal(err)
+		}
+		title, found, err := s.Stored(ctx, kind, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return title, found
+	}
+	lang := ServiceConfig{TMDBLanguage: e.tm.Language()}
+	e.clock.add(8 * day) // due for a refresh, still usable
+	for id, name := range ids {
+		if title, found := stored(lang, Series, id); !found || title.Name != name {
+			t.Errorf("%s: %q, %v", id, title.Name, found)
+		}
+		if _, found := stored(lang, Movie, id); found {
+			t.Errorf("%s: a series was given as a movie", id)
+		}
+	}
+	// A copy in another language isn't the one asked for.
+	if _, found := stored(ServiceConfig{TMDBLanguage: "de-DE"}, Series, got(TMDB, "1399")); found {
+		t.Error("TMDB: a copy in another language was given")
+	}
+	if _, found := stored(ServiceConfig{Language: "de"}, Series, got(TVDB, "121361")); found {
+		t.Error("TVDB: a copy in another language was given")
+	}
+	if after := cached(); after != before {
+		t.Errorf("reading changed the cache:\n%s\nwas\n%s", after, before)
+	}
+	// Expiry isn't put off: the providers' terms don't allow it.
+	e.clock.add(400 * day)
+	for id := range ids {
+		if _, found := stored(lang, Series, id); found {
+			t.Errorf("%s: served past its expiry", id)
+		}
+	}
+}

@@ -29,6 +29,8 @@ func TestResultValidate(t *testing.T) {
 		"unmatched format counted":               func(r *Result) { r.Formats[0].Outcome = customformat.NotMet },
 		"score that isn't their sum":             func(r *Result) { r.Score = -10005 },
 		"grabbed despite a failure":              func(r *Result) { r.Verdict = Grabbed },
+		"grabbed on an undecided check":          func(r *Result) { r.Verdict, r.Checks[1].Outcome = Grabbed, Undecided },
+		"override of an undecided title":         func(r *Result) { r.Verdict, r.Checks[0].Outcome = Override, Undecided },
 		"override of nothing":                    func(r *Result) { r.Verdict, r.Checks[1].Outcome = Override, Passed },
 		"override of a skipped check":            func(r *Result) { r.Verdict, r.Checks[1].Outcome = Override, Skipped },
 		"override of the wrong title":            func(r *Result) { r.Verdict, r.Checks[0].Outcome, r.Checks[1].Outcome = Override, Failed, Passed },
