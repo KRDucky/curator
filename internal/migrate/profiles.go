@@ -153,6 +153,10 @@ func ReadProfiles(ctx context.Context, s Source, key string) (Profiles, error) {
 }
 
 // Save copies local definitions and their scores in a single transaction.
+type Conflict struct{ Reason string }
+
+func (c *Conflict) Error() string { return c.Reason }
+
 // Never overwrite a previously imported profile that the owner has edited.
 func (set Profiles) Save(ctx context.Context, d *db.DB) (map[string]uuid.UUID, error) {
 	ids := map[string]uuid.UUID{}
@@ -174,7 +178,7 @@ func (set Profiles) Save(ctx context.Context, d *db.DB) (map[string]uuid.UUID, e
 				a, ok := cf.ConditionKey(old.Definition.Conditions)
 				b, valid := cf.ConditionKey(f.Definition.Conditions)
 				if !ok || !valid || a != b || old.Definition.IncludeWhenRenaming != f.Definition.IncludeWhenRenaming {
-					return fmt.Errorf("local format %q differs, review it first", f.Definition.Name)
+					return &Conflict{fmt.Sprintf("local format %q differs, review it first", f.Definition.Name)}
 				}
 				remap[f.ID] = old.ID
 			}
@@ -200,7 +204,7 @@ func (set Profiles) Save(ctx context.Context, d *db.DB) (map[string]uuid.UUID, e
 					continue
 				}
 				if old.Origin != cf.User || !reflect.DeepEqual(old.Settings, p.Settings) || !sameScores(old, p) || old.Delay != p.Delay || len(old.Choices) > 0 {
-					return fmt.Errorf("profile %q changed, review it first", p.Name)
+					return &Conflict{fmt.Sprintf("profile %q changed, review it first", p.Name)}
 				}
 				ids[key] = old.ID
 			}
