@@ -124,3 +124,5 @@ body:has(#library:not([hidden])) main{padding:0 14px 88px}
 .top button{font-size:13px;padding:0 9px;min-height:42px}
 #count{width:auto}
 }
+@media(max-width:720px){#rail button{min-height:44px}}
+.mapping .destination{grid-column:1/-1;margin-bottom:10px}

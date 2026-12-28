@@ -149,14 +149,14 @@ func (a *Application) migrationRoots(w http.ResponseWriter, r *http.Request) err
 	}
 	roots, err := req.Source.DiscoverRoots(r.Context(), req.Key)
 	if err != nil {
-		problem(w, 422, "Could not list source folders. Check the server address and key, or enter the folders manually.")
+		problem(w, 422, "Could not list source folders. "+err.Error()+". Check the source or enter paths manually.")
 		return nil
 	}
 	configured, err := a.lib.Store().RootFolders(r.Context())
 	if err != nil {
 		return err
 	}
-	var mounted []string
+	mounted := []string{}
 	for _, root := range configured {
 		mounted = append(mounted, root.Path)
 	}

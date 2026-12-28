@@ -84,7 +84,7 @@ $('addTitle').onclick = async () => {
     track.options[2].disabled = track.options[3].disabled = picker.select.value.includes('movies');
     for (const folder of data.roots || []) if (folder.Library === picker.select.value) root.add(new Option(folder.Path,folder.ID));
     search.disabled = !root.value;
-    $('notice').textContent = search.disabled ? 'Add a root for this library in Folders first.' : '';
+    $('notice').textContent = search.disabled ? 'Add a root for this library using Adopt folder first.' : '';
   }
   picker.select.onchange = selectLibrary;
   selectLibrary();
@@ -128,7 +128,7 @@ function titleActions(panel,title,path) {
   const episodes = element('section');
   group.append(action('Rescan files',async () => {
     await api(path,{action:'rescan'});
-    $('notice').textContent = 'Rescan queued. Check Folders for progress.';
+    $('notice').textContent = 'Rescan queued. Open Adopt folder for progress.';
   }));
   if (title.Kind === 'series') group.append(action('Episodes',async button => {
     if (episodes.children.length) { episodes.replaceChildren(); button.textContent = 'Episodes'; return; }
@@ -186,7 +186,7 @@ $('unmatched').onclick = () => {
       if (token !== version || !results.isConnected) return;
       if (start && start >= data.total) { start = 0; return refresh(); }
       status.textContent = data.total ? (start + 1) + '–' + Math.min(start + 50,data.total) + ' of ' + data.total :
-        'No unmatched files in this view. Check Folders for scan progress.';
+        'No unmatched files in this view. Open Adopt folder for scan progress.';
       prev.hidden = !start;
       next.hidden = start + 50 >= data.total;
       for (const row of data.rows || []) {

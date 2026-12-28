@@ -38,6 +38,8 @@ For `config/radarr.json` use your Radarr URL and movie folders.
 }
 ```
 
+Use **Destination library** on each mapping to split one Radarr inventory into Movies and Anime Movies, or one Sonarr inventory into TV and Anime. The most specific mapped root wins. The CLI equivalent is `"rootLibraries": {"/films/animation": "anime_movies"}` with the same source key in `roots`. Leave the selection at **Use source library** to keep the source classification.
+
 For a wish list, enable **Include monitored titles with no files or folder** or add `"includeWanted": true` to the Sonarr or Radarr configuration. Curator requires an explicit zero episode file count or a movie with `hasFile: false`, a monitored title and a mounted parent folder. It records the title without creating a folder or scanning files. Unknown file counts stay in review.
 
 Use names or addresses reachable from inside Curator. Use HTTPS over untrusted networks. Do not include an API key in a URL or JSON file. The examples below use Bash and the default container user IDs. Change the IDs to match your PUID and PGID.
