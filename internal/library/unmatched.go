@@ -2,7 +2,9 @@ package library
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -103,4 +105,56 @@ func (s *Store) DismissUnmatched(ctx context.Context, id uuid.UUID) error {
 		return refuse("that entry is already gone")
 	}
 	return nil
+}
+
+// ReviewPage limits the amount of file data sent to a browser. The raw
+// parser evidence can be large and isn't needed for the list.
+func (s *Store) ReviewPage(ctx context.Context, lib metadata.Library, search string, offset int) ([]Unmatched, int, error) {
+	var rows []Unmatched
+	q := s.db.NewSelect().Model(&rows).ExcludeColumn("parsed").Order("path").Limit(50).Offset(int64(offset))
+	if lib != "" {
+		q = q.Where("library = ?", lib)
+	}
+	if search != "" {
+		q = q.Where("strpos(lower(path),lower(?))>0", search)
+	}
+	count, err := q.ScanAndCount(ctx)
+	return rows, int(count), err
+}
+
+// ReviewUnmatched takes a row ID and the version the owner actually saw.
+// A retry uses the recorded path and scope, never a browser-supplied path.
+func (s *Service) ReviewUnmatched(ctx context.Context, id uuid.UUID, updated time.Time, dismiss bool) error {
+	changed := refuse("this entry changed or was resolved; refresh the list")
+	if dismiss {
+		res, err := s.store.db.NewDelete().Model((*Unmatched)(nil)).Where("id=? AND updated_at=?", id, updated).Exec(ctx)
+		if err != nil {
+			return err
+		}
+		n, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return changed
+		}
+		return nil
+	}
+	var entry Unmatched
+	err := s.store.db.NewSelect().Model(&entry).Where("id=? AND updated_at=?", id, updated).Scan(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return changed
+	}
+	if err != nil {
+		return err
+	}
+	switch {
+	case entry.Kind == UnmatchedFolder:
+		_, err = s.QueueAdopt(ctx, entry.Path, entry.Library)
+	case entry.TitleID != uuid.Nil:
+		_, err = s.QueueRescanTitle(ctx, entry.TitleID)
+	default:
+		_, err = s.QueueScan(ctx, entry.RootFolderID)
+	}
+	return err
 }

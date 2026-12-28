@@ -336,3 +336,37 @@ func TestRescanTitle(t *testing.T) {
 		t.Errorf("RescanLibrary = %+v, %v", all, err)
 	}
 }
+
+func TestUnmatchedReview(t *testing.T) {
+	f, s, _ := adoptFixture(t)
+	roots, err := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(f.tv, "Unknown")
+	touch(t, f.tv, "Unknown/file.mkv")
+	u := Unmatched{Kind: UnmatchedFolder, Path: path, Library: metadata.LibraryTV, RootFolderID: roots[0].ID, Reason: "uncertain"}
+	if err := putUnmatched(f.ctx, f.db.Bun, &u); err != nil {
+		t.Fatal(err)
+	}
+	rows, total, err := f.lib.ReviewPage(f.ctx, metadata.LibraryTV, "unknown", 0)
+	if err != nil || total != 1 || len(rows) != 1 || len(rows[0].Parsed) != 0 {
+		t.Fatal(total, rows, err)
+	}
+	row := rows[0]
+	if err := s.ReviewUnmatched(f.ctx, row.ID, row.UpdatedAt.Add(-time.Second), true); err == nil {
+		t.Fatal("stale dismissal")
+	}
+	if err := s.ReviewUnmatched(f.ctx, row.ID, row.UpdatedAt, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ReviewUnmatched(f.ctx, row.ID, row.UpdatedAt, true); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := f.lib.UnmatchedCount(f.ctx); err != nil || n != 0 {
+		t.Fatal(n, err)
+	}
+	if _, err := os.Stat(filepath.Join(path, "file.mkv")); err != nil {
+		t.Fatal(err)
+	}
+}

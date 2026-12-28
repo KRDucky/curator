@@ -112,7 +112,7 @@ body:has(#library:not([hidden])){padding-left:0}
 body:has(#library:not([hidden])) main{padding:0 14px 88px}
 #rail{inset:62px auto auto 8px;max-height:calc(100dvh - 144px);border-radius:12px;box-shadow:0 12px 40px #0009}
 #rail:not(.open){width:0;height:0;padding:0;border:0;overflow:visible}
-#rail:not(.open) :is(.brand,#find,h2,#settings,#account){display:none}
+#rail:not(.open) :is(.brand,#find,h2,#settings,#review,#account){display:none}
 #rail #tabs{position:fixed;inset:auto 0 0;grid-template-columns:repeat(5,minmax(0,1fr));background:#1c1812;border-top:1px solid var(--border);padding:6px 4px max(10px,env(safe-area-inset-bottom))}
 #tabs button{flex-direction:column;gap:4px;min-height:50px;padding:5px 0;font-size:11px}
 #rail #tabs button{font-size:11px;padding:4px 0;gap:4px}
