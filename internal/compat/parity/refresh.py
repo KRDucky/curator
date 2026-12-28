@@ -63,6 +63,12 @@ def capture(app, container):
     def parse(title):
         data = api("parse?" + urllib.parse.urlencode({"title": title})) or {}
         info = data.get("parsedEpisodeInfo" if app == "sonarr" else "parsedMovieInfo")
+        # Sonarr's season-title fallback echoes an unparsed title as a pack.
+        # Like Curator, require release evidence before evaluating its formats.
+        if (app == "sonarr" and info and info.get("seasonNumber") == -1 and
+                not any(info.get(k) for k in ("episodeNumbers", "absoluteEpisodeNumbers",
+                                               "specialAbsoluteEpisodeNumbers", "airDate", "special"))):
+            return title, {"Parsed": False, "Matches": []}
         return title, {"Parsed": bool(info), "Matches": sorted(mapping[x["name"]] for x in data.get("customFormats", []))}
 
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
