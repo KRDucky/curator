@@ -101,17 +101,27 @@ $('guide').onclick = () => {
   add.type = 'button';
   const mounted = element('datalist');
   mounted.id = 'mountedPaths';
-  function mapping(path = '', destination = '') {
+  function mapping(path = '', mountedPath = '') {
     const row = element('div',null,'mapping');
     const from = field('Source root','text','/tv');
     const to = field('Mounted in Curator','text','/data/tv');
     from.input.value = path;
-    to.input.value = destination;
+    to.input.value = mountedPath;
     to.input.setAttribute('list',mounted.id);
     const remove = element('button','Remove');
     remove.type = 'button';
     remove.onclick = () => { row.remove(); invalidate(); };
-    row.append(from.label,to.label,remove);
+    const destination = element('label','Destination library');
+    const choice = element('select');
+    choice.add(new Option('Use source library',''));
+    for (const [id,label] of Object.entries(libraries)) {
+      if (!id || (source.value === 'radarr' && !id.includes('movies')) ||
+          (source.value === 'sonarr' && id.includes('movies'))) continue;
+      choice.add(new Option(label,id));
+    }
+    destination.append(choice);
+    destination.className = 'destination';
+    row.append(from.label,to.label,remove,destination);
     roots.append(row);
   }
   function rootKey(path) {
@@ -144,7 +154,6 @@ $('guide').onclick = () => {
   const profiles = field('Copy profiles and custom formats','checkbox');
   const wanted = field('Include monitored titles with no files or folder','checkbox');
   const history = field('Copy history','checkbox');
-  const anime = field('Import as Anime Movies','checkbox');
   const preview = element('button','Preview library','primary');
   const apply = element('button','Import ready titles','primary');
   apply.hidden = true;
@@ -166,7 +175,6 @@ $('guide').onclick = () => {
   }
   function options() {
     profiles.label.hidden = wanted.label.hidden = history.label.hidden = source.value === 'scryer';
-    anime.label.hidden = source.value !== 'radarr';
     url.input.placeholder = {sonarr:'http://sonarr:8989',radarr:'http://radarr:7878',scryer:'https://scryer.example.com'}[source.value];
   }
   options();
@@ -182,7 +190,7 @@ $('guide').onclick = () => {
   add.onclick = () => { mapping(); invalidate(); };
   mapping();
   form.append(element('p','Media stays in place. Imports run in the background. Reopen Migrate to check progress. Use an address reachable from Curator. Curator encrypts the source key while importing and removes it when the job ends.'),
-    sourceLabel,url.label,key.label,discover,mounted,roots,add,wanted.label,profiles.label,history.label,anime.label,preview);
+    sourceLabel,url.label,key.label,discover,mounted,roots,add,wanted.label,profiles.label,history.label,preview);
   report.append(progress,details,apply,download);
   $('content').append(form,report);
   follow();
@@ -200,7 +208,7 @@ $('guide').onclick = () => {
 
   async function run(applying) {
     if (busy || (applying && !revision)) return;
-    const mappings = Object.create(null);
+    const mappings = Object.create(null), rootLibraries = Object.create(null);
     for (const row of roots.children) {
       const [from,to] = Array.from(row.querySelectorAll('input'), input => input.value.trim());
       if (!from && !to) continue;
@@ -209,12 +217,14 @@ $('guide').onclick = () => {
         return;
       }
       mappings[from] = to;
+      const destination = row.querySelector('select').value;
+      if (destination) rootLibraries[from] = destination;
     }
     const request = {
       source:{app:source.value,url:url.input.value.trim(),roots:mappings,
         includeWanted:!wanted.label.hidden && wanted.input.checked,importProfiles:!profiles.label.hidden && profiles.input.checked,
         importHistory:!history.label.hidden && history.input.checked,
-        library:!anime.label.hidden && anime.input.checked ? 'anime_movies' : ''},
+        rootLibraries},
       key:key.input.value,revision:applying ? revision : ''
     };
     busy = true;
@@ -280,7 +290,7 @@ $('guide').onclick = () => {
       rows.sort((a,b) => Number(!!b.Problem) - Number(!!a.Problem));
       for (const row of rows.slice(0,100)) {
         const line = element('div',null,'line');
-        line.append(element('b',row.Name),element('p',row.SourcePath + (row.Folder ? ' → ' + row.Folder : '')),
+        line.append(element('b',row.Name),element('small',libraries[row.Library] || 'Review'),element('p',row.SourcePath + (row.Folder ? ' → ' + row.Folder : '')),
           element('p',row.Problem || (row.Wanted ? row.Status + ' · Wanted, no files' : row.Status),row.Problem ? 'bad' : 'good'));
         details.append(line);
       }

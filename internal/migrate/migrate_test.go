@@ -309,3 +309,23 @@ func TestDiscoverRoots(t *testing.T) {
 		}
 	}
 }
+
+func TestRootLibraries(t *testing.T) {
+	root := t.TempDir()
+	must(t, os.Mkdir(filepath.Join(root, "First"), 0755))
+	must(t, os.Mkdir(filepath.Join(root, "Second"), 0755))
+	source := Source{Roots: map[string]string{"/films": root, "/films/animation": root}, RootLibraries: map[string]metadata.Library{"/films/animation": metadata.LibraryAnimeMovies}}
+	entries := []Entry{
+		{Name: "First", SourcePath: "/films/First", Library: metadata.LibraryMovies, IDs: []metadata.ID{{Provider: metadata.TMDB, Value: "1"}}},
+		{Name: "Second", SourcePath: "/films/animation/Second", Library: metadata.LibraryMovies, IDs: []metadata.ID{{Provider: metadata.TMDB, Value: "2"}}},
+	}
+	must(t, Plan(source, entries))
+	if entries[0].Library != metadata.LibraryMovies || entries[1].Library != metadata.LibraryAnimeMovies || entries[0].Problem != "" || entries[1].Problem != "" {
+		t.Fatalf("%+v", entries)
+	}
+	source.RootLibraries["/films"] = metadata.LibraryTV
+	must(t, Plan(source, entries))
+	if entries[0].Problem != "library kind does not match" {
+		t.Fatal(entries[0])
+	}
+}

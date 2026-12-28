@@ -20,7 +20,8 @@ import (
 )
 
 type Source struct {
-	IncludeWanted  bool `json:",omitempty"`
+	RootLibraries  map[string]metadata.Library `json:",omitempty"`
+	IncludeWanted  bool                        `json:",omitempty"`
 	ImportProfiles bool
 	ImportHistory  bool
 	App            string
