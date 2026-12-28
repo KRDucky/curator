@@ -92,7 +92,7 @@ function row(t) {
   if (t.Year) name.append(element('small', t.Year));
   button.append(name, element('span', libraries[t.Library]),
     element('span', t.Files + (t.Files === 1 ? ' file' : ' files') + (t.Missing ? ' · ' + t.Missing + ' missing' : ''), t.Missing ? 'bad' : ''),
-    element('span', t.Tracked ? 'Tracked' : 'Untracked', t.Tracked ? 'good' : ''),
+    element('span', t.Tracked ? 'Tracked' : 'Not tracked', t.Tracked ? 'good' : ''),
     element('span', '›'));
   button.onclick = () => detail(t);
   return button;
