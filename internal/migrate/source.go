@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -239,4 +240,44 @@ func (t scryerTitle) entry() Entry {
 		e.Problem = "Scryer has no visible media file to identify the title folder"
 	}
 	return e
+}
+
+// DiscoverRoots reads source paths only. User confirmation of a destination
+// is required before Plan performs any filesystem checks.
+func (s Source) DiscoverRoots(ctx context.Context, key string) ([]string, error) {
+	var paths []string
+	switch s.App {
+	case "sonarr", "radarr":
+		var roots []struct{ Path string }
+		if err := s.fetch(ctx, key, "api/v3/rootfolder", nil, &roots); err != nil {
+			return nil, err
+		}
+		for _, r := range roots {
+			paths = append(paths, r.Path)
+		}
+	case "scryer":
+		rows, err := Inventory(ctx, s, key)
+		if err != nil {
+			return nil, err
+		}
+		for _, row := range rows {
+			if row.Problem == "" && row.SourcePath != "" {
+				paths = append(paths, path.Dir(row.SourcePath))
+			}
+		}
+	default:
+		return nil, errors.New("unknown source")
+	}
+	unique := map[string]bool{}
+	out := []string{}
+	for _, p := range paths {
+		p = strings.TrimRight(strings.ReplaceAll(p, "\\", "/"), "/")
+		if p == "" || strings.ContainsAny(p, "\r\n\x00") || unique[p] {
+			continue
+		}
+		unique[p] = true
+		out = append(out, p)
+	}
+	slices.Sort(out)
+	return out, nil
 }

@@ -134,6 +134,7 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 	route("GET /api/v1/indexers", false, a.indexers)
 	route("POST /api/v1/indexers", false, a.indexers)
 	route("POST /api/v1/migration", false, a.migration)
+	route("POST /api/v1/migration/roots", false, a.migrationRoots)
 	route("GET /api/v1/migration", false, a.importProgress)
 	route("GET /api/v1/providers", false, a.providers)
 	route("POST /api/v1/providers", false, a.providers)
