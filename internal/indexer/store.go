@@ -117,6 +117,7 @@ type Listed struct {
 	Status      Status
 	Reason      string // why it isn't used, or what went wrong last; "" for nothing
 	DuplicateOf uuid.UUID
+	libraries   []metadata.Library // it's searched for; another copy has the rest
 	// Requests and Grabs are those of the last 24 hours.
 	Requests, Grabs int
 }
@@ -362,7 +363,7 @@ func (s *Store) list(ctx context.Context, idb bun.IDB) ([]Listed, error) {
 	}
 	out := make([]Listed, len(rows))
 	for i, ix := range rows {
-		out[i] = Listed{Indexer: ix, Requests: use[ix.ID].Requests, Grabs: use[ix.ID].Grabs}
+		out[i] = Listed{Indexer: ix, libraries: ix.Settings.Libraries, Requests: use[ix.ID].Requests, Grabs: use[ix.ID].Grabs}
 		if n := ix.notNow(out[i].Requests, now); n != nil {
 			out[i].Status, out[i].Reason = n.Status, n.Reason
 		} else {
@@ -411,7 +412,8 @@ func (ix *Indexer) notNow(requests int, now time.Time) *NotNow {
 }
 
 // markCopies finds trackers that come from two places, and leaves one of each
-// in use: the one the user chose, else the one searched first.
+// in use: the one the user chose, else the one searched first. A copy for a
+// library that the ones in use don't have stays in use for that one.
 func markCopies(all []Listed) {
 	order := make([]*Listed, 0, len(all))
 	for i := range all {
@@ -430,13 +432,21 @@ func markCopies(all []Listed) {
 	})
 	var kept []*Listed
 	for _, l := range order {
-		i := slices.IndexFunc(kept, func(k *Listed) bool { return k.sameTracker(l.Indexer) })
-		if i < 0 {
+		var same *Listed
+		left := slices.Clone(l.Settings.Libraries)
+		for _, k := range kept {
+			if k.sameTracker(l.Indexer) {
+				same = cmp.Or(same, k)
+				left = slices.DeleteFunc(left, func(lib metadata.Library) bool { return slices.Contains(k.libraries, lib) })
+			}
+		}
+		l.libraries = left
+		if same == nil || len(left) > 0 {
 			kept = append(kept, l)
 			continue
 		}
-		l.Status, l.DuplicateOf = Duplicate, kept[i].ID
-		l.Reason = "the same tracker as " + kept[i].Name + ", which is used instead"
+		l.Status, l.DuplicateOf = Duplicate, same.ID
+		l.Reason = "the same tracker as " + same.Name + ", which is used instead"
 	}
 }
 
@@ -515,7 +525,7 @@ func (s *Store) For(ctx context.Context, lib metadata.Library, u Use) ([]Listed,
 	}
 	return slices.DeleteFunc(all, func(l Listed) bool {
 		on := [...]bool{ForRSS: l.Settings.RSS, ForAutomatic: l.Settings.Automatic, ForInteractive: l.Settings.Interactive}
-		return l.Status != Healthy || !on[u] || !slices.Contains(l.Settings.Libraries, lib)
+		return l.Status != Healthy || !on[u] || !slices.Contains(l.libraries, lib)
 	}), nil
 }
 
