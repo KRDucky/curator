@@ -10,7 +10,7 @@ python3 -I internal/compat/parity/refresh.py refresh "$scratch"
 
 The first command downloads three commit-pinned, SHA-256 checked archives if absent and runs the offline Go comparison. The archives stay outside Git. The hash of each complete imported snapshot guards profile settings, format definitions, scores and other guide data. The second command also starts two disposable, loopback-only reference containers by digest on the default Docker context. Each starts with an empty database and receives the app's formats via the v3 API. Generated names isolate duplicate display names. The runner compares every returned match by guide and ID, stops both containers, and leaves fresh JSON in scratch for review. It never approves a changed answer automatically.
 
-Pull requests run the first command. Monday and manually dispatched jobs run the second. A changed guide, corpus, exception or upstream answer needs review. Compare the fresh files against the reference and differences files in internal/compat/parity/testdata. Each difference must name the exact expected Curator result and include a reason. Delete resolved exceptions. The reference files hold each upstream answer by release name.
+Pull requests run the first command. Monday and manually dispatched jobs run the second and retain the fresh responses as a review artifact for 14 days. A changed guide, corpus, exception or upstream answer needs review. Compare the fresh files against the reference and differences files in internal/compat/parity/testdata. Each difference must name the exact expected Curator result and include a reason. Delete resolved exceptions. The reference files hold each upstream answer by release name.
 
 ## Local results on 28 December 2026
 

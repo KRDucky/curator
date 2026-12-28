@@ -3,6 +3,7 @@ import concurrent.futures
 import json
 import subprocess
 import sys
+import tempfile
 import time
 import os
 import hashlib
@@ -118,11 +119,14 @@ def main():
     env = dict(os.environ, CURATOR_PARITY_DIR=str(ROOT))
     for var, repo, revision, digest in PINS:
         archive = ROOT / (revision + ".zip")
-        if not archive.exists():
-            subprocess.run(["curl", "-fsSL", "--retry", "3", "--max-time", "180",
-                            f"https://codeload.github.com/{repo}/zip/{revision}", "-o", archive], check=True)
-        if hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
-            raise RuntimeError("Archive checksum changed for " + repo)
+        if not archive.exists() or hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
+            with tempfile.TemporaryDirectory(dir=ROOT) as staging:
+                partial = Path(staging) / archive.name
+                subprocess.run(["curl", "-fsSL", "--retry", "3", "--max-time", "180",
+                                f"https://codeload.github.com/{repo}/zip/{revision}", "-o", partial], check=True)
+                if hashlib.sha256(partial.read_bytes()).hexdigest() != digest:
+                    raise RuntimeError("Archive checksum changed for " + repo)
+                partial.replace(archive)
         with zipfile.ZipFile(archive) as z:
             z.extractall(ROOT)
         env[var] = str(ROOT / (repo.split("/")[1] + "-" + revision))

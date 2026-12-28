@@ -20,3 +20,11 @@ jobs:
       - run: python3 -I internal/compat/parity/refresh.py "$MODE" "$RUNNER_TEMP/parity"
         env:
           MODE: ${{ github.event_name == 'pull_request' && 'check' || 'refresh' }}
+      - name: Save fresh responses for review, including differences
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: reference-responses
+          path: ${{ runner.temp }}/parity/*-upstream.json
+          if-no-files-found: error
+          retention-days: 14
