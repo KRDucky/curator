@@ -6,7 +6,9 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -74,7 +76,12 @@ type SourcePlan struct {
 	incoming []metadata.Episode
 	have     []Episode
 	moves    map[uuid.UUID]move
+	files    []MediaFile
 	state    string
+	// folder says which folder on disk is renamed (folderIdentity), "" if none
+	// is. renamed: an earlier attempt already did it.
+	folder  string
+	renamed bool
 }
 
 // SourceChange applies a preview.
@@ -98,6 +105,17 @@ type move struct {
 // PreviewSource shows what changing a title's metadata source, or its episode
 // order, would do. The new ID has to be known as the same title's.
 func (s *Service) PreviewSource(ctx context.Context, title uuid.UUID, to metadata.ID, ordering string) (SourcePlan, error) {
+	p, err := s.planSource(ctx, title, to, ordering)
+	if err == nil && p.renamed {
+		// Only a change that was cut short can say that this is its folder.
+		return SourcePlan{Title: title, To: to, Ordering: ordering}, notThatFolder(p.NewFolder, p.Folder)
+	}
+	return p, err
+}
+
+// planSource makes the preview. It also accepts a folder that already has its
+// new name, which only a token from before the rename can vouch for.
+func (s *Service) planSource(ctx context.Context, title uuid.UUID, to metadata.ID, ordering string) (SourcePlan, error) {
 	p := SourcePlan{Title: title, To: to, Ordering: ordering}
 	t, err := s.store.Title(ctx, title)
 	if err != nil {
@@ -130,16 +148,23 @@ func (s *Service) PreviewSource(ctx context.Context, title uuid.UUID, to metadat
 		} else if ctx.Err() != nil {
 			return p, ctx.Err()
 		}
-		if !alike(was, m) {
+		if !corroborated(t.Kind, t.Source(), was, to, m) {
 			return p, refuse(fmt.Sprintf("%s is linked to %s but is %s there, which doesn't look like the same title; remove the link if it's wrong",
 				tagText(to), nameYear(was), nameYear(m)))
 		}
 	}
-	if err := s.stillIdentified(ctx, t); err != nil {
-		return p, err
-	}
 	p.Name, p.Year = m.Name, m.Year
 	p.Folder, p.NewFolder = t.Path, newFolder(t, to)
+	if p.files, err = s.store.Files(ctx, title); err != nil {
+		return p, err
+	}
+	dir, err := p.findFolder()
+	if err != nil {
+		return p, err
+	}
+	if err := s.stillIdentified(ctx, t, dir); err != nil {
+		return p, err
+	}
 	if t.Kind == metadata.Series {
 		var stale string
 		if p.seasons, stale, err = s.meta.Episodes(ctx, to, ordering); err != nil {
@@ -153,11 +178,8 @@ func (s *Service) PreviewSource(ctx context.Context, title uuid.UUID, to metadat
 			return p, refuse(fmt.Sprintf("%s lists no episodes for %s", to.Provider.Name(), nameYear(m)))
 		}
 	}
-	files, films := []MediaFile(nil), []LinkedFilm(nil)
+	var films []LinkedFilm
 	if p.have, err = s.store.Episodes(ctx, title); err != nil {
-		return p, err
-	}
-	if files, err = s.store.Files(ctx, title); err != nil {
 		return p, err
 	}
 	if films, err = s.store.LinkedFilms(ctx, title); err != nil {
@@ -177,7 +199,7 @@ func (s *Service) PreviewSource(ctx context.Context, title uuid.UUID, to metadat
 		code[e.ID] = e.Code()
 	}
 	if t.Kind == metadata.Series {
-		for _, f := range files {
+		for _, f := range p.files {
 			if len(f.EpisodeIDs) == 0 {
 				continue // already waiting for the user
 			}
@@ -197,31 +219,82 @@ func (s *Service) PreviewSource(ctx context.Context, title uuid.UUID, to metadat
 		}
 		p.Films = append(p.Films, fm)
 	}
-	list, err := json.Marshal(p.incoming)
-	if err != nil {
-		return p, err
-	}
-	sum := sha256.Sum256([]byte(strings.Join([]string{p.state, to.String(), ordering, p.Name, string(list)}, "\x00")))
-	p.Token = hex.EncodeToString(sum[:])
-	return p, nil
+	p.Token, err = p.token()
+	return p, err
 }
 
-// stillIdentified refuses when the IDs in a title's folder name and NFOs don't
-// all lead to it. It says nothing about a folder without IDs, or one that
-// isn't there.
-func (s *Service) stillIdentified(ctx context.Context, t Title) error {
-	if _, err := os.Stat(t.Path); err != nil {
+// token sums up the whole plan and all it was made from, so that what is
+// applied is what was shown. Only the notes are left out: they say how fresh
+// the provider's list is, and the list itself is in it.
+func (p *SourcePlan) token() (string, error) {
+	type placed struct {
+		Episode uuid.UUID
+		To      []string
+		Reason  string
+	}
+	all := struct {
+		State, Folder string // what the database and the disk hold
+		Plan          SourcePlan
+		Incoming      []metadata.Episode
+		Episodes      []placed
+	}{State: p.state, Folder: p.folder, Plan: *p, Incoming: p.incoming}
+	all.Plan.Notes, all.Plan.Token = nil, ""
+	for _, e := range p.have {
+		m := placed{Episode: e.ID, Reason: p.moves[e.ID].reason}
+		for _, i := range p.moves[e.ID].to {
+			m.To = append(m.To, p.code(i))
+		}
+		all.Episodes = append(all.Episodes, m)
+	}
+	raw, err := json.Marshal(all)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:]), nil
+}
+
+// findFolder finds the title's folder on disk: under its recorded name or, if
+// that's gone, under the new one. A title without files needn't have one yet,
+// as long as nothing is to be renamed.
+func (p *SourcePlan) findFolder() (string, error) {
+	at := p.Folder
+	if _, err := os.Lstat(at); errors.Is(err, fs.ErrNotExist) {
+		present := slices.ContainsFunc(p.files, func(f MediaFile) bool { return f.MissingSince.IsZero() && within(f.Path, p.Folder) })
+		if p.NewFolder == p.Folder {
+			if present {
+				return "", refuse(fmt.Sprintf("%s isn't there, so it can't be checked; check that its disk is mounted", at))
+			}
+			return "", nil
+		}
+		if _, err := os.Lstat(p.NewFolder); err == nil {
+			at, p.renamed = p.NewFolder, true
+		}
+	}
+	if p.NewFolder == p.Folder {
+		return at, nil
+	}
+	var err error
+	p.folder, _, err = folderIdentity(at, p.Folder, p.files)
+	return at, err
+}
+
+// stillIdentified refuses when the IDs in the name and NFOs of dir, a title's
+// folder, don't all lead to it. It says nothing about a folder without IDs. dir
+// is "" for a title that has no folder yet.
+func (s *Service) stillIdentified(ctx context.Context, t Title, dir string) error {
+	if dir == "" {
 		return nil
 	}
 	conf, err := s.store.Confiner(ctx)
 	if err != nil {
 		return err
 	}
-	rf, err := rootFolderFor(ctx, s.store.db, t.Path)
+	rf, err := rootFolderFor(ctx, s.store.db, dir)
 	if err != nil {
 		return err
 	}
-	id, _, err := s.matchFolder(ctx, conf, rf, t.Path, t.Library, ReadFolderName(filepath.Base(t.Path), t.Kind))
+	id, _, err := s.matchFolder(ctx, conf, rf, dir, t.Library, ReadFolderName(filepath.Base(dir), t.Kind))
 	if err != nil {
 		return err
 	}
@@ -239,7 +312,7 @@ func (s *Service) stillIdentified(ctx context.Context, t Title) error {
 		}
 	}
 	if why != "" {
-		return refuse(fmt.Sprintf("it isn't certain that %s is %s: %s. Settle that before changing its metadata source", t.Path, t.Name, why))
+		return refuse(fmt.Sprintf("it isn't certain that %s is %s: %s. Settle that before changing its metadata source", dir, t.Name, why))
 	}
 	return nil
 }
@@ -274,14 +347,18 @@ func (p *SourcePlan) moveFile(f MediaFile, code map[uuid.UUID]string) FileMove {
 }
 
 // titleState sums up what a preview depends on: the title's source, its
-// episodes, and which files and films are on them.
+// episodes, its files, which files and films are on which episodes, and what
+// waits for the user in its folder.
 func titleState(ctx context.Context, idb bun.IDB, title uuid.UUID) (string, error) {
 	var out string
 	err := idb.NewRaw(`SELECT concat_ws('|',
 		(SELECT concat_ws(',', item_id, source_provider, source_id, ordering, path) FROM titles WHERE id = ?0),
 		(SELECT string_agg(concat_ws(',', id, season, number, absolute, source_id, name, aired), ';' ORDER BY id) FROM episodes WHERE title_id = ?0),
 		(SELECT string_agg(concat_ws(',', file_id, episode_id), ';' ORDER BY file_id, episode_id) FROM episode_files WHERE title_id = ?0),
-		(SELECT string_agg(concat_ws(',', episode_id, movie_item_id, linked), ';' ORDER BY episode_id) FROM linked_films WHERE title_id = ?0))`, title).Scan(ctx, &out)
+		(SELECT string_agg(concat_ws(',', episode_id, movie_item_id, linked), ';' ORDER BY episode_id) FROM linked_films WHERE title_id = ?0),
+		(SELECT string_agg(concat_ws(',', id, to_json(path), size, missing_since, parsed), ';' ORDER BY id) FROM media_files WHERE title_id = ?0),
+		(SELECT string_agg(concat_ws(',', u.id, to_json(u.path), u.kind, u.title_id, u.size, u.parsed, to_json(u.reason)), ';' ORDER BY u.id)
+			FROM unmatched u JOIN titles t ON t.id = ?0 WHERE u.title_id = t.id OR u.path = t.path OR starts_with(u.path, t.path || '/')))`, title).Scan(ctx, &out)
 	return out, err
 }
 
@@ -290,22 +367,22 @@ func titleState(ctx context.Context, idb bun.IDB, title uuid.UUID) (string, erro
 // folder tagged with the old source's ID is renamed. All of it happens, or
 // none. Doing it again finishes a change that was cut short.
 func (s *Service) ChangeSource(ctx context.Context, c SourceChange) error {
-	p, err := s.PreviewSource(ctx, c.Title, c.To, c.Ordering)
+	p, err := s.planSource(ctx, c.Title, c.To, c.Ordering)
 	if err != nil {
 		return err
 	}
 	changed := refuse("the title or its metadata changed since the preview; look at the preview again")
 	if p.Token != c.Token {
+		if p.renamed {
+			return notThatFolder(p.NewFolder, p.Folder)
+		}
 		return changed
 	}
 	slots := map[[2]int]int{}
 	for i, e := range p.incoming {
 		slots[[2]int{e.Season, e.Number}] = i
 	}
-	files, err := s.store.Files(ctx, c.Title)
-	if err != nil {
-		return err
-	}
+	files := p.files
 	place := map[uuid.UUID][]int{}
 	for id, at := range c.Place {
 		if !slices.ContainsFunc(files, func(f MediaFile) bool { return f.ID == id }) {
@@ -332,6 +409,9 @@ func (s *Service) ChangeSource(ctx context.Context, c SourceChange) error {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, "SELECT 1 FROM episodes WHERE title_id = ? FOR UPDATE", c.Title); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "SELECT 1 FROM media_files WHERE title_id = ? FOR UPDATE", c.Title); err != nil {
 			return err
 		}
 		state, err := titleState(ctx, tx, c.Title)
@@ -364,7 +444,7 @@ func (s *Service) ChangeSource(ctx context.Context, c SourceChange) error {
 		}
 		t.Path = p.NewFolder
 		// The disk comes last: whatever fails before leaves it alone.
-		renamed, err = moveFolder(conf, p.Folder, p.NewFolder, files)
+		renamed, err = moveFolder(conf, p.Folder, p.NewFolder, files, p.folder)
 		return err
 	})
 	if err != nil {
@@ -387,19 +467,26 @@ func (s *Service) ChangeSource(ctx context.Context, c SourceChange) error {
 }
 
 // undoMove puts the folder back when saving failed after it was renamed. If
-// the database can't say which name it has, the folder stays, and doing the
-// change again finishes it.
+// the database can't say which name it has, the folder stays, and the job's next
+// try finishes the change.
 func (s *Service) undoMove(ctx context.Context, p SourcePlan, cause error) error {
 	ctx, stop := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer stop()
 	now, err := s.store.Title(ctx, p.Title)
 	switch {
 	case err != nil:
-		return fmt.Errorf("%w; the folder is now %s, and changing the source again finishes it", cause, p.NewFolder)
+		return fmt.Errorf("%w; the folder is now %s, and trying this change again finishes it", cause, p.NewFolder)
 	case now.Path == p.NewFolder:
 		return nil // it was saved after all
 	}
-	if err := os.Rename(p.NewFolder, p.Folder); err != nil {
+	is, _, err := folderIdentity(p.NewFolder, p.Folder, p.files)
+	if err == nil && is != p.folder {
+		err = errors.New("it isn't the folder that was renamed")
+	}
+	if err == nil {
+		err = renameNoReplace(p.NewFolder, p.Folder)
+	}
+	if err != nil {
 		return fmt.Errorf("%w; the folder couldn't be renamed back from %s: %v", cause, p.NewFolder, err)
 	}
 	return cause
@@ -527,12 +614,16 @@ func mapEpisodes(ix *animelists.Index, from, to metadata.ID, have []Episode, in 
 			}
 		}
 		seen, sure := byEvidence(e, have, in)
+		named := func(i int) bool { n := episodeName(e.Name); return n != "" && episodeName(in[i].Name) == n }
 		var told []int
 		if ix != nil && from != to {
 			told = translated(ix, from, to, e, slot, abs)
 		}
 		switch {
-		case len(told) > 0 && sure && !slices.Contains(told, seen) && !near(e.Aired, in[told[0]].Aired, endLag):
+		// A date near the lists' own is no contradiction, as parts of one
+		// evening may be split differently. Another episode's name is.
+		case len(told) > 0 && sure && !slices.Contains(told, seen) &&
+			(named(seen) && !slices.ContainsFunc(told, named) || !near(e.Aired, in[told[0]].Aired, endLag)):
 			at := func(i int) string { return Episode{Season: in[i].Season, Number: in[i].Number}.Code() }
 			out[e.ID] = move{reason: fmt.Sprintf("the anime lists say %s is %s at %s, but its air date and name are those of %s", e.Code(), at(told[0]), name, at(seen))}
 		case len(told) > 0:
@@ -556,6 +647,10 @@ func mapEpisodes(ix *animelists.Index, from, to metadata.ID, have []Episode, in 
 	// episodes all keep theirs, or there's nothing else to compare with.
 	for _, e := range weak {
 		i, ok := slot[[2]int{e.Season, e.Number}]
+		was, is := episodeName(e.Name), ""
+		if ok {
+			is = episodeName(in[i].Name)
+		}
 		switch {
 		case !ok:
 			out[e.ID] = move{reason: fmt.Sprintf("%s has no %s, and no episode there has its air date or name", name, e.Code())}
@@ -563,6 +658,8 @@ func mapEpisodes(ix *animelists.Index, from, to metadata.ID, have []Episode, in 
 			out[e.ID] = move{reason: fmt.Sprintf("%s's list seems shifted around %s: other episodes there fit its air date as well", name, e.Code())}
 		case !e.Aired.IsZero() && !in[i].Aired.IsZero():
 			out[e.ID] = move{reason: fmt.Sprintf("%s aired on another date at %s, and has another name", e.Code(), name)}
+		case was != "" && is != "" && was != is:
+			out[e.ID] = move{reason: fmt.Sprintf("%s is %q, but %q at %s", e.Code(), e.Name, in[i].Name, name)}
 		case sameSeason[e.Season] || !listed:
 			out[e.ID] = move{to: []int{i}}
 		default:

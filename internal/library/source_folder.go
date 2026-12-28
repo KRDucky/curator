@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 
 	"github.com/uptrace/bun"
 
@@ -113,55 +114,100 @@ func newFolder(t Title, to metadata.ID) string {
 }
 
 // moveFolder renames a title's folder on disk. It never replaces anything.
-// done is false when an earlier attempt had already renamed it and was cut
-// short before the database was saved.
-func moveFolder(conf *Confiner, from, to string, files []MediaFile) (done bool, err error) {
+// was is what folderIdentity said of the folder when the change was previewed.
+// renamed is false when an earlier attempt had already renamed that very
+// folder and was cut short before the database was saved.
+func moveFolder(conf *Confiner, from, to string, files []MediaFile, was string) (renamed bool, err error) {
 	if len(filepath.Base(to)) > 255 {
 		return false, refuse(fmt.Sprintf("the folder can't be renamed: %q is too long a name", filepath.Base(to)))
 	}
-	for _, p := range []string{filepath.Dir(from), filepath.Dir(to)} {
-		if _, err := conf.Check(p); err != nil {
-			return false, err
-		}
+	parent, err := conf.Check(filepath.Dir(from))
+	if err != nil {
+		return false, err
 	}
 	for _, r := range conf.Folders() {
 		if within(r, from) {
 			return false, refuse(fmt.Sprintf("%s holds the root folder %s, so it can't be renamed", from, r))
 		}
 	}
-	_, ferr := os.Lstat(from)
-	_, terr := os.Lstat(to)
-	switch {
-	case ferr == nil && errors.Is(terr, fs.ErrNotExist):
-		if err := os.Rename(from, to); err != nil {
-			return false, refuse(fmt.Sprintf("%s couldn't be renamed to %s: %v", from, filepath.Base(to), err))
-		}
-		return true, nil
-	case errors.Is(ferr, fs.ErrNotExist) && terr == nil && sameFiles(from, to, files):
-		return false, nil
-	case terr == nil:
-		return false, refuse(fmt.Sprintf("%s already exists, so the folder can't be renamed to it", to))
-	case ferr != nil:
-		return false, refuse(fmt.Sprintf("%s can't be read: %v", from, ferr))
+	at := from
+	if _, err := os.Lstat(from); errors.Is(err, fs.ErrNotExist) {
+		at = to
 	}
-	return false, refuse(fmt.Sprintf("%s can't be read: %v", to, terr))
+	is, known, err := folderIdentity(at, from, files)
+	if err != nil {
+		return false, err
+	}
+	if is != was || at == to && known == 0 {
+		return false, notThatFolder(at, from)
+	}
+	if at == to {
+		return false, nil
+	}
+	// The parent as checked, so that no link put there since is followed.
+	err = renameNoReplace(filepath.Join(parent, filepath.Base(from)), filepath.Join(parent, filepath.Base(to)))
+	switch {
+	case err == nil:
+		return true, nil
+	case errors.Is(err, fs.ErrExist):
+		return false, refuse(fmt.Sprintf("%s already exists, so the folder can't be renamed to it", to))
+	}
+	return false, refuse(fmt.Sprintf("%s couldn't be renamed to %s: %s", from, filepath.Base(to), renameReason(err)))
 }
 
-// sameFiles reports whether to holds the files recorded in from.
-func sameFiles(from, to string, files []MediaFile) bool {
-	n := 0
+// renameReason explains a filesystem that can't rename safely.
+func renameReason(err error) string {
+	if errors.Is(err, errors.ErrUnsupported) || errors.Is(err, syscall.EINVAL) {
+		return "its filesystem can't rename without the risk of replacing another folder (" + err.Error() + ")"
+	}
+	return err.Error()
+}
+
+func notThatFolder(at, from string) error {
+	if at == from {
+		return refuse(fmt.Sprintf("%s or its files changed since the preview; look at the preview again", from))
+	}
+	return refuse(fmt.Sprintf("%s isn't there, and it isn't certain that %s is the same folder; if it is, rename it back and preview the change again", from, at))
+}
+
+// folderIdentity sums up which folder dir is, by what stays the same when it's
+// renamed: its own inode, and the inode, kind, size and time of the files
+// recorded in it under the name from. known is how many of those are there.
+// Links aren't followed, neither dir itself nor anything that leads out of it.
+func folderIdentity(dir, from string, files []MediaFile) (id string, known int, err error) {
+	fi, err := os.Lstat(dir)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return "", 0, refuse(fmt.Sprintf("%s isn't there; check that its disk is mounted", dir))
+	case err != nil:
+		return "", 0, refuse(fmt.Sprintf("%s can't be read: %v", dir, err))
+	case !fi.IsDir():
+		return "", 0, refuse(fmt.Sprintf("%s isn't a folder but a file or a link, so it can't be renamed", dir))
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return "", 0, refuse(fmt.Sprintf("%s can't be read: %v", dir, err))
+	}
+	defer func() { _ = root.Close() }()
+	if now, err := root.Stat("."); err != nil || !os.SameFile(fi, now) {
+		return "", 0, refuse(fmt.Sprintf("%s was replaced just now; try again", dir))
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "%d", inode(fi))
 	for _, f := range files {
 		rel, ok := strings.CutPrefix(f.Path, from+"/")
 		if !ok || !f.MissingSince.IsZero() {
 			continue
 		}
-		st, err := os.Stat(filepath.Join(to, rel))
-		if err != nil || st.Size() != f.Size {
-			return false
+		st, err := root.Lstat(rel)
+		if err != nil {
+			fmt.Fprintf(&b, "\n%q gone", rel)
+			continue
 		}
-		n++
+		known++
+		fmt.Fprintf(&b, "\n%q %d %s %d %d", rel, inode(st), st.Mode().Type(), st.Size(), st.ModTime().UnixNano())
 	}
-	return n > 0
+	return b.String(), known, nil
 }
 
 // recordMove follows a renamed title folder in everything that stores paths.

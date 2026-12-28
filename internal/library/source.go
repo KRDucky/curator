@@ -131,7 +131,7 @@ func (p *picker) get(ctx context.Context, id metadata.ID) (listing, error) {
 				}
 			}
 		}
-	} else if p.id.Provider.OnePerTitle(p.kind) && !alike(p.base, t) {
+	} else if p.id.Provider.OnePerTitle(p.kind) && !corroborated(p.kind, p.id, p.base, id, t) {
 		out.bad = fmt.Sprintf("the linked %s is %s at %s, which doesn't look like %s", tagText(id), nameYear(t), name, nameYear(p.base))
 		return out, nil
 	}
@@ -139,12 +139,37 @@ func (p *picker) get(ctx context.Context, id metadata.ID) (listing, error) {
 	return out, nil
 }
 
-// alike reports whether two providers' records can be one title: they share a
-// name, or are from about the same year.
-func alike(a, b metadata.Title) bool {
-	if a.Year == 0 || b.Year == 0 || max(a.Year, b.Year)-min(a.Year, b.Year) <= 1 {
+// corroborated reports whether two linked records are one title. One link can
+// be a mistake, so something else has to agree: a shared name and no year that
+// differs, or both records' own IDs, unless name and year both say otherwise.
+func corroborated(kind metadata.Kind, aID metadata.ID, a metadata.Title, bID metadata.ID, b metadata.Title) bool {
+	if alike(a, b) {
 		return true
 	}
+	return linkedBothWays(kind, aID, a, bID, b) && (sharesName(a, b) || yearsFit(a, b) && a.Year != 0 && b.Year != 0)
+}
+
+// linkedBothWays reports whether each record names the other's ID, or both
+// name the same one at a third provider.
+func linkedBothWays(kind metadata.Kind, aID metadata.ID, a metadata.Title, bID metadata.ID, b metadata.Title) bool {
+	if slices.Contains(a.IDs, bID) && slices.Contains(b.IDs, aID) {
+		return true
+	}
+	return slices.ContainsFunc(a.IDs, func(x metadata.ID) bool {
+		return x.Provider != aID.Provider && x.Provider != bID.Provider && x.Provider.OnePerTitle(kind) && slices.Contains(b.IDs, x)
+	})
+}
+
+// alike reports whether two records share a name, and no year speaks against
+// it. The year alone says nothing: hundreds of titles share it.
+func alike(a, b metadata.Title) bool { return yearsFit(a, b) && sharesName(a, b) }
+
+// yearsFit allows for providers that are a year apart, or don't give one.
+func yearsFit(a, b metadata.Title) bool {
+	return a.Year == 0 || b.Year == 0 || max(a.Year, b.Year)-min(a.Year, b.Year) <= 1
+}
+
+func sharesName(a, b metadata.Title) bool {
 	return slices.ContainsFunc(titleNames(a), func(n string) bool {
 		r := b.Result()
 		r.Aliases = b.Aliases
