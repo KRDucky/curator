@@ -1,0 +1,69 @@
+# Bring your library to Curator
+
+Start with a preview. Keep your existing managers and their backups until you have checked the resulting library. The importer reads the source API, adds records in PostgreSQL and indexes media in place. It has no command to move, delete or rename your files. The web interface and download automation are still in development.
+
+## Connect one manager
+
+Start Curator once to initialize its database and encryption key. Mount the media folders in the Curator container. For the first run you can mount them read-only. Set the TVDB key for Sonarr and TMDB key for Radarr as described in the [README](../README.md). The initial preview needs no provider keys or database connection.
+
+From the deploy directory, create `config/sonarr.json` with your server URL, including any reverse proxy prefix. Each root maps the path **in Sonarr** to its mounted path **in Curator**.
+
+```json
+{
+  "app": "sonarr",
+  "url": "http://sonarr:8989",
+  "roots": {"/tv": "/data/tv", "/anime": "/data/anime"},
+  "importProfiles": true,
+  "importHistory": true
+}
+```
+
+For `config/radarr.json` use your Radarr URL and movie folders.
+
+```json
+{
+  "app": "radarr",
+  "url": "http://radarr:7878",
+  "roots": {"/movies": "/data/movies"},
+  "importProfiles": true,
+  "importHistory": true
+}
+```
+
+Use names or addresses reachable from inside Curator. Use HTTPS over untrusted networks. Do not include an API key in a URL or JSON file. The examples below use Bash and the default container user IDs. Change the IDs to match your PUID and PGID.
+
+```bash
+cd deploy
+read -rsp 'Sonarr API key: ' CURATOR_MIGRATION_KEY
+echo
+export CURATOR_MIGRATION_KEY
+docker --context default compose exec -T --user 1000:1500 -e CURATOR_MIGRATION_KEY curator \
+  curator -migrate-library /config/sonarr.json > sonarr-preview.jsonl
+```
+
+Each line describes one title. Check the destination folders, IDs and library. A ready title passed local path and identity checks. The source may still disagree with provider metadata or existing Curator records during apply. A review row explains the issue. If you do not know your source roots, preview with an empty roots object and inspect SourcePath. The longest matching mapping wins. You can set `"library": "anime_movies"` for a dedicated Radarr anime instance. Sonarr anime series are recognized by series type.
+
+## Import the ready titles
+
+Back up Curator's database and config together before applying. Pause changes to the source library during the run. Applying reads the source again and processes every ready title. It can add profiles even when no titles are ready.
+
+```bash
+docker --context default compose exec -T --user 1000:1500 -e CURATOR_MIGRATION_KEY curator \
+  curator -migrate-library /config/sonarr.json -apply > sonarr-result.jsonl
+unset CURATOR_MIGRATION_KEY
+```
+
+Repeat with the Radarr API key, config and separate output files. Protect these reports as library inventories. A nonzero exit can mean a partial import. Check Problem and Notes. Fix the reported issues and run again. Existing titles with the same folder and source ID are rescanned. Their monitoring and profile choices stay as they are. Missing files in a rescan may be marked missing, so check mounts first. A failed initial profile assignment or episode flag update needs manual review.
+
+## What carries over
+
+- A title needs a supported provider ID and an existing folder. Missing folders and conflicting or duplicate IDs require review. Sonarr episode monitoring follows TVDB episode IDs when available. Linked specials remain subject to Curator's linked-film rules.
+- Optional profile import copies quality groups, ordering, cutoffs, format scores, language and custom format definitions. Copies are local and do not follow future guide changes. A conflicting local format or profile stops the copy transaction. You can turn off importProfiles to migrate titles independently. Source size limits, delay rules, tags and download clients are separate.
+- Optional history import retains event type, time, release name and source identifiers for associated titles. It discards arbitrary event data and URLs. Repeating a run with the same source URL skips stored events. Keep the URL stable. The imported history is separate from Curator's decision traces.
+- Scryer uses the [GraphQL inventory API](https://www.scryer.media/scryer/docs/guides/graphql/). Set app to scryer, use the base URL without /graphql and omit both import options. A key with library management visibility is needed for paths. The importer uses the first directory under the source root shared by the title's visible files. Check that each such directory belongs to exactly one title. Scryer profiles, episode flags and history are outside this importer.
+
+## Review after a restart
+
+If a run stops after adding a title, the profile and episode flags might still need to be set. A rerun checks existing titles for differences and leaves your choices untouched. Use the same import options to check profile assignments. When several libraries share a new root, RootLibrary shows the most common library among the ready rows and MixedRoot is true. The individual title keeps its own library. Existing roots retain their current settings.
+
+A verified source tag in the folder takes priority. With several usable tags, Curator uses the configured provider order. Without a source tag it uses the library's usual source selection.

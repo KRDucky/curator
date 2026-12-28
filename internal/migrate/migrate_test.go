@@ -1,0 +1,248 @@
+package migrate
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/KRDucky/curator/internal/db"
+	"github.com/KRDucky/curator/internal/db/dbtest"
+	"github.com/KRDucky/curator/internal/library"
+	"github.com/KRDucky/curator/internal/metadata"
+	"github.com/google/uuid"
+)
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestInventories(t *testing.T) {
+	root := t.TempDir()
+	must(t, os.Mkdir(filepath.Join(root, "Show"), 0755))
+	for _, app := range []string{"sonarr", "radarr", "scryer"} {
+		t.Run(app, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if app == "scryer" {
+					if r.Method != "POST" || r.URL.Path != "/base/graphql" || r.Header.Get("Authorization") != "Bearer test" {
+						t.Error("unexpected GraphQL request")
+					}
+					b, _ := io.ReadAll(r.Body)
+					if strings.Contains(string(b), `"offset":1`) {
+						fmt.Fprint(w, `{"data":{"titles":{"hasMore":false,"items":[]}}}`)
+						return
+					}
+					fmt.Fprint(w, `{"data":{"titles":{"hasMore":true,"items":[{"id":"s","name":"Show","facet":"ANIME","monitored":true,"externalIds":[{"source":"tvdb","value":"11","kind":"series"}],"rootFolderPath":"/old","mediaFiles":[{"filePath":"/old/Show/Season 1/file.mkv"}]}]}}}`)
+					return
+				}
+				endpoint := "series"
+				if app == "radarr" {
+					endpoint = "movie"
+				}
+				if r.Method != "GET" || r.URL.Path != "/base/api/v3/"+endpoint || r.Header.Get("X-Api-Key") != "test" {
+					t.Error("unexpected API request")
+				}
+				fmt.Fprint(w, `[{"id":1,"title":"Show","path":"/old/Show","tvdbId":11,"tmdbId":44,"seriesType":"anime","monitored":true,"qualityProfileId":4}]`)
+			}))
+			defer server.Close()
+			s := Source{App: app, URL: server.URL + "/base/", Roots: map[string]string{"/old": root}}
+			rows, err := Inventory(t.Context(), s, "test")
+			must(t, err)
+			must(t, Plan(s, rows))
+			if len(rows) != 1 || rows[0].Problem != "" || !rows[0].Monitored || rows[0].Folder != filepath.Join(root, "Show") {
+				t.Fatalf("%+v", rows)
+			}
+			if app == "radarr" {
+				if rows[0].primary().Value != "44" || rows[0].Library != metadata.LibraryMovies {
+					t.Fatal(rows)
+				}
+			} else if rows[0].primary().Value != "11" || rows[0].Library != metadata.LibraryAnime {
+				t.Fatal(rows)
+			}
+		})
+	}
+}
+
+func TestRefuseSourceErrors(t *testing.T) {
+	for _, status := range []int{200, 301, 401} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Location", "/elsewhere")
+			w.WriteHeader(status)
+			fmt.Fprint(w, `{"errors":[{"message":"secret"}]}`)
+		}))
+		_, err := Inventory(t.Context(), Source{App: "scryer", URL: server.URL}, "secret")
+		server.Close()
+		if err == nil || strings.Contains(err.Error(), "secret") {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestPlanRefusesUnsafeAndAmbiguousPaths(t *testing.T) {
+	root := t.TempDir()
+	must(t, os.Symlink(t.TempDir(), filepath.Join(root, "out")))
+	for _, n := range []string{"A", "B", "Bad {tmdb-2}"} {
+		must(t, os.Mkdir(filepath.Join(root, n), 0755))
+	}
+	var rows []Entry
+	for _, p := range []string{"/root/A", "/root/B", "/root2/A", "/root/../A", "/root/out", "/root/Bad {tmdb-2}", "/root/."} {
+		rows = append(rows, Entry{Name: "A", Library: metadata.LibraryMovies, SourcePath: p, IDs: []metadata.ID{{Provider: metadata.TMDB, Value: "1"}}})
+	}
+	must(t, Plan(Source{Roots: map[string]string{"/root": root}}, rows))
+	for _, e := range rows {
+		if e.Problem == "" {
+			t.Errorf("accepted %+v", e)
+		}
+	}
+}
+
+type movieCatalog struct {
+	library.Metadata
+	store *metadata.Store
+}
+
+func (m movieCatalog) Get(ctx context.Context, kind metadata.Kind, id metadata.ID) (metadata.Item, metadata.Title, error) {
+	item, err := m.store.Resolve(ctx, kind, []metadata.ID{id}, "test")
+	return item, metadata.Title{Name: "Example", Year: 2022}, err
+}
+
+func TestApplyInPlace(t *testing.T) {
+	ctx := t.Context()
+	d := dbtest.Migrated(t)
+	catalog := movieCatalog{store: metadata.NewStore(d)}
+	lib, err := library.NewService(library.ServiceConfig{Store: library.NewStore(d), Metadata: catalog, Items: catalog.store})
+	must(t, err)
+	root := t.TempDir()
+	_, err = lib.Store().AddRootFolder(ctx, metadata.LibraryMovies, root, false)
+	must(t, err)
+	root = filepath.Join(root, "nested")
+	must(t, os.Mkdir(root, 0755))
+	folder := filepath.Join(root, "Example (2022)")
+	must(t, os.Mkdir(folder, 0755))
+	path := filepath.Join(folder, "Example.2022.1080p.WEB-DL.mkv")
+	must(t, os.WriteFile(path, []byte("unchanged"), 0644))
+	rows := []Entry{{Name: "Example", SourcePath: "/movies/Example (2022)", Library: metadata.LibraryMovies, IDs: []metadata.ID{{Provider: metadata.TMDB, Value: "42"}}}}
+	must(t, Plan(Source{Roots: map[string]string{"/movies": root}}, rows))
+	for _, want := range []string{"added", "existing"} {
+		out := Apply(ctx, lib, catalog, rows[0])
+		if out.Status != want || out.Problem != "" {
+			t.Fatalf("%+v", out)
+		}
+	}
+	title, err := lib.Store().TitleByPath(ctx, folder)
+	must(t, err)
+	retry := rows[0]
+	retry.episodeError = "source unavailable"
+	result := Apply(ctx, lib, catalog, retry)
+	if result.Status != "existing" || !strings.Contains(result.Problem, "source unavailable") {
+		t.Fatal(result)
+	}
+	files, err := lib.Store().Files(ctx, title.ID)
+	must(t, err)
+	if title.Tracked || len(files) != 1 || files[0].Path != path {
+		t.Fatalf("title %+v files %+v", title, files)
+	}
+	data, err := os.ReadFile(path)
+	must(t, err)
+	if string(data) != "unchanged" {
+		t.Fatal("media changed")
+	}
+}
+
+func TestEpisodeFlagsAndHistory(t *testing.T) {
+	ctx := t.Context()
+	d := dbtest.Migrated(t)
+	store := library.NewStore(d)
+	root := t.TempDir()
+	_, err := store.AddRootFolder(ctx, metadata.LibraryTV, root, false)
+	must(t, err)
+	id := metadata.ID{Provider: metadata.TVDB, Value: "123"}
+	item, err := metadata.NewStore(d).Resolve(ctx, metadata.Series, []metadata.ID{id}, "test")
+	must(t, err)
+	title, err := store.AddTitle(ctx, library.NewTitle{Item: item, Source: id, Name: "Series", Library: metadata.LibraryTV, Path: filepath.Join(root, "Series"), Track: library.TrackAll})
+	must(t, err)
+	ep := library.Episode{ID: db.NewID(), TitleID: title.ID, Season: 1, Number: 2, SourceID: "33", Tracked: true}
+	_, err = d.Bun.NewInsert().Model(&ep).Exec(ctx)
+	must(t, err)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v3/episode" {
+			if r.URL.Query().Get("seriesId") != "22" {
+				t.Error("missing series filter")
+			}
+			fmt.Fprint(w, `[{"seriesId":22,"tvdbId":33,"seasonNumber":1,"episodeNumber":1,"monitored":false}]`)
+			return
+		}
+		if r.URL.Query().Get("page") == "1" {
+			fmt.Fprint(w, `{"page":1,"totalRecords":2,"records":[{"id":7,"seriesId":22,"episodeId":55,"date":"2024-02-15T12:00:00Z","eventType":"grabbed","sourceTitle":"Example","data":{"secret":"omit"}}]}`)
+		} else {
+			fmt.Fprint(w, `{"page":2,"totalRecords":2,"records":[{"id":8,"seriesId":99}]}`)
+		}
+	}))
+	defer server.Close()
+	s := Source{URL: server.URL, App: "sonarr"}
+	flags, err := s.Episodes(ctx, "key", 22)
+	must(t, err)
+	if monitoring(ctx, store, title, flags, false) == nil {
+		t.Fatal("missed existing monitoring conflict")
+	}
+	must(t, monitoring(ctx, store, title, flags, true))
+	must(t, monitoring(ctx, store, title, flags, false))
+	eps, err := store.Episodes(ctx, title.ID)
+	must(t, err)
+	if len(eps) != 1 || eps[0].Tracked {
+		t.Fatal(eps)
+	}
+	for _, want := range []int{1, 0} {
+		stats, err := s.History(ctx, d, "key", map[int]uuid.UUID{22: title.ID})
+		must(t, err)
+		if stats.Read != 2 || stats.Added != want || stats.Skipped != 1 {
+			t.Fatal(stats)
+		}
+	}
+}
+
+func TestTaggedSource(t *testing.T) {
+	d := dbtest.Migrated(t)
+	catalog := movieCatalog{store: metadata.NewStore(d)}
+	lib, err := library.NewService(library.ServiceConfig{Store: library.NewStore(d), Metadata: catalog, Items: catalog.store})
+	must(t, err)
+	for _, c := range []struct {
+		lib          metadata.Library
+		folder, want string
+	}{
+		{metadata.LibraryTV, "/tv/A {tmdb-11}", "tmdb:11"},
+		{metadata.LibraryAnimeMovies, "/films/B [anilistid-33]", "anilist:33"},
+		{metadata.LibraryTV, "/tv/C {tmdb-11} {tvdb-1}", "tvdb:1"},
+		{metadata.LibraryTV, "/tv/D", ":"},
+	} {
+		id, tagged, err := lib.TaggedSource(t.Context(), c.lib, c.folder)
+		must(t, err)
+		if id.String() != c.want || tagged != (c.want != ":") {
+			t.Errorf("%s: %v %v", c.folder, id, tagged)
+		}
+	}
+}
+
+func TestMixedRoot(t *testing.T) {
+	root := t.TempDir()
+	var rows []Entry
+	for i, lib := range []metadata.Library{metadata.LibraryAnime, metadata.LibraryTV, metadata.LibraryTV} {
+		name := fmt.Sprint(i + 1)
+		must(t, os.Mkdir(filepath.Join(root, name), 0755))
+		rows = append(rows, Entry{Name: name, SourcePath: "/shows/" + name, Library: lib, IDs: []metadata.ID{{Provider: metadata.TVDB, Value: name}}})
+	}
+	must(t, Plan(Source{Roots: map[string]string{"/shows": root}}, rows))
+	for _, e := range rows {
+		if e.RootLibrary != metadata.LibraryTV || !e.MixedRoot {
+			t.Fatal(rows)
+		}
+	}
+}
