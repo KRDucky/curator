@@ -711,11 +711,15 @@ type courReading struct {
 // its folders come before the title folder's, which count only when they name
 // one entry: a folder tagged for several holds several seasons.
 func (s *Service) courReadings(t Title, eps []Episode, ev []Evidence, absolute []int) []courReading {
-	if s.anime == nil || t.Kind != metadata.Series || t.Ordering != "" || len(absolute) == 0 {
+	if s.anime == nil {
 		return nil
 	}
 	ix, _ := s.anime.Index()
-	if ix == nil {
+	return courReadings(ix, t, eps, ev, absolute)
+}
+
+func courReadings(ix *animelists.Index, t Title, eps []Episode, ev []Evidence, absolute []int) []courReading {
+	if ix == nil || t.Kind != metadata.Series || t.Ordering != "" || len(absolute) == 0 {
 		return nil
 	}
 	var inner, outer []courReading
@@ -785,7 +789,10 @@ func readCour(ix *animelists.Index, t Title, eps []Episode, anidb int, absolute 
 // it; problem is set when that found no place. When both could be right and
 // differ, neither is taken.
 func (s *Service) settleCour(t Title, eps []Episode, ev []Evidence, absolute []int, byAbsolute []uuid.UUID, problem string) ([]uuid.UUID, string) {
-	readings := s.courReadings(t, eps, ev, absolute)
+	return settleCour(s.courReadings(t, eps, ev, absolute), eps, byAbsolute, problem)
+}
+
+func settleCour(readings []courReading, eps []Episode, byAbsolute []uuid.UUID, problem string) ([]uuid.UUID, string) {
 	if problem != "" {
 		if len(readings) == 1 && readings[0].ids != nil {
 			return readings[0].ids, ""

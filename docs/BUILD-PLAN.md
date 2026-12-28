@@ -345,10 +345,11 @@ Planned entry points, to be written in the tasks named:
 ### Task 6: Decision engine and traces (L) — Claude
 - A pure function: release, title, current file, profile and settings in; ordered checks and one verdict out.
 - Checks: right title (any known name or ID), right episodes, quality allowed, language, size, minimum score, upgrade or not, cutoff, delay, never-grab list. Verdicts: Grabbed, Not needed, Waiting, Rejected, Override. Every check says why.
-- Rules about a release don't count against a file FileFlows made: rejecting AV1 releases must not mark the user's own AV1 encodes for replacement.
+- Codec preferences decide what is downloaded, not whether an AV1 file already here is replaced, whoever made it (Ian, 2026-12-28). A penalty only about the codec isn't held against an AV1 file, and a bonus the release gets only for its codec counts for both. Other penalties and genuine upgrades count as usual. See DESIGN.md "Decision engine".
 - Migration 00012: every decision stored and listed per title; kept 90 days, grabs and overrides for good.
 - Release tester: any name plus a title or library gives the parse, formats, score, checks and verdict from the same engine, and stores nothing.
 - **Acceptance:** every verdict and check has a test; the tester and a real decision agree on the same input.
+- **Written, awaiting Codex's review:** see [M5.6 handoff](M5-6-HANDOFF.md) for the engine's contract, how to use it for task 7, choices for Ian, known limits and test results.
 
 ### Task 7: Profile recommendations (M) — Codex, after 1, 3 and 4
 - Per library, `Preferences` in and a `Recommendation` out: the profile, its formats and scores, the guide and reason behind each choice, and a diff against the current profile. Pure logic; saving goes through task 5.

@@ -1141,3 +1141,35 @@ func TestSweepBacksOffFailures(t *testing.T) {
 		t.Errorf("still flagged: %+v", dropped)
 	}
 }
+
+// Stored only reads: no provider is asked, and nothing is written.
+func TestStoredAsksNoProvider(t *testing.T) {
+	ctx := context.Background()
+	e := newEnv(t)
+	id := got(TMDB, "1399")
+	rows := func() (n int) {
+		t.Helper()
+		if err := e.db.SQL.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM metadata_items) + (SELECT count(*) FROM metadata_cache)`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if _, found, err := e.svc.Stored(ctx, Series, id); found || err != nil || e.tm.count("series") != 0 || rows() != 0 {
+		t.Fatalf("without a copy: found %v, %v, %d calls, %d rows", found, err, e.tm.count("series"), rows())
+	}
+	if _, _, err := e.svc.Get(ctx, Series, id); err != nil {
+		t.Fatal(err)
+	}
+	calls, before := e.tm.count("series"), rows()
+	e.clock.add(8 * day) // due for a refresh, still usable
+	title, found, err := e.svc.Stored(ctx, Series, id)
+	if err != nil || !found || title.Name != "Game of Thrones" {
+		t.Fatalf("stored copy = %+v, %v, %v", title, found, err)
+	}
+	if e.tm.count("series") != calls || rows() != before {
+		t.Errorf("Stored called the provider or wrote: %d calls (was %d), %d rows (was %d)", e.tm.count("series"), calls, rows(), before)
+	}
+	if _, found, err := e.svc.Stored(ctx, Series, got(IMDb, "tt0944947")); found || err != nil {
+		t.Errorf("a provider titles can't be fetched from: %v, %v", found, err)
+	}
+}

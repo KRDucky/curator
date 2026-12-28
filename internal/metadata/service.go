@@ -346,6 +346,26 @@ func (s *Service) Get(ctx context.Context, kind Kind, id ID) (Item, Title, error
 	return item, t, nil
 }
 
+// Stored returns the copy of a title Curator already has. It asks no provider
+// and writes nothing, so the copy may be due for a refresh. found is false
+// when there is none.
+func (s *Service) Stored(ctx context.Context, kind Kind, id ID) (t Title, found bool, err error) {
+	if s.configured(id.Provider) != "" {
+		return Title{}, false, nil
+	}
+	c, err := s.store.CacheGet(ctx, s.titleKey(kind, id), s.now())
+	if errors.Is(err, ErrNotCached) {
+		return Title{}, false, nil
+	}
+	if err != nil {
+		return Title{}, false, err
+	}
+	if json.Unmarshal(c.Payload, &t) != nil || checkTitle(kind, id, t) != nil {
+		return Title{}, false, nil // another Curator's shape; the next refresh replaces it
+	}
+	return t, true, nil
+}
+
 // title is Get without storing IDs.
 func (s *Service) title(ctx context.Context, kind Kind, id ID) (Title, string, error) {
 	if !kind.valid() {

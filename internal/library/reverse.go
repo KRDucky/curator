@@ -244,21 +244,7 @@ func ReadSeriesFile(folder, rel string, anime bool) SeriesFile {
 		return f
 	}
 	e := r.Episode
-	f.Parsed = ParsedFile{
-		Title: e.SeriesTitleInfo.TitleWithoutYear, Year: e.SeriesTitleInfo.Year,
-		Episodes: e.EpisodeNumbers, Absolute: e.AbsoluteEpisodeNumbers, Specials: e.SpecialAbsoluteEpisodeNumbers,
-		AirDate: e.AirDate, Quality: e.Quality.Quality.Key, Version: e.Quality.Revision.Version,
-		Group: e.ReleaseGroup, Hash: e.ReleaseHash,
-	}
-	// The parser leaves season 0 on absolute and daily names; only
-	// season-and-episode names have a season.
-	if len(e.SeasonNumbers) == 1 && (len(e.EpisodeNumbers) > 0 || e.FullSeason) {
-		s := e.SeasonNumbers[0]
-		f.Parsed.Season = &s
-	}
-	if anime {
-		absoluteFromSeason(&f.Parsed, parser.StripIDs(name))
-	}
+	f.Parsed = readNumbers(e, name, anime)
 	switch {
 	case len(e.SeasonNumbers) > 1:
 		f.Problem = "the file name covers several seasons"
@@ -272,6 +258,27 @@ func ReadSeriesFile(folder, rel string, anime bool) SeriesFile {
 		}
 	}
 	return f
+}
+
+// readNumbers is what a parsed series name says, with the numbers as Curator
+// uses them. name is the file or release name itself.
+func readNumbers(e *parser.EpisodeInfo, name string, anime bool) ParsedFile {
+	p := ParsedFile{
+		Title: e.SeriesTitleInfo.TitleWithoutYear, Year: e.SeriesTitleInfo.Year,
+		Episodes: e.EpisodeNumbers, Absolute: e.AbsoluteEpisodeNumbers, Specials: e.SpecialAbsoluteEpisodeNumbers,
+		AirDate: e.AirDate, Quality: e.Quality.Quality.Key, Version: e.Quality.Revision.Version,
+		Group: e.ReleaseGroup, Hash: e.ReleaseHash,
+	}
+	// The parser leaves season 0 on absolute and daily names; only
+	// season-and-episode names have a season.
+	if len(e.SeasonNumbers) == 1 && (len(e.EpisodeNumbers) > 0 || e.FullSeason) {
+		s := e.SeasonNumbers[0]
+		p.Season = &s
+	}
+	if anime {
+		absoluteFromSeason(&p, parser.StripIDs(name))
+	}
+	return p
 }
 
 // absoluteFromSeason fixes "Title - 1071" read as S10E71: in an anime file
