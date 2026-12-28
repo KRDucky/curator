@@ -217,7 +217,10 @@ func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *j
 	if err != nil {
 		return nil, err
 	}
-	return server.NewApplication(d, lib, decisions), nil
+	app := server.NewApplication(d, lib, decisions)
+	app.Meta = svc
+	app.Keys = keys
+	return app, nil
 }
 
 func newLogger(format string, w io.Writer) *slog.Logger {

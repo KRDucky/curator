@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/google/uuid"
 
@@ -19,9 +20,13 @@ import (
 	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/migrate"
 	"github.com/KRDucky/curator/internal/profile"
+	"github.com/KRDucky/curator/internal/secrets"
 )
 
 type Application struct {
+	importing atomic.Bool
+	Meta      library.Metadata
+	Keys      *secrets.Store
 	db        *db.DB
 	auth      *auth.Store
 	lib       *library.Service
@@ -30,7 +35,7 @@ type Application struct {
 }
 
 func NewApplication(d *db.DB, lib *library.Service, decisions *decision.Service) *Application {
-	return &Application{d, auth.New(d), lib, profile.NewStore(d, nil), decisions}
+	return &Application{db: d, auth: auth.New(d), lib: lib, profiles: profile.NewStore(d, nil), decisions: decisions}
 }
 
 func problem(w http.ResponseWriter, status int, message string) {
@@ -126,6 +131,9 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 			return nil
 		})
 	}
+	route("POST /api/v1/migration", false, a.migration)
+	route("GET /api/v1/providers", false, a.providers)
+	route("POST /api/v1/providers", false, a.providers)
 	route("GET /api/v1/titles", false, a.list)
 	route("GET /api/v1/titles/{id}", false, a.detail)
 	route("POST /api/v1/titles/{id}", false, a.edit)

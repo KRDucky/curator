@@ -148,20 +148,6 @@ function openPanel(name) {
 $('close').onclick = () => dialog.close();
 dialog.onclose = () => { $('content').replaceChildren(); };
 
-$('guide').onclick = () => {
-  openPanel('Migrate');
-  $('content').append(
-    element('p', 'Preview titles and resolve folder conflicts before importing. Curator indexes files where they are.'),
-    element('h3', '1. Map your folders'),
-    element('p', 'Save a source file in the config volume. Use sonarr, radarr or scryer, and map each source folder to a mounted Curator path.'),
-    element('code', JSON.stringify({app:'sonarr',url:'http://sonarr:8989',roots:{'/tv':'/data/tv'}},null,2)),
-    element('h3', '2. Preview in the container'),
-    element('p', 'Set CURATOR_MIGRATION_KEY to the source API key in the command environment.'),
-    element('code', 'curator -migrate-library /config/sonarr.json'),
-    element('h3', '3. Review and apply'),
-    element('p', 'Check the report, then repeat with -apply. See docs/MIGRATE.md for profile and history options.'));
-};
-
 async function detail(t) {
   openPanel(t.Name);
   const path = 'titles/' + t.ID;
