@@ -62,3 +62,9 @@ button{min-height:44px}
 dialog{padding:16px}
 }
 #close{flex:none;white-space:nowrap}
+#content label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;min-height:38px;color:var(--ink)}
+input[type=checkbox]{width:19px;min-height:19px;accent-color:var(--accent)}
+.mapping{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:8px;margin-top:8px}
+.results{max-height:34dvh;overflow:auto;margin:10px 0}
+#content section button{margin:4px}
+@media(max-width:520px){.mapping{grid-template-columns:minmax(0,1fr)}#library>.bar{flex-wrap:wrap}#library>.bar .bar{gap:6px;flex-wrap:wrap}}

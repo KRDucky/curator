@@ -1,8 +1,16 @@
 # Bring your library to Curator
 
-Start with a preview. Keep your existing managers and their backups until you have checked the resulting library. The importer reads the source API, adds records in PostgreSQL and indexes media in place. It has no command to move, delete or rename your files. The web interface and download automation are still in development.
+Start with a preview. Keep your existing managers and their backups until you have checked the resulting library. The importer reads the source API, adds records in PostgreSQL and indexes media in place. It has no command to move, delete or rename your files. Download automation is still in development.
 
-## Connect one manager
+## Use the library screen
+
+1. Mount your media in the Curator container. Sign in as the local administrator and open **Provider keys**. Save the TVDB and TMDB credentials needed for your titles. Environment overrides stay in effect.
+2. Open **Migrate**. Choose Sonarr or Radarr, enter the reachable server URL and its API key, and map the old roots to folders mounted in Curator. Include profiles and history if wanted. Scryer supports title inventory only.
+3. Choose **Preview library**. You can preview without root mappings to see the original paths. Review unresolved titles first. The on-screen report shows the first 100 rows. Download the complete report for larger libraries.
+4. Back up the Curator database and config. Choose **Import ready titles**. If the inventory or conversion settings changed, preview again. Keep the tab open until the summary appears. If interrupted, rerun the preview and check existing-title warnings. Source API keys are used during the request and are never saved.
+5. Repeat for the other manager. Open each imported title to check its files, quality profile and recent source history. You can test a release without downloading it.
+
+## Connect one manager from the command line
 
 Start Curator once to initialize its database and encryption key. Mount the media folders in the Curator container. For the first run you can mount them read-only. Set the TVDB key for Sonarr and TMDB key for Radarr as described in the [README](../README.md). The initial preview needs no provider keys or database connection.
 

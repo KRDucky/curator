@@ -2,6 +2,7 @@ package migrate
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -96,6 +97,7 @@ func (x sourceProfile) convert(app cf.App, formats map[int]cf.Format) (profile.P
 }
 
 type Profiles struct {
+	Revision [32]byte
 	Formats  map[int]cf.Format
 	Profiles map[string]profile.Profile
 }
@@ -131,6 +133,11 @@ func ReadProfiles(ctx context.Context, s Source, key string) (Profiles, error) {
 	if err := s.fetch(ctx, key, "api/v3/qualityprofile", nil, &profiles); err != nil {
 		return set, err
 	}
+	contents, err := json.Marshal([]any{raw, profiles})
+	if err != nil {
+		return set, err
+	}
+	set.Revision = sha256.Sum256(contents)
 	for _, x := range profiles {
 		p, err := x.convert(app, set.Formats)
 		if err != nil {
