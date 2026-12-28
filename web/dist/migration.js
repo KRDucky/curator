@@ -42,6 +42,50 @@ $('providers').onclick = async () => {
   } catch (e) { $('notice').textContent = e.message; }
 };
 
+function migrationReport(container, rows) {
+  if (!rows.length) return;
+  const search = field('Search report','search','Title, folder or issue');
+  const review = field('Only titles needing review','checkbox');
+  const count = element('p');
+  count.setAttribute('role','status');
+  const page = element('div');
+  const ordered = [...rows].sort((a,b) => Number(!!b.Problem) - Number(!!a.Problem));
+  let matches, start;
+  function draw() {
+    count.textContent = matches.length ? (start + 1) + '–' + Math.min(matches.length,start + 100) + ' of ' + matches.length : 'No matching titles';
+    page.replaceChildren();
+    for (const row of matches.slice(start,start + 100)) {
+      const line = element('div',null,'line');
+      line.append(element('b',row.Name),element('small',libraries[row.Library] || 'Review'),
+        element('p',row.SourcePath + (row.Folder ? ' → ' + row.Folder : '')),
+        element('p',row.Problem || (row.Wanted ? row.Status + ' · Wanted, no files' : row.Status),row.Problem ? 'bad' : 'good'));
+      if (row.PresentFiles != null) line.append(element('small',row.PresentFiles + ' files present · ' + row.Counts.Files + ' newly indexed · ' + row.Counts.Unmatched + ' unmatched'));
+      for (const note of row.Notes || []) line.append(element('p',note));
+      page.append(line);
+    }
+    prev.hidden = !start;
+    next.hidden = start + 100 >= matches.length;
+  }
+  function filter() {
+    const term = search.input.value.trim().toLowerCase();
+    matches = ordered.filter(r => (!review.input.checked || r.Problem) &&
+      (!term || [r.Name,r.Folder,r.SourcePath,r.Problem,...(r.Notes || [])].join(' ').toLowerCase().includes(term)));
+    start = 0;
+    draw();
+  }
+  function turn(step) {
+    start += step;
+    draw();
+    search.input.focus();
+    search.label.scrollIntoView({block:'nearest'});
+  }
+  const prev = action('Previous 100',() => turn(-100));
+  const next = action('Next 100',() => turn(100));
+  search.input.oninput = review.input.onchange = filter;
+  container.append(search.label,review.label,count,page,prev,next);
+  filter();
+}
+
 $('guide').onclick = () => {
   openPanel('Migrate');
   const latest = element('section',null,'stack');
@@ -71,13 +115,7 @@ $('guide').onclick = () => {
           if (current.Problem) latest.append(element('p',current.Problem,'bad'));
           const results = element('details');
           results.append(element('summary','Last import report'));
-          saved.sort((a,b) => Number(!!b.Problem) - Number(!!a.Problem));
-          for (const row of saved.slice(0,100)) {
-            const line = element('div',null,'line');
-            line.append(element('b',row.Name),element('p',row.Problem || (row.Wanted ? row.Status + ' · Wanted, no files' : row.Status),row.Problem ? 'bad' : 'good'));
-            results.append(line);
-          }
-          if (saved.length > 100) results.append(element('p','Download the report for all titles.'));
+          migrationReport(results,saved);
           latest.append(action('Download import report',() => saveReport(saved,current.App)),results);
           if (token > 1) { results.open = true; await load(); }
           return;
@@ -287,14 +325,7 @@ $('guide').onclick = () => {
       busy = false;
       controls.forEach(el => el.disabled = false);
       download.hidden = !rows.length;
-      rows.sort((a,b) => Number(!!b.Problem) - Number(!!a.Problem));
-      for (const row of rows.slice(0,100)) {
-        const line = element('div',null,'line');
-        line.append(element('b',row.Name),element('small',libraries[row.Library] || 'Review'),element('p',row.SourcePath + (row.Folder ? ' → ' + row.Folder : '')),
-          element('p',row.Problem || (row.Wanted ? row.Status + ' · Wanted, no files' : row.Status),row.Problem ? 'bad' : 'good'));
-        details.append(line);
-      }
-      if (rows.length > 100) details.append(element('p','Download the report for all titles.'));
+      migrationReport(details,rows);
       if (!applying || progress.textContent) progress.scrollIntoView({block:'start'});
     }
   }

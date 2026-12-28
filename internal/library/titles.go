@@ -373,6 +373,13 @@ const (
 	ImportCopy     ImportMethod = "copy"
 )
 
+// PresentFileCount counts recorded videos still present after a rescan,
+// including those already known before the scan started.
+func (s *Store) PresentFileCount(ctx context.Context, title uuid.UUID) (int, error) {
+	n, err := s.db.NewSelect().Model((*MediaFile)(nil)).Where("title_id = ? AND missing_since IS NULL", title).Count(ctx)
+	return int(n), err
+}
+
 // MediaFile is a video file of a title.
 type MediaFile struct {
 	bun.BaseModel `bun:"table:media_files"`

@@ -189,8 +189,9 @@ func (e Entry) primary() metadata.ID {
 }
 
 type Outcome struct {
-	Added   bool      `json:",omitempty"`
-	TitleID uuid.UUID `json:",omitzero"`
+	PresentFiles *int      `json:",omitempty"`
+	Added        bool      `json:",omitempty"`
+	TitleID      uuid.UUID `json:",omitzero"`
 	Entry
 	Status string
 	Counts library.FileCounts
@@ -326,6 +327,14 @@ func Apply(ctx context.Context, lib *library.Service, meta library.Metadata, e E
 		return fail(err)
 	}
 	out.Counts = scan.FileCounts
+	present, err := store.PresentFileCount(ctx, title.ID)
+	if err != nil {
+		return fail(err)
+	}
+	out.PresentFiles = &present
+	if present < e.ExpectedFiles {
+		out.Problem += fmt.Sprintf(" found %d of at least %d expected media files. Check folder mapping and unmatched files", present, e.ExpectedFiles)
+	}
 	out.Notes = append(out.Notes, scan.Notes...)
 	if scan.Unmatched > 0 {
 		out.Problem += " some files require review"
