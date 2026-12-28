@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -80,7 +81,7 @@ func TestProviderSaveIsAtomic(t *testing.T) {
 	if err := a.providers(w, r); err != nil || w.Code != 422 {
 		t.Fatal(w.Code, err)
 	}
-	if _, _, err := keys.Get(t.Context(), secrets.TMDBAPIKey); err != secrets.ErrNotSet {
+	if _, _, err := keys.Get(t.Context(), secrets.TMDBAPIKey); !errors.Is(err, secrets.ErrNotSet) {
 		t.Fatal("first key was not rolled back", err)
 	}
 }
