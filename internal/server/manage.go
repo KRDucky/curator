@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/metadata"
+	"github.com/KRDucky/curator/internal/metadata/provider"
 )
 
 func (a *Application) manage(w http.ResponseWriter, r *http.Request) error {
@@ -80,11 +82,24 @@ func (a *Application) manage(w http.ResponseWriter, r *http.Request) error {
 		return nil
 	}
 	if err != nil {
-		if in.Action == "add" {
-			problem(w, 502, "Could not add the title. Check provider keys, connectivity and the destination folder.")
-			return nil
+		switch {
+		case errors.Is(err, metadata.ErrNeedsKey):
+			problem(w, 422, err.Error())
+		case errors.Is(err, provider.ErrAuth):
+			problem(w, 422, "The metadata provider rejected its key. Check Provider keys.")
+		case errors.Is(err, provider.ErrNotFound):
+			problem(w, 404, "The metadata provider has no title with that ID. Check the library and ID.")
+		case errors.Is(err, provider.ErrRateLimited):
+			problem(w, 429, "The metadata provider has reached its request limit. Try again later.")
+		case errors.Is(err, provider.ErrUnavailable):
+			problem(w, 502, "The metadata provider is unavailable. Check connectivity and retry.")
+		case errors.Is(err, provider.ErrBadResponse):
+			problem(w, 502, "The metadata provider returned an unreadable response. Try again later.")
+		default:
+			return err
 		}
-		return err
+		return nil
+
 	}
 	writeJSON(w, 200, result)
 	return nil
