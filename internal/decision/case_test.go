@@ -99,7 +99,11 @@ func TestFinder(t *testing.T) {
 		"bad\x00\xff":                                        false,
 	} {
 		got, err := f.Titles(w.ctx, Release{Name: name})
-		if err != nil || (len(got) == 1 && got[0] == w.title.ID) != want || len(got) > 1 {
+		var ids []uuid.UUID
+		if want {
+			ids = []uuid.UUID{w.title.ID}
+		}
+		if err != nil || !slices.Equal(got, ids) {
 			t.Errorf("%q: %v %v", name, got, err)
 		}
 	}
