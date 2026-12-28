@@ -272,12 +272,24 @@ func (s Source) DiscoverRoots(ctx context.Context, key string) ([]string, error)
 	out := []string{}
 	for _, p := range paths {
 		p = strings.TrimRight(strings.ReplaceAll(p, "\\", "/"), "/")
-		if p == "" || strings.ContainsAny(p, "\r\n\x00") || unique[p] {
+		if p == "" || strings.ContainsAny(p, "\r\n\x00") || unique[rootKey(p)] {
 			continue
 		}
-		unique[p] = true
+		unique[rootKey(p)] = true
+		if len(p) == 2 && p[1] == ':' {
+			p += "/"
+		}
 		out = append(out, p)
 	}
 	slices.Sort(out)
 	return out, nil
+}
+
+// Drive-letter paths and Windows network shares are case insensitive.
+// Keep the original spelling for display and for the relative folder.
+func rootKey(p string) string {
+	if (len(p) >= 2 && p[1] == ':') || strings.HasPrefix(p, "//") {
+		return strings.ToLower(p)
+	}
+	return p
 }

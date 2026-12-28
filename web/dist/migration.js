@@ -114,6 +114,10 @@ $('guide').onclick = () => {
     row.append(from.label,to.label,remove);
     roots.append(row);
   }
+  function rootKey(path) {
+    const normalized = path.replaceAll('\\','/').replace(/\/+$/,'');
+    return /^[A-Za-z]:/.test(normalized) || normalized.startsWith('//') ? normalized.toLowerCase() : normalized;
+  }
   const discover = action('Find source folders',async () => {
     if (!url.input.reportValidity() || !key.input.reportValidity()) return;
     invalidate();
@@ -128,14 +132,14 @@ $('guide').onclick = () => {
       for (const row of [...roots.children]) {
         const [from,to] = [...row.querySelectorAll('input')].map(el => el.value.trim());
         if (!from && !to && data.roots.length) row.remove();
-        else seen.add(from);
+        else seen.add(rootKey(from));
       }
       for (const path of data.roots) {
-        if (!seen.has(path)) mapping(path,data.mounted?.includes(path) ? path : '');
+        if (!seen.has(rootKey(path))) mapping(path,data.mounted?.includes(path) ? path : '');
       }
       $('notice').textContent = data.roots.length ?
         'Check each mounted path. Remove any folders you want to skip.' : 'No source folders found. Enter the paths manually.';
-    } finally { controls.forEach(el => el.disabled = false); }
+    } catch (e) { if (form.isConnected) throw e; } finally { controls.forEach(el => el.disabled = false); }
   });
   const profiles = field('Copy profiles and custom formats','checkbox');
   const wanted = field('Include monitored titles with no files or folder','checkbox');
@@ -169,6 +173,7 @@ $('guide').onclick = () => {
   source.onchange = () => {
     options();
     url.input.value = key.input.value = '';
+    mounted.replaceChildren();
     roots.replaceChildren();
     mapping();
     invalidate();

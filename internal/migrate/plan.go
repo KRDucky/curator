@@ -26,6 +26,7 @@ func Plan(s Source, rows []Entry) error {
 	roots := map[string]string{}
 	for from, to := range s.Roots {
 		from = strings.TrimRight(strings.ReplaceAll(from, "\\", "/"), "/")
+		from = rootKey(from)
 		clean, err := library.CleanFolder(to)
 		if from == "" || roots[from] != "" || err != nil || clean == "/" {
 			return fmt.Errorf("invalid or repeated root mapping %q", from)
@@ -48,7 +49,7 @@ func Plan(s Source, rows []Entry) error {
 		p := strings.ReplaceAll(e.SourcePath, "\\", "/")
 		longest := ""
 		for from, to := range roots {
-			if strings.HasPrefix(p, from+"/") && len(from) > len(longest) {
+			if len(p) > len(from) && p[len(from)] == '/' && rootKey(p[:len(from)]) == from && len(from) > len(longest) {
 				longest = from
 				e.Root = to
 			}
@@ -297,7 +298,13 @@ func Apply(ctx context.Context, lib *library.Service, meta library.Metadata, e E
 	out.TitleID = title.ID
 	if e.Wanted {
 		if !out.Added {
-			out.Problem += " existing title has no mounted folder; verify its files"
+			files, err := store.Files(ctx, title.ID)
+			if err != nil {
+				return fail(err)
+			}
+			if len(files) > 0 {
+				out.Problem += " existing title has no mounted folder; verify its files"
+			}
 		}
 		out.Notes = append(out.Notes, "Wanted title only. No folder created or files scanned.")
 		return out
