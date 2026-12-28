@@ -4,7 +4,9 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -123,5 +125,46 @@ func (a *Application) episodeList(w http.ResponseWriter, r *http.Request) error 
 		linked[film.EpisodeID] = film.Linked
 	}
 	writeJSON(w, 200, map[string]any{"episodes": episodes, "linked": linked})
+	return nil
+}
+
+func (a *Application) unmatched(w http.ResponseWriter, r *http.Request) error {
+	if r.Method != "POST" {
+		q := r.URL.Query()
+		lib := metadata.Library(q.Get("library"))
+		search := q.Get("search")
+		offset, e := strconv.Atoi(q.Get("offset"))
+		if (e != nil && q.Get("offset") != "") || offset < 0 || offset > 10000000 || len(search) > 512 || strings.ContainsRune(search, 0) || (lib != "" && !slices.Contains(metadata.Libraries, lib)) {
+			problem(w, 400, "Invalid review filters.")
+			return nil
+		}
+		rows, total, err := a.lib.Store().ReviewPage(r.Context(), lib, search, offset)
+		if err != nil {
+			return err
+		}
+		writeJSON(w, 200, map[string]any{"rows": rows, "total": total})
+		return nil
+	}
+	var in struct {
+		Action  string
+		ID      uuid.UUID
+		Updated time.Time
+	}
+	if !input(w, r, &in) {
+		return nil
+	}
+	if in.Action != "retry" && in.Action != "dismiss" {
+		problem(w, 400, "Choose retry or dismiss.")
+		return nil
+	}
+	err := a.lib.ReviewUnmatched(r.Context(), in.ID, in.Updated, in.Action == "dismiss")
+	if ref, ok := library.IsRefused(err); ok {
+		problem(w, 409, ref.Reason)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	writeJSON(w, 200, map[string]bool{"ok": true})
 	return nil
 }

@@ -159,3 +159,61 @@ function titleActions(panel,title,path) {
   }));
   panel.append(group,episodes);
 }
+
+$('unmatched').onclick = () => {
+  openPanel('Unmatched files');
+  const scope = element('select');
+  scope.setAttribute('aria-label','Library');
+  for (const [key,label] of Object.entries(libraries)) scope.add(new Option(label,key));
+  scope.value = library;
+  const search = field('Filter by path','search');
+  const results = element('section',null,'stack');
+  const status = element('p');
+  status.setAttribute('role','status');
+  let start = 0, version = 0, delay;
+  const prev = action('Previous',() => { start = Math.max(0,start - 50); return refresh(); });
+  const next = action('Next',() => { start += 50; return refresh(); });
+  const controls = element('div',null,'bar');
+  controls.append(prev,action('Refresh',() => refresh()),next);
+  $('content').append(scope,search.label,status,controls,results);
+  async function refresh() {
+    const token = ++version;
+    next.disabled = prev.disabled = true;
+    status.textContent = 'Checking unmatched files…';
+    results.replaceChildren();
+    try {
+      const data = await api('unmatched?' + new URLSearchParams({library:scope.value,search:search.input.value,offset:start}));
+      if (token !== version || !results.isConnected) return;
+      if (start && start >= data.total) { start = 0; return refresh(); }
+      status.textContent = data.total ? (start + 1) + '–' + Math.min(start + 50,data.total) + ' of ' + data.total :
+        'No unmatched files in this view. Check Folders for scan progress.';
+      prev.hidden = !start;
+      next.hidden = start + 50 >= data.total;
+      for (const row of data.rows || []) {
+        const item = element('section',null,'line stack');
+        item.append(element('small',libraries[row.Library] + ' · ' + row.Kind),element('b',row.Path),element('p',row.Reason));
+        for (const match of row.Candidates || []) {
+          item.append(element('small',match.name + (match.year ? ' (' + match.year + ')' : '') + ' · ' + match.id.Provider + ' ' + match.id.Value));
+        }
+        async function change(op) {
+          await api('unmatched',{action:op,id:row.ID,updated:row.UpdatedAt});
+          if (!results.isConnected) return;
+          $('notice').textContent = op === 'retry' ? 'Scan queued. Refresh after it finishes.' : 'Dismissed. A future scan may list it again.';
+          await refresh();
+        }
+        const retry = row.Kind === 'folder' ? 'Retry folder' :
+          row.TitleID === '00000000-0000-0000-0000-000000000000' ? 'Rescan root' : 'Rescan title';
+        const actions = element('div',null,'bar');
+        actions.append(action(retry,() => change('retry')),action('Dismiss',() => {
+          if (confirm('Dismiss this entry until the next scan? The file stays in place.')) return change('dismiss');
+        }));
+        item.append(actions);
+        results.append(item);
+      }
+    } catch (e) { if (token === version) status.textContent = e.message; }
+    finally { if (token === version) prev.disabled = next.disabled = false; }
+  }
+  scope.onchange = () => { start = 0; refresh(); };
+  search.input.oninput = () => { clearTimeout(delay); start = 0; delay = setTimeout(refresh,250); };
+  refresh();
+};
