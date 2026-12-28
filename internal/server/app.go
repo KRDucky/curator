@@ -140,6 +140,8 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 	route("POST /api/v1/providers", false, a.providers)
 	route("GET /api/v1/unmatched", false, a.unmatched)
 	route("POST /api/v1/unmatched", false, a.unmatched)
+	route("GET /api/v1/profiles", false, a.qualityProfiles)
+	route("POST /api/v1/profiles", false, a.qualityProfiles)
 	route("GET /api/v1/manage", false, a.manage)
 	route("POST /api/v1/manage", false, a.manage)
 	route("GET /api/v1/titles/{id}/episodes", false, a.episodeList)
