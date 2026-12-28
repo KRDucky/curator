@@ -4,15 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Curator</title>
-<link rel="stylesheet" href="/placeholder.css">
-<script src="/placeholder.js" defer></script>
+<link rel="stylesheet" href="/archive.css">
+<script src="/archive.js" defer></script>
 </head>
 <body>
+<header><div class="brand"><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="6" fill="#C47645"/><path d="M23 11.5a8 8 0 1 0 0 11" fill="none" stroke="#1A1206" stroke-width="3.2" stroke-linecap="round"/><circle cx="23.5" cy="17" r="2.2" fill="#1A1206"/></svg>Curator</div>
+<div id="account" hidden><span id="username"></span><button id="logout">Sign out</button></div></header>
 <main>
-  <h1>Curator</h1>
-  <p>Curator is running. The web interface isn't built yet; this page stands in for it.</p>
-  <p class="status" id="health" role="status" aria-live="polite">Checking health…</p>
-  <p><a href="/api/v1/health">Health report (JSON)</a></p>
+<p role="status" id="status">Checking your session…</p>
+<p role="alert" id="error" hidden></p>
+<form id="login" class="panel" hidden>
+<h1 id="heading">Sign in</h1>
+<p id="host"></p>
+<label>Username<input name="username" autocomplete="username" maxlength="80" required></label>
+<label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+<label id="confirm" hidden>Confirm password<input name="confirm" type="password" autocomplete="new-password"></label>
+<button class="primary" id="submit">Sign in</button>
+</form>
+<section id="library" hidden>
+<div class="bar"><h1>Library</h1><button id="guide">Migrate</button></div>
+<nav id="tabs" aria-label="Libraries"></nav>
+<div class="tools">
+<input type="search" placeholder="Search titles" aria-label="Search titles" id="search">
+<select id="tracked" aria-label="Tracking"><option value="">All titles</option><option value="true">Tracked</option><option value="false">Untracked</option></select>
+<span id="count" aria-live="polite"></span>
+</div>
+<div class="panel" id="list"></div>
+<div id="pages" hidden><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
+</section>
+<dialog aria-labelledby="detailName"><div class="bar"><h2 id="detailName"></h2><button id="close">Close</button></div><p id="notice" role="status"></p><section id="content"></section></dialog>
+<noscript>Enable JavaScript to sign in.</noscript>
 </main>
 </body>
 </html>

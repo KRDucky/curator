@@ -2,7 +2,7 @@
 
 A self-hosted media manager for **TV, Anime, Movies and Anime Movies**: one app in place of Sonarr and Radarr, rebuilt from scratch with pyMedusa as inspiration.
 
-**In development.** You can [preview and import an existing library](docs/MIGRATE.md) from Sonarr, Radarr or Scryer using the container command. The browser screens are prototypes and the full automated download workflow is still in progress.
+**In development.** You can [preview and import an existing library](docs/MIGRATE.md) from Sonarr, Radarr or Scryer using the container command. The browser supports local admin setup, sign-in, library search, title tracking, profile selection, file and history inspection, and release testing. Download automation is still in progress.
 
 - `docs/DESIGN.md`: architecture and feature spec
 - `CLAUDE.md`: instructions for Claude Code
@@ -21,6 +21,8 @@ docker compose up -d --build
 ```
 
 Then open `http://<server>:5500`. `deploy/compose.yaml` bundles PostgreSQL and explains each setting. `PUID`/`PGID` (default 1000/1500) set the user Curator runs as; `docker ps` shows the container as unhealthy while the database is unreachable.
+
+On first launch, open Curator directly from a private network and create the admin account before sharing the address. Sign in with that account to browse the library. Sessions expire after seven days. This build supports a single local admin. Use a direct LAN connection during setup. Forwarded headers are ignored and a reverse proxy that changes the browser origin cannot submit forms yet.
 
 **Back up the config volume with the database.** On first start Curator writes `secret.key` there; provider keys and passwords in the database are encrypted with it, so a database restored without its `secret.key` means entering them again.
 
