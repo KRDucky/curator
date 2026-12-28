@@ -1,8 +1,27 @@
 # M5.6 handoff: decision engine and traces
 
-Branch `m5-5-6-claude`, from `main` at `cdffe6995b91ecb7fcc6286586fabd1738e8cdc1` (PR #22 merged). Tested commit: `181ea98b140115d2f137a23332882f01fe0a0d27`, git tree `c55631cd0d3b7625a6cc533e320d7daadc4f29bc`. The tests ran on this tree just before it was committed. The commit after it adds only this file.
+Branch `m5-5-6-claude`, from `main` at `cdffe6995b91ecb7fcc6286586fabd1738e8cdc1` (PR #22 merged). Tested commit: `66aa749ed5109454cd9dd11d4aec161767357f9c`, git tree `269e918854ab39873e1d26bc9556110e93cef49a`. All results below are from that commit. The commit after it changes only this file.
 
-M5.6 decides; it downloads nothing. There is no M5.7, M5.8, HTTP endpoint, screen, download client or FileFlows integration here, and no Codex-owned package is changed.
+M5.6 decides; it downloads nothing. This version has the corrections for Codex's review of pull request 24; see "Review corrections". There is no M5.7, M5.8, HTTP endpoint, screen, download client or FileFlows integration here, and no Codex-owned package is changed.
+
+## Review corrections
+
+All eight findings of Codex's review were right and are fixed.
+
+| # | Finding | Now |
+|---|---|---|
+| 1 | an ID echoed by the indexer let through other titles and years | it can only count against a release |
+| 2 | the first matching anime-list entry decided | all entries are weighed; any contradiction rejects |
+| 3 | an ID for one season passed for another | the ID must have the release's episodes |
+| 4 | formats on a file ignored its known resolution | they use the quality the comparison uses |
+| 5 | trying another codec also changed the group | only words for the codec change |
+| 6 | an old AV1 name outranked the probe | the probe decides, both ways |
+| 7 | the note on missing metadata came too early | it's written last, and names only what is missing |
+| 8 | cached metadata was ignored without a client | `Stored` needs no client. It keeps kind, language and expiry, and writes nothing. |
+
+For 8, `metadata.ServiceConfig` has a new optional `TMDBLanguage`, used only without a TMDB client. The other package changes are `animelists.Index.Holds` and its `Slot`. There is no migration, and no Codex-owned package is changed.
+
+The review's P3 note, on closing listeners, is left as it was: it isn't a blocker.
 
 ## What is new
 
@@ -57,9 +76,20 @@ d, err := engine.Decide(input)            // Input: release, library, title, wan
 
 ## Rules worth knowing
 
-**Title.** Any known name counts: main, English, romaji, native or alias. The trace says which. An ID that belongs to another title, or that the user removed from this one, rejects the release whatever its name says. An ID that only the indexer gives can't save a release whose name is another library title's, or can't be read, since indexers often repeat the ID they were asked for.
+**Title.** Any known name counts: main, English, romaji, native or alias. The trace says which. No provider ID is needed.
 
-**Episodes.** Season and episode, absolute number, air date, and numbers counted from a tagged anime entry. A season pack is rejected while an episode airs more than 24 hours from now, as in Sonarr. A release that would replace a file must hold every episode that file has.
+| Evidence | What it does |
+|---|---|
+| a known name, with the right year or none | identifies the release |
+| an ID in the release's name | confirms the title, or identifies a name Curator doesn't know. `Verified` is true. |
+| an ID only the indexer gives | is mentioned beside a name that fits. It never identifies a release, as it may be the ID the indexer was asked for. |
+| a wrong year, or another library title's name | rejects, whatever the IDs say |
+| an ID of another title, or one the user removed, from the name or the indexer | rejects, whatever the name says |
+| a name two library titles share, with no year | rejects, unless the name has an ID |
+
+An ID the lists have in several entries is judged by all of them, in any order. An entry for another series is a conflict; several parts of this series are not. The provider the title comes from decides, since others may split a series differently. A direct conflict, such as another IMDb ID than the title's, isn't excused by an indirect match.
+
+**Episodes.** Season and episode, absolute number, air date, and numbers counted from a tagged anime entry. An AniDB, AniList, MAL or Kitsu ID for one season or part only fits that part's episodes, whether it comes from the name or the indexer (`animelists.Index.Holds`). Every such ID must have one of the release's episodes, and together they must have all of them. If the lists don't place an entry, nothing is held against the release. A season pack is rejected while an episode airs more than 24 hours from now, as in Sonarr. A release that would replace a file must hold every episode that file has.
 
 **Scores.** They come from `Profile.Score`; the engine adds no overlap rules. A penalty the user left out is named in the minimum score check.
 
@@ -68,16 +98,17 @@ d, err := engine.Decide(input)            // Input: release, library, title, wan
 **Files already here.**
 - Their formats count as a release's do, penalties included. AV1 files are the one exception: see the next section.
 - A file marked `Processed` counts as the release and quality it was made from.
-- Otherwise a probe, when there is one, corrects the recorded resolution.
+- Otherwise a probe, when there is one, corrects the recorded resolution, and its codec replaces the one in the name. A note says so when they differ.
+- Formats with a resolution or source condition go by that same quality, also if the file's name has none.
 - Replacing one still takes a better quality or a better score, within the profile's limits.
 
 ### Getting AV1 and keeping AV1
 
 Ian's rule (2026-12-28): codec preferences decide what is downloaded. They are no reason to replace an AV1 file that is already here, whoever made it. The code is `codec.go`.
 
-**When a file is AV1.** Its probe says so, or its file name or recorded release name has AV1 as a word. No `Processed` record is needed.
+**When a file is AV1.** Its probe decides, either way. Without one, its file name or recorded release name has to have AV1 as a word for the codec; a title or release group with AV1 in it doesn't count. No `Processed` record is needed.
 
-**How a codec rule is recognised.** The engine matches every format on the file's name three times: as it is, with the release's codec in it, and with a codec no format knows. If the outcome changes, the format turns on the codec. This runs the formats' effective conditions, with user edits, Curator fixes and combined conditions. Format names and patterns are never inspected.
+**How a codec rule is recognised.** The engine matches every format on the file's name three times: as it is, with the release's codec in it, and with a codec no format knows. Only the words for the codec change. The title and the release group stay, also when they look like a codec, as in `WEB-DL.AV1-AVC`. If the outcome changes, the format turns on the codec. This runs the formats' effective conditions, with user edits, Curator fixes and combined conditions. Format names and patterns are never inspected.
 
 | Format | New AV1 release | AV1 file already here |
 |---|---|---|
@@ -100,6 +131,14 @@ A codec penalty the release itself gets still counts against the release, also w
 | AV1 has a penalty, the file is AV1, an equal H.264 or HEVC release turns up | replaced, as the file scores lower | kept |
 | H.264 or HEVC has a bonus, the file is AV1, an equal release with that codec turns up | replaced | kept |
 | the file isn't AV1 | scored like a release | the same |
+
+And on identity:
+
+| Case | Sonarr and Radarr | Curator |
+|---|---|---|
+| unknown name, but the indexer gives the right TVDB ID | Sonarr matches it by that ID | rejected |
+| two titles share a name, and only the indexer's ID tells them apart | Sonarr goes by the ID | rejected until the name has a year or an ID |
+| the right ID in a movie's name, but the wrong year | Radarr goes by the ID | rejected, even if one year off |
 
 These come from their published rules, not from a comparison run. M5.8 should record them as intentional.
 
@@ -124,6 +163,13 @@ For "reject AV1, keep the AV1 files that are here", give AV1 a penalty below the
 | H.264 or HEVC, otherwise the same | AV1, with `Processed` nil | Not needed, by `upgrade` |
 | the same, in a profile with a bonus for that codec | AV1, with `Processed` nil | Not needed, by `upgrade` |
 | a better source or resolution | AV1 | Grabbed |
+
+**What the review corrections change for M5.7.** No type or function of `decision` that you call has changed. Three things to know when writing tests:
+
+- Identify releases by a known name or an ID in the name. `Release.IDs` alone no longer gets one grabbed.
+- `File.Quality` now also decides resolution and source conditions, so set it to what the test means.
+- If a test sets `Probe`, its `Codec` outranks the file's name. Leave it empty to go by the name.
+
 
 The wizard's text should say the same: "Don't download AV1. AV1 files you already have stay until something better than a codec change comes along." Preferring H.264 or HEVC doesn't re-download AV1 files either. The eight tests below are examples to copy.
 
@@ -151,6 +197,10 @@ These are choices the brief left open. Each works as described now.
 - **A release group's bonus can still replace an AV1 file.** TRaSH gives good groups up to 1,700 and more. A file renamed without its group, such as `Title - S01E01 - Name[WEBDL-1080p][AV1][Opus][2.0]`, scores 0, so an H.264 release from a top group replaces it. In a one-off try the release outscored such a file in 19 of TRaSH's 23 Sonarr profiles, `WEB-1080p` among them. In 5 of the 19, German ones, both scores were far below zero because neither was in German. The try used TRaSH's formats and scores, with test settings for qualities and limits. That is a group rule, not a codec rule, so the engine lets it through. Sonarr does the same if it doesn't know the original release.
 - **An AV1 file that no name marks as AV1** can lose to a release with a codec bonus, until probing exists (see Outstanding). `fileFrom` in `service.go` is where probe and processing records go in.
 - **Other effects of encoding aren't codec rules.** A format on file size or audio still counts against an encode.
+- **Being strict costs some releases.** One whose name Curator doesn't know is rejected, even if the indexer gives the right ID. An alias or an ID in the name solves it.
+- **The anime lists don't say how many episodes a part has.** A part ends where the next one of that season starts; the last one is open-ended. An ID in the lists that doesn't place its entry can't be checked.
+- **A user's own episode order** (such as DVD) isn't what the lists number by, so seasons aren't checked there.
+- **Files on disk aren't checked this way.** In a one-off try, adoption (M4) took a file named S01E01 that had a season 2 ID, without asking. That is outside this milestone and unchanged.
 - **Season names of anime** ("X 2nd Season") match only if the provider lists them as an alias.
 - **A title without cached metadata** is matched by its library name alone. The trace has a note saying so.
 - **A season without any air dates** counts as aired.
@@ -173,22 +223,58 @@ These are choices the brief left open. Each works as described now.
 
 | Command | Result | Time |
 |---|---|---|
-| `go test -race -count=1 -json ./...`, PG15 | 563 tests and 4,303 subtests passed, 0 failed, 16 skipped | 49.10s |
-| the same, PG18 | 563 tests and 4,303 subtests passed, 0 failed, 16 skipped | 49.73s |
-| `go test -count=1 -v -run '^(the names in the two tables below)$' ./internal/decision`, PG15 | 47 passed | 1.92s |
-| the same, PG18 | 47 passed | 1.97s |
-| `go test -race -count=1 -v -run Migrat ./internal/db`, PG15 | 4 passed | 4.81s |
-| the same, PG18 | 4 passed | 3.81s |
-| `go vet ./...` | clean | 0.22s |
-| `go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...` | clean | 0.63s |
-| `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...` | no vulnerabilities found | 2.70s |
-| `gofmt -l .` | no files | 0.05s |
-| `go mod tidy -diff` | no difference | 0.03s |
-| `go mod verify` | all modules verified | 1.42s |
-| `docker --context default build --progress plain --label curator-test=1 -f deploy/Dockerfile --build-arg VERSION=ci -t curator-m56test:ci .` | built, all layers from cache: the same non-test code was compiled in a run minutes earlier (3.59s) | 0.52s |
-| the image, started against PG18 | healthy, schema version 12, cleanup job ran and was queued again | 5.74s |
+| `go test -race -count=1 -json ./...`, PG15 | 585 tests and 4,303 subtests passed, 0 failed, 16 skipped | 52.73s |
+| the same, PG18 | 585 tests and 4,303 subtests passed, 0 failed, 16 skipped | 52.85s |
+| `go test -count=1 -v -run '^(the names in the three tables below)$' ./internal/decision ./internal/metadata ./internal/metadata/animelists`, PG15 | 69 passed | 2.81s |
+| the same, PG18 | 69 passed | 2.75s |
+| `go test -race -count=1 -v -run Migrat ./internal/db`, PG15 | 4 passed | 6.07s |
+| the same, PG18 | 4 passed | 4.26s |
+| `CURATOR_TRASH_FIXTURE=<TRaSH at b839273> go test -count=1 -v -run '^TestPinnedTRaSH$' ./internal/customformat/trash` | passed | 1.71s |
+| `go test -count=1 -v -run '^(TestRealGuides\|TestReviewedPairs)$' ./internal/profile ./internal/profile/guidesync`, with M5.5's saved TRaSH and Dictionarry snapshots, PG18 | 2 passed | 27.39s |
+| one-off comparison with TRaSH's real formats, see "How the tests were checked" | 2 passed | 23.00s |
+| `go vet ./...` | clean | 0.51s |
+| `go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...` | clean | 1.79s |
+| `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...` | no vulnerabilities found | 3.15s |
+| `gofmt -l .` | no files | 0.09s |
+| `go mod tidy -diff` | no difference | 0.04s |
+| `go mod verify` | all modules verified | 1.36s |
+| `docker --context default build --progress plain --label curator-test=1 -f deploy/Dockerfile --build-arg VERSION=ci -t curator-m56test:ci .` | built; Curator itself was compiled anew, the other layers came from cache | 4.64s |
+| the image, started against PG18 | healthy, schema version 12, cleanup job ran and was queued again | 5.75s |
 
 These are local runs. GitHub's CI results are on the pull request.
+
+### The 22 tests of the review corrections
+
+"Finding" is the number in Codex's review of pull request 24. "Before" is the reviewed commit `a9911e8` with today's tests, race-enabled, on PG18. 19 of the 22 failed there. Two cover what already worked and must stay, and one tests a function that didn't exist. Tests 1–7 are Codex's, with their names and contents kept.
+
+| # | Test | Finding | What it covers | Before | After, PG15 | After, PG18 |
+|---|---|---|---|---|---|---|
+| 1 | `TestReviewIndexerEchoUntrackedWrongTitle` | 1 | another title with the requested ID echoed | **failed** | passed, 0.00s | passed, 0.00s |
+| 2 | `TestReviewIndexerEchoWrongYear` | 1 | the wrong year with the requested ID echoed | **failed** | passed, 0.00s | passed, 0.00s |
+| 3 | `TestReviewAmbiguousMapping` | 2 | an anime ID that the lists give to two series | **failed** | passed, 0.00s | passed, 0.00s |
+| 4 | `TestReviewSeasonSpecificIDConflictsWithEpisode` | 3 | a season 2 ID on S01E01 | **failed** | passed, 0.00s | passed, 0.00s |
+| 5 | `TestReviewAV1GroupPenaltyNotCodec` | 5 | a penalty for a group called like a codec | **failed** | passed, 0.00s | passed, 0.00s |
+| 6 | `TestReviewAV1KnownResolutionForCompoundBonus` | 4 | codec and resolution bonus, resolution known but not in the name | **failed** | passed, 0.00s | passed, 0.00s |
+| 7 | `TestReviewAV1ProbeOverridesDeprecatedFileName` | 6 | named AV1, probed as another codec | **failed** | passed, 0.00s | passed, 0.00s |
+| 8 | `TestDecisionMatchesKnownNamesWithoutAnyID` | 1 | name-only matches in every kind of name | passed | passed, 0.00s | passed, 0.00s |
+| 9 | `TestDecisionTaggedIDDoesNotOutweighYearOrOtherTitle` | 1 | IDs in the name: alone, with a wrong year, with another title; movies too | **failed** | passed, 0.01s | passed, 0.01s |
+| 10 | `TestDecisionCannotOverrideEchoedOrContradictoryIDs` | 1, 3 | Grab anyway on a wrong title, year or season | **failed** | passed, 0.00s | passed, 0.00s |
+| 11 | `TestDecisionRejectsDirectIDConflictDespiteAnimeLists` | 2 | another TVDB or IMDb ID that the lists tie to this title | **failed** | passed, 0.00s | passed, 0.00s |
+| 12 | `TestDecisionRejectsDirectIDConflictBesideAListedMatch` | 2 | another TMDB or IMDb ID in an entry of this series | **failed** | passed, 0.00s | passed, 0.00s |
+| 13 | `TestDecisionRejectsAnimeListConflictInAnyOrder` | 2 | both orders of a contradictory mapping | **failed** | passed, 0.00s | passed, 0.00s |
+| 14 | `TestDecisionAcceptsSeveralCoursOfOneSeries` | 2 | one ID on two parts, and parts other providers list apart | passed | passed, 0.00s | passed, 0.00s |
+| 15 | `TestDecisionSeasonIDLimitsTheEpisodes` | 3 | 30 cases: name and indexer IDs, absolute numbers, offsets, packs, specials, films, no override | **failed** | passed, 0.03s | passed, 0.03s |
+| 16 | `TestDecisionCodecWordsInGroupAndTitleAreNotTheCodec` | 5 | AV1 as a group or in a title | **failed** | passed, 0.01s | passed, 0.01s |
+| 17 | `TestDecisionCodecLikeGroupKeepsItsRules` | 5 | groups AVC, HEVC and x265: penalties, bonuses, compound rules, name styles | **failed** | passed, 0.04s | passed, 0.04s |
+| 18 | `TestDecisionValuesFilesByTheirKnownQuality` | 4 | stored quality without a probe, unreadable names, movies, source conditions, real upgrades | **failed** | passed, 0.01s | passed, 0.01s |
+| 19 | `TestDecisionProbeDecidesTheCodec` | 6 | both directions, no probe, a probe without a codec, processed files | **failed** | passed, 0.01s | passed, 0.01s |
+| 20 | `TestDecisionServiceNotesOnlyWhatIsMissing` | 7 | nothing missing, another provider's copy used, one field missing, no copy at all | **failed** | passed, 0.12s | passed, 1.09s |
+| 21 | `TestStoredServesCopiesOfAProviderNoLongerSetUp` | 8 | no TMDB, TVDB or AniList client: kind, language and expiry respected, nothing written | **failed** | passed, 0.14s | passed, 0.11s |
+| 22 | `TestIndexHolds` | 3 | which episodes an anime entry has | couldn't run: tests a new function | passed, 0.00s | passed, 0.00s |
+
+For the "before" run of test 21, the setting for TMDB's language was left out, as it's new.
+
+Three older tests held the old rule that an indexer's ID can identify a release: `TestDecisionMatchesVerifiedProviderID`, `TestDecisionDoubtsIndexerIDs` and `TestDecisionRejectsWrongTitle`. They now expect it to be rejected, and use a year or an ID in the name instead. The first two fail on the reviewed commit; the third passes there, as it only swaps the evidence.
 
 ### The 8 tests on AV1 files
 
@@ -197,12 +283,12 @@ Before the change, 4, 5, 6, 7 and 8 failed. 1, 2 and 3 passed, as they cover wha
 | # | Test | PG15 | PG18 |
 |---|---|---|---|
 | 1 | `TestDecisionRejectsNewAV1Release` | passed, 0.00s | passed, 0.00s |
-| 2 | `TestDecisionPreservesExistingAV1WithoutProvenance` | passed, 0.01s | passed, 0.01s |
-| 3 | `TestDecisionPreservesFileFlowsAV1Encode` | passed, 0.00s | passed, 0.00s |
-| 4 | `TestDecisionPreventsCodecBonusOnlyReplacementOfAV1` | passed, 0.03s | passed, 0.04s |
-| 5 | `TestDecisionAllowsGenuineQualityUpgradeOfAV1` | passed, 0.00s | passed, 0.00s |
-| 6 | `TestDecisionPreservesApplicableNonCodecPenalties` | passed, 0.00s | passed, 0.00s |
-| 7 | `TestDecisionHandlesCompoundAV1Conditions` | passed, 0.01s | passed, 0.01s |
+| 2 | `TestDecisionPreservesExistingAV1WithoutProvenance` | passed, 0.02s | passed, 0.02s |
+| 3 | `TestDecisionPreservesFileFlowsAV1Encode` | passed, 0.00s | passed, 0.01s |
+| 4 | `TestDecisionPreventsCodecBonusOnlyReplacementOfAV1` | passed, 0.06s | passed, 0.08s |
+| 5 | `TestDecisionAllowsGenuineQualityUpgradeOfAV1` | passed, 0.01s | passed, 0.01s |
+| 6 | `TestDecisionPreservesApplicableNonCodecPenalties` | passed, 0.01s | passed, 0.01s |
+| 7 | `TestDecisionHandlesCompoundAV1Conditions` | passed, 0.02s | passed, 0.01s |
 | 8 | `TestDecisionExplainsAcquisitionAndRetentionScoreDifferences` | passed, 0.00s | passed, 0.00s |
 
 Two older tests changed with the rule. `TestDecisionServiceGathersAndStores` expected an H.264 bonus to replace a stored AV1 file; it now expects the file to be kept, and a better group's release to replace it. The fixture of `TestDecisionTraceRoundTrip` had an AV1 release replacing an AV1 file for an AV1 bonus; it now has a better source.
@@ -230,7 +316,7 @@ Two older tests changed with the rule. `TestDecisionServiceGathersAndStores` exp
 | 15 | `TestDecisionRejectsSizeBelowMinimum` | passed, 0.00s | passed, 0.00s |
 | 16 | `TestDecisionRejectsSizeAboveMaximum` | passed, 0.00s | passed, 0.00s |
 | 17 | `TestDecisionRejectsScoreBelowMinimum` | passed, 0.00s | passed, 0.00s |
-| 18 | `TestDecisionAcceptsEligibleUpgrade` | passed, 0.00s | passed, 0.00s |
+| 18 | `TestDecisionAcceptsEligibleUpgrade` | passed, 0.00s | passed, 0.01s |
 | 19 | `TestDecisionRejectsDowngrade` | passed, 0.00s | passed, 0.00s |
 | 20 | `TestDecisionRespectsMinimumUpgradeImprovement` | passed, 0.00s | passed, 0.00s |
 | 21 | `TestDecisionRespectsQualityCutoff` | passed, 0.00s | passed, 0.00s |
@@ -242,17 +328,17 @@ Two older tests changed with the rule. `TestDecisionServiceGathersAndStores` exp
 | 27 | `TestDecisionPreservesOverlapScoring` | passed, 0.00s | passed, 0.00s |
 | 28 | `TestDecisionReportsSuppressedPenalty` | passed, 0.00s | passed, 0.00s |
 | 29 | `TestDecisionRejectsAV1Release` | passed, 0.00s | passed, 0.00s |
-| 30 | `TestDecisionPreservesFileFlowsAV1Encode` | passed, 0.00s | passed, 0.00s |
+| 30 | `TestDecisionPreservesFileFlowsAV1Encode` | passed, 0.00s | passed, 0.01s |
 | 31 | `TestDecisionAllowsExplicitRuleOverride` | passed, 0.00s | passed, 0.00s |
 | 32 | `TestDecisionCannotOverrideWrongTitle` | passed, 0.00s | passed, 0.00s |
 | 33 | `TestDecisionCannotOverrideWrongEpisode` | passed, 0.00s | passed, 0.00s |
 | 34 | `TestDecisionRequiresFailedOverridableCheck` | passed, 0.00s | passed, 0.00s |
-| 35 | `TestDecisionTraceRoundTrip` | passed, 0.08s | passed, 0.08s |
-| 36 | `TestDecisionRetentionPreservesGrabsAndOverrides` | passed, 0.06s | passed, 0.07s |
-| 37 | `TestDecisionRetentionRemovesExpiredOrdinaryTraces` | passed, 0.06s | passed, 0.07s |
-| 38 | `TestDecisionTesterMatchesProductionEvaluator` | passed, 1.12s | passed, 1.14s |
-| 39 | `TestDecisionTesterHasNoPersistenceSideEffects` | passed, 0.09s | passed, 0.11s |
-| 40 | `TestDecisionEvaluationIsDeterministic` | passed, 0.02s | passed, 0.02s |
+| 35 | `TestDecisionTraceRoundTrip` | passed, 0.09s | passed, 0.09s |
+| 36 | `TestDecisionRetentionPreservesGrabsAndOverrides` | passed, 0.13s | passed, 0.11s |
+| 37 | `TestDecisionRetentionRemovesExpiredOrdinaryTraces` | passed, 1.10s | passed, 0.12s |
+| 38 | `TestDecisionTesterMatchesProductionEvaluator` | passed, 0.17s | passed, 0.16s |
+| 39 | `TestDecisionTesterHasNoPersistenceSideEffects` | passed, 0.18s | passed, 0.17s |
+| 40 | `TestDecisionEvaluationIsDeterministic` | passed, 0.05s | passed, 0.06s |
 
 Tests 1–34 and 40 don't use the database.
 
@@ -264,10 +350,10 @@ Other tests in the package, all passing on both versions: `TestDecisionCreditsOn
 
 | Test | PG15 | PG18 |
 |---|---|---|
-| `TestMigrationsEachFileUpAndDown` | passed, 0.17s | passed, 0.19s |
-| `TestConcurrentMigrateIsSafe` | passed, 3.04s | passed, 1.04s |
-| `TestMigrateRefusesNewerSchema` | passed, 0.07s | passed, 1.07s |
-| `TestProfilesMigrationDownWithData` | passed, 0.07s | passed, 0.08s |
+| `TestMigrationsEachFileUpAndDown` | passed, 1.20s | passed, 0.24s |
+| `TestConcurrentMigrateIsSafe` | passed, 3.04s | passed, 2.08s |
+| `TestMigrateRefusesNewerSchema` | passed, 0.08s | passed, 0.11s |
+| `TestProfilesMigrationDownWithData` | passed, 0.09s | passed, 0.12s |
 
 ### By package
 
@@ -275,34 +361,34 @@ From the race-enabled runs.
 
 | Package | PG15 | PG18 |
 |---|---|---|
-| `cmd/curator` | passed, 2.3s | passed, 3.4s |
+| `cmd/curator` | passed, 13.3s | passed, 12.3s |
 | `internal/config` | passed, 1.0s | passed, 1.0s |
-| `internal/customformat` | passed, 8.2s | passed, 8.2s |
-| `internal/customformat/dictionarry` | passed, 5.6s | passed, 5.8s |
-| `internal/customformat/trash` | passed, 1.1s | passed, 1.1s |
-| `internal/db` | passed, 7.5s | passed, 8.6s |
+| `internal/customformat` | passed, 6.5s | passed, 8.4s |
+| `internal/customformat/dictionarry` | passed, 6.0s | passed, 6.0s |
+| `internal/customformat/trash` | passed, 1.2s | passed, 1.1s |
+| `internal/db` | passed, 6.7s | passed, 10.6s |
 | `internal/db/dbtest` | no tests | no tests |
-| `internal/decision` | passed, 20.6s | passed, 13.0s |
-| `internal/guide` | passed, 24.6s | passed, 15.8s |
-| `internal/health` | passed, 7.3s | passed, 4.3s |
-| `internal/jobs` | passed, 11.1s | passed, 23.1s |
-| `internal/library` | passed, 22.3s | passed, 29.9s |
-| `internal/library/nfo` | passed, 1.3s | passed, 1.2s |
-| `internal/metadata` | passed, 19.3s | passed, 16.0s |
+| `internal/decision` | passed, 14.7s | passed, 24.4s |
+| `internal/guide` | passed, 22.1s | passed, 20.0s |
+| `internal/health` | passed, 1.6s | passed, 6.4s |
+| `internal/jobs` | passed, 26.3s | passed, 36.1s |
+| `internal/library` | passed, 34.7s | passed, 29.3s |
+| `internal/library/nfo` | passed, 1.2s | passed, 1.3s |
+| `internal/metadata` | passed, 10.9s | passed, 12.9s |
 | `internal/metadata/anilist` | passed, 1.2s | passed, 1.1s |
-| `internal/metadata/animelists` | passed, 1.3s | passed, 1.2s |
-| `internal/metadata/mappings` | passed, 4.3s | passed, 8.9s |
-| `internal/metadata/provider` | passed, 1.2s | passed, 1.2s |
+| `internal/metadata/animelists` | passed, 1.2s | passed, 1.2s |
+| `internal/metadata/mappings` | passed, 7.1s | passed, 15.0s |
+| `internal/metadata/provider` | passed, 1.1s | passed, 1.1s |
 | `internal/metadata/tmdb` | passed, 1.1s | passed, 1.1s |
 | `internal/metadata/tvdb` | passed, 1.1s | passed, 1.1s |
-| `internal/parser` | passed, 47.0s | passed, 47.5s |
-| `internal/parser/language` | passed, 2.3s | passed, 2.3s |
-| `internal/parser/quality` | passed, 2.3s | passed, 2.2s |
+| `internal/parser` | passed, 47.8s | passed, 47.8s |
+| `internal/parser/language` | passed, 2.4s | passed, 2.4s |
+| `internal/parser/quality` | passed, 2.4s | passed, 2.3s |
 | `internal/parser/rx` | passed, 1.4s | passed, 1.4s |
-| `internal/profile` | passed, 20.5s | passed, 23.6s |
-| `internal/profile/guidesync` | passed, 27.3s | passed, 26.7s |
-| `internal/profile/recommend` | passed, 1.0s | passed, 1.1s |
-| `internal/secrets` | passed, 3.4s | passed, 1.5s |
+| `internal/profile` | passed, 16.8s | passed, 20.6s |
+| `internal/profile/guidesync` | passed, 33.4s | passed, 33.2s |
+| `internal/profile/recommend` | passed, 1.1s | passed, 1.1s |
+| `internal/secrets` | passed, 1.6s | passed, 3.6s |
 | `internal/server` | passed, 1.6s | passed, 1.6s |
 | `web` | passed, 1.0s | passed, 1.0s |
 
@@ -334,4 +420,6 @@ The same 16 on both versions. They need a live provider, an API key or a pinned 
 - Tests were added for 4 of the 6. Those 4, the 3 rewritten and 1 new fault were then all caught. For the other 2, a second check still refuses the case.
 - A last read-through found that an indexer's ID could get another title's release grabbed. `TestDecisionDoubtsIndexerIDs` failed before the fix. The faults weren't run again after it; everything in the tables above was.
 - For the AV1 change, 22 more faults were put in. Tests were added for those that went unnoticed; at the end 21 were caught. The last changes nothing, as a second check covers the same case.
-- One-off, not in the repository: with TRaSH's real formats at `b83927339a6e`, all 23 Sonarr profiles, 6 styles of name and 8 spellings of other codecs, each with the profile's formats alone and with every optional one, and test settings for qualities and limits, none of 2,208 releases that differed from an AV1 file only by codec was an upgrade. Dictionarry's formats and TRaSH's Radarr profiles weren't tried.
+- For the review corrections, 37 more faults were put in. Tests were added for those that went unnoticed, and at the end 35 were caught. The other 2 lead to the same verdict by another branch.
+- One-off, not in the repository: `Holds` was tried on the real lists of anime (4,397 TVDB series). It accepts the first episode of every entry that has a place. That try first showed that a later part could claim the episodes before it, which is fixed.
+- One-off, not in the repository, run again on this commit: with TRaSH's real formats at `b83927339a6e`, all 23 Sonarr profiles, 6 styles of name and 8 spellings of other codecs, each with the profile's formats alone and with every optional one, and test settings for qualities and limits, none of 2,208 releases that differed from an AV1 file only by codec was an upgrade. Nor was any when the file's name had no codec and only a probe said AV1. Dictionarry's formats and TRaSH's Radarr profiles weren't tried.
