@@ -13,7 +13,7 @@ $('clients').onclick = async () => {
     return {label:wrap,input:el};
   }
   async function submit(body) {
-    const {report} = await api('clients',body);
+    const {report,warnings} = await api('clients',body);
     if (!page.isConnected) return;
     let msg = body.action === 'delete' ? 'Client removed.' : 'Saved.';
     if (report) {
@@ -21,7 +21,7 @@ $('clients').onclick = async () => {
       if (report.Folder) msg += ' Completed folder ' + report.Folder + '.';
       if (report.Missing?.length) msg += ' Add these categories in SABnzbd before downloading: ' + report.Missing.join(', ') + '.';
     }
-    $('notice').textContent = msg;
+    $('notice').textContent = [msg,...(warnings || [])].join(' ');
     if (body.action !== 'test') await refresh();
   }
   function editor(parent,kind,s,c) {

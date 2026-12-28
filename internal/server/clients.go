@@ -2,7 +2,9 @@ package server
 
 import (
 	"errors"
+	"github.com/KRDucky/curator/internal/library"
 	"net/http"
+	"os"
 
 	"github.com/google/uuid"
 
@@ -87,6 +89,19 @@ func (a *Application) clients(w http.ResponseWriter, r *http.Request) error {
 		}
 		return nil
 	}
-	writeJSON(w, 200, map[string]any{"report": report})
+	var warnings []string
+	if in.Action == "create" || in.Action == "test" || in.Action == "update" {
+		for _, m := range in.Settings.Mappings {
+			folder, e := library.CleanFolder(m.Local)
+			if e != nil {
+				warnings = append(warnings, "Check the Curator folder for "+m.Remote)
+				continue
+			}
+			if st, e := os.Stat(folder); e != nil || !st.IsDir() {
+				warnings = append(warnings, "Curator cannot see the mapped folder "+folder+". Check the container mount.")
+			}
+		}
+	}
+	writeJSON(w, 200, map[string]any{"report": report, "warnings": warnings})
 	return nil
 }
