@@ -115,6 +115,12 @@ func migrateLibrary(ctx context.Context, path string, apply bool, w, stderr io.W
 			if out.TitleID != uuid.Nil {
 				titles[e.SourceID] = out.TitleID
 			}
+			if profiles != nil && out.TitleID != uuid.Nil && !out.Added {
+				current, _, err := profiles.ForTitle(ctx, out.TitleID)
+				if err != nil || current.ID != ids[e.Profile] {
+					out.Problem += " existing profile differs from source or could not be read"
+				}
+			}
 			if profiles != nil && out.Added {
 				id := ids[e.Profile]
 				if err := profiles.AssignTitles(ctx, []uuid.UUID{out.TitleID}, &id); err != nil {

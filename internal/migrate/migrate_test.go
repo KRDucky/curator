@@ -180,7 +180,11 @@ func TestEpisodeFlagsAndHistory(t *testing.T) {
 	s := Source{URL: server.URL, App: "sonarr"}
 	flags, err := s.Episodes(ctx, "key", 22)
 	must(t, err)
-	must(t, restoreMonitoring(ctx, store, title, flags))
+	if monitoring(ctx, store, title, flags, false) == nil {
+		t.Fatal("missed existing monitoring conflict")
+	}
+	must(t, monitoring(ctx, store, title, flags, true))
+	must(t, monitoring(ctx, store, title, flags, false))
 	eps, err := store.Episodes(ctx, title.ID)
 	must(t, err)
 	if len(eps) != 1 || eps[0].Tracked {
@@ -191,6 +195,44 @@ func TestEpisodeFlagsAndHistory(t *testing.T) {
 		must(t, err)
 		if stats.Read != 2 || stats.Added != want || stats.Skipped != 1 {
 			t.Fatal(stats)
+		}
+	}
+}
+
+func TestTaggedSource(t *testing.T) {
+	d := dbtest.Migrated(t)
+	catalog := movieCatalog{store: metadata.NewStore(d)}
+	lib, err := library.NewService(library.ServiceConfig{Store: library.NewStore(d), Metadata: catalog, Items: catalog.store})
+	must(t, err)
+	for _, c := range []struct {
+		lib          metadata.Library
+		folder, want string
+	}{
+		{metadata.LibraryTV, "/tv/A {tmdb-11}", "tmdb:11"},
+		{metadata.LibraryAnimeMovies, "/films/B [anilistid-33]", "anilist:33"},
+		{metadata.LibraryTV, "/tv/C {tmdb-11} {tvdb-1}", "tvdb:1"},
+		{metadata.LibraryTV, "/tv/D", ":"},
+	} {
+		id, tagged, err := lib.TaggedSource(t.Context(), c.lib, c.folder)
+		must(t, err)
+		if id.String() != c.want || tagged != (c.want != ":") {
+			t.Errorf("%s: %v %v", c.folder, id, tagged)
+		}
+	}
+}
+
+func TestMixedRoot(t *testing.T) {
+	root := t.TempDir()
+	var rows []Entry
+	for i, lib := range []metadata.Library{metadata.LibraryAnime, metadata.LibraryTV, metadata.LibraryTV} {
+		name := fmt.Sprint(i + 1)
+		must(t, os.Mkdir(filepath.Join(root, name), 0755))
+		rows = append(rows, Entry{Name: name, SourcePath: "/shows/" + name, Library: lib, IDs: []metadata.ID{{Provider: metadata.TVDB, Value: name}}})
+	}
+	must(t, Plan(Source{Roots: map[string]string{"/shows": root}}, rows))
+	for _, e := range rows {
+		if e.RootLibrary != metadata.LibraryTV || !e.MixedRoot {
+			t.Fatal(rows)
 		}
 	}
 }

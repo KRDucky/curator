@@ -61,3 +61,9 @@ Repeat with the Radarr API key, config and separate output files. Protect these 
 - Optional profile import copies quality groups, ordering, cutoffs, format scores, language and custom format definitions. Copies are local and do not follow future guide changes. A conflicting local format or profile stops the copy transaction. You can turn off importProfiles to migrate titles independently. Source size limits, delay rules, tags and download clients are separate.
 - Optional history import retains event type, time, release name and source identifiers for associated titles. It discards arbitrary event data and URLs. Repeating a run with the same source URL skips stored events. Keep the URL stable. The imported history is separate from Curator's decision traces.
 - Scryer uses the [GraphQL inventory API](https://www.scryer.media/scryer/docs/guides/graphql/). Set app to scryer, use the base URL without /graphql and omit both import options. A key with library management visibility is needed for paths. The importer uses the first directory under the source root shared by the title's visible files. Check that each such directory belongs to exactly one title. Scryer profiles, episode flags and history are outside this importer.
+
+## Review after a restart
+
+If a run stops after adding a title, the profile and episode flags might still need to be set. A rerun checks existing titles for differences and leaves your choices untouched. Use the same import options to check profile assignments. When several libraries share a new root, RootLibrary shows the most common library among the ready rows and MixedRoot is true. The individual title keeps its own library. Existing roots retain their current settings.
+
+A verified source tag in the folder takes priority. With several usable tags, Curator uses the configured provider order. Without a source tag it uses the library's usual source selection.

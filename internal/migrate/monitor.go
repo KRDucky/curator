@@ -38,7 +38,7 @@ func (s Source) Episodes(ctx context.Context, key string, id int) ([]Episode, er
 
 // Source numbering may differ from the provider's. Never transfer a flag
 // between two different TVDB episodes solely because their numbers match.
-func restoreMonitoring(ctx context.Context, store *library.Store, title library.Title, source []Episode) error {
+func monitoring(ctx context.Context, store *library.Store, title library.Title, source []Episode, apply bool) error {
 	episodes, err := store.Episodes(ctx, title.ID)
 	if err != nil {
 		return err
@@ -65,6 +65,12 @@ func restoreMonitoring(ctx context.Context, store *library.Store, title library.
 		if dst.Tracked != *ep.Monitored {
 			changes[*ep.Monitored] = append(changes[*ep.Monitored], dst.ID)
 		}
+	}
+	if !apply {
+		if count := missed + len(changes[true]) + len(changes[false]); count > 0 {
+			return fmt.Errorf("%d existing episodes differ from the source or could not be matched", count)
+		}
+		return nil
 	}
 	for _, on := range []bool{false, true} {
 		if err := store.SetEpisodesTracked(ctx, title.ID, changes[on], on); err != nil {

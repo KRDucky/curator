@@ -91,6 +91,26 @@ func Plan(s Source, rows []Entry) error {
 			e.Problem = e.validate()
 		}
 	}
+	counts := map[string]map[metadata.Library]int{}
+	for _, e := range rows {
+		if e.Problem != "" {
+			continue
+		}
+		if counts[e.Root] == nil {
+			counts[e.Root] = map[metadata.Library]int{}
+		}
+		counts[e.Root][e.Library]++
+	}
+	for i := range rows {
+		e := &rows[i]
+		libraries := counts[e.Root]
+		e.MixedRoot = len(libraries) > 1
+		for _, lib := range metadata.Libraries {
+			if libraries[lib] > libraries[e.RootLibrary] {
+				e.RootLibrary = lib
+			}
+		}
+	}
 	return nil
 }
 
@@ -185,10 +205,26 @@ func Apply(ctx context.Context, lib *library.Service, meta library.Metadata, e E
 			return fail(errors.New("folder already belongs to a different library or provider identity"))
 		}
 		out.Status = "existing"
+		if title.Tracked != e.Monitored {
+			out.Problem = "existing title monitoring differs from source"
+		}
+		if e.Episodes != nil {
+			if err := monitoring(ctx, store, title, e.Episodes, false); err != nil {
+				out.Problem += " " + err.Error()
+			}
+		}
 	} else if !errors.Is(err, library.ErrNoTitle) {
 		return fail(err)
 	} else {
-		id := e.primary()
+		id, tagged, err := lib.TaggedSource(ctx, e.Library, e.Folder)
+		if err != nil {
+			return fail(err)
+		}
+		if !tagged {
+			id = e.primary()
+		} else if !slices.Contains(e.IDs, id) {
+			return fail(errors.New("folder source is absent from the source inventory"))
+		}
 		item, _, err := meta.Get(ctx, e.Library.Kind(), id)
 		if err != nil {
 			return fail(err)
@@ -209,7 +245,7 @@ func Apply(ctx context.Context, lib *library.Service, meta library.Metadata, e E
 			return fail(err)
 		}
 		if !slices.ContainsFunc(roots, func(r library.RootFolder) bool { return r.Path == e.Root }) {
-			if _, err := store.AddRootFolder(ctx, e.Library, e.Root, false); err != nil {
+			if _, err := store.AddRootFolder(ctx, e.RootLibrary, e.Root, false); err != nil {
 				return fail(err)
 			}
 		}
@@ -217,14 +253,14 @@ func Apply(ctx context.Context, lib *library.Service, meta library.Metadata, e E
 		if e.Monitored {
 			track = library.TrackAll
 		}
-		add, err := lib.Add(ctx, library.AddRequest{Library: e.Library, ID: id, Folder: e.Folder, Track: track})
+		add, err := lib.Add(ctx, library.AddRequest{Library: e.Library, ID: id, Folder: e.Folder, Track: track, Choose: !tagged})
 		if err != nil {
 			return fail(err)
 		}
 		out.Notes = append(out.Notes, add.Notes...)
 		title = add.Title
 		if e.Episodes != nil {
-			if err := restoreMonitoring(ctx, store, title, e.Episodes); err != nil {
+			if err := monitoring(ctx, store, title, e.Episodes, true); err != nil {
 				out.Problem = err.Error()
 			}
 		}
