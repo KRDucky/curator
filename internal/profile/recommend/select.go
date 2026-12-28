@@ -3,11 +3,10 @@ package recommend
 import (
 	"fmt"
 	"slices"
-	"strconv"
+	"strings"
 
 	"github.com/KRDucky/curator/internal/customformat"
 	"github.com/KRDucky/curator/internal/guide"
-	"github.com/KRDucky/curator/internal/parser/quality"
 	"github.com/KRDucky/curator/internal/profile"
 )
 
@@ -62,36 +61,9 @@ func Select(p Preferences, defaultGuide customformat.Origin, accepted []guide.Sn
 			(p.answer("resolution") != "" || p.answer("source") != "" || p.answer("hdr") != "") {
 			// Dictionarry's templates carry quality-specific blocks and score
 			// thresholds; changing allowed qualities is not a template migration.
-			next := Preferences{Library: p.Library, Guide: builtOn, Answers: map[string][]string{}}
-			for k, v := range p.Answers {
-				next.Answers[k] = v
-			}
-			highest, source := 0, 0
-			for _, i := range current.Effective().Qualities {
-				if !i.Allowed {
-					continue
-				}
-				for _, key := range i.Qualities {
-					q, _ := quality.ByKey(key)
-					if q.Resolution > highest {
-						highest, source = q.Resolution, sourceRank(q)
-					} else if q.Resolution == highest {
-						source = max(source, sourceRank(q))
-					}
-				}
-			}
-			if next.answer("resolution") == "" {
-				next.Answers["resolution"] = []string{strconv.Itoa(highest) + "p"}
-			}
-			if next.answer("source") == "" && source > 0 {
-				next.Answers["source"] = []string{map[int]string{1: "web", 2: "bluray", 3: "remux"}[source]}
-			}
-			candidates := templateCandidates(next, builtOn)
 			s, _ := snapshot(accepted, builtOn)
 			same := slices.ContainsFunc(s.Profiles, func(t guide.Profile) bool {
-				return t.App == app && t.GuideID == current.GuideID && slices.ContainsFunc(candidates, func(id string) bool {
-					return id == t.GuideID || slices.Contains(t.RenamedFrom, id)
-				})
+				return t.App == app && t.GuideID == current.GuideID && dictionarryTemplateCompatible(p, t)
 			})
 			if !same {
 				out.Conflicts = append(out.Conflicts, conflict([]string{"resolution", "source", "hdr"},
@@ -130,6 +102,69 @@ func snapshot(ss []guide.Snapshot, g customformat.Origin) (guide.Snapshot, bool)
 		}
 	}
 	return guide.Snapshot{}, false
+}
+
+// An unanswered source is not the highest allowed source: Balanced
+// templates can allow Blu-ray or remux. Derive the omitted selection from
+// the accepted template's identity (or verified rename history), not from
+// its editable quality list. Efficient is deliberately a candidate for both
+// WEB and Blu-ray. An unknown identity doesn't authorize migration.
+func dictionarryTemplateCompatible(p Preferences, t guide.Profile) bool {
+	compatible := func(id string) (known, matches bool) {
+		res, name, ok := strings.Cut(id, " ")
+		if !ok || (res != "720p" && res != "1080p" && res != "2160p") {
+			return false, false
+		}
+		var sources []string
+		switch name {
+		case "Balanced":
+			sources = []string{"web"}
+		case "Quality", "Quality HDR":
+			sources = []string{"bluray"}
+		case "Remux":
+			sources = []string{"remux"}
+		case "Efficient":
+			sources = []string{"web", "bluray"}
+		default:
+			return false, false
+		}
+		if res == "720p" && name == "Quality" {
+			// 720p Quality is a shared candidate regardless of source.
+			sources = []string{"web", "bluray", "remux"}
+		}
+		for _, source := range sources {
+			next := Preferences{Library: p.Library, Answers: map[string][]string{
+				"resolution": {res}, "source": {source},
+			}}
+			if name == "Quality HDR" {
+				next.Answers["hdr"] = []string{"hdr10"}
+			}
+			for k, v := range p.Answers {
+				if len(v) != 0 {
+					next.Answers[k] = v
+				}
+			}
+			if slices.Contains(templateCandidates(next, customformat.Dictionarry), id) {
+				return true, true
+			}
+		}
+		return true, false
+	}
+	// Prefer the current canonical identity. When a renamed identity isn't
+	// recognized, all recognized aliases must agree that the answers fit.
+	if known, matches := compatible(t.GuideID); known {
+		return matches
+	}
+	found := false
+	for _, alias := range t.RenamedFrom {
+		if known, matches := compatible(alias); known {
+			if !matches {
+				return false
+			}
+			found = true
+		}
+	}
+	return found
 }
 
 // These are guide identities, not mutable display names. Dictionarry's

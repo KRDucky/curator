@@ -199,3 +199,91 @@ func rerunLossless(t *testing.T, in Input) {
 func TestRecommendationRerunStandardToLosslessDropsOldPenalties(t *testing.T) {
 	rerunLossless(t, fixtureInput())
 }
+
+// Dictionarry templates can allow qualities above the wizard's requested
+// source. Their accepted identity, not the highest allowed quality, decides
+// whether the same template is still suitable.
+func rerunDictionarryUnansweredSource(t *testing.T, in Input) {
+	in.DefaultGuide = customformat.Dictionarry
+	for _, lib := range metadata.Libraries {
+		for _, res := range []string{"1080p", "2160p"} {
+			t.Run(string(lib)+"/"+res, func(t *testing.T) {
+				p := args(lib, "resolution", res)
+				original := rerunInput(t, in, p)
+				r := preview(t, p, original)
+				if r.Profile.GuideID != original.Current.GuideID || len(r.Changes) != 0 {
+					t.Fatalf("same answers changed profile: %s, %+v", r.Profile.GuideID, r.Changes)
+				}
+				if res == "2160p" {
+					r = preview(t, args(lib, "hdr", "hdr10"), original)
+					if r.Profile.GuideID != original.Current.GuideID {
+						t.Fatal("HDR-only rerun switched template")
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestRecommendationDictionarryRerunUnansweredSource(t *testing.T) {
+	rerunDictionarryUnansweredSource(t, fixtureInput())
+}
+
+func TestRecommendationDictionarryRerunRenamedTemplate(t *testing.T) {
+	in := fixtureInput()
+	in.DefaultGuide = customformat.Dictionarry
+	s := &in.Accepted[1]
+	for i := range s.Profiles {
+		p := &s.Profiles[i]
+		if p.App == customformat.Radarr && p.GuideID == "1080p Balanced" {
+			p.RenamedFrom = []string{p.GuideID}
+			p.GuideID, p.Name = "New identity", "Unrelated display name"
+		}
+	}
+	p := args(metadata.LibraryMovies, "resolution", "1080p")
+	in = rerunInput(t, in, p)
+	r := preview(t, p, in)
+	if r.Profile.GuideID != "New identity" || len(r.Changes) != 0 {
+		t.Fatalf("rename changed profile: %+v", r.Changes)
+	}
+	requireConflict(t, args(metadata.LibraryMovies, "source", "remux"), in, "different Dictionarry template")
+}
+
+func TestRecommendationTRaSHDubbedChoiceAdvertisedUnavailable(t *testing.T) {
+	for _, q := range Questions() {
+		for _, c := range q.Choices {
+			want := q.ID == "anime-audio" && c.ID == "dubbed"
+			if slices.Contains(c.UnavailableIn, customformat.TRaSH) != want {
+				t.Fatalf("%s/%s: TRaSH unavailable = %v, want %v", q.ID, c.ID, c.UnavailableIn, want)
+			}
+		}
+	}
+}
+
+func TestRecommendationDictionarryRerunHDTemplateKeepsOmittedHDR(t *testing.T) {
+	tpl := guide.Profile{GuideID: "1080p Quality HDR"}
+	if !dictionarryTemplateCompatible(args(metadata.LibraryMovies, "resolution", "1080p"), tpl) ||
+		!dictionarryTemplateCompatible(args(metadata.LibraryMovies, "source", "bluray"), tpl) {
+		t.Fatal("unanswered HDR should retain the HDR template")
+	}
+	if dictionarryTemplateCompatible(args(metadata.LibraryMovies, "hdr", "sdr"), tpl) {
+		t.Fatal("explicitly changing to an SDR template must require a separate profile")
+	}
+}
+
+func TestRecommendationDictionarryRerunAmbiguousRenameIsConflict(t *testing.T) {
+	tpl := guide.Profile{GuideID: "Merged identity", RenamedFrom: []string{"1080p Balanced", "2160p Balanced"}}
+	if dictionarryTemplateCompatible(args(metadata.LibraryMovies, "resolution", "1080p"), tpl) {
+		t.Fatal("conflicting rename identities were treated as a definite template")
+	}
+}
+
+func TestRecommendationDictionarryRerun720pFallbackKeepsTemplate(t *testing.T) {
+	tpl := guide.Profile{GuideID: "1080p Balanced"}
+	if !dictionarryTemplateCompatible(args(metadata.LibraryMovies, "resolution", "720p"), tpl) {
+		t.Fatal("720p can use the accepted Balanced fallback")
+	}
+	if dictionarryTemplateCompatible(args(metadata.LibraryMovies, "source", "remux"), tpl) {
+		t.Fatal("a remux request must not silently migrate the Balanced template")
+	}
+}

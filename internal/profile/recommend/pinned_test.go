@@ -55,10 +55,16 @@ func pinned(t *testing.T, s guide.Snapshot) {
 		t.Run("rerun-resolution-upgrade", func(t *testing.T) { rerunResolution(t, in) })
 		t.Run("rerun-source-upgrade", func(t *testing.T) { rerunSource(t, in) })
 		t.Run("rerun-codec-preference", func(t *testing.T) { rerunCodec(t, in) })
+		t.Run("dubbed-only-unavailable", func(t *testing.T) {
+			for _, lib := range []metadata.Library{metadata.LibraryAnime, metadata.LibraryAnimeMovies} {
+				requireConflict(t, args(lib, "language", "any", "anime-audio", "dubbed"), in, "explicitly blocks")
+			}
+		})
 		t.Run("blocked-HD-HEVC", func(t *testing.T) {
 			requireConflict(t, args(metadata.LibraryMovies, "codec", "hevc"), in, "blocks the HD HEVC")
 		})
 	} else {
+		t.Run("rerun-unanswered-source", func(t *testing.T) { rerunDictionarryUnansweredSource(t, in) })
 		t.Run("rerun-template-conflict", func(t *testing.T) { rerunTemplateConflict(t, in) })
 		t.Run("HD-Blu-ray-HDR-supported", func(t *testing.T) {
 			r := preview(t, args(metadata.LibraryMovies, "resolution", "1080p", "source", "bluray", "hdr", "hdr10"), in)

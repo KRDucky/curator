@@ -39,7 +39,7 @@ func Questions() []Question {
 		{ID: "anime-audio", Text: "How do you watch anime?", Libraries: anime, Choices: []Choice{
 			choice("dual", "Prefer dual audio", "Prefer releases tagged as dual audio."),
 			choice("subbed", "Prefer original audio with subtitles", "Deprioritize known dubbed-only and raw releases; subtitles cannot be verified from names alone."),
-			choice("dubbed", "Prefer dubbed audio", "Prefer named dubs and dual audio."),
+			choice("dubbed", "Prefer dubbed audio", "Prefer named dubs and dual audio. The TRaSH anime templates block dubbed-only releases."),
 		}},
 		{ID: "anime-source", Text: "Do you prefer fan-subtitled releases?", Libraries: anime, Choices: []Choice{
 			choice("fansub", "Prefer tagged fansubs", ""),
@@ -61,6 +61,9 @@ func Questions() []Question {
 			if qs[i].ID == "anime-source" || qs[i].ID == "anime-audio" && c.ID == "subbed" ||
 				qs[i].ID == "codec" && (c.ID == "hevc" || c.ID == "h264") {
 				c.UnavailableIn = []customformat.Origin{customformat.Dictionarry}
+			}
+			if qs[i].ID == "anime-audio" && c.ID == "dubbed" {
+				c.UnavailableIn = []customformat.Origin{customformat.TRaSH}
 			}
 		}
 	}
