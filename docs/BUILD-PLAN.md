@@ -397,6 +397,8 @@ Claude builds it, Codex reviews. One pull request per task.
 
 ### Task 2: Download clients (M)
 - `internal/downloadclient`: SABnzbd and qBittorrent, categories per library, path mappings between containers.
+- Done, awaiting review: migration 00018, `internal/downloadclient` (`client.go`, `sabnzbd.go`, `qbittorrent.go`, `torrent.go`, `settings.go`, `store.go`, `service.go`). Nothing sends releases yet; see `docs/M6-2-HANDOFF.md`.
+- Later: NZBGet, Deluge, Transmission, rTorrent, debrid services, tags, a proxy per client.
 
 ### Task 3: Searching (L)
 - Searches and RSS as jobs: indexers → decision engine → client. Every release that isn't taken keeps its reason.
