@@ -31,23 +31,24 @@ type Source struct {
 }
 
 type Entry struct {
-	NoFiles      bool `json:",omitempty"`
-	Wanted       bool `json:",omitempty"`
-	episodeError string
-	RootLibrary  metadata.Library
-	MixedRoot    bool
-	SourceID     int
-	Episodes     []Episode `json:"-"`
-	Name         string
-	Year         int
-	Library      metadata.Library
-	IDs          []metadata.ID
-	Monitored    bool
-	Profile      string
-	SourcePath   string
-	Root         string
-	Folder       string
-	Problem      string
+	ExpectedFiles int  `json:",omitempty"`
+	NoFiles       bool `json:",omitempty"`
+	Wanted        bool `json:",omitempty"`
+	episodeError  string
+	RootLibrary   metadata.Library
+	MixedRoot     bool
+	SourceID      int
+	Episodes      []Episode `json:"-"`
+	Name          string
+	Year          int
+	Library       metadata.Library
+	IDs           []metadata.ID
+	Monitored     bool
+	Profile       string
+	SourcePath    string
+	Root          string
+	Folder        string
+	Problem       string
 }
 
 var sourceClient = &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
@@ -127,8 +128,14 @@ func Inventory(ctx context.Context, s Source, key string) ([]Entry, error) {
 			e := Entry{SourceID: t.ID, Name: t.Title, Year: t.Year, SourcePath: t.Path, Monitored: t.Monitored, Profile: strconv.Itoa(t.QualityProfileID), Library: metadata.LibraryTV}
 			if s.App == "radarr" {
 				e.Library = metadata.LibraryMovies
+				if t.HasFile != nil && *t.HasFile {
+					e.ExpectedFiles = 1
+				}
 				e.NoFiles = t.HasFile != nil && !*t.HasFile
 			} else {
+				if n := t.Statistics.EpisodeFileCount; n != nil && *n > 0 {
+					e.ExpectedFiles = *n
+				}
 				e.NoFiles = t.Statistics.EpisodeFileCount != nil && *t.Statistics.EpisodeFileCount == 0
 			}
 			if s.App == "sonarr" && t.SeriesType == "anime" {
