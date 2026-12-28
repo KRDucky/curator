@@ -41,7 +41,7 @@ services:
     stop_grace_period: 45s
 
   postgres:
-    image: postgres:18-trixie
+    image: postgres:18-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: curator
