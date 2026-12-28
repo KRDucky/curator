@@ -162,7 +162,7 @@ func (a *Application) list(w http.ResponseWriter, r *http.Request) error {
 		Tracked              bool
 		Total                int
 	}
-	err := a.db.Bun.NewRaw(`SELECT t.id,t.name,t.year,t.library,t.tracked,
+	err := a.db.Bun.NewRaw(`SELECT t.id,t.name,COALESCE(t.year,0) AS year,t.library,t.tracked,
  count(*) OVER () AS total,
  (SELECT count(*) FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NULL) AS files,
  (SELECT count(*) FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NOT NULL) AS missing
@@ -247,11 +247,20 @@ func (a *Application) edit(w http.ResponseWriter, r *http.Request) error {
 		err = a.lib.Store().SetTracked(ctx, t.ID, *in.Tracked)
 	case in.Action == "profile":
 		err = a.profiles.AssignTitles(ctx, []uuid.UUID{t.ID}, in.Profile)
+		var refused *profile.Refused
+		if errors.As(err, &refused) || errors.Is(err, profile.ErrNotFound) {
+			problem(w, 422, err.Error())
+			return nil
+		}
 	case in.Action == "test" && strings.TrimSpace(in.Release) != "":
 		result, e := a.decisions.Test(ctx, decision.TestRequest{TitleID: t.ID, Release: decision.Release{Name: in.Release}})
 		if e != nil {
-			problem(w, 422, "Check the release name and assign a usable quality profile.")
-			return nil
+			var refused *decision.Refused
+			if errors.As(e, &refused) {
+				problem(w, 422, refused.Error())
+				return nil
+			}
+			return e
 		}
 		writeJSON(w, 200, result)
 		return nil
