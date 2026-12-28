@@ -45,6 +45,11 @@ func TestFeedControls(t *testing.T) {
 		return w.Body.String()
 	}
 	call(fmt.Sprintf(`{"action":"create","name":"Example","protocol":"usenet","url":"%s","key":"feed-secret","settings":{"priority":5,"libraries":["tv"]}}`, feed.URL))
+	bad := httptest.NewRequest("POST", "/api/v1/indexers", strings.NewReader(`{"action":"manager","manager":"jackett","url":"http://example.test?x=1"}`))
+	rejection := httptest.NewRecorder()
+	if err := a.indexers(rejection, bad); err != nil || rejection.Code != 422 || !strings.Contains(rejection.Body.String(), "without a ?") {
+		t.Fatal(rejection.Body, err)
+	}
 	rows, err := a.Indexers.Store().List(t.Context())
 	if err != nil || len(rows) != 1 {
 		t.Fatal(err, len(rows))
