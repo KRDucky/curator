@@ -43,7 +43,7 @@ func (s *Store) NeedsSetup(ctx context.Context) (bool, error) {
 
 func private(ip netip.Addr) bool {
 	ip = ip.Unmap()
-	return ip.IsLoopback() || ip.IsPrivate() || netip.MustParsePrefix("100.64.0.0/10").Contains(ip)
+	return ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsPrivate() || netip.MustParsePrefix("100.64.0.0/10").Contains(ip)
 }
 
 func (s *Store) CanSetup(ctx context.Context, ip netip.Addr) (bool, error) {
@@ -61,7 +61,7 @@ func (s *Store) reserve(ctx context.Context, ip netip.Addr) error {
  ON CONFLICT(address) DO UPDATE SET
  attempts=CASE WHEN sign_in_attempts.reset_at<=now() THEN 1 ELSE sign_in_attempts.attempts+1 END,
  reset_at=CASE WHEN sign_in_attempts.reset_at<=now() THEN now()+interval '1 minute' ELSE sign_in_attempts.reset_at END
- RETURNING attempts`, ip.Unmap().String()).Scan(ctx, &n)
+ RETURNING attempts`, ip.Unmap().WithZone("").String()).Scan(ctx, &n)
 	if err != nil {
 		return err
 	}
@@ -146,7 +146,7 @@ func (s *Store) Login(ctx context.Context, ip netip.Addr, name, password string,
 				return ErrSetup
 			}
 		}
-		if _, err := tx.ExecContext(ctx, "DELETE FROM sign_in_attempts WHERE address=? OR reset_at<=now()", ip.Unmap().String()); err != nil {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM sign_in_attempts WHERE address=? OR reset_at<=now()", ip.Unmap().WithZone("").String()); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, "DELETE FROM local_sessions WHERE expires_at<=now()"); err != nil {
