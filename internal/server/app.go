@@ -9,7 +9,6 @@ import (
 	"net/netip"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -18,6 +17,7 @@ import (
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/decision"
 	"github.com/KRDucky/curator/internal/library"
+	"github.com/KRDucky/curator/internal/migrate"
 	"github.com/KRDucky/curator/internal/profile"
 	"github.com/KRDucky/curator/internal/secrets"
 )
@@ -157,24 +157,11 @@ func (a *Application) session(w http.ResponseWriter, r *http.Request) error {
 func (a *Application) list(w http.ResponseWriter, r *http.Request) error {
 	q := r.URL.Query()
 	offset, _ := strconv.Atoi(q.Get("offset"))
-	if offset < 0 || offset > 10000000 || len(q.Get("search")) > 512 {
+	if offset < 0 || offset > 10000000 || len(q.Get("search")) > 512 || strings.ContainsAny(q.Get("search")+q.Get("library")+q.Get("tracked"), "\x00") {
 		problem(w, 400, "Invalid search.")
 		return nil
 	}
-	var rows []struct {
-		ID                   uuid.UUID
-		Name, Library        string
-		Year, Files, Missing int
-		Tracked              bool
-		Total                int
-	}
-	err := a.db.Bun.NewRaw(`SELECT t.id,t.name,COALESCE(t.year,0) AS year,t.library,t.tracked,
- count(*) OVER () AS total,
- (SELECT count(*) FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NULL) AS files,
- (SELECT count(*) FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NOT NULL) AS missing
- FROM titles t WHERE (?='' OR t.library=?) AND strpos(lower(t.name),lower(?))>0
- AND (?='' OR t.tracked::text=?)
- ORDER BY t.sort_name,t.id LIMIT 60 OFFSET ?`, q.Get("library"), q.Get("library"), q.Get("search"), q.Get("tracked"), q.Get("tracked"), offset).Scan(r.Context(), &rows)
+	rows, err := library.NewStore(a.db).Browse(r.Context(), q.Get("library"), q.Get("search"), q.Get("tracked"), offset)
 	if err != nil {
 		return err
 	}
@@ -202,19 +189,12 @@ func (a *Application) detail(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	ctx := r.Context()
-	var files []struct {
-		Path    string
-		Size    int64
-		Missing bool
-	}
-	if err := a.db.Bun.NewRaw("SELECT path,size,missing_since IS NOT NULL AS missing FROM media_files WHERE title_id=? ORDER BY path", t.ID).Scan(ctx, &files); err != nil {
+	files, err := a.lib.Store().BrowseFiles(ctx, t.ID)
+	if err != nil {
 		return err
 	}
-	var history []struct {
-		App, ReleaseName, EventType string
-		OccurredAt                  time.Time
-	}
-	if err := a.db.Bun.NewRaw("SELECT app,release_name,event_type,occurred_at FROM imported_history WHERE title_id=? ORDER BY occurred_at DESC LIMIT 50", t.ID).Scan(ctx, &history); err != nil {
+	history, err := migrate.RecentHistory(ctx, a.db, t.ID)
+	if err != nil {
 		return err
 	}
 	ps, err := a.profiles.List(ctx, customformat.AppFor(t.Library))

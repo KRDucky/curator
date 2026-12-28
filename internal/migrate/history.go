@@ -95,3 +95,14 @@ func (s Source) History(ctx context.Context, d *db.DB, key string, titles map[in
 	}
 	return result, errors.New("history page limit exceeded")
 }
+
+type HistoryEvent struct {
+	App, ReleaseName, EventType string
+	OccurredAt                  time.Time
+}
+
+func RecentHistory(ctx context.Context, d *db.DB, id uuid.UUID) ([]HistoryEvent, error) {
+	var rows []HistoryEvent
+	err := d.Bun.NewRaw("SELECT app,release_name,event_type,occurred_at FROM imported_history WHERE title_id=? ORDER BY occurred_at DESC LIMIT 50", id).Scan(ctx, &rows)
+	return rows, err
+}
