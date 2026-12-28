@@ -138,3 +138,28 @@ func (a *Application) providers(w http.ResponseWriter, r *http.Request) error {
 	writeJSON(w, 200, statuses)
 	return nil
 }
+
+func (a *Application) migrationRoots(w http.ResponseWriter, r *http.Request) error {
+	var req struct {
+		Source migrate.Source
+		Key    string
+	}
+	if !input(w, r, &req) {
+		return nil
+	}
+	roots, err := req.Source.DiscoverRoots(r.Context(), req.Key)
+	if err != nil {
+		problem(w, 422, "Could not list source folders. Check the server address and key, or enter the folders manually.")
+		return nil
+	}
+	configured, err := a.lib.Store().RootFolders(r.Context())
+	if err != nil {
+		return err
+	}
+	var mounted []string
+	for _, root := range configured {
+		mounted = append(mounted, root.Path)
+	}
+	writeJSON(w, 200, map[string]any{"roots": roots, "mounted": mounted})
+	return nil
+}

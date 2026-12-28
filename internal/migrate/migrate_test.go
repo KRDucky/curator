@@ -289,3 +289,20 @@ func TestWantedTitleWithoutFolder(t *testing.T) {
 	must(t, os.Symlink(filepath.Join(root, "missing"), planned.Folder))
 	plan(entry, false)
 }
+
+func TestDiscoverRoots(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "GET" || r.URL.Path != "/base/api/v3/rootfolder" || r.Header.Get("X-Api-Key") != "token" {
+			t.Error("unexpected source request")
+		}
+		fmt.Fprint(w, `[{"path":"/tv/"},{"path":"Z:\\Anime\\"},{"path":"/tv"},{"path":"/"}]`)
+	}))
+	defer srv.Close()
+	for _, app := range []string{"sonarr", "radarr"} {
+		roots, err := (Source{App: app, URL: srv.URL + "/base"}).DiscoverRoots(t.Context(), "token")
+		must(t, err)
+		if strings.Join(roots, ",") != "/tv,Z:/Anime" {
+			t.Fatal(roots)
+		}
+	}
+}

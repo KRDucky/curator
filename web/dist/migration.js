@@ -99,16 +99,44 @@ $('guide').onclick = () => {
   const roots = element('div');
   const add = element('button','Add folder mapping');
   add.type = 'button';
-  function mapping() {
+  const mounted = element('datalist');
+  mounted.id = 'mountedPaths';
+  function mapping(path = '', destination = '') {
     const row = element('div',null,'mapping');
     const from = field('Source root','text','/tv');
     const to = field('Mounted in Curator','text','/data/tv');
+    from.input.value = path;
+    to.input.value = destination;
+    to.input.setAttribute('list',mounted.id);
     const remove = element('button','Remove');
     remove.type = 'button';
     remove.onclick = () => { row.remove(); invalidate(); };
     row.append(from.label,to.label,remove);
     roots.append(row);
   }
+  const discover = action('Find source folders',async () => {
+    if (!url.input.reportValidity() || !key.input.reportValidity()) return;
+    invalidate();
+    const controls = [...form.elements].filter(el => !el.disabled);
+    controls.forEach(el => el.disabled = true);
+    $('notice').textContent = 'Reading source folders…';
+    try {
+      const data = await api('migration/roots',{source:{app:source.value,url:url.input.value.trim()},key:key.input.value});
+      if (!form.isConnected) return;
+      mounted.replaceChildren(...(data.mounted || []).map(path => new Option(path,path)));
+      const seen = new Set();
+      for (const row of [...roots.children]) {
+        const [from,to] = [...row.querySelectorAll('input')].map(el => el.value.trim());
+        if (!from && !to && data.roots.length) row.remove();
+        else seen.add(from);
+      }
+      for (const path of data.roots) {
+        if (!seen.has(path)) mapping(path,data.mounted?.includes(path) ? path : '');
+      }
+      $('notice').textContent = data.roots.length ?
+        'Check each mounted path. Remove any folders you want to skip.' : 'No source folders found. Enter the paths manually.';
+    } finally { controls.forEach(el => el.disabled = false); }
+  });
   const profiles = field('Copy profiles and custom formats','checkbox');
   const wanted = field('Include monitored titles with no files or folder','checkbox');
   const history = field('Copy history','checkbox');
@@ -149,7 +177,7 @@ $('guide').onclick = () => {
   add.onclick = () => { mapping(); invalidate(); };
   mapping();
   form.append(element('p','Media stays in place. Imports run in the background. Reopen Migrate to check progress. Use an address reachable from Curator. Curator encrypts the source key while importing and removes it when the job ends.'),
-    sourceLabel,url.label,key.label,roots,add,wanted.label,profiles.label,history.label,anime.label,preview);
+    sourceLabel,url.label,key.label,discover,mounted,roots,add,wanted.label,profiles.label,history.label,anime.label,preview);
   report.append(progress,details,apply,download);
   $('content').append(form,report);
   follow();
