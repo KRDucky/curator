@@ -201,12 +201,19 @@ func Apply(ctx context.Context, lib *library.Service, meta library.Metadata, e E
 	store := lib.Store()
 	title, err := store.TitleByPath(ctx, e.Folder)
 	if err == nil {
-		if title.Library != e.Library || !slices.Contains(e.IDs, title.Source()) {
+		same, err := lib.SameIdentity(ctx, title, e.IDs)
+		if err != nil {
+			return fail(err)
+		}
+		if title.Library != e.Library || !same {
 			return fail(errors.New("folder already belongs to a different library or provider identity"))
 		}
 		out.Status = "existing"
 		if title.Tracked != e.Monitored {
 			out.Problem = "existing title monitoring differs from source"
+		}
+		if e.episodeError != "" {
+			out.Problem += " " + e.episodeError
 		}
 		if e.Episodes != nil {
 			if err := monitoring(ctx, store, title, e.Episodes, false); err != nil {
@@ -216,6 +223,9 @@ func Apply(ctx context.Context, lib *library.Service, meta library.Metadata, e E
 	} else if !errors.Is(err, library.ErrNoTitle) {
 		return fail(err)
 	} else {
+		if e.episodeError != "" {
+			return fail(errors.New(e.episodeError))
+		}
 		id, tagged, err := lib.TaggedSource(ctx, e.Library, e.Folder)
 		if err != nil {
 			return fail(err)
@@ -244,7 +254,7 @@ func Apply(ctx context.Context, lib *library.Service, meta library.Metadata, e E
 		if err != nil {
 			return fail(err)
 		}
-		if !slices.ContainsFunc(roots, func(r library.RootFolder) bool { return r.Path == e.Root }) {
+		if !slices.ContainsFunc(roots, func(r library.RootFolder) bool { return r.Path == e.Root || strings.HasPrefix(e.Root, r.Path+"/") }) {
 			if _, err := store.AddRootFolder(ctx, e.RootLibrary, e.Root, false); err != nil {
 				return fail(err)
 			}

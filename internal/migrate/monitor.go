@@ -43,6 +43,14 @@ func monitoring(ctx context.Context, store *library.Store, title library.Title, 
 	if err != nil {
 		return err
 	}
+	films, err := store.LinkedFilms(ctx, title.ID)
+	if err != nil {
+		return err
+	}
+	linked := map[uuid.UUID]bool{}
+	for _, f := range films {
+		linked[f.EpisodeID] = f.Linked
+	}
 	byID := map[string]library.Episode{}
 	byNumber := map[[2]int]library.Episode{}
 	for _, ep := range episodes {
@@ -60,6 +68,9 @@ func monitoring(ctx context.Context, store *library.Store, title library.Title, 
 		}
 		if !ok {
 			missed++
+			continue
+		}
+		if linked[dst.ID] {
 			continue
 		}
 		if dst.Tracked != *ep.Monitored {
@@ -81,4 +92,15 @@ func monitoring(ctx context.Context, store *library.Store, title library.Title, 
 		return fmt.Errorf("%d source episodes need monitoring review", missed)
 	}
 	return nil
+}
+
+// ReadMonitoring blocks new titles when the source flags are unavailable.
+// Existing titles can still be rescanned without changing their monitoring.
+func (s Source) ReadMonitoring(ctx context.Context, key string, e *Entry) {
+	eps, err := s.Episodes(ctx, key, e.SourceID)
+	if err != nil {
+		e.episodeError = err.Error()
+		return
+	}
+	e.Episodes = eps
 }
