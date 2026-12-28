@@ -75,9 +75,19 @@ func Preview(prefs Preferences, in Input) (Recommendation, error) {
 	if in.Current == nil {
 		b.reason(Subject{Setting: "guide_id"}, sel.Guide, "", fmt.Sprintf("Start from accepted template %q.", base.Name))
 	}
+	// Retire only wizard-owned overrides for explicitly answered questions.
+	// Unanswered questions and manual/legacy overrides retain their values.
+	for _, q := range Questions() {
+		if prefs.answer(q.ID) != "" {
+			r.Profile.ClearWizardScores(q.ID)
+		}
+	}
 	b.qualities()
+	b.checkTemplateConstraints()
 	b.answers()
+	b.recheckOwnedBlocks()
 	b.finishScores()
+	b.checkManualRoleScores()
 	b.finishSettings()
 	r.Profile.Overlaps = profile.DetectOverlaps(r.Profile, b.formats)
 	for _, o := range r.Profile.Overlaps {
@@ -115,6 +125,10 @@ func Preview(prefs Preferences, in Input) (Recommendation, error) {
 			origin := f.Origin
 			if s.User != nil {
 				origin = customformat.User
+			}
+			if s.WizardQuestion != "" {
+				b.reason(Subject{FormatID: &s.FormatID}, origin, s.WizardQuestion, fmt.Sprintf("Keep the prior wizard score of %d for %s.", s.Value(), f.Effective().Name))
+				continue
 			}
 			b.reason(Subject{FormatID: &s.FormatID}, origin, "", fmt.Sprintf("Keep %s's score of %d.", f.Effective().Name, s.Value()))
 		}
@@ -213,6 +227,10 @@ func (b *builder) setRole(q, role string, value int, exact bool) {
 	if !ok {
 		return
 	}
+	if old := b.r.Profile.ScoreOf(f.ID); old != nil && value > 0 && old.Guide != nil && old.User == nil && hardGuidePenalty(b.r.Guide, *old.Guide) {
+		b.problem([]string{q}, fmt.Sprintf("The selected template explicitly blocks %s (guide score %d). Choose a compatible template or review that penalty yourself.", f.Effective().Name, *old.Guide))
+		return
+	}
 	if old := b.r.Profile.ScoreOf(f.ID); old != nil && !exact {
 		if value > 0 {
 			value = max(value, old.Value())
@@ -224,7 +242,21 @@ func (b *builder) setRole(q, role string, value int, exact bool) {
 }
 
 func (b *builder) setFormat(f customformat.Format, q string, value int) {
-	b.r.Profile.SetScore(f.ID, &value)
+	// The wizard can acknowledge a compatible manual value but cannot claim
+	// ownership or replace it. Even an equal manual edit stays manual.
+	if old := b.r.Profile.ScoreOf(f.ID); old != nil && old.User != nil && old.WizardQuestion != q {
+		if old.Value() != value {
+			b.problem([]string{q}, fmt.Sprintf("Your existing score for %s is %d, but this answer asks for %d. Review it manually; the wizard will not overwrite it.", f.Effective().Name, old.Value(), value))
+		} else {
+			b.reason(Subject{FormatID: &f.ID}, customformat.User, q, fmt.Sprintf("Keep your manual score of %d for %s.", value, f.Effective().Name))
+			b.changed[f.ID] = q
+		}
+		return
+	}
+	if err := b.r.Profile.SetWizardScore(f.ID, q, value); err != nil {
+		b.problem([]string{q}, err.Error())
+		return
+	}
 	b.changed[f.ID] = q
 	b.reason(Subject{FormatID: &f.ID}, f.Origin, q, fmt.Sprintf("%s: set your score to %d for this answer; the guide's own score stays separate.", f.Effective().Name, value))
 }
@@ -242,11 +274,20 @@ func (b *builder) answers() {
 	switch p.answer("hdr") {
 	case "dv-fallback":
 		b.setRole("hdr", "hdr", preference, false)
+		b.setRole("hdr", "hdr10plus", preference, false)
 		b.setRole("hdr", "dv", preference, false)
 		b.blockRole("hdr", "dv-only")
 	case "hdr10":
 		b.setRole("hdr", "hdr", preference, false)
-		b.setRole("hdr", "dv", 0, true)
+		b.setRole("hdr", "hdr10plus", preference, false)
+		// Do not remove the guide's deliberate Dolby Vision rejection just
+		// to make this preference neutral.
+		if f, ok := b.find("dv", "hdr"); ok {
+			old := b.r.Profile.ScoreOf(f.ID)
+			if old == nil || old.Value() >= 0 {
+				b.setFormat(f, "hdr", 0)
+			}
+		}
 		b.blockRole("hdr", "dv-only")
 	case "sdr":
 		b.setRole("hdr", "sdr", preference, false)
@@ -284,6 +325,11 @@ func (b *builder) answers() {
 		b.editLanguage(lang)
 		b.setting("language", "language", "Require the selected language: "+lang+".")
 	}
+	if p.Library.Anime() && b.r.Profile.Effective().Language == "english" &&
+		(p.answer("anime-audio") == "dual" || p.answer("anime-audio") == "dubbed" ||
+			p.answer("anime-audio") == "" && p.answer("language") == "english" && b.priorDualOrDub()) {
+		b.problem([]string{"language", "anime-audio"}, "English-only language checks reject dual/dubbed names that do not explicitly say English. Choose Any language with the anime-audio preference.")
+	}
 	switch p.answer("anime-audio") {
 	case "dual":
 		b.setRole("anime-audio", "dual", preference, false)
@@ -292,15 +338,15 @@ func (b *builder) answers() {
 			b.setRole("anime-audio", "dub", -preference, false)
 		}
 	case "subbed":
-		if p.answer("language") == "english" {
+		if b.r.Profile.Effective().Language == "english" {
 			b.problem([]string{"language", "anime-audio"}, "English-only audio does not establish original-language subbed anime. Choose original or any language.")
 		}
 		b.setRole("anime-audio", "dual", 0, true)
 		b.setRole("anime-audio", "dub", -preference, false)
 		b.setRole("anime-audio", "raw", -preference, false)
 	case "dubbed":
-		if p.answer("language") == "original" {
-			b.problem([]string{"language", "anime-audio"}, "Requiring original audio can exclude dubbed releases. Choose any or English language, or prefer dual audio.")
+		if b.r.Profile.Effective().Language == "original" {
+			b.problem([]string{"language", "anime-audio"}, "Requiring original audio can exclude dubbed releases. Choose Any language, or prefer dual audio.")
 		}
 		b.setRole("anime-audio", "dub", preference, false)
 		b.setRole("anime-audio", "dual", preference, false)

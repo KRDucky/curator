@@ -28,9 +28,10 @@ type Question struct {
 
 // Choice is one possible answer.
 type Choice struct {
-	ID   string `json:"id"` // stable, unique in its question
-	Text string `json:"text"`
-	Help string `json:"help,omitempty"`
+	ID            string                `json:"id"` // stable, unique in its question
+	Text          string                `json:"text"`
+	Help          string                `json:"help,omitempty"`
+	UnavailableIn []customformat.Origin `json:"unavailable_in,omitempty"`
 }
 
 // Preferences are the answers for one library.

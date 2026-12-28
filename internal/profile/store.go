@@ -78,11 +78,12 @@ type profileRow struct {
 type scoreRow struct {
 	bun.BaseModel `bun:"table:quality_profile_scores"`
 
-	ProfileID uuid.UUID        `bun:"profile_id,pk,type:uuid"`
-	FormatID  uuid.UUID        `bun:"format_id,pk,type:uuid"`
-	App       customformat.App `bun:"app"`
-	Guide     *int             `bun:"guide_score"`
-	User      *int             `bun:"user_score"`
+	ProfileID      uuid.UUID        `bun:"profile_id,pk,type:uuid"`
+	FormatID       uuid.UUID        `bun:"format_id,pk,type:uuid"`
+	App            customformat.App `bun:"app"`
+	Guide          *int             `bun:"guide_score"`
+	User           *int             `bun:"user_score"`
+	WizardQuestion string           `bun:"wizard_question"`
 }
 
 type choiceRow struct {
@@ -163,7 +164,7 @@ func load(ctx context.Context, tx bun.IDB, lock bool, filter func(*bun.SelectQue
 	}
 	for _, s := range scores {
 		p := at[s.ProfileID]
-		p.Scores = append(p.Scores, Score{FormatID: s.FormatID, Guide: s.Guide, User: s.User})
+		p.Scores = append(p.Scores, Score{FormatID: s.FormatID, Guide: s.Guide, User: s.User, WizardQuestion: s.WizardQuestion})
 	}
 	var choices []choiceRow
 	if err := tx.NewSelect().Model(&choices).Where("profile_id IN (?)", bun.List(ids)).Order("profile_id", "choice_id", "format_id").Scan(ctx); err != nil {
@@ -475,12 +476,12 @@ func (t *Tx) saveScores(ctx context.Context, old, p Profile) error {
 	}
 	var added []scoreRow
 	for _, s := range p.Scores {
-		row := scoreRow{ProfileID: p.ID, FormatID: s.FormatID, App: p.App, Guide: s.Guide, User: s.User}
+		row := scoreRow{ProfileID: p.ID, FormatID: s.FormatID, App: p.App, Guide: s.Guide, User: s.User, WizardQuestion: s.WizardQuestion}
 		switch was := old.ScoreOf(s.FormatID); {
 		case was == nil:
 			added = append(added, row)
 		case !reflect.DeepEqual(*was, s):
-			if _, err := t.db.NewUpdate().Model(&row).Column("guide_score", "user_score").WherePK().Exec(ctx); err != nil {
+			if _, err := t.db.NewUpdate().Model(&row).Column("guide_score", "user_score", "wizard_question").WherePK().Exec(ctx); err != nil {
 				return err
 			}
 		}

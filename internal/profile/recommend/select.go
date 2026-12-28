@@ -3,9 +3,11 @@ package recommend
 import (
 	"fmt"
 	"slices"
+	"strconv"
 
 	"github.com/KRDucky/curator/internal/customformat"
 	"github.com/KRDucky/curator/internal/guide"
+	"github.com/KRDucky/curator/internal/parser/quality"
 	"github.com/KRDucky/curator/internal/profile"
 )
 
@@ -56,6 +58,46 @@ func Select(p Preferences, defaultGuide customformat.Origin, accepted []guide.Sn
 			}
 		}
 		out.TemplateID = current.GuideID
+		if len(out.Conflicts) == 0 && current.Origin == customformat.Dictionarry &&
+			(p.answer("resolution") != "" || p.answer("source") != "" || p.answer("hdr") != "") {
+			// Dictionarry's templates carry quality-specific blocks and score
+			// thresholds; changing allowed qualities is not a template migration.
+			next := Preferences{Library: p.Library, Guide: builtOn, Answers: map[string][]string{}}
+			for k, v := range p.Answers {
+				next.Answers[k] = v
+			}
+			highest, source := 0, 0
+			for _, i := range current.Effective().Qualities {
+				if !i.Allowed {
+					continue
+				}
+				for _, key := range i.Qualities {
+					q, _ := quality.ByKey(key)
+					if q.Resolution > highest {
+						highest, source = q.Resolution, sourceRank(q)
+					} else if q.Resolution == highest {
+						source = max(source, sourceRank(q))
+					}
+				}
+			}
+			if next.answer("resolution") == "" {
+				next.Answers["resolution"] = []string{strconv.Itoa(highest) + "p"}
+			}
+			if next.answer("source") == "" && source > 0 {
+				next.Answers["source"] = []string{map[int]string{1: "web", 2: "bluray", 3: "remux"}[source]}
+			}
+			candidates := templateCandidates(next, builtOn)
+			s, _ := snapshot(accepted, builtOn)
+			same := slices.ContainsFunc(s.Profiles, func(t guide.Profile) bool {
+				return t.App == app && t.GuideID == current.GuideID && slices.ContainsFunc(candidates, func(id string) bool {
+					return id == t.GuideID || slices.Contains(t.RenamedFrom, id)
+				})
+			})
+			if !same {
+				out.Conflicts = append(out.Conflicts, conflict([]string{"resolution", "source", "hdr"},
+					"The requested answers need a different Dictionarry template. Create a new profile rather than silently carrying the old template's scores and limits to it."))
+			}
+		}
 		return out, nil
 	}
 	s, ok := snapshot(accepted, g)

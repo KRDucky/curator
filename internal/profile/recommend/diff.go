@@ -82,6 +82,12 @@ func Diff(from, to profile.Profile) []Change {
 			return ""
 		}
 		if s.User != nil {
+			if s.WizardQuestion != "" {
+				if s.Guide != nil {
+					return fmt.Sprintf("%d (wizard %s override; guide %d)", *s.User, s.WizardQuestion, *s.Guide)
+				}
+				return fmt.Sprintf("%d (wizard %s score)", *s.User, s.WizardQuestion)
+			}
 			if s.Guide != nil {
 				return fmt.Sprintf("%d (user override; guide %d)", *s.User, *s.Guide)
 			}

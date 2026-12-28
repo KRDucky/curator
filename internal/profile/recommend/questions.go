@@ -1,13 +1,16 @@
 package recommend
 
-import "github.com/KRDucky/curator/internal/metadata"
+import (
+	"github.com/KRDucky/curator/internal/customformat"
+	"github.com/KRDucky/curator/internal/metadata"
+)
 
 // Questions returns the wizard's ordered, stable question catalogue. Unanswered
 // questions intentionally retain the guide's (or the existing profile's) values.
 func Questions() []Question {
 	anime := []metadata.Library{metadata.LibraryAnime, metadata.LibraryAnimeMovies}
 	choice := func(id, text, help string) Choice { return Choice{ID: id, Text: text, Help: help} }
-	return []Question{
+	qs := []Question{
 		{ID: "resolution", Text: "What is the highest resolution you want?", Choices: []Choice{
 			choice("1080p", "Full HD (1080p)", "Allows lower resolutions according to the guide."),
 			choice("2160p", "4K (2160p)", "Your screen and player should handle 4K."),
@@ -52,6 +55,16 @@ func Questions() []Question {
 			choice("best", "Upgrade quality and custom-format score", "Continue toward the best allowed quality and a higher score."),
 		}},
 	}
+	for i := range qs {
+		for j := range qs[i].Choices {
+			c := &qs[i].Choices[j]
+			if qs[i].ID == "anime-source" || qs[i].ID == "anime-audio" && c.ID == "subbed" ||
+				qs[i].ID == "codec" && (c.ID == "hevc" || c.ID == "h264") {
+				c.UnavailableIn = []customformat.Origin{customformat.Dictionarry}
+			}
+		}
+	}
+	return qs
 }
 
 func (p Preferences) answer(id string) string {

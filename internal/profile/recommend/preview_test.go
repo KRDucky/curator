@@ -96,7 +96,7 @@ func fixture(g customformat.Origin) guide.Snapshot {
 	// These are small independent fixtures matching the intended semantics,
 	// not copies of complete upstream guides. Pinned tests below use real data.
 	patterns := map[string]string{"av1": `\bAV1\b`, "dv": `\bDV\b`, "dv-only": `^(?!.*HDR).*\bDV\b`,
-		"sdr": "SDR", "sdr-nonweb": "SDR.BluRay", "hdr": `\bHDR10?\b`, "hdr10plus": `HDR10\+`, "dual": `\bDUAL[ .-]?AUDIO\b|\bDUAL\b`, "dub": `\bDUBBED\b`,
+		"sdr": "SDR", "sdr-nonweb": "SDR.BluRay", "hdr": `\bHDR10?\b`, "hdr10plus": `HDR10(?:\+|Plus)`, "dual": `\bDUAL[ .-]?AUDIO\b|\bDUAL\b`, "dub": `\bDUBBED\b`,
 		"raw": "RAWS", "fansub": "FanSUB", "hevc": "HEVC|x265", "h264": "H.264|x264",
 		"atmos": "TrueHD.ATMOS", "atmos-dd": "DDP.ATMOS", "dtsx": "DTS.X", "truehd": "TrueHD", "dtshd": "DTS.HD.MA", "flac": "FLAC"}
 	for _, app := range customformat.Apps {
@@ -344,7 +344,7 @@ func TestRecommendationQualityGroupAndCutoff(t *testing.T) {
 			}
 		}
 	}
-	if r.Profile.Effective().UpgradeUntil != "Mixed" {
+	if r.Profile.Effective().UpgradeUntil != "webdl-1080p" {
 		t.Fatal("cutoff did not follow allowed group")
 	}
 }
@@ -525,11 +525,15 @@ func TestRecommendationDoesNotOverrideExplicitOverlapChoice(t *testing.T) {
 	user.ID, user.Origin, user.GuideID = uuid.New(), customformat.User, ""
 	in.Formats = append(in.Formats, user)
 	current.SetScore(user.ID, number(10))
-	current.SetScore(foreign.ID, number(0))
+	if err := current.SetWizardScore(foreign.ID, "codec", 0); err != nil {
+		t.Fatal(err)
+	}
 	current.Choose([]uuid.UUID{user.ID, foreign.ID}, []uuid.UUID{user.ID})
 	in.Current = &current
 	r, err := Preview(args(metadata.LibraryTV, "codec", "avoid-av1"), in)
-	if err != nil || len(r.Conflicts) == 0 || !strings.Contains(r.Conflicts[0].Text, "overlap") {
+	if err != nil || len(r.Conflicts) == 0 || !slices.ContainsFunc(r.Conflicts, func(c Conflict) bool {
+		return strings.Contains(c.Text, "overlap")
+	}) {
 		t.Fatalf("silent override: %+v %v", r.Conflicts, err)
 	}
 	if !slices.Equal(r.Profile.Choices[0].Scoring, []uuid.UUID{user.ID}) {

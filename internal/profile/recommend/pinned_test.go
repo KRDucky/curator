@@ -49,12 +49,41 @@ func TestRecommendationPinnedDictionarry(t *testing.T) {
 
 func pinned(t *testing.T, s guide.Snapshot) {
 	in := Input{DefaultGuide: s.Guide, Accepted: []guide.Snapshot{s}, Formats: stored(s)}
+	t.Run("rerun-SDR-to-HDR", func(t *testing.T) { rerunHDR(t, in) })
+	t.Run("rerun-standard-to-lossless", func(t *testing.T) { rerunLossless(t, in) })
+	if s.Guide == customformat.TRaSH {
+		t.Run("rerun-resolution-upgrade", func(t *testing.T) { rerunResolution(t, in) })
+		t.Run("rerun-source-upgrade", func(t *testing.T) { rerunSource(t, in) })
+		t.Run("rerun-codec-preference", func(t *testing.T) { rerunCodec(t, in) })
+		t.Run("blocked-HD-HEVC", func(t *testing.T) {
+			requireConflict(t, args(metadata.LibraryMovies, "codec", "hevc"), in, "blocks the HD HEVC")
+		})
+	} else {
+		t.Run("rerun-template-conflict", func(t *testing.T) { rerunTemplateConflict(t, in) })
+		t.Run("HD-Blu-ray-HDR-supported", func(t *testing.T) {
+			r := preview(t, args(metadata.LibraryMovies, "resolution", "1080p", "source", "bluray", "hdr", "hdr10"), in)
+			e := engineFor(t, r)
+			requireVerdict(t, verdictFor(t, e, titleFor(metadata.LibraryMovies, "Dune", 2021, "en"), "Dune.2021.1080p.BluRay.HDR10.H.265.DTS-HD.MA-FraMeSToR"), decision.Grabbed, decision.CheckMinScore, decision.Passed)
+		})
+	}
+	t.Run("blocked-HD-HDR", func(t *testing.T) {
+		requireConflict(t, args(metadata.LibraryMovies, "resolution", "1080p", "source", "web", "hdr", "hdr10"), in, "blocks")
+	})
+	t.Run("English-dual-conflict", func(t *testing.T) {
+		requireConflict(t, args(metadata.LibraryAnime, "language", "english", "anime-audio", "dual"), in, "English-only")
+	})
+	t.Run("English-dubbed-conflict", func(t *testing.T) {
+		requireConflict(t, args(metadata.LibraryAnime, "language", "english", "anime-audio", "dubbed"), in, "English-only")
+	})
 	for _, lib := range metadata.Libraries {
 		t.Run(string(lib), func(t *testing.T) {
 			for _, src := range []string{"web", "bluray", "remux"} {
 				for _, res := range []string{"1080p", "2160p"} {
 					t.Run(res+"/"+src, func(t *testing.T) {
-						p := args(lib, "resolution", res, "source", src, "upgrades", "best", "codec", "avoid-av1", "hdr", "dv-fallback")
+						p := args(lib, "resolution", res, "source", src, "upgrades", "best", "codec", "avoid-av1")
+						if res == "2160p" {
+							p.Answers["hdr"] = []string{"dv-fallback"}
+						}
 						if lib.Anime() {
 							p.Answers["anime-audio"] = []string{"dual"}
 						}

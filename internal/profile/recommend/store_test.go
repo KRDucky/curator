@@ -104,7 +104,7 @@ func TestRecommendationAcceptedDraftRefreshCreateReplace(t *testing.T) {
 		}
 	}
 	score := current.ScoreOf(av1)
-	if score == nil || score.Guide == nil || *score.Guide != 45 || score.User == nil || *score.User >= 0 {
+	if score == nil || score.Guide == nil || *score.Guide != 45 || score.User == nil || *score.User >= 0 || score.WizardQuestion != "codec" {
 		t.Fatalf("guide update erased local blocking score: %+v", score)
 	}
 	must(gs.SetDefault(ctx, customformat.Dictionarry))
@@ -115,7 +115,20 @@ func TestRecommendationAcceptedDraftRefreshCreateReplace(t *testing.T) {
 	must(err)
 	replaced, err := svc.Replace(ctx, ready)
 	must(err)
-	if replaced.ID != stored.ID || replaced.Guide != customformat.TRaSH || replaced.Effective().UpgradesAllowed {
+	if replaced.ID != stored.ID || replaced.Guide != customformat.TRaSH || replaced.Effective().UpgradesAllowed || replaced.ScoreOf(av1).WizardQuestion != "codec" {
 		t.Fatalf("rerun moved guide or forgot answer: %+v", replaced)
+	}
+	// An equal-value manual edit explicitly takes ownership. The marker
+	// must survive both the guide's refresh and the database save boundary.
+	value := replaced.ScoreOf(av1).Value()
+	replaced.SetScore(av1, &value)
+	ready, err = svc.Refresh(ctx, replaced)
+	must(err)
+	_, err = svc.Replace(ctx, ready)
+	must(err)
+	got, err := store.Get(ctx, stored.ID)
+	must(err)
+	if score := got.ScoreOf(av1); score.WizardQuestion != "" || score.Value() != value {
+		t.Fatalf("equal-value manual takeover lost: %+v", score)
 	}
 }

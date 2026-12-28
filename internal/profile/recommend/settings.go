@@ -2,6 +2,7 @@ package recommend
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -65,6 +66,19 @@ func sourceRank(q quality.Quality) int {
 	}
 }
 
+func bestQualityRank(items []profile.QualityItem) int {
+	best := 0
+	for _, item := range items {
+		if item.Allowed {
+			for _, key := range item.Qualities {
+				q, _ := quality.ByKey(key)
+				best = max(best, q.Resolution*10+sourceRank(q))
+			}
+		}
+	}
+	return best
+}
+
 func (b *builder) qualities() {
 	res, src := b.prefs.answer("resolution"), b.prefs.answer("source")
 	if res == "" && src == "" {
@@ -111,13 +125,17 @@ func (b *builder) qualities() {
 				no = append(no, key)
 			}
 		}
-		// Retain a group's identity for its surviving members; split the
-		// disabled members into their individual quality keys.
+		// Split disabled members, and name the surviving group for what it
+		// actually contains.
 		if len(yes) == 0 {
 			item.Allowed = false
 			items = append(items, item)
 		} else {
-			items = append(items, profile.QualityItem{Name: item.Name, Allowed: true, Qualities: yes})
+			name := item.Name
+			if len(no) > 0 {
+				name = strings.Join(yes, " + ")
+			}
+			items = append(items, profile.QualityItem{Name: name, Allowed: true, Qualities: yes})
 			for _, key := range no {
 				items = append(items, profile.QualityItem{Name: key, Qualities: []string{key}})
 			}
@@ -153,7 +171,7 @@ func (b *builder) qualities() {
 		question = "source"
 	}
 	b.setting("qualities", question, fmt.Sprintf("Resolution ceiling %dp; source answer %q. Preserve the guide's group ordering within equal preferences.", ceiling, src))
-	if s.UpgradesAllowed && (b.r.Profile.Revision == 0 || !slices.ContainsFunc(items, func(i profile.QualityItem) bool { return i.Allowed && i.Name == s.UpgradeUntil })) {
+	if s.UpgradesAllowed && (b.r.Profile.Revision == 0 || bestQualityRank(items) > bestQualityRank(s.Qualities) || !slices.ContainsFunc(items, func(i profile.QualityItem) bool { return i.Allowed && i.Name == s.UpgradeUntil })) {
 		for _, item := range items {
 			if item.Allowed {
 				b.editCutoff(item.Name, question)
@@ -179,11 +197,15 @@ func (b *builder) finishSettings() {
 			}
 		}
 		s := p.Effective()
-		positive := 0
+		positive := int64(0)
 		for _, score := range p.Scores {
-			positive += max(0, score.Value())
+			positive += int64(max(0, score.Value()))
 		}
-		cutoff := max(s.UpgradeUntilScore, s.MinScore, positive)
+		if positive > math.MaxInt32 {
+			b.problem([]string{"upgrades"}, "The sum of positive scores exceeds the supported score cutoff. Review the score limits.")
+			return
+		}
+		cutoff := max(s.UpgradeUntilScore, s.MinScore, int(positive))
 		increment := max(s.MinUpgradeScore, 1)
 		if e := b.edit(); e != nil {
 			e.UpgradeUntilScore, e.MinUpgradeScore = &cutoff, &increment
