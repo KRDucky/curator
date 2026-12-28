@@ -246,3 +246,46 @@ func TestMixedRoot(t *testing.T) {
 		}
 	}
 }
+
+func TestWantedTitleWithoutFolder(t *testing.T) {
+	ctx := t.Context()
+	d := dbtest.Migrated(t)
+	catalog := movieCatalog{store: metadata.NewStore(d)}
+	lib, err := library.NewService(library.ServiceConfig{Store: library.NewStore(d), Metadata: catalog, Items: catalog.store})
+	must(t, err)
+	root := t.TempDir()
+	source := Source{App: "radarr", Roots: map[string]string{"/movies": root}}
+	entry := Entry{Name: "Example", Monitored: true, NoFiles: true, SourcePath: "/movies/Example", Library: metadata.LibraryMovies, IDs: []metadata.ID{{Provider: metadata.TMDB, Value: "42"}}}
+	plan := func(e Entry, want bool) Entry {
+		t.Helper()
+		rows := []Entry{e}
+		must(t, Plan(source, rows))
+		if rows[0].Wanted != want || (rows[0].Problem == "") != want {
+			t.Fatalf("%+v", rows[0])
+		}
+		return rows[0]
+	}
+	plan(entry, false)
+	source.IncludeWanted = true
+	unknown := entry
+	unknown.NoFiles = false
+	plan(unknown, false)
+	missingParent := entry
+	missingParent.SourcePath = "/movies/missing/Example"
+	plan(missingParent, false)
+	planned := plan(entry, true)
+	out := Apply(ctx, lib, catalog, planned)
+	if !out.Added || out.Problem != "" {
+		t.Fatal(out)
+	}
+	title, err := lib.Store().TitleByPath(ctx, planned.Folder)
+	must(t, err)
+	if !title.Tracked {
+		t.Fatal("wanted title should be tracked")
+	}
+	if _, err = os.Stat(planned.Folder); !os.IsNotExist(err) {
+		t.Fatal("folder created", err)
+	}
+	must(t, os.Symlink(filepath.Join(root, "missing"), planned.Folder))
+	plan(entry, false)
+}

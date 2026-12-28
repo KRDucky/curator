@@ -38,6 +38,8 @@ For `config/radarr.json` use your Radarr URL and movie folders.
 }
 ```
 
+For a wish list, enable **Include monitored titles with no files or folder** or add `"includeWanted": true` to the Sonarr or Radarr configuration. Curator requires an explicit zero episode file count or a movie with `hasFile: false`, a monitored title and a mounted parent folder. It records the title without creating a folder or scanning files. Unknown file counts stay in review.
+
 Use names or addresses reachable from inside Curator. Use HTTPS over untrusted networks. Do not include an API key in a URL or JSON file. The examples below use Bash and the default container user IDs. Change the IDs to match your PUID and PGID.
 
 ```bash

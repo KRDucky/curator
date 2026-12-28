@@ -19,6 +19,7 @@ import (
 )
 
 type Source struct {
+	IncludeWanted  bool `json:",omitempty"`
 	ImportProfiles bool
 	ImportHistory  bool
 	App            string
@@ -28,6 +29,8 @@ type Source struct {
 }
 
 type Entry struct {
+	NoFiles      bool `json:",omitempty"`
+	Wanted       bool `json:",omitempty"`
 	episodeError string
 	RootLibrary  metadata.Library
 	MixedRoot    bool
@@ -104,6 +107,8 @@ func Inventory(ctx context.Context, s Source, key string) ([]Entry, error) {
 			endpoint = "api/v3/movie"
 		}
 		var titles []struct {
+			HasFile                                    *bool
+			Statistics                                 struct{ EpisodeFileCount *int }
 			Title, Path, SeriesType, ImdbID            string
 			ID, Year, TmdbID, TvdbID, QualityProfileID int
 			Monitored                                  bool
@@ -120,7 +125,11 @@ func Inventory(ctx context.Context, s Source, key string) ([]Entry, error) {
 			e := Entry{SourceID: t.ID, Name: t.Title, Year: t.Year, SourcePath: t.Path, Monitored: t.Monitored, Profile: strconv.Itoa(t.QualityProfileID), Library: metadata.LibraryTV}
 			if s.App == "radarr" {
 				e.Library = metadata.LibraryMovies
-			} else if t.SeriesType == "anime" {
+				e.NoFiles = t.HasFile != nil && !*t.HasFile
+			} else {
+				e.NoFiles = t.Statistics.EpisodeFileCount != nil && *t.Statistics.EpisodeFileCount == 0
+			}
+			if s.App == "sonarr" && t.SeriesType == "anime" {
 				e.Library = metadata.LibraryAnime
 			}
 			if t.TvdbID > 0 {
