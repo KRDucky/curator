@@ -254,7 +254,9 @@ func TestRedirectDoesNotPassTheKeyOn(t *testing.T) {
 		answer(usenetXML)(w, r)
 	}))
 	defer other.Close()
-	f := serveFeed(t, func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, other.URL+"/moved", http.StatusFound) })
+	f := serveFeed(t, func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, other.URL+"/moved", http.StatusFound)
+	})
 	if _, err := NewClient("").Search(context.Background(), f, Query{Mode: ModeSearch}); err != nil {
 		t.Fatal(err)
 	}
