@@ -28,6 +28,7 @@ func TestSessionBoundary(t *testing.T) {
 		return w
 	}
 	request("GET", "titles", "", nil, 401)
+	request("GET", "indexers", "", nil, 401)
 	request("POST", "setup", "http://other.test", nil, 403)
 	const origin = "http://example.test"
 	w := request("POST", "setup", origin, nil, 200)

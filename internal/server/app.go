@@ -17,6 +17,7 @@ import (
 	"github.com/KRDucky/curator/internal/customformat"
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/decision"
+	"github.com/KRDucky/curator/internal/indexer"
 	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/migrate"
 	"github.com/KRDucky/curator/internal/profile"
@@ -24,6 +25,7 @@ import (
 )
 
 type Application struct {
+	Indexers  *indexer.Service
 	importing atomic.Bool
 	Meta      library.Metadata
 	Keys      *secrets.Store
@@ -131,6 +133,8 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 			return nil
 		})
 	}
+	route("GET /api/v1/indexers", false, a.indexers)
+	route("POST /api/v1/indexers", false, a.indexers)
 	route("POST /api/v1/migration", false, a.migration)
 	route("GET /api/v1/providers", false, a.providers)
 	route("POST /api/v1/providers", false, a.providers)

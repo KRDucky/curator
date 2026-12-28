@@ -64,20 +64,20 @@ type NewSource struct {
 // CreateSource adds an indexer manager. Its indexers come with the first sync.
 func (s *Store) CreateSource(ctx context.Context, n NewSource) (Source, error) {
 	if n.Kind != Jackett && n.Kind != NZBHydra2 {
-		return Source{}, fmt.Errorf("unknown indexer manager %q", n.Kind)
+		return Source{}, refuse("unknown indexer manager %q", n.Kind)
 	}
 	u, err := endpoint(n.URL)
 	if err != nil {
 		return Source{}, err
 	}
 	if strings.Contains(u, "?") {
-		return Source{}, fmt.Errorf("enter only the address of %s itself, without a ? and what follows", n.Kind.Name())
+		return Source{}, refuse("enter only the address of %s itself, without a ? and what follows", n.Kind.Name())
 	}
 	if n.Every == 0 {
 		n.Every = defaultEvery
 	}
 	if n.Every < time.Hour || n.Every > 7*24*time.Hour {
-		return Source{}, errors.New("check for changes between every hour and every week")
+		return Source{}, refuse("check for changes between every hour and every week")
 	}
 	src := Source{ID: db.NewID(), Kind: n.Kind, URL: strings.TrimRight(u, "/"), EveryMinutes: int(n.Every / time.Minute), CreatedAt: s.now()}
 	err = s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
@@ -90,7 +90,7 @@ func (s *Store) CreateSource(ctx context.Context, n NewSource) (Source, error) {
 		return s.keys.With(tx).Set(ctx, secrets.IndexerSourceKey(src.ID), n.Key)
 	})
 	if db.IsUniqueViolation(err) {
-		return Source{}, errors.New("there is an indexer manager with this URL already")
+		return Source{}, refuse("there is an indexer manager with this URL already")
 	}
 	if err != nil {
 		return Source{}, fmt.Errorf("add indexer manager: %w", err)

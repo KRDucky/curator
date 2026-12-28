@@ -364,10 +364,10 @@ func networkReason(host string, err error) string {
 func parseURL(s string) (*url.URL, error) {
 	u, err := url.Parse(strings.TrimSpace(s))
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return nil, errors.New("the URL must start with http:// or https:// and name a server")
+		return nil, refuse("the URL must start with http:// or https:// and name a server")
 	}
 	if u.User != nil {
-		return nil, errors.New("the URL can't hold a user name or password")
+		return nil, refuse("the URL can't hold a user name or password")
 	}
 	return u, nil
 }
