@@ -16,6 +16,7 @@ import (
 	"github.com/KRDucky/curator/internal/customformat"
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/decision"
+	"github.com/KRDucky/curator/internal/downloadclient"
 	"github.com/KRDucky/curator/internal/indexer"
 	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/migrate"
@@ -25,6 +26,7 @@ import (
 
 type Application struct {
 	Indexers  *indexer.Service
+	Clients   *downloadclient.Service
 	Meta      library.Metadata
 	Keys      *secrets.Store
 	db        *db.DB
@@ -131,6 +133,15 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 			return nil
 		})
 	}
+	route("GET /api/v1/prowlarr", false, a.pairProwlarr)
+	route("POST /api/v1/prowlarr", false, a.pairProwlarr)
+	for _, name := range []string{"sonarr", "radarr"} {
+		for _, method := range []string{"GET", "POST", "PUT", "DELETE"} {
+			mux.HandleFunc(method+" /"+name+"/api/v3/", a.prowlarr)
+		}
+	}
+	route("GET /api/v1/clients", false, a.clients)
+	route("POST /api/v1/clients", false, a.clients)
 	route("GET /api/v1/indexers", false, a.indexers)
 	route("POST /api/v1/indexers", false, a.indexers)
 	route("POST /api/v1/migration", false, a.migration)

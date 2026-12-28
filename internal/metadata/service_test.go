@@ -371,7 +371,7 @@ func TestSearchOrderAndSkipReasons(t *testing.T) {
 	if r := out.Skipped[0].Reason; !strings.HasPrefix(r, "TVDB search") || !strings.Contains(r, "503") {
 		t.Errorf("TVDB reason = %q", r)
 	}
-	if r := out.Skipped[1].Reason; !strings.HasPrefix(r, "TMDB: needs a key — Settings → Metadata providers") || !strings.Contains(r, "CURATOR_TMDB_API_KEY") {
+	if r := out.Skipped[1].Reason; !strings.HasPrefix(r, "TMDB: needs a key — Settings → Provider keys") || !strings.Contains(r, "CURATOR_TMDB_API_KEY") {
 		t.Errorf("TMDB reason = %q", r)
 	}
 	if e.tm.count("search") != 0 {

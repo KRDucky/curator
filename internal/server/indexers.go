@@ -21,6 +21,7 @@ type feedRow struct {
 	Name            string
 	Protocol        profile.Protocol
 	Synced          bool
+	Prowlarr        string
 	Status          indexer.Status
 	Reason          string
 	Requests, Grabs int
@@ -53,9 +54,20 @@ func (a *Application) indexers(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
+		var pushed []struct {
+			IndexerID uuid.UUID
+			App       string
+		}
+		if err := a.db.Bun.NewRaw("SELECT indexer_id,app FROM prowlarr_feeds").Scan(ctx, &pushed); err != nil {
+			return err
+		}
+		apps := map[uuid.UUID]string{}
+		for _, f := range pushed {
+			apps[f.IndexerID] = f.App
+		}
 		rows := make([]feedRow, 0, len(feeds))
 		for _, f := range feeds {
-			rows = append(rows, feedRow{f.ID, f.Name, f.Protocol, f.SourceID != nil, f.Status, f.Reason, f.Requests, f.Grabs, f.Settings})
+			rows = append(rows, feedRow{f.ID, f.Name, f.Protocol, f.SourceID != nil, apps[f.ID], f.Status, f.Reason, f.Requests, f.Grabs, f.Settings})
 		}
 		writeJSON(w, 200, map[string]any{"managers": managers, "feeds": rows, "defaults": indexer.DefaultSettings()})
 		return nil

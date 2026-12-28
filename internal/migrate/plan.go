@@ -25,24 +25,24 @@ func Plan(s Source, rows []Entry) error {
 	}
 	roots := map[string]string{}
 	destinations := map[string]metadata.Library{}
-	for from, lib := range s.RootLibraries {
-		if _, ok := s.Roots[from]; !ok || !slices.Contains(metadata.Libraries, lib) {
-			return fmt.Errorf("invalid destination library for root %q", from)
-		}
-	}
+	normalize := func(p string) string { return rootKey(strings.TrimRight(strings.ReplaceAll(p, "\\", "/"), "/")) }
 	for from, to := range s.Roots {
-		destination := s.RootLibraries[from]
-		if destination == "" {
-			destination = s.Library
-		}
-		from = strings.TrimRight(strings.ReplaceAll(from, "\\", "/"), "/")
-		from = rootKey(from)
+		from = normalize(from)
 		clean, err := library.CleanFolder(to)
 		if from == "" || roots[from] != "" || err != nil || clean == "/" {
 			return fmt.Errorf("invalid or repeated root mapping %q", from)
 		}
 		roots[from] = clean
-		destinations[from] = destination
+		destinations[from] = s.Library
+	}
+	assigned := map[string]bool{}
+	for from, lib := range s.RootLibraries {
+		key := normalize(from)
+		if roots[key] == "" || assigned[key] || !slices.Contains(metadata.Libraries, lib) {
+			return fmt.Errorf("invalid or repeated destination library for root %q", from)
+		}
+		destinations[key] = lib
+		assigned[key] = true
 	}
 	seen := map[string]int{}
 	for i := range rows {
