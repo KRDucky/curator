@@ -121,6 +121,10 @@ func TestApplyInPlace(t *testing.T) {
 	lib, err := library.NewService(library.ServiceConfig{Store: library.NewStore(d), Metadata: catalog, Items: catalog.store})
 	must(t, err)
 	root := t.TempDir()
+	_, err = lib.Store().AddRootFolder(ctx, metadata.LibraryMovies, root, false)
+	must(t, err)
+	root = filepath.Join(root, "nested")
+	must(t, os.Mkdir(root, 0755))
 	folder := filepath.Join(root, "Example (2022)")
 	must(t, os.Mkdir(folder, 0755))
 	path := filepath.Join(folder, "Example.2022.1080p.WEB-DL.mkv")
@@ -135,6 +139,12 @@ func TestApplyInPlace(t *testing.T) {
 	}
 	title, err := lib.Store().TitleByPath(ctx, folder)
 	must(t, err)
+	retry := rows[0]
+	retry.episodeError = "source unavailable"
+	result := Apply(ctx, lib, catalog, retry)
+	if result.Status != "existing" || !strings.Contains(result.Problem, "source unavailable") {
+		t.Fatal(result)
+	}
 	files, err := lib.Store().Files(ctx, title.ID)
 	must(t, err)
 	if title.Tracked || len(files) != 1 || files[0].Path != path {

@@ -102,10 +102,7 @@ func migrateLibrary(ctx context.Context, path string, apply bool, w, stderr io.W
 			return err
 		}
 		if apply && source.App == "sonarr" && e.Problem == "" {
-			e.Episodes, err = source.Episodes(ctx, apiKey, e.SourceID)
-			if err != nil {
-				e.Problem = err.Error()
-			}
+			source.ReadMonitoring(ctx, apiKey, &e)
 		}
 		out := migrate.Outcome{Entry: e, Status: "ready"}
 		if e.Problem != "" {
@@ -116,8 +113,8 @@ func migrateLibrary(ctx context.Context, path string, apply bool, w, stderr io.W
 				titles[e.SourceID] = out.TitleID
 			}
 			if profiles != nil && out.TitleID != uuid.Nil && !out.Added {
-				current, _, err := profiles.ForTitle(ctx, out.TitleID)
-				if err != nil || current.ID != ids[e.Profile] {
+				current, by, err := profiles.ForTitle(ctx, out.TitleID)
+				if err != nil || by != profile.ByTitle || current.ID != ids[e.Profile] {
 					out.Problem += " existing profile differs from source or could not be read"
 				}
 			}
