@@ -1,8 +1,7 @@
 // Package web holds the browser UI, built into the binary with go:embed so
 // the single curator binary serves it with no files next to it.
 //
-// dist/ is what the browser gets. For now it is a placeholder page; the real
-// UI's build output replaces it (build step 10 in CLAUDE.md).
+// dist/ contains the embedded Archive interface.
 package web
 
 import (

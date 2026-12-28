@@ -8,12 +8,12 @@ import (
 	"testing"
 )
 
-func TestServesPlaceholderFromEmbed(t *testing.T) {
+func TestServesLibraryFromEmbed(t *testing.T) {
 	h := Handler()
 	for _, c := range []struct{ path, ctype, contains string }{
-		{"/", "text/html", "Curator is running"},
-		{"/placeholder.css", "text/css", "#16130E"},
-		{"/placeholder.js", "javascript", "/api/v1/health"},
+		{"/", "text/html", "Sign in"},
+		{"/archive.css", "text/css", "#16130E"},
+		{"/archive.js", "javascript", "/api/v1/"},
 	} {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest("GET", c.path, nil))

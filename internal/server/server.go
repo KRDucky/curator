@@ -29,6 +29,7 @@ type HealthChecker interface {
 
 // Deps are the parts of Curator the handlers call.
 type Deps struct {
+	App    *Application
 	Log    *slog.Logger
 	Health HealthChecker
 	UI     http.Handler // the embedded web UI; nil serves no UI
@@ -38,6 +39,9 @@ type Deps struct {
 func Handler(d Deps) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /api/v1/health", healthHandler(d.Health))
+	if d.App != nil {
+		d.App.routes(mux, d.Log)
+	}
 	mux.Handle("GET /", uiHandler(d.UI))
 	return securityHeaders(recoverer(d.Log, mux))
 }

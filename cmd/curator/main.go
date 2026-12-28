@@ -21,6 +21,7 @@ import (
 
 	"github.com/KRDucky/curator/internal/config"
 	"github.com/KRDucky/curator/internal/db"
+	"github.com/KRDucky/curator/internal/decision"
 	"github.com/KRDucky/curator/internal/health"
 	"github.com/KRDucky/curator/internal/jobs"
 	"github.com/KRDucky/curator/internal/library"
@@ -152,7 +153,8 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen fu
 	}
 
 	runner := jobs.NewRunner(d, log, jobs.Config{})
-	if err := setupMetadata(ctx, d, keys, runner, log); err != nil {
+	app, err := setupMetadata(ctx, d, keys, runner, log)
+	if err != nil {
 		return err
 	}
 	if err := setupGuideJobs(ctx, d, runner); err != nil {
@@ -164,7 +166,7 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen fu
 	if err := setupIndexerJobs(ctx, d, keys, runner, log); err != nil {
 		return err
 	}
-	handler := server.Handler(server.Deps{Log: log, Health: health.NewChecker(d, m, Version()), UI: web.Handler()})
+	handler := server.Handler(server.Deps{App: app, Log: log, Health: health.NewChecker(d, m, Version()), UI: web.Handler()})
 
 	// Either part failing stops the other; both are joined before the
 	// deferred database close runs.
@@ -197,19 +199,25 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen fu
 
 // setupMetadata builds the provider clients, the anime ID lists and the
 // metadata service, registers their jobs and queues the recurring ones.
-// No HTTP endpoints use the service yet.
-func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *jobs.Runner, log *slog.Logger) error {
+func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *jobs.Runner, log *slog.Logger) (*server.Application, error) {
 	svc, lib, maps, err := metadataServices(ctx, d, keys, log)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	maps.RegisterJobs(runner)
 	svc.RegisterJobs(runner)
 	lib.RegisterJobs(runner)
 	if err := maps.ScheduleJobs(ctx); err != nil {
-		return err
+		return nil, err
 	}
-	return svc.ScheduleJobs(ctx)
+	if err := svc.ScheduleJobs(ctx); err != nil {
+		return nil, err
+	}
+	decisions, err := decision.NewService(decision.ServiceConfig{DB: d, Metadata: svc, Anime: maps})
+	if err != nil {
+		return nil, err
+	}
+	return server.NewApplication(d, lib, decisions), nil
 }
 
 func newLogger(format string, w io.Writer) *slog.Logger {

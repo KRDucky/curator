@@ -1,0 +1,232 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const dialog = document.querySelector('dialog');
+const libraries = {'':'All libraries', tv:'TV', anime:'Anime', movies:'Movies', anime_movies:'Anime Movies'};
+let setup = false, library = '', offset = 0, generation = 0, timer;
+
+function element(tag, text, cls) {
+  const el = document.createElement(tag);
+  if (text != null) el.textContent = text;
+  if (cls) el.className = cls;
+  return el;
+}
+
+function error(message = '') {
+  $('error').hidden = !message;
+  $('error').textContent = message;
+}
+
+async function api(path, body) {
+  const options = {cache:'no-store'};
+  if (body) Object.assign(options, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+  });
+  const response = await fetch('/api/v1/' + path, options);
+  const data = await response.json();
+  if (!response.ok) {
+    if (response.status === 401 && !$('library').hidden) location.reload();
+    throw new Error(data.error || 'Request failed.');
+  }
+  return data;
+}
+
+async function start() {
+  try {
+    const state = await api('session');
+    $('status').textContent = '';
+    if (state.username) {
+      $('login').hidden = true;
+      $('account').hidden = $('library').hidden = false;
+      $('username').textContent = state.username;
+      document.title = 'Library · Curator';
+      await load();
+    } else {
+      setup = state.setup;
+      const fields = $('login').elements;
+      fields.password.autocomplete = setup ? 'new-password' : 'current-password';
+      fields.password.minLength = setup ? 12 : 1;
+      fields.confirm.required = setup;
+      $('confirm').hidden = !setup;
+      $('heading').textContent = setup ? 'Create the admin account' : 'Sign in';
+      $('host').textContent = setup ? 'Use at least 12 characters for your password.' : location.host;
+      $('submit').textContent = setup ? 'Create account' : 'Sign in';
+      $('login').hidden = false;
+      fields.username.focus();
+    }
+  } catch (e) {
+    $('status').textContent = '';
+    error(e.message + ' Reload to try again.');
+  }
+}
+
+$('login').onsubmit = async event => {
+  event.preventDefault();
+  const form = event.target;
+  const {username, password, confirm} = form.elements;
+  if (setup && password.value !== confirm.value) return error('Passwords do not match.');
+  $('submit').disabled = true;
+  error();
+  try {
+    await api(setup ? 'setup' : 'login', {username:username.value, password:password.value});
+    form.reset();
+    await start();
+  } catch (e) { error(e.message); }
+  finally { $('submit').disabled = false; }
+};
+
+$('logout').onclick = async () => {
+  try { await api('logout', {}); location.reload(); }
+  catch (e) { error(e.message); }
+};
+
+for (const [key, label] of Object.entries(libraries)) {
+  const tab = element('button', label);
+  tab.dataset.library = key;
+  tab.onclick = () => { library = key; offset = 0; load(); };
+  $('tabs').append(tab);
+}
+
+function row(t) {
+  const button = element('button', null, 'row');
+  const name = element('b', t.Name);
+  if (t.Year) name.append(element('small', t.Year));
+  button.append(name, element('span', libraries[t.Library]),
+    element('span', t.Files + (t.Files === 1 ? ' file' : ' files') + (t.Missing ? ' · ' + t.Missing + ' missing' : ''), t.Missing ? 'bad' : ''),
+    element('span', t.Tracked ? 'Tracked' : 'Not tracked', t.Tracked ? 'good' : ''),
+    element('span', '›'));
+  button.onclick = () => detail(t);
+  return button;
+}
+
+async function load() {
+  const current = ++generation;
+  for (const tab of $('tabs').children) {
+    tab.setAttribute('aria-current', tab.dataset.library === library ? 'page' : 'false');
+  }
+  const search = $('search').value.trim(), tracked = $('tracked').value;
+  const query = new URLSearchParams({library, search, tracked, offset});
+  $('count').textContent = 'Loading…';
+  error();
+  try {
+    const data = await api('titles?' + query);
+    if (current !== generation) return;
+    const titles = data.titles || [];
+    if (!titles.length && offset) { offset = 0; return load(); }
+    const total = titles[0]?.Total || 0;
+    $('count').textContent = total.toLocaleString() + (total === 1 ? ' title' : ' titles');
+    $('pages').hidden = total <= 60;
+    $('page').textContent = (offset + 1) + '–' + (offset + titles.length) + ' of ' + total;
+    $('prev').disabled = !offset;
+    $('next').disabled = offset + titles.length >= total;
+    $('list').replaceChildren(...titles.map(row));
+    if (!titles.length) $('list').append(element('p', search || tracked ?
+      'No titles match these filters.' : 'No titles here yet. Choose Migrate to bring in your library.'));
+  } catch (e) {
+    if (current === generation) {
+      $('count').textContent = '';
+      $('list').replaceChildren();
+      error(e.message);
+    }
+  }
+}
+
+$('prev').onclick = () => { offset -= 60; load(); };
+$('next').onclick = () => { offset += 60; load(); };
+$('tracked').onchange = () => { offset = 0; load(); };
+$('search').oninput = () => {
+  clearTimeout(timer);
+  offset = 0;
+  timer = setTimeout(load, 180);
+};
+
+function openPanel(name) {
+  $('detailName').textContent = name;
+  $('notice').textContent = '';
+  $('content').replaceChildren();
+  dialog.showModal();
+}
+$('close').onclick = () => dialog.close();
+dialog.onclose = () => { $('content').replaceChildren(); };
+
+$('guide').onclick = () => {
+  openPanel('Migrate');
+  $('content').append(
+    element('p', 'Preview titles and resolve folder conflicts before importing. Curator indexes files where they are.'),
+    element('h3', '1. Map your folders'),
+    element('p', 'Save a source file in the config volume. Use sonarr, radarr or scryer, and map each source folder to a mounted Curator path.'),
+    element('code', JSON.stringify({app:'sonarr',url:'http://sonarr:8989',roots:{'/tv':'/data/tv'}},null,2)),
+    element('h3', '2. Preview in the container'),
+    element('p', 'Set CURATOR_MIGRATION_KEY to the source API key in the command environment.'),
+    element('code', 'curator -migrate-library /config/sonarr.json'),
+    element('h3', '3. Review and apply'),
+    element('p', 'Check the report, then repeat with -apply. See docs/MIGRATE.md for profile and history options.'));
+};
+
+async function detail(t) {
+  openPanel(t.Name);
+  const path = 'titles/' + t.ID;
+  const content = element('div');
+  $('content').append(content);
+  $('notice').textContent = 'Loading…';
+  try {
+    const data = await api(path);
+    if (!content.isConnected) return;
+    content.remove();
+    $('notice').textContent = '';
+    const title = data.title;
+    const track = element('button', title.Tracked ? 'Stop tracking' : 'Track title');
+    const select = element('select');
+    select.add(new Option(data.assigned === 'library' ? 'Default · ' + data.profiles[data.profile] : 'Library default', ''));
+    for (const [id, name] of Object.entries(data.profiles)) select.add(new Option(name, id));
+    select.value = data.assigned === 'title' ? data.profile : '';
+    const label = element('label', 'Quality profile');
+    label.append(select);
+    const save = async (body, success, failure) => {
+      track.disabled = select.disabled = true;
+      $('notice').textContent = 'Saving…';
+      try { await api(path, body); success(); $('notice').textContent = 'Saved'; await load(); }
+      catch (e) { failure(); $('notice').textContent = e.message; }
+      finally { track.disabled = select.disabled = false; }
+    };
+    track.onclick = () => save({action:'track',tracked:!title.Tracked}, () => {
+      title.Tracked = !title.Tracked;
+      track.textContent = title.Tracked ? 'Stop tracking' : 'Track title';
+    }, () => {});
+    let previous = select.value;
+    select.onchange = () => save({action:'profile',profile:select.value || null},
+      () => { previous = select.value; }, () => { select.value = previous; });
+    const panel = $('content');
+    panel.append(element('p', [libraries[title.Library],title.Year || '',title.SourceProvider.toUpperCase() + ' ' + title.SourceID].filter(Boolean).join(' · ')),
+      element('code',title.Path), track, label);
+    const test = element('form');
+    const release = element('input');
+    release.placeholder = 'Paste a release name';
+    release.setAttribute('aria-label','Release name');
+    release.required = true;
+    release.maxLength = 300;
+    const submit = element('button', 'Test release', 'primary');
+    const output = element('div');
+    output.setAttribute('aria-live','polite');
+    test.append(release,submit,output);
+    test.onsubmit = async event => {
+      event.preventDefault();
+      submit.disabled = true;
+      output.textContent = 'Checking…';
+      try {
+        const d = await api(path,{action:'test',release:release.value});
+        output.replaceChildren(element('b', d.verdict.replaceAll('_',' ') + ' · Score ' + d.score),element('p',d.reason));
+        for (const c of d.checks || []) output.append(element('p', c.kind.replaceAll('_',' ') + ' · ' + c.reason,'line'));
+      } catch (e) { output.textContent = e.message; }
+      finally { submit.disabled = false; }
+    };
+    panel.append(element('h3','Release tester'),test,element('h3','Files'));
+    for (const file of data.files || []) panel.append(element('div', file.Path + (file.Missing ? ' · Missing' : ''),'line'));
+    if (!data.files?.length) panel.append(element('p','No files recorded.'));
+    if (data.history?.length) {
+      panel.append(element('h3','Recent imported history'));
+      for (const e of data.history) panel.append(element('div', new Date(e.OccurredAt).toLocaleDateString() + ' · ' + e.EventType + ' · ' + e.ReleaseName,'line'));
+    }
+  } catch (e) { $('notice').textContent = e.message; }
+}
+
+start();
