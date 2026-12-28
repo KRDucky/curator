@@ -49,24 +49,24 @@ func DefaultSettings() Settings {
 
 func (s Settings) check(p profile.Protocol) error {
 	if len(s.Libraries) == 0 {
-		return errors.New("pick at least one library; pause the indexer to stop using it")
+		return refuse("pick at least one library; pause the indexer to stop using it")
 	}
 	for _, l := range s.Libraries {
 		if !slices.Contains(metadata.Libraries, l) {
-			return fmt.Errorf("unknown library %q", l)
+			return refuse("unknown library %q", l)
 		}
 	}
 	if s.Priority < 1 || s.Priority > 50 {
-		return errors.New("the priority goes from 1 to 50")
+		return refuse("the priority goes from 1 to 50")
 	}
 	if slices.ContainsFunc(s.Categories, func(c int) bool { return c <= 0 }) {
-		return errors.New("a category is a number above 0")
+		return refuse("a category is a number above 0")
 	}
 	if s.RequestLimit < 0 || s.GrabLimit < 0 || s.MinSeeders < 0 || s.SeedMinutes < 0 || !(s.SeedRatio >= 0 && s.SeedRatio < 1000) {
-		return errors.New("limits and seed goals can't be below 0, and a ratio not above 999")
+		return refuse("limits and seed goals can't be below 0, and a ratio not above 999")
 	}
 	if p != profile.Torrent && (s.MinSeeders != 0 || s.SeedRatio != 0 || s.SeedMinutes != 0) {
-		return errors.New("seeders and seed goals are for torrents only")
+		return refuse("seeders and seed goals are for torrents only")
 	}
 	return nil
 }
@@ -161,10 +161,10 @@ func (s *Store) Create(ctx context.Context, n New) (Indexer, error) {
 		return Indexer{}, err
 	}
 	if ix.Name == "" {
-		return Indexer{}, errors.New("give the indexer a name")
+		return Indexer{}, refuse("give the indexer a name")
 	}
 	if n.Protocol != profile.Usenet && n.Protocol != profile.Torrent {
-		return Indexer{}, fmt.Errorf("unknown protocol %q", n.Protocol)
+		return Indexer{}, refuse("unknown protocol %q", n.Protocol)
 	}
 	if err := n.Settings.check(n.Protocol); err != nil {
 		return Indexer{}, err
@@ -192,7 +192,7 @@ func endpoint(s string) (string, error) {
 	}
 	for k := range u.Query() {
 		if k = strings.ToLower(k); k == "apikey" || k == "api_key" || k == "passkey" {
-			return "", fmt.Errorf("leave %s out of the URL and enter it as the API key, where it's kept encrypted", k)
+			return "", refuse("leave %s out of the URL and enter it as the API key, where it's kept encrypted", k)
 		}
 	}
 	u.Fragment = ""
@@ -221,7 +221,7 @@ func (s *Store) Update(ctx context.Context, id uuid.UUID, c Change) error {
 			}
 		}
 		if ix.SourceID != nil && (name != ix.Name || to != ix.URL || c.Key != nil) {
-			return errors.New("the name, URL and key of a synced indexer are changed where it comes from")
+			return refuse("the name, URL and key of a synced indexer are changed where it comes from")
 		}
 		if to != ix.URL || c.Key != nil {
 			ix.clearFailure()
@@ -230,7 +230,7 @@ func (s *Store) Update(ctx context.Context, id uuid.UUID, c Change) error {
 			if had, err := s.keys.With(tx).Status(ctx, secrets.IndexerKey(id)); err != nil {
 				return err
 			} else if had != secrets.NotSet {
-				return errors.New("the URL is another server: enter the API key again, so the saved one isn't sent there")
+				return refuse("the URL is another server: enter the API key again, so the saved one isn't sent there")
 			}
 		}
 		ix.Name, ix.URL = name, to
@@ -296,7 +296,7 @@ func (s *Store) Delete(ctx context.Context, id uuid.UUID) error {
 			return notFound(err)
 		}
 		if ix.SourceID != nil && ix.GoneSince == nil {
-			return errors.New("the next sync would add it again: remove it where it comes from, or pause it here")
+			return refuse("the next sync would add it again: remove it where it comes from, or pause it here")
 		}
 		if _, err := tx.NewDelete().Model(&ix).WherePK().Exec(ctx); err != nil {
 			return err
@@ -707,4 +707,12 @@ func call[T any](ctx context.Context, s *Service, id uuid.UUID, ask func(Feed) (
 		return none, err
 	}
 	return v, s.store.answered(ctx, id, limits)
+}
+
+// InputError explains an input problem that the owner can correct.
+type InputError struct{ Reason string }
+
+func (r *InputError) Error() string { return r.Reason }
+func refuse(format string, args ...any) error {
+	return &InputError{Reason: fmt.Sprintf(format, args...)}
 }

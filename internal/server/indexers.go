@@ -2,9 +2,11 @@ package server
 
 import (
 	"errors"
+	"github.com/KRDucky/curator/internal/secrets"
 	"net/http"
 	"net/url"
 	"strings"
+	"unicode"
 
 	"github.com/google/uuid"
 
@@ -68,6 +70,10 @@ func (a *Application) indexers(w http.ResponseWriter, r *http.Request) error {
 	if !input(w, r, &in) {
 		return nil
 	}
+	if len(in.Key) > secrets.MaxValueLength || strings.IndexFunc(in.Key, unicode.IsControl) >= 0 {
+		problem(w, 422, "Enter a key without control characters, up to 4096 bytes.")
+		return nil
+	}
 	var err error
 	var msg string
 	switch in.Action {
@@ -95,7 +101,11 @@ func (a *Application) indexers(w http.ResponseWriter, r *http.Request) error {
 		}
 		_, err = service.Sync(ctx, src.ID)
 		if err != nil {
-			problem(w, 422, "Manager saved. Check its connection and retry sync.")
+			var failure *indexer.Error
+			if !errors.As(err, &failure) {
+				return err
+			}
+			problem(w, 422, "Manager saved. "+failure.Reason)
 			return nil
 		}
 		msg = "Manager synced."
@@ -129,12 +139,15 @@ func (a *Application) indexers(w http.ResponseWriter, r *http.Request) error {
 	}
 	if err != nil {
 		var failure *indexer.Error
-		if errors.As(err, &failure) {
+		var refused *indexer.InputError
+		if errors.As(err, &refused) {
+			problem(w, 422, refused.Reason)
+		} else if errors.As(err, &failure) {
 			problem(w, 422, failure.Reason)
 		} else if errors.Is(err, indexer.ErrNotFound) {
 			problem(w, 404, "This indexer no longer exists.")
 		} else {
-			problem(w, 422, "Check the URL, key, priority and selected libraries.")
+			return err
 		}
 		return nil
 	}
