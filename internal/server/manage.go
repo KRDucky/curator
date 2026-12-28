@@ -48,8 +48,8 @@ func (a *Application) manage(w http.ResponseWriter, r *http.Request) error {
 		result, err = store.AddRootFolder(ctx, in.Library, in.Path, false)
 	case "search":
 		query := strings.TrimSpace(in.Query)
-		if query == "" || len(query) > 500 {
-			problem(w, 400, "Enter a title or provider ID.")
+		if e := metadata.ValidateSearchQuery(query); e != nil {
+			problem(w, 400, e.Error())
 			return nil
 		}
 		result, err = a.Meta.Search(ctx, in.Library, query, 0)
@@ -80,6 +80,10 @@ func (a *Application) manage(w http.ResponseWriter, r *http.Request) error {
 		return nil
 	}
 	if err != nil {
+		if in.Action == "add" {
+			problem(w, 502, "Could not add the title. Check provider keys, connectivity and the destination folder.")
+			return nil
+		}
 		return err
 	}
 	writeJSON(w, 200, result)

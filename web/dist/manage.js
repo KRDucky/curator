@@ -72,6 +72,8 @@ $('addTitle').onclick = async () => {
   const form = element('form');
   const results = element('section');
   form.append(picker.label,rootLabel,trackLabel,query.label,search);
+  search.disabled = true;
+  form.onsubmit = event => event.preventDefault();
   $('content').append(form,results);
   let data;
   try { data = await api('manage'); } catch (e) { $('notice').textContent = e.message; return; }
@@ -104,13 +106,14 @@ $('addTitle').onclick = async () => {
           action('Add to ' + libraries[lib],async () => {
             if (lib !== picker.select.value) return;
             const added = await api('manage',{action:'add',id:hit.ID,root:root.value,library:lib,track:track.value});
-            if (!form.isConnected) return;
+            if (!form.isConnected) return load();
             library = lib;
             offset = 0;
             $('tracked').value = $('search').value = '';
             dialog.close();
             await load();
             await detail(added.Title);
+            if (added.Notes?.length && $('detailName').textContent === added.Title.Name) $('notice').textContent = added.Notes.join(' ');
           }));
         results.append(line);
       }
@@ -140,10 +143,13 @@ function titleActions(panel,title,path) {
       }
       const line = element('div',null,'line bar');
       line.append(element('span',ep.Number + ' · ' + (ep.Name || 'Episode')));
-      if (data.linked[ep.ID]) line.append(element('small','Linked film'));
+      if (data.linked?.[ep.ID]) line.append(element('small','Linked film'));
       else line.append(action(ep.Tracked ? 'Stop tracking' : 'Track',async toggle => {
         await api(path,{action:'episodes',episodes:[ep.ID],tracked:!ep.Tracked});
-        ep.Tracked = !ep.Tracked;
+        const current = await api(path + '/episodes');
+        const saved = current.episodes?.find(row => row.ID === ep.ID);
+        if (!saved || current.linked?.[ep.ID] || saved.Tracked === ep.Tracked) throw new Error('Episode changed. Reopen Episodes to refresh.');
+        ep.Tracked = saved.Tracked;
         toggle.textContent = ep.Tracked ? 'Stop tracking' : 'Track';
       }));
       seasons.get(ep.Season).append(line);
