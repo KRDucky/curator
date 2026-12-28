@@ -6,6 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/KRDucky/curator/internal/jobs"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/google/uuid"
@@ -140,21 +143,62 @@ func (s *Service) ReviewUnmatched(ctx context.Context, id uuid.UUID, updated tim
 		}
 		return nil
 	}
+	return s.store.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		var entry Unmatched
+		err := tx.NewSelect().Model(&entry).Column("id").Where("id=? AND updated_at=?", id, updated).For("UPDATE").Scan(ctx)
+		if errors.Is(err, sql.ErrNoRows) {
+			return changed
+		}
+		if err != nil {
+			return err
+		}
+		_, err = jobs.Enqueue(ctx, tx, JobRetryUnmatched, retryPayload{ID: id, Updated: updated})
+		return err
+	})
+}
+
+type retryPayload struct {
+	ID      uuid.UUID
+	Updated time.Time
+}
+
+// A scan or dismissal while waiting in the queue supersedes the retry.
+func (s *Service) retryUnmatched(ctx context.Context, p retryPayload) error {
 	var entry Unmatched
-	err := s.store.db.NewSelect().Model(&entry).Where("id=? AND updated_at=?", id, updated).Scan(ctx)
+	err := s.store.db.NewSelect().Model(&entry).Where("id=? AND updated_at=?", p.ID, p.Updated).Scan(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
-		return changed
+		return nil
 	}
 	if err != nil {
 		return err
 	}
-	switch {
-	case entry.Kind == UnmatchedFolder:
-		_, err = s.QueueAdopt(ctx, entry.Path, entry.Library)
-	case entry.TitleID != uuid.Nil:
-		_, err = s.QueueRescanTitle(ctx, entry.TitleID)
-	default:
-		_, err = s.QueueScan(ctx, entry.RootFolderID)
+	if entry.Kind == UnmatchedFile {
+		if entry.TitleID != uuid.Nil {
+			_, err = s.RescanTitle(ctx, entry.TitleID)
+		} else {
+			_, err = s.ScanRootFolder(ctx, entry.RootFolderID)
+		}
+		return err
 	}
-	return err
+	forget := func() error {
+		_, e := s.store.db.NewDelete().Model((*Unmatched)(nil)).Where("id=? AND updated_at=?", p.ID, p.Updated).Exec(ctx)
+		return e
+	}
+	if _, err := os.Lstat(entry.Path); os.IsNotExist(err) {
+		if parent, e := os.Stat(filepath.Dir(entry.Path)); e == nil && parent.IsDir() {
+			return forget()
+		}
+		return refuse("the parent folder is unavailable; check the mount before retrying")
+	}
+	result, err := s.AdoptFolder(ctx, entry.Path, entry.Library)
+	if err != nil {
+		return err
+	}
+	if result.Existing && result.Title != nil {
+		if _, err := s.RescanTitle(ctx, result.Title.ID); err != nil {
+			return err
+		}
+		return forget()
+	}
+	return nil
 }

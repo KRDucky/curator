@@ -370,3 +370,32 @@ func TestUnmatchedReview(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestRetryMissingFolder(t *testing.T) {
+	f, s, _ := adoptFixture(t)
+	roots, err := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u := Unmatched{Path: filepath.Join(f.tv, "Moved"), Kind: UnmatchedFolder, Library: metadata.LibraryTV, RootFolderID: roots[0].ID, Reason: "not found"}
+	if err := putUnmatched(f.ctx, f.db.Bun, &u); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := f.lib.UnmatchedIn(f.ctx, metadata.LibraryTV)
+	if err != nil || len(rows) != 1 {
+		t.Fatal(rows, err)
+	}
+	p := retryPayload{ID: rows[0].ID, Updated: rows[0].UpdatedAt}
+	if err := s.retryUnmatched(f.ctx, retryPayload{ID: p.ID, Updated: p.Updated.Add(-time.Second)}); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := f.lib.UnmatchedCount(f.ctx); err != nil || n != 1 {
+		t.Fatal(n, err)
+	}
+	if err := s.retryUnmatched(f.ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := f.lib.UnmatchedCount(f.ctx); err != nil || n != 0 {
+		t.Fatal(n, err)
+	}
+}
