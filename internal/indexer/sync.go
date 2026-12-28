@@ -70,6 +70,9 @@ func (s *Store) CreateSource(ctx context.Context, n NewSource) (Source, error) {
 	if err != nil {
 		return Source{}, err
 	}
+	if strings.Contains(u, "?") {
+		return Source{}, fmt.Errorf("enter only the address of %s itself, without a ? and what follows", n.Kind.Name())
+	}
 	if n.Every == 0 {
 		n.Every = defaultEvery
 	}
@@ -261,7 +264,7 @@ func (c *Client) jackett(ctx context.Context, base, key string) ([]Indexer, erro
 	var out []Indexer
 	for _, i := range x.Indexers {
 		if !jackettID.MatchString(i.ID) || slices.ContainsFunc(out, func(o Indexer) bool { return o.RemoteID == i.ID }) {
-			return nil, f.fail(BadAnswer, "the list of indexers has an ID Curator can't use, or one twice: %q", clean(i.ID))
+			return nil, f.fail(BadAnswer, "the list of indexers has an ID Curator can't use, or one twice")
 		}
 		ix := Indexer{RemoteID: i.ID, Name: clean(i.Title), Protocol: profile.Torrent, URL: base + "/api/v2.0/indexers/" + i.ID + "/results/torznab/api", Settings: DefaultSettings()}
 		if ix.Name == "" {

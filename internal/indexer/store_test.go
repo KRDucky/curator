@@ -380,6 +380,29 @@ func TestFailedSyncChangesNothing(t *testing.T) {
 	}
 }
 
+// What a manager sends back may hold the key it was asked with.
+func TestSyncErrorKeepsTheKeyOut(t *testing.T) {
+	f := newFixture(t)
+	list := jackettList("x " + testKey)
+	s := jackett(t, &list)
+	src := must[Source](t)(f.store.CreateSource(t.Context(), NewSource{Kind: Jackett, URL: s.URL + "/jackett", Key: testKey}))
+	if _, err := f.Sync(t.Context(), src.ID); err == nil || strings.Contains(err.Error(), "s3cret") {
+		t.Errorf("error %v", err)
+	}
+	if got := must[[]Source](t)(f.store.Sources(t.Context())); got[0].CheckError == "" || strings.Contains(got[0].CheckError, "s3cret") {
+		t.Errorf("stored %q", got[0].CheckError)
+	}
+}
+
+func TestManagerURLHasNoQuery(t *testing.T) {
+	f := newFixture(t)
+	for _, u := range []string{"http://jackett:9117/?x=1", "http://jackett:9117/UI/Dashboard?", "http://jackett:9117?apikey=secret"} {
+		if _, err := f.store.CreateSource(t.Context(), NewSource{Kind: Jackett, URL: u}); err == nil || strings.Contains(err.Error(), "secret") {
+			t.Errorf("%s: %v", u, err)
+		}
+	}
+}
+
 func TestHydraIsTwoFeeds(t *testing.T) {
 	f := newFixture(t)
 	s := httptest.NewServer(answer(capsXML))
