@@ -45,6 +45,8 @@ func main() {
 func run(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("curator", flag.ContinueOnError)
 	fs.SetOutput(stderr)
+	migration := fs.String("migrate-library", "", "preview a Sonarr, Radarr or Scryer library from a JSON config file")
+	apply := fs.Bool("apply", false, "apply ready titles with -migrate-library")
 	showVersion := fs.Bool("version", false, "print the version and exit")
 	healthcheck := fs.Bool("healthcheck", false, "check the running server's /api/v1/health and exit 0 if healthy (used by the container HEALTHCHECK)")
 	if err := fs.Parse(args); err != nil {
@@ -55,6 +57,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 
+	if *migration != "" {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		if err := migrateLibrary(ctx, *migration, *apply, stdout, stderr); err != nil {
+			fmt.Fprintln(stderr, "migration:", err)
+			return 1
+		}
+		return 0
+	}
+	if *apply {
+		fmt.Fprintln(stderr, "-apply requires -migrate-library")
+		return 2
+	}
 	cfg, err := config.Load()
 	if err != nil {
 		fmt.Fprintf(stderr, "curator: invalid configuration:\n%v\n", err)
@@ -181,41 +196,7 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen fu
 // metadata service, registers their jobs and queues the recurring ones.
 // No HTTP endpoints use the service yet.
 func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *jobs.Runner, log *slog.Logger) error {
-	ua := "Curator/" + Version()
-	tm, err := tmdb.New(tmdb.Config{Keys: keys, UserAgent: ua, Log: log})
-	if err != nil {
-		return err
-	}
-	tv, err := tvdb.New(tvdb.Config{Keys: keys, UserAgent: ua, Log: log})
-	if err != nil {
-		return err
-	}
-	al, err := anilist.New(anilist.Config{UserAgent: ua, Log: log})
-	if err != nil {
-		return err
-	}
-	lists, err := animelists.New(animelists.Config{UserAgent: ua, Log: log})
-	if err != nil {
-		return err
-	}
-	maps := mappings.New(mappings.Config{DB: d, Fetch: lists, Log: log})
-	if err := maps.Load(ctx); err != nil {
-		return err
-	}
-	metaStore := metadata.NewStore(d)
-	libStore := library.NewStore(d)
-	// A library title follows its metadata item when two items merge.
-	metaStore.OnMerge(libStore.FollowMerge)
-	svc, err := metadata.NewService(metadata.ServiceConfig{
-		Store: metaStore, Keys: keys,
-		TMDB: tm, TVDB: tv, AniList: al, Anime: maps, Log: log,
-	})
-	if err != nil {
-		return err
-	}
-	lib, err := library.NewService(library.ServiceConfig{
-		Store: libStore, Metadata: svc, Items: metaStore, Anime: maps, Log: log,
-	})
+	svc, lib, maps, err := metadataServices(ctx, d, keys, log)
 	if err != nil {
 		return err
 	}
@@ -298,4 +279,46 @@ func checkHealth(url string, stderr io.Writer) int {
 		return 1
 	}
 	return 0
+}
+
+func metadataServices(ctx context.Context, d *db.DB, keys *secrets.Store, log *slog.Logger) (*metadata.Service, *library.Service, *mappings.Mappings, error) {
+	ua := "Curator/" + Version()
+	tm, err := tmdb.New(tmdb.Config{Keys: keys, UserAgent: ua, Log: log})
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	tv, err := tvdb.New(tvdb.Config{Keys: keys, UserAgent: ua, Log: log})
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	al, err := anilist.New(anilist.Config{UserAgent: ua, Log: log})
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	lists, err := animelists.New(animelists.Config{UserAgent: ua, Log: log})
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	maps := mappings.New(mappings.Config{DB: d, Fetch: lists, Log: log})
+	if err := maps.Load(ctx); err != nil {
+		return nil, nil, nil, err
+	}
+	metaStore := metadata.NewStore(d)
+	libStore := library.NewStore(d)
+	// A library title follows its metadata item when two items merge.
+	metaStore.OnMerge(libStore.FollowMerge)
+	svc, err := metadata.NewService(metadata.ServiceConfig{
+		Store: metaStore, Keys: keys,
+		TMDB: tm, TVDB: tv, AniList: al, Anime: maps, Log: log,
+	})
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	lib, err := library.NewService(library.ServiceConfig{
+		Store: libStore, Metadata: svc, Items: metaStore, Anime: maps, Log: log,
+	})
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return svc, lib, maps, nil
 }

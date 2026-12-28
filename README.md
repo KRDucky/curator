@@ -2,7 +2,7 @@
 
 A self-hosted media manager for **TV, Anime, Movies and Anime Movies**: one app in place of Sonarr and Radarr, rebuilt from scratch with pyMedusa as inspiration.
 
-Status: **milestone 1** (server skeleton: config, database, job queue, health check, container; see `docs/BUILD-PLAN.md`). Nothing to manage media with yet.
+**In development.** You can [preview and import an existing library](docs/MIGRATE.md) from Sonarr, Radarr or Scryer using the container command. The browser screens are prototypes and the full automated download workflow is still in progress.
 
 - `docs/DESIGN.md`: architecture and feature spec
 - `CLAUDE.md`: instructions for Claude Code

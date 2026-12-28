@@ -1,0 +1,230 @@
+// Package migrate reads library inventories without modifying the source.
+package migrate
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"path"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/KRDucky/curator/internal/metadata"
+)
+
+type Source struct {
+	ImportProfiles bool
+	ImportHistory  bool
+	App            string
+	URL            string
+	Roots          map[string]string
+	Library        metadata.Library
+}
+
+type Entry struct {
+	SourceID   int
+	Episodes   []Episode `json:"-"`
+	Name       string
+	Year       int
+	Library    metadata.Library
+	IDs        []metadata.ID
+	Monitored  bool
+	Profile    string
+	SourcePath string
+	Root       string
+	Folder     string
+	Problem    string
+}
+
+var sourceClient = &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+
+const maxResponse = 128 << 20
+
+// The source only receives GET requests and the fixed Scryer inventory query.
+// Redirects must never forward an API key, including to another LAN service.
+func (s Source) fetch(ctx context.Context, key, endpoint string, body []byte, out any) error {
+	u, err := url.Parse(s.URL)
+	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return errors.New("use an HTTP or HTTPS base URL without credentials, query or fragment")
+	}
+	if strings.TrimSpace(key) == "" {
+		return errors.New("set CURATOR_MIGRATION_KEY to the source API key")
+	}
+	client := sourceClient
+
+	method := http.MethodGet
+	if body != nil {
+		method = http.MethodPost
+	}
+	route, query, _ := strings.Cut(endpoint, "?")
+	target := u.JoinPath(route)
+	target.RawQuery = query
+	req, err := http.NewRequestWithContext(ctx, method, target.String(), bytes.NewReader(body))
+	if err != nil {
+		return errors.New("invalid source address")
+	}
+	if s.App == "scryer" {
+		req.Header.Set("Authorization", "Bearer "+key)
+		req.Header.Set("Content-Type", "application/json")
+	} else {
+		req.Header.Set("X-Api-Key", key)
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return errors.New("could not reach source, check URL, TLS and timeout")
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return fmt.Errorf("source returned HTTP %d for %s", resp.StatusCode, endpoint)
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxResponse+1))
+	if err != nil || len(data) > maxResponse {
+		return errors.New("source response incomplete or over 128 MiB")
+	}
+	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) || json.Unmarshal(data, out) != nil {
+		return errors.New("unexpected source response, check the API base path and version")
+	}
+	return nil
+}
+func Inventory(ctx context.Context, s Source, key string) ([]Entry, error) {
+	var rows []Entry
+	switch s.App {
+	case "sonarr", "radarr":
+		endpoint := "api/v3/series"
+		if s.App == "radarr" {
+			endpoint = "api/v3/movie"
+		}
+		var titles []struct {
+			Title, Path, SeriesType, ImdbID            string
+			ID, Year, TmdbID, TvdbID, QualityProfileID int
+			Monitored                                  bool
+		}
+		if err := s.fetch(ctx, key, endpoint, nil, &titles); err != nil {
+			return nil, err
+		}
+		used := map[int]bool{}
+		for _, t := range titles {
+			if t.ID <= 0 || used[t.ID] {
+				return nil, errors.New("missing or repeated source title ID")
+			}
+			used[t.ID] = true
+			e := Entry{SourceID: t.ID, Name: t.Title, Year: t.Year, SourcePath: t.Path, Monitored: t.Monitored, Profile: strconv.Itoa(t.QualityProfileID), Library: metadata.LibraryTV}
+			if s.App == "radarr" {
+				e.Library = metadata.LibraryMovies
+			} else if t.SeriesType == "anime" {
+				e.Library = metadata.LibraryAnime
+			}
+			if t.TvdbID > 0 {
+				e.IDs = append(e.IDs, metadata.ID{Provider: metadata.TVDB, Value: strconv.Itoa(t.TvdbID)})
+			}
+			if t.TmdbID > 0 {
+				e.IDs = append(e.IDs, metadata.ID{Provider: metadata.TMDB, Value: strconv.Itoa(t.TmdbID)})
+			}
+			if t.ImdbID != "" {
+				e.IDs = append(e.IDs, metadata.ID{Provider: metadata.IMDb, Value: t.ImdbID})
+			}
+			rows = append(rows, e)
+		}
+	case "scryer":
+		seen := map[string]bool{}
+		for {
+			body, _ := json.Marshal(map[string]any{"query": inventoryQuery, "variables": map[string]int{"offset": len(rows)}})
+			var result struct {
+				Errors []json.RawMessage
+				Data   struct {
+					Titles *struct {
+						HasMore bool
+						Items   []scryerTitle
+					}
+				}
+			}
+			if err := s.fetch(ctx, key, "graphql", body, &result); err != nil {
+				return nil, err
+			}
+			page := result.Data.Titles
+			if len(result.Errors) > 0 || page == nil || page.Items == nil {
+				return nil, errors.New("could not read Scryer inventory, check key permissions and GraphQL schema")
+			}
+			for _, t := range page.Items {
+				if t.ID == "" || seen[t.ID] {
+					return nil, errors.New("received a missing or repeated title ID, retry outside library edits")
+				}
+				seen[t.ID] = true
+				rows = append(rows, t.entry())
+			}
+			if !page.HasMore {
+				break
+			}
+			if len(page.Items) == 0 || len(rows) >= 500000 {
+				return nil, errors.New("pagination for Scryer stalled or exceeded 500000 titles")
+			}
+		}
+	default:
+		return nil, errors.New("source app must be sonarr, radarr or scryer")
+	}
+	return rows, nil
+}
+
+const inventoryQuery = `query CuratorInventory($offset: Int!) {
+ titles(offset:$offset,limit:50) {
+  hasMore
+  items { id name year facet monitored qualityProfileId rootFolderPath
+   externalIds { source kind value } mediaFiles { filePath } }
+ }
+}`
+
+type scryerTitle struct {
+	ID, Name, Facet, QualityProfileID, RootFolderPath string
+	Year                                              int
+	Monitored                                         bool
+	ExternalIDs                                       []struct{ Source, Kind, Value string }
+	MediaFiles                                        []struct{ FilePath string }
+}
+
+func (t scryerTitle) entry() Entry {
+	e := Entry{Name: t.Name, Year: t.Year, Profile: t.QualityProfileID, Monitored: t.Monitored}
+	switch strings.ToLower(t.Facet) {
+	case "movie", "movies":
+		e.Library = metadata.LibraryMovies
+	case "series", "tv":
+		e.Library = metadata.LibraryTV
+	case "anime":
+		e.Library = metadata.LibraryAnime
+	case "anime_movie", "anime_movies":
+		e.Library = metadata.LibraryAnimeMovies
+	default:
+		e.Problem = "unknown Scryer media facet"
+		return e
+	}
+	for _, x := range t.ExternalIDs {
+		kind := strings.ToLower(x.Kind)
+		if kind != "" && kind != "title" && kind != "anime" && kind != string(e.Library.Kind()) {
+			continue
+		}
+		id := metadata.ID{Provider: metadata.Provider(strings.ToLower(x.Source)), Value: x.Value}
+		if id.Check() == nil {
+			e.IDs = append(e.IDs, id)
+		}
+	}
+	root := strings.TrimRight(strings.ReplaceAll(t.RootFolderPath, "\\", "/"), "/")
+	for _, f := range t.MediaFiles {
+		p := strings.ReplaceAll(f.FilePath, "\\", "/")
+		rel, ok := strings.CutPrefix(p, root+"/")
+		folder, _, nested := strings.Cut(rel, "/")
+		if root == "" || !ok || !nested || path.Clean(p) != p || folder == "" || e.SourcePath != "" && e.SourcePath != root+"/"+folder {
+			e.Problem = "Scryer files do not identify one title folder below the root"
+			return e
+		}
+		e.SourcePath = root + "/" + folder
+	}
+	if e.SourcePath == "" {
+		e.Problem = "Scryer has no visible media file to identify the title folder"
+	}
+	return e
+}

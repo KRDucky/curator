@@ -1,0 +1,246 @@
+package migrate
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"github.com/KRDucky/curator/internal/library"
+	"github.com/KRDucky/curator/internal/metadata"
+	"github.com/KRDucky/curator/internal/parser"
+)
+
+// Plan resolves only explicitly mapped roots. A source cannot grant itself
+// access to a directory by returning an arbitrary absolute path.
+func Plan(s Source, rows []Entry) error {
+	if s.Library != "" && !slices.Contains(metadata.Libraries, s.Library) {
+		return errors.New("unknown destination library")
+	}
+	roots := map[string]string{}
+	for from, to := range s.Roots {
+		from = strings.TrimRight(strings.ReplaceAll(from, "\\", "/"), "/")
+		clean, err := library.CleanFolder(to)
+		if from == "" || roots[from] != "" || err != nil || clean == "/" {
+			return fmt.Errorf("invalid or repeated root mapping %q", from)
+		}
+		roots[from] = clean
+	}
+	seen := map[string]int{}
+	for i := range rows {
+		e := &rows[i]
+		if e.Problem != "" {
+			continue
+		}
+		if s.Library != "" {
+			if s.Library.Kind() != e.Library.Kind() {
+				e.Problem = "library kind does not match"
+				continue
+			}
+			e.Library = s.Library
+		}
+		p := strings.ReplaceAll(e.SourcePath, "\\", "/")
+		longest := ""
+		for from, to := range roots {
+			if strings.HasPrefix(p, from+"/") && len(from) > len(longest) {
+				longest = from
+				e.Root = to
+			}
+		}
+		if longest == "" {
+			e.Problem = "map this source root to its mounted Curator folder"
+			continue
+		}
+		folder, err := library.CleanFolder(e.Root + p[len(longest):])
+		if err != nil || folder == e.Root {
+			e.Problem = "invalid title folder"
+			continue
+		}
+		e.Folder = folder
+		conf := library.NewConfiner(e.Root)
+		resolved, err := conf.Check(folder)
+		root, rootErr := conf.Check(e.Root)
+		if err != nil || rootErr != nil || resolved == root {
+			e.Problem = "folder escapes its mapped root or root is unavailable"
+			continue
+		}
+		st, err := os.Stat(resolved)
+		if err != nil || !st.IsDir() {
+			e.Problem = "title folder is missing or not mounted"
+			continue
+		}
+		keys := []string{"path:" + resolved}
+		for _, id := range e.IDs {
+			keys = append(keys, string(e.Library.Kind())+":"+id.String())
+		}
+		for _, k := range keys {
+			if j, ok := seen[k]; ok && j != i {
+				rows[j].Problem = "duplicate folder or identity: " + k
+				e.Problem = rows[j].Problem
+			} else {
+				seen[k] = i
+			}
+		}
+		if e.Problem == "" {
+			e.Problem = e.validate()
+		}
+	}
+	return nil
+}
+
+func (e Entry) validate() string {
+	if strings.TrimSpace(e.Name) == "" {
+		return "source title has no name"
+	}
+	used := map[metadata.Provider]string{}
+	for _, id := range e.IDs {
+		v := id.Value
+		if id.Provider == metadata.IMDb {
+			v = strings.TrimPrefix(v, "tt")
+		}
+		n, err := strconv.ParseUint(v, 10, 63)
+		if id.Check() != nil || err != nil || n == 0 {
+			return "invalid provider ID: " + id.String()
+		}
+		if old := used[id.Provider]; old != "" && old != id.Value {
+			return "multiple IDs for " + string(id.Provider) + " require review"
+		}
+		used[id.Provider] = id.Value
+	}
+	if e.primary().Value == "" {
+		return "no supported metadata source for this title"
+	}
+	tags, err := parser.ExtractIDs(filepath.Base(e.Folder))
+	if err != nil {
+		return "could not verify folder IDs"
+	}
+	for _, tag := range tags {
+		if used[metadata.Provider(tag.Provider)] != tag.Value {
+			return "folder ID disagrees with or is absent from the source: " + tag.String()
+		}
+	}
+	return ""
+}
+
+func (e Entry) primary() metadata.ID {
+	order := []metadata.Provider{metadata.TVDB, metadata.TMDB, metadata.AniList}
+	if e.Library.Kind() == metadata.Movie {
+		order = []metadata.Provider{metadata.TMDB, metadata.AniList, metadata.TVDB}
+	}
+	for _, p := range order {
+		for _, id := range e.IDs {
+			if id.Provider == p {
+				return id
+			}
+		}
+	}
+	return metadata.ID{}
+}
+
+type Outcome struct {
+	Added   bool      `json:",omitempty"`
+	TitleID uuid.UUID `json:",omitzero"`
+	Entry
+	Status string
+	Counts library.FileCounts
+	Notes  []string
+}
+
+// Apply never changes an existing title's monitoring or moves files.
+// A second run can safely resume an interrupted initial file scan.
+func Apply(ctx context.Context, lib *library.Service, meta library.Metadata, e Entry) (out Outcome) {
+	out.Entry = e
+	out.Status = "review"
+	if e.Problem != "" {
+		return
+	}
+	fail := func(err error) Outcome { out.Problem = err.Error(); return out }
+	if e.Root == "" || e.Root == "/" || !strings.HasPrefix(e.Folder, e.Root+"/") {
+		return fail(errors.New("unmapped folder"))
+	}
+	if problem := e.validate(); problem != "" {
+		return fail(errors.New(problem))
+	}
+	conf := library.NewConfiner(e.Root)
+	resolved, err := conf.Check(e.Folder)
+	if err != nil {
+		return fail(err)
+	}
+	if root, err := conf.Check(e.Root); err != nil || root == resolved {
+		return fail(errors.New("title folder resolves to the library root"))
+	}
+	if st, err := os.Stat(resolved); err != nil || !st.IsDir() {
+		return fail(errors.New("title folder disappeared"))
+	}
+	store := lib.Store()
+	title, err := store.TitleByPath(ctx, e.Folder)
+	if err == nil {
+		if title.Library != e.Library || !slices.Contains(e.IDs, title.Source()) {
+			return fail(errors.New("folder already belongs to a different library or provider identity"))
+		}
+		out.Status = "existing"
+	} else if !errors.Is(err, library.ErrNoTitle) {
+		return fail(err)
+	} else {
+		id := e.primary()
+		item, _, err := meta.Get(ctx, e.Library.Kind(), id)
+		if err != nil {
+			return fail(err)
+		}
+		for _, other := range e.IDs {
+			if item.Has(other) {
+				continue
+			}
+			for _, known := range item.IDs {
+				if known.Provider == other.Provider && known.Provider.OnePerTitle(e.Library.Kind()) {
+					return fail(fmt.Errorf("metadata disagrees with %s", other))
+				}
+			}
+			out.Notes = append(out.Notes, "provider did not corroborate "+other.String())
+		}
+		roots, err := store.RootFolders(ctx)
+		if err != nil {
+			return fail(err)
+		}
+		if !slices.ContainsFunc(roots, func(r library.RootFolder) bool { return r.Path == e.Root }) {
+			if _, err := store.AddRootFolder(ctx, e.Library, e.Root, false); err != nil {
+				return fail(err)
+			}
+		}
+		track := library.TrackNone
+		if e.Monitored {
+			track = library.TrackAll
+		}
+		add, err := lib.Add(ctx, library.AddRequest{Library: e.Library, ID: id, Folder: e.Folder, Track: track})
+		if err != nil {
+			return fail(err)
+		}
+		out.Notes = append(out.Notes, add.Notes...)
+		title = add.Title
+		if e.Episodes != nil {
+			if err := restoreMonitoring(ctx, store, title, e.Episodes); err != nil {
+				out.Problem = err.Error()
+			}
+		}
+		out.Status = "added"
+		out.Added = true
+	}
+	out.TitleID = title.ID
+	scan, err := lib.RescanTitle(ctx, title.ID)
+	if err != nil {
+		out.Status = "scan failed"
+		return fail(err)
+	}
+	out.Counts = scan.FileCounts
+	out.Notes = append(out.Notes, scan.Notes...)
+	if scan.Unmatched > 0 {
+		out.Problem += " some files require review"
+	}
+	return out
+}
