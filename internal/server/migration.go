@@ -1,9 +1,12 @@
 package server
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"github.com/uptrace/bun"
 	"net/http"
 	"strings"
 
@@ -60,12 +63,21 @@ func (a *Application) migration(w http.ResponseWriter, r *http.Request) error {
 	if err := send(map[string]any{"total": len(batch.Entries), "profiles": len(batch.Catalog.Profiles), "formats": len(batch.Catalog.Formats)}); err != nil {
 		return nil
 	}
+	processed := 0
 	summary, err := batch.Run(r.Context(), req.Key, target, a.lib, a.Meta, func(out migrate.Outcome) error {
+		processed++
 		return send(map[string]any{"row": out})
 	})
 	if err != nil {
 		if r.Context().Err() == nil {
-			_ = send(map[string]string{"error": "Import interrupted. Check the source and existing profiles, then preview again."})
+			message := "Could not save profiles. Check the profile settings and preview again."
+			var conflict *migrate.Conflict
+			if errors.As(err, &conflict) {
+				message = conflict.Reason
+			} else if processed == len(batch.Entries) && req.Source.ImportHistory {
+				message = "Title processing finished. History import stopped. Retry during a quiet period to finish history."
+			}
+			_ = send(map[string]string{"error": message})
 		}
 		return nil
 	}
@@ -80,13 +92,22 @@ func (a *Application) providers(w http.ResponseWriter, r *http.Request) error {
 		if !input(w, r, &values) {
 			return nil
 		}
-		for _, name := range names {
-			if value := strings.TrimSpace(values[name]); value != "" {
-				if err := a.Keys.Set(r.Context(), name, value); err != nil {
-					problem(w, 422, "Could not save "+string(name)+". Check configuration and environment overrides.")
-					return nil
+		var failed secrets.Name
+		err := a.db.Bun.RunInTx(r.Context(), nil, func(ctx context.Context, tx bun.Tx) error {
+			keys := a.Keys.With(tx)
+			for _, name := range names {
+				if value := strings.TrimSpace(values[name]); value != "" {
+					if err := keys.Set(ctx, name, value); err != nil {
+						failed = name
+						return err
+					}
 				}
 			}
+			return nil
+		})
+		if err != nil {
+			problem(w, 422, "Provider keys were not updated. Check the supplied values for "+string(failed)+".")
+			return nil
 		}
 	}
 	statuses := map[secrets.Name]secrets.Source{}

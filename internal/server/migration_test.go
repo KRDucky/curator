@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -11,7 +12,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/KRDucky/curator/internal/db/dbtest"
 	"github.com/KRDucky/curator/internal/migrate"
+	"github.com/KRDucky/curator/internal/secrets"
 )
 
 func TestChangedInventoryNeedsPreview(t *testing.T) {
@@ -61,5 +64,24 @@ func TestChangedInventoryNeedsPreview(t *testing.T) {
 	source.ImportHistory = true
 	if w := send(revision); w.Code != 409 {
 		t.Fatal(w.Code, w.Body)
+	}
+}
+
+func TestProviderSaveIsAtomic(t *testing.T) {
+	d := dbtest.Migrated(t)
+	a := NewApplication(d, nil, nil)
+	keys, err := secrets.New(d.Bun, make([]byte, 32), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.Keys = keys
+	payload, _ := json.Marshal(map[secrets.Name]string{secrets.TMDBAPIKey: "first", secrets.TVDBAPIKey: "bad\nkey"})
+	r := httptest.NewRequest("POST", "/api/v1/providers", strings.NewReader(string(payload)))
+	w := httptest.NewRecorder()
+	if err := a.providers(w, r); err != nil || w.Code != 422 {
+		t.Fatal(w.Code, err)
+	}
+	if _, _, err := keys.Get(t.Context(), secrets.TMDBAPIKey); !errors.Is(err, secrets.ErrNotSet) {
+		t.Fatal("first key was not rolled back", err)
 	}
 }
