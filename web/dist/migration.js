@@ -103,7 +103,7 @@ $('guide').onclick = () => {
   form.oninput = invalidate;
   add.onclick = () => { mapping(); invalidate(); };
   mapping();
-  form.append(element('p','Media stays in place. Use an address reachable from Curator. Your source API key is used only for this import.'),
+  form.append(element('p','Media stays in place. After import starts, closing the tab loses the report but the import continues. Restarting Curator interrupts it. Use an address reachable from Curator. Your source API key is used only for this import.'),
     sourceLabel,url.label,key.label,roots,add,profiles.label,history.label,anime.label,preview);
   report.append(progress,details,apply,download);
   $('content').append(form,report);
