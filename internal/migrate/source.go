@@ -28,20 +28,21 @@ type Source struct {
 }
 
 type Entry struct {
-	RootLibrary metadata.Library
-	MixedRoot   bool
-	SourceID    int
-	Episodes    []Episode `json:"-"`
-	Name        string
-	Year        int
-	Library     metadata.Library
-	IDs         []metadata.ID
-	Monitored   bool
-	Profile     string
-	SourcePath  string
-	Root        string
-	Folder      string
-	Problem     string
+	episodeError string
+	RootLibrary  metadata.Library
+	MixedRoot    bool
+	SourceID     int
+	Episodes     []Episode `json:"-"`
+	Name         string
+	Year         int
+	Library      metadata.Library
+	IDs          []metadata.ID
+	Monitored    bool
+	Profile      string
+	SourcePath   string
+	Root         string
+	Folder       string
+	Problem      string
 }
 
 var sourceClient = &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
