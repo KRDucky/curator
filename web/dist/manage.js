@@ -1,0 +1,155 @@
+'use strict';
+
+function libraryPicker() {
+  const label = element('label','Library');
+  const select = element('select');
+  for (const [key,name] of Object.entries(libraries)) if (key) select.add(new Option(name,key));
+  select.value = library || 'tv';
+  label.append(select);
+  return {label,select};
+}
+
+function action(label, fn) {
+  const button = element('button',label);
+  button.type = 'button';
+  button.onclick = async () => {
+    button.disabled = true;
+    try { await fn(button); }
+    catch (e) { $('notice').textContent = e.message; }
+    finally { button.disabled = false; }
+  };
+  return button;
+}
+
+$('roots').onclick = async () => {
+  openPanel('Root folders');
+  const page = element('div',null,'stack');
+  $('content').append(page);
+  const picker = libraryPicker();
+  const path = field('Folder inside Curator','text','/data/tv');
+  const roots = element('section');
+  const jobs = element('section');
+  async function refresh() {
+    const data = await api('manage');
+    roots.replaceChildren();
+    jobs.replaceChildren();
+    for (const root of data.roots || []) {
+      const scan = action('Adopt folders', async () => {
+        await api('manage',{action:'scan',root:root.ID,library:root.Library});
+        $('notice').textContent = 'Scan queued. Refresh to see its status.';
+        await refresh();
+      });
+      const line = element('div',null,'line bar');
+      line.append(element('span',libraries[root.Library] + ' · ' + root.Path),scan);
+      roots.append(line);
+    }
+    if (!data.roots?.length) roots.append(element('p','No root folders yet.'));
+    for (const job of data.jobs || []) jobs.append(element('p',job.Kind + ' · ' + job.State + (job.LastError ? ' · ' + job.LastError : ''),'line'));
+  }
+  page.append(element('p','Add a mounted folder. Adopt folders checks the titles inside it and records matching files in place.'),
+    roots,picker.label,path.label,action('Add root folder',async () => {
+      await api('manage',{action:'root',library:picker.select.value,path:path.input.value});
+      path.input.value = '';
+      $('notice').textContent = 'Folder added.';
+      await refresh();
+    }),jobs,action('Refresh',async () => { await refresh(); await load(); }));
+  try { await refresh(); } catch (e) { $('notice').textContent = e.message; }
+};
+
+$('addTitle').onclick = async () => {
+  openPanel('Add title');
+  const picker = libraryPicker();
+  const query = field('Title or provider ID','search','Name or tmdb:123');
+  query.input.required = true;
+  const rootLabel = element('label','Root folder');
+  const root = element('select');
+  rootLabel.append(root);
+  const trackLabel = element('label','Track');
+  const track = element('select');
+  for (const [key,label] of Object.entries({all:'All',none:'None',future:'Future episodes',first_season:'First season'})) track.add(new Option(label,key));
+  trackLabel.append(track);
+  const search = element('button','Search','primary');
+  const form = element('form');
+  const results = element('section');
+  form.append(picker.label,rootLabel,trackLabel,query.label,search);
+  $('content').append(form,results);
+  let data;
+  try { data = await api('manage'); } catch (e) { $('notice').textContent = e.message; return; }
+  function selectLibrary() {
+    root.replaceChildren();
+    results.replaceChildren();
+    track.value = 'all';
+    track.options[2].disabled = track.options[3].disabled = picker.select.value.includes('movies');
+    for (const folder of data.roots || []) if (folder.Library === picker.select.value) root.add(new Option(folder.Path,folder.ID));
+    search.disabled = !root.value;
+    $('notice').textContent = search.disabled ? 'Add a root for this library in Folders first.' : '';
+  }
+  picker.select.onchange = selectLibrary;
+  selectLibrary();
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (!root.value) return;
+    const lib = picker.select.value;
+    results.replaceChildren();
+    search.disabled = picker.select.disabled = true;
+    $('notice').textContent = 'Searching metadata providers…';
+    try {
+      const matches = await api('manage',{action:'search',library:lib,query:query.input.value});
+      if (!form.isConnected) return;
+      $('notice').textContent = matches.Results?.length ? 'Choose the matching provider result.' : 'No results. Check the spelling and provider keys.';
+      for (const hit of matches.Results || []) {
+        const line = element('section',null,'line stack');
+        line.append(element('b',hit.Name + (hit.Year ? ' (' + hit.Year + ')' : '')),
+          element('small',hit.ID.Provider.toUpperCase() + ' · ' + hit.ID.Value),element('p',hit.Overview),
+          action('Add to ' + libraries[lib],async () => {
+            if (lib !== picker.select.value) return;
+            const added = await api('manage',{action:'add',id:hit.ID,root:root.value,library:lib,track:track.value});
+            if (!form.isConnected) return;
+            library = lib;
+            offset = 0;
+            $('tracked').value = $('search').value = '';
+            dialog.close();
+            await load();
+            await detail(added.Title);
+          }));
+        results.append(line);
+      }
+      for (const skip of matches.Skipped || []) results.append(element('p',skip.Provider + ' · ' + skip.Reason,'line'));
+    } catch (e) { $('notice').textContent = e.message; }
+    finally { search.disabled = picker.select.disabled = false; }
+  };
+};
+
+function titleActions(panel,title,path) {
+  const group = element('div',null,'bar');
+  const episodes = element('section');
+  group.append(action('Rescan files',async () => {
+    await api(path,{action:'rescan'});
+    $('notice').textContent = 'Rescan queued. Check Folders for progress.';
+  }));
+  if (title.Kind === 'series') group.append(action('Episodes',async button => {
+    if (episodes.children.length) { episodes.replaceChildren(); button.textContent = 'Episodes'; return; }
+    const data = await api(path + '/episodes');
+    const seasons = new Map();
+    for (const ep of data.episodes || []) {
+      if (!seasons.has(ep.Season)) {
+        const section = element('details');
+        section.append(element('summary',ep.Season ? 'Season ' + ep.Season : 'Specials'));
+        seasons.set(ep.Season,section);
+        episodes.append(section);
+      }
+      const line = element('div',null,'line bar');
+      line.append(element('span',ep.Number + ' · ' + (ep.Name || 'Episode')));
+      if (data.linked[ep.ID]) line.append(element('small','Linked film'));
+      else line.append(action(ep.Tracked ? 'Stop tracking' : 'Track',async toggle => {
+        await api(path,{action:'episodes',episodes:[ep.ID],tracked:!ep.Tracked});
+        ep.Tracked = !ep.Tracked;
+        toggle.textContent = ep.Tracked ? 'Stop tracking' : 'Track';
+      }));
+      seasons.get(ep.Season).append(line);
+    }
+    if (!seasons.size) episodes.append(element('p','No episodes recorded.'));
+    button.textContent = 'Hide episodes';
+  }));
+  panel.append(group,episodes);
+}

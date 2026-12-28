@@ -1,0 +1,108 @@
+package server
+
+import (
+	"net/http"
+	"slices"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"github.com/KRDucky/curator/internal/library"
+	"github.com/KRDucky/curator/internal/metadata"
+)
+
+func (a *Application) manage(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+	store := a.lib.Store()
+	if r.Method == "GET" || r.Method == "HEAD" {
+		roots, err := store.RootFolders(ctx)
+		if err != nil {
+			return err
+		}
+		var recent []struct{ Kind, State, LastError string }
+		err = a.db.Bun.NewRaw(`SELECT kind,state,coalesce(last_error,'') AS last_error FROM jobs WHERE kind IN ('library.scan','library.rescan-title','library.adopt') ORDER BY created_at DESC LIMIT 8`).Scan(ctx, &recent)
+		if err != nil {
+			return err
+		}
+		writeJSON(w, 200, map[string]any{"roots": roots, "jobs": recent})
+		return nil
+	}
+	var in struct {
+		Action, Query, Path string
+		Library             metadata.Library
+		Root                uuid.UUID
+		ID                  metadata.ID
+		Track               library.TrackMode
+	}
+	if !input(w, r, &in) {
+		return nil
+	}
+	if !slices.Contains(metadata.Libraries, in.Library) {
+		problem(w, 400, "Choose a library.")
+		return nil
+	}
+	var result any
+	var err error
+	switch in.Action {
+	case "root":
+		result, err = store.AddRootFolder(ctx, in.Library, in.Path, false)
+	case "search":
+		query := strings.TrimSpace(in.Query)
+		if query == "" || len(query) > 500 {
+			problem(w, 400, "Enter a title or provider ID.")
+			return nil
+		}
+		result, err = a.Meta.Search(ctx, in.Library, query, 0)
+	case "add", "scan":
+		roots, e := store.RootFolders(ctx, in.Library)
+		if e != nil {
+			return e
+		}
+		if !slices.ContainsFunc(roots, func(root library.RootFolder) bool { return root.ID == in.Root }) {
+			problem(w, 422, "Choose a root in this library.")
+			return nil
+		}
+		if in.Action == "scan" {
+			result, err = a.lib.QueueScan(ctx, in.Root)
+		} else {
+			if in.ID.Check() != nil || !slices.Contains(metadata.SearchProviders, in.ID.Provider) {
+				problem(w, 400, "Choose a provider result.")
+				return nil
+			}
+			result, err = a.lib.Add(ctx, library.AddRequest{Library: in.Library, RootFolder: in.Root, ID: in.ID, Track: in.Track, Choose: true})
+		}
+	default:
+		problem(w, 400, "Unknown library action.")
+		return nil
+	}
+	if refusal, ok := library.IsRefused(err); ok {
+		problem(w, 422, refusal.Reason)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	writeJSON(w, 200, result)
+	return nil
+}
+
+func (a *Application) episodeList(w http.ResponseWriter, r *http.Request) error {
+	title, ok, err := a.title(w, r)
+	if !ok {
+		return err
+	}
+	episodes, err := a.lib.Store().Episodes(r.Context(), title.ID)
+	if err != nil {
+		return err
+	}
+	films, err := a.lib.Store().LinkedFilms(r.Context(), title.ID)
+	if err != nil {
+		return err
+	}
+	linked := map[uuid.UUID]bool{}
+	for _, film := range films {
+		linked[film.EpisodeID] = film.Linked
+	}
+	writeJSON(w, 200, map[string]any{"episodes": episodes, "linked": linked})
+	return nil
+}

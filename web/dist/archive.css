@@ -68,3 +68,7 @@ input[type=checkbox]{width:19px;min-height:19px;accent-color:var(--accent)}
 .results{max-height:34dvh;overflow:auto;margin:10px 0}
 #content section button{margin:4px}
 @media(max-width:520px){.mapping{grid-template-columns:minmax(0,1fr)}#library>.bar{flex-wrap:wrap}#library>.bar .bar{gap:6px;flex-wrap:wrap}}
+.stack{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.bar button{flex:none}
+summary{cursor:pointer;padding:12px 0;font-weight:600}
+@media(max-width:720px){#library>.bar,.bar{flex-wrap:wrap}#library>.bar>.bar{gap:6px}#library>.bar button{padding:8px 10px}}
