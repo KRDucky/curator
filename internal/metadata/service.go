@@ -212,7 +212,7 @@ func (s *Service) unusable(ctx context.Context, p Provider) (string, error) {
 		return "", err
 	}
 	if src == secrets.NotSet {
-		return fmt.Sprintf("%s: needs a key — Settings → Metadata providers, or set %s", p.Name(), n.EnvVar()), nil
+		return fmt.Sprintf("%s: needs a key — Settings → Provider keys, or set %s", p.Name(), n.EnvVar()), nil
 	}
 	return "", nil
 }
