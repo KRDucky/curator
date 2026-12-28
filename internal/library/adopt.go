@@ -101,7 +101,17 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	if !match.Found {
 		return unmatched(match.Reason, cands, read)
 	}
-	added, err := s.Add(ctx, AddRequest{Library: lib, ID: match.ID, Folder: dir, Track: TrackAll})
+	if match.ByName && lib.Kind() == metadata.Series && !match.ID.Provider.OnePerTitle(metadata.Series) {
+		src, _, err := s.chooseSource(ctx, lib, match.ID, match.same, metadata.ID{})
+		if err != nil {
+			return res, err
+		}
+		if s.laterPart(match.ID, src) {
+			return unmatched(fmt.Sprintf("%s is a later part of a series at %s, so its episode numbers may count from there; pick the series, or add an ID tag to the folder name",
+				tagText(match.ID), src.Provider.Name()), cands, read)
+		}
+	}
+	added, err := s.Add(ctx, AddRequest{Library: lib, ID: match.ID, Folder: dir, Track: TrackAll, Choose: !match.tagged, same: match.same})
 	if err != nil {
 		if r, ok := IsRefused(err); ok {
 			return unmatched(r.Reason, cands, read)
@@ -112,6 +122,9 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 		return unmatched(fmt.Sprintf("matched %s, but its details couldn't be fetched: %v", by, err), cands, read)
 	}
 	res.Title, res.MatchedBy, res.Notes = &added.Title, by, append(res.Notes, added.Notes...)
+	if match.tagged {
+		res.Notes = s.noteBetterSource(ctx, added.Title, res.Notes)
+	}
 	if err := clearUnmatched(ctx, s.store.db, dir); err != nil {
 		return res, err
 	}
@@ -200,8 +213,15 @@ func (s *Service) matchFolder(ctx context.Context, conf *Confiner, rf RootFolder
 		if len(distinct(ev)) > 128 {
 			return Identity{Conflict: true, Reason: "too many explicit IDs to reconcile safely", Notes: notes}, ev, nil
 		}
-		id, err := s.Identify(ctx, lib, name, ev)
+		l, err := s.newLookup(ctx, lib)
+		if err != nil {
+			return Identity{}, ev, err
+		}
+		id, err := l.identify(ctx, name, ev)
 		id.Notes = append(notes, id.Notes...)
+		if src, ok := l.taggedSource(filepath.Base(dir), ev); ok && id.Found && err == nil {
+			id.ID, id.tagged = src, true
+		}
 		return id, ev, err
 	}
 	ev = inside
@@ -217,82 +237,138 @@ func (s *Service) matchFolder(ctx context.Context, conf *Confiner, rf RootFolder
 		}
 		notes = append(notes, id.Reason)
 	}
-	id, by, reason, cands, err := s.matchName(ctx, lib, name)
-	return Identity{Found: err == nil && reason == "", ID: id, By: by, Reason: reason, Candidates: cands, Notes: notes}, ev, err
+	id, err := s.matchName(ctx, lib, name)
+	id.Notes = append(notes, id.Notes...)
+	return id, ev, err
 }
 
-// matchName finds the title a folder is by its name. reason is set, with any
-// candidates, when there's no sure match.
-func (s *Service) matchName(ctx context.Context, lib metadata.Library, name FolderName) (id metadata.ID, by, reason string, cands []Candidate, err error) {
+// matchName finds the title a folder is by its name. Every provider's answer
+// counts: titles of that name that aren't the same one need the user, or a
+// year in the folder's name. Without a sure match the Reason is set, with any
+// candidates. The error is only for a cancelled context or the database.
+func (s *Service) matchName(ctx context.Context, lib metadata.Library, name FolderName) (Identity, error) {
 	kind := lib.Kind()
+	none := func(reason string, cands []Candidate) (Identity, error) {
+		return Identity{Reason: reason, Candidates: cands}, nil
+	}
 	if strings.TrimSpace(name.Title) == "" {
-		return id, "", "the folder name has no title to search for", nil, nil
+		return none("the folder name has no title to search for", nil)
 	}
 	query := name.Title
 	if len([]rune(query)) > 200 {
-		return id, "", "the folder name is too long to search for", nil, nil
+		return none("the folder name is too long to search for", nil)
 	}
 	out, err := s.meta.Search(ctx, lib, query, 0)
 	if err != nil {
 		if ctx.Err() != nil {
-			return id, "", "", nil, err
+			return Identity{}, err
 		}
-		return id, "", "couldn't search for it: " + err.Error(), nil, nil
+		return none("couldn't search for it: "+err.Error(), nil)
 	}
 	if len(out.Results) == 0 {
 		r := fmt.Sprintf("no %s named %q found", kindSingular(kind), name.Title)
-		if len(out.Skipped) > 0 && len(out.Skipped) >= len(out.Results) {
+		if len(out.Skipped) > 0 {
 			var why []string
 			for _, sk := range out.Skipped {
 				why = append(why, sk.Reason)
 			}
 			r += " (" + strings.Join(dedupe(why), "; ") + ")"
 		}
-		return id, "", r, nil, nil
+		return none(r, nil)
 	}
 	key := MatchKey(name.Title)
-	// The first provider (in the library's order) that has the name decides.
-	var first metadata.Provider
-	var same []metadata.SearchResult
+	var cands []Candidate
+	var exact, inYear []metadata.SearchResult
 	for _, r := range out.Results {
-		if r.Kind != kind || !nameMatches(key, r) {
+		if r.Kind != kind {
 			continue
 		}
-		if first == "" {
-			first = r.ID.Provider
+		if len(cands) < 5 {
+			cands = append(cands, Candidate{ID: r.ID, Name: r.Name, Year: r.Year})
 		}
-		if r.ID.Provider == first {
-			same = append(same, r)
+		if name.Year != 0 && r.Year == name.Year {
+			inYear = append(inYear, r)
+		}
+		if nameMatches(key, r) {
+			exact = append(exact, r)
 		}
 	}
-	for _, r := range out.Results {
-		if len(cands) < 5 && r.Kind == kind {
+	if name.Year == 0 {
+		return s.agree(ctx, kind, name, exact, cands, "title")
+	}
+	if same := slices.DeleteFunc(slices.Clone(exact), func(r metadata.SearchResult) bool { return r.Year != name.Year }); len(same) > 0 {
+		return s.agree(ctx, kind, name, same, cands, "title and year")
+	}
+	// Search results don't have every name. The full record does, and with the
+	// right year another name of the title is good enough.
+	var also []metadata.SearchResult
+	for _, r := range inYear[:min(len(inYear), 5)] {
+		_, t, err := s.meta.Get(ctx, kind, r.ID)
+		if ctx.Err() != nil {
+			return Identity{}, ctx.Err()
+		}
+		if err == nil && titleMatches(name, t) {
+			also = append(also, r)
+		}
+	}
+	if len(also) == 0 && len(exact) > 0 {
+		return none(fmt.Sprintf("%q matches, but not from %d; pick one", name.Title, name.Year), cands)
+	}
+	return s.agree(ctx, kind, name, also, cands, "another of its titles and year")
+}
+
+// agree takes the titles that fit a folder's name, in the library's provider
+// order, and accepts the first if the others are the same title.
+func (s *Service) agree(ctx context.Context, kind metadata.Kind, name FolderName, fit []metadata.SearchResult, cands []Candidate, by string) (Identity, error) {
+	if len(fit) == 0 {
+		return Identity{Candidates: cands, Reason: fmt.Sprintf("no %s is named exactly %q; pick one", kindSingular(kind), name.Title)}, nil
+	}
+	pick := fit[0]
+	out := Identity{Found: true, ByName: true, ID: pick.ID, By: by}
+	var item *metadata.Item
+	differ := []metadata.SearchResult{pick}
+	per := map[metadata.Provider]int{}
+	for _, r := range fit {
+		per[r.ID.Provider]++
+	}
+	for _, r := range fit[1:] {
+		if r.ID == pick.ID {
+			continue
+		}
+		if r.ID.Provider != pick.ID.Provider && per[r.ID.Provider] == 1 && (r.Year == pick.Year || r.Year == 0 || pick.Year == 0) {
+			if r.Year == pick.Year && r.Year != 0 {
+				out.same = append(out.same, r.ID)
+			}
+			continue
+		}
+		// Another year, or a second title there. It's the same one if an ID says so.
+		if item == nil {
+			it, _, err := s.meta.Get(ctx, kind, pick.ID)
+			if err != nil {
+				if ctx.Err() != nil {
+					return Identity{}, ctx.Err()
+				}
+				it = metadata.Item{}
+			}
+			item = &it
+		}
+		if !item.Has(r.ID) {
+			differ = append(differ, r)
+		}
+	}
+	if len(differ) == 1 {
+		return out, nil
+	}
+	var names []string
+	cands = nil
+	for _, r := range differ {
+		if len(cands) < 5 {
+			names = append(names, fmt.Sprintf("%s at %s", nameYear(metadata.Title{Name: r.Name, Year: r.Year}), r.ID.Provider.Name()))
 			cands = append(cands, Candidate{ID: r.ID, Name: r.Name, Year: r.Year})
 		}
 	}
-	if len(same) == 0 {
-		return id, "", fmt.Sprintf("no %s is named exactly %q; pick one", kindSingular(kind), name.Title), cands, nil
-	}
-	if name.Year != 0 {
-		var y []metadata.SearchResult
-		for _, r := range same {
-			if r.Year == name.Year {
-				y = append(y, r)
-			}
-		}
-		if len(y) == 0 {
-			return id, "", fmt.Sprintf("%q matches, but not from %d; pick one", name.Title, name.Year), cands, nil
-		}
-		same = y
-	}
-	if len(same) > 1 {
-		return id, "", fmt.Sprintf("%d titles are named %q; pick one, or add the year or an ID tag to the folder name", len(same), name.Title), cands, nil
-	}
-	by = "title"
-	if name.Year != 0 {
-		by = "title and year"
-	}
-	return same[0].ID, by, "", nil, nil
+	return Identity{Candidates: cands, Reason: fmt.Sprintf("%d titles are named %q: %s; pick one, or add the year or an ID tag to the folder name",
+		len(differ), name.Title, strings.Join(names, ", "))}, nil
 }
 
 func nameMatches(key string, r metadata.SearchResult) bool {
@@ -567,6 +643,9 @@ func (s *Service) addFiles(ctx context.Context, rf RootFolder, t Title, files []
 			if why != "" {
 				problem, cands = why, c
 			}
+		}
+		if problem == "" {
+			problem = s.wrongPart(t, eps, ev, episodes, pending, pendingAbsolute)
 		}
 		if problem == "" {
 			for _, slot := range pending {

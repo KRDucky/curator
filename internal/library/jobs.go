@@ -17,6 +17,7 @@ const (
 	JobScan          = "library.scan"           // a root folder: adopt every folder no title owns
 	JobRescanTitle   = "library.rescan-title"   // one title's files
 	JobRescanLibrary = "library.rescan-library" // every title in a library
+	JobChangeSource  = "library.change-source"  // another metadata source, with its folder rename
 	JobNFOExport     = "library.nfo-export"     // write enabled or explicitly requested sidecars
 )
 
@@ -74,6 +75,13 @@ func (s *Service) RegisterJobs(r *jobs.Runner) {
 		_, err := s.RescanLibrary(ctx, p.Library)
 		return jobError(err)
 	})
+	r.Register(JobChangeSource, func(ctx context.Context, job *jobs.Job) error {
+		var p SourceChange
+		if err := job.Decode(&p); err != nil {
+			return jobs.Permanent(err)
+		}
+		return jobError(s.ChangeSource(ctx, p))
+	})
 	r.Register(JobNFOExport, func(ctx context.Context, job *jobs.Job) error {
 		var p NFOExportRequest
 		if err := job.Decode(&p); err != nil {
@@ -128,6 +136,12 @@ func (s *Service) QueueRescanLibrary(ctx context.Context, lib metadata.Library) 
 		return uuid.Nil, fmt.Errorf("unknown library %q", lib)
 	}
 	return jobs.Enqueue(ctx, s.store.db, JobRescanLibrary, rescanLibraryPayload{Library: lib})
+}
+
+// QueueChangeSource queues applying a previewed change of source. The job is
+// run again if Curator stops in the middle of it.
+func (s *Service) QueueChangeSource(ctx context.Context, c SourceChange) (uuid.UUID, error) {
+	return jobs.Enqueue(ctx, s.store.db, JobChangeSource, c)
 }
 
 // QueueNFOExport queues a protected manual export or approved regeneration.

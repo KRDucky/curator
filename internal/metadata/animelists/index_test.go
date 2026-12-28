@@ -408,3 +408,40 @@ func TestIndexHolds(t *testing.T) {
 		}
 	}
 }
+
+func TestIndexTranslate(t *testing.T) {
+	entries, err := ParseAnimeLists(strings.NewReader(`<anime-list>
+		<anime anidbid="1" tvdbid="50" defaulttvdbseason="1" tmdbtv="51" tmdbseason="1"><name>First cour</name></anime>
+		<anime anidbid="2" tvdbid="50" defaulttvdbseason="1" episodeoffset="12" tmdbtv="51" tmdbseason="2"><name>Second cour</name></anime>
+		<anime anidbid="3" tvdbid="60" defaulttvdbseason="1"><name>Not at TMDB</name></anime>
+		<anime anidbid="4" tvdbid="70" defaulttvdbseason="a" tmdbtv="71" tmdbseason="1"><name>Absolute</name></anime>
+		</anime-list>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ix := NewIndex(entries, nil)
+	tvdb, tmdb := func(v string) metadata.ID { return id(metadata.TVDB, v) }, func(v string) metadata.ID { return id(metadata.TMDB, v) }
+	for _, c := range []struct {
+		from, to metadata.ID
+		slot     Slot
+		season   int
+		number   int
+		ok       bool
+	}{
+		{tvdb("50"), tmdb("51"), Slot{1, 3, 0}, 1, 3, true},
+		{tvdb("50"), tmdb("51"), Slot{1, 14, 0}, 2, 2, true},
+		{tmdb("51"), tvdb("50"), Slot{2, 2, 0}, 1, 14, true},
+		{id(metadata.AniDB, "2"), tvdb("50"), Slot{1, 1, 0}, 1, 13, true},
+		{tvdb("70"), tmdb("71"), Slot{2, 5, 30}, 1, 30, true},
+		{tmdb("71"), tvdb("70"), Slot{1, 30, 0}, AbsoluteSeason, 30, true},
+		{tvdb("50"), tmdb("51"), Slot{3, 1, 0}, 0, 0, false}, // no such season
+		{tvdb("50"), tmdb("71"), Slot{1, 1, 0}, 0, 0, false}, // another series
+		{tvdb("60"), tmdb("61"), Slot{1, 1, 0}, 0, 0, false},
+		{tvdb("50"), id(metadata.AniList, "9"), Slot{1, 1, 0}, 0, 0, false},
+	} {
+		at, ok := ix.Translate(c.from, c.to, c.slot)
+		if ok != c.ok || ok && (at.Season != c.season || at.Number != c.number) {
+			t.Errorf("Translate(%s, %s, %+v) = %+v, %v; want S%dE%d, %v", c.from, c.to, c.slot, at, ok, c.season, c.number, c.ok)
+		}
+	}
+}

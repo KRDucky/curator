@@ -51,6 +51,9 @@ func (s *Service) reviewRecordedNFO(ctx context.Context, rf RootFolder, t Title,
 		} else {
 			problem = seasonNFOProblem(n, eps, existing.EpisodeIDs, nil)
 		}
+		if problem == "" {
+			problem = s.wrongPart(t, eps, ev, existing.EpisodeIDs, nil, nil)
+		}
 	}
 	var current []Evidence
 	for _, e := range parsed.Evidence {

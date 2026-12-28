@@ -74,6 +74,12 @@ type AddRequest struct {
 	RootFolder uuid.UUID
 	Ordering   string // series only
 	Track      TrackMode
+	// Choose lets Curator take the metadata from another provider of the same
+	// title when that serves it better (source.go). It always does when ID's
+	// provider can't list a series' episodes.
+	Choose bool
+	// same are IDs elsewhere that a folder's name and year fit just as well.
+	same []metadata.ID
 }
 
 // Added is the outcome of Add.
@@ -91,6 +97,13 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 	var out Added
 	if !validLibrary(r.Library) {
 		return out, fmt.Errorf("unknown library %q", r.Library)
+	}
+	if r.Ordering == "" && (r.Choose || r.Library.Kind() == metadata.Series && !listsEpisodes(r.ID.Provider)) {
+		id, notes, err := s.chooseSource(ctx, r.Library, r.ID, r.same, metadata.ID{})
+		if err != nil {
+			return out, err
+		}
+		r.ID, out.Notes = id, notes
 	}
 	item, m, err := s.meta.Get(ctx, r.Library.Kind(), r.ID)
 	if err != nil {
@@ -158,6 +171,7 @@ func (s *Service) Refresh(ctx context.Context, id uuid.UUID) (SyncResult, []stri
 		return SyncResult{}, notes, nil
 	}
 	res, notes, err := s.syncEpisodes(ctx, t, "")
+	notes = s.noteBetterSource(ctx, t, notes)
 	if err == nil {
 		s.queueAutomaticNFO(ctx, t, &notes)
 	}
