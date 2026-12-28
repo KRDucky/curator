@@ -13,12 +13,13 @@ import (
 
 // Job kinds. Work on folders and files runs only as jobs (CLAUDE.md).
 const (
-	JobAdopt         = "library.adopt"          // one folder
-	JobScan          = "library.scan"           // a root folder: adopt every folder no title owns
-	JobRescanTitle   = "library.rescan-title"   // one title's files
-	JobRescanLibrary = "library.rescan-library" // every title in a library
-	JobChangeSource  = "library.change-source"  // another metadata source, with its folder rename
-	JobNFOExport     = "library.nfo-export"     // write enabled or explicitly requested sidecars
+	JobRetryUnmatched = "library.retry-unmatched"
+	JobAdopt          = "library.adopt"          // one folder
+	JobScan           = "library.scan"           // a root folder: adopt every folder no title owns
+	JobRescanTitle    = "library.rescan-title"   // one title's files
+	JobRescanLibrary  = "library.rescan-library" // every title in a library
+	JobChangeSource   = "library.change-source"  // another metadata source, with its folder rename
+	JobNFOExport      = "library.nfo-export"     // write enabled or explicitly requested sidecars
 )
 
 type adoptPayload struct {
@@ -40,6 +41,13 @@ type rescanLibraryPayload struct {
 
 // RegisterJobs registers the library's job handlers.
 func (s *Service) RegisterJobs(r *jobs.Runner) {
+	r.Register(JobRetryUnmatched, func(ctx context.Context, job *jobs.Job) error {
+		var p retryPayload
+		if err := job.Decode(&p); err != nil {
+			return jobs.Permanent(err)
+		}
+		return jobError(s.retryUnmatched(ctx, p))
+	})
 	r.Register(JobAdopt, func(ctx context.Context, job *jobs.Job) error {
 		var p adoptPayload
 		if err := job.Decode(&p); err != nil {
