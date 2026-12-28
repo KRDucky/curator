@@ -120,7 +120,10 @@ func (s *sabnzbd) add(ctx context.Context, r Release, category string, _ bool) (
 	if err := s.read(status, answer, &v); err != nil {
 		return Added{}, err
 	}
-	if !v.Status || len(v.IDs) == 0 || !oneID(v.IDs[0]) {
+	if v.Status && (len(v.IDs) == 0 || !oneID(v.IDs[0])) {
+		return Added{}, s.fail(Unclear, "SABnzbd took the NZB, but didn't say under which ID; look there before trying again")
+	}
+	if !v.Status {
 		return Added{}, s.fail(Rejected, "SABnzbd refused the NZB without saying why; its log does. It may be broken or empty, or one SABnzbd had before")
 	}
 	return Added{ID: v.IDs[0]}, nil

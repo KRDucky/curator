@@ -163,7 +163,11 @@ func (s *Service) Add(ctx context.Context, lib metadata.Library, p profile.Proto
 			return Sent{}, err
 		}
 		added, err := a.add(ctx, r, category, c.Settings.Import != Copy)
-		if err = s.note(ctx, c, err); err != nil {
+		if err = s.note(ctx, c, err); errors.As(err, &e) && e.before {
+			skipped = append(skipped, e.Error())
+			continue
+		}
+		if err != nil {
 			return Sent{}, err
 		}
 		s.log.Info("release sent to download client", "client", c.Name, "release", clean(r.Name), "id", added.ID, "existed", added.Existed)

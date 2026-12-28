@@ -321,6 +321,8 @@ func TestLocalPath(t *testing.T) {
 		"/downloads-old/Show":      "/downloads-old/Show",
 		`c:\down\Show\e.mkv`:       "/data/win/Show/e.mkv",
 		`\\NAS\share\Show`:         "/data/nas/Show",
+		"//nas/Share/Show/e.mkv":   "/data/nas/Show/e.mkv",
+		"//other/share/Show":       "",
 		"/downloads/a\\b":          "/data/torrents/a\\b",
 		"/elsewhere/Show":          "/elsewhere/Show",
 		"/downloads/../etc/passwd": "",
@@ -352,5 +354,19 @@ func TestSeedingGoal(t *testing.T) {
 				t.Errorf("%s, item %d: %v", when, i, got)
 			}
 		}
+	}
+}
+
+// A client that fails before it was sent anything doesn't end the grab.
+func TestGrabGoesOnWhenNothingWasSent(t *testing.T) {
+	f := newFixture(t)
+	first, second := newQbit(t), newQbit(t)
+	second.hash = strings.Repeat("ab", 20)
+	first.breakFind = true
+	f.add(t, QBittorrent, "First", first.URL, 1)
+	want := f.add(t, QBittorrent, "Second", second.URL, 2)
+	sent, err := f.Add(t.Context(), metadata.LibraryTV, profile.Torrent, Release{Name: "X", Magnet: "magnet:?xt=urn:btih:" + second.hash})
+	if err != nil || sent.Client != want.ID || first.posts != 0 || len(sent.Skipped) != 1 {
+		t.Fatal(sent, err, first.posts)
 	}
 }

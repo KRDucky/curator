@@ -175,8 +175,27 @@ func (q *qbittorrent) add(ctx context.Context, r Release, category string, hold 
 		return Added{}, q.fail(Rejected, "%s", err)
 	}
 	had, err := q.find(ctx, hashes, category)
-	if err != nil || had != "" {
-		return Added{ID: had, Existed: had != ""}, err
+	var e *Error
+	if errors.As(err, &e) {
+		e.before = e.Kind != Rejected
+	}
+	if err != nil {
+		return Added{}, err
+	}
+	if had != "" && hold {
+		// Another program that used the category may have added it.
+		status, _, err := q.call(ctx, "torrents/setShareLimits", formType, []byte(url.Values{"hashes": {had},
+			"ratioLimit": {"-1"}, "seedingTimeLimit": {"-1"}, "inactiveSeedingTimeLimit": {"-1"},
+			"shareLimitAction": {"Default"}, "shareLimitsMode": {"Default"}}.Encode())) // the last two since 5.3
+		if err == nil && status != 200 && status != 204 {
+			err = q.fail(Misconfigured, "qBittorrent has the torrent already, and didn't let Curator turn off its seeding limits (HTTP %d)", status)
+		}
+		if err != nil {
+			return Added{}, err
+		}
+	}
+	if had != "" {
+		return Added{ID: had, Existed: true}, nil
 	}
 
 	var body bytes.Buffer
@@ -198,7 +217,6 @@ func (q *qbittorrent) add(ctx context.Context, r Release, category string, hold 
 	_ = form.Close()
 
 	status, answer, err := q.call(ctx, "torrents/add", form.FormDataContentType(), body.Bytes())
-	var e *Error
 	switch {
 	case errors.As(err, &e) && e.Kind == Unavailable:
 		// It may have the torrent all the same: look.

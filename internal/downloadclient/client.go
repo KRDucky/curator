@@ -113,6 +113,8 @@ type Error struct {
 	Client string
 	Kind   ErrorKind
 	Reason string
+
+	before bool // it failed before the client was sent the release
 }
 
 func (e *Error) Error() string { return e.Client + ": " + e.Reason }
