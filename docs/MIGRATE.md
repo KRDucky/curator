@@ -79,3 +79,14 @@ Repeat with the Radarr API key, config and separate output files. Protect these 
 If a run stops after adding a title, the profile and episode flags might still need to be set. A rerun checks existing titles for differences and leaves your choices untouched. Use the same import options to check profile assignments. When several libraries share a new root, RootLibrary shows the most common library among the ready rows and MixedRoot is true. The individual title keeps its own library. Existing roots retain their current settings.
 
 A verified source tag in the folder takes priority. With several usable tags, Curator uses the configured provider order. Without a source tag it uses the library's usual source selection.
+
+### Keep using Prowlarr
+
+In **Indexers → Prowlarr sync**, enter the Prowlarr URL as Curator sees it, including any URL base. Create a sync key. Choose one setup method.
+
+- To register automatically, enter the Curator address reachable from Prowlarr and the Prowlarr API key. Choose **Register both apps**. This tests both connections before saving. If one save fails, retry from the same panel. A retry updates matching Curator entries and preserves their sync settings.
+- For manual setup, copy the one-time Curator sync key into two new Full Sync applications in Prowlarr. Choose Sonarr with the Curator address ending in `/sonarr` and Radarr with `/radarr`. Use the same Prowlarr URL as above. Container setups usually need service names in place of localhost.
+
+Keep the original applications during verification. Check the feeds after Prowlarr syncs. Pauses and daily limits survive updates. Change categories and search flags in Prowlarr. The application test checks the pairing and indexer settings, without contacting a tracker. The compatibility routes only manage indexers.
+
+Replacing a key requires updating both applications. Revoking it stops incoming changes and keeps the feeds and encrypted feed keys. To disconnect completely, remove the Curator applications from Prowlarr and remove the feeds in Curator. Remove old feeds before switching Prowlarr servers.

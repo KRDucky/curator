@@ -133,6 +133,13 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 			return nil
 		})
 	}
+	route("GET /api/v1/prowlarr", false, a.pairProwlarr)
+	route("POST /api/v1/prowlarr", false, a.pairProwlarr)
+	for _, name := range []string{"sonarr", "radarr"} {
+		for _, method := range []string{"GET", "POST", "PUT", "DELETE"} {
+			mux.HandleFunc(method+" /"+name+"/api/v3/", a.prowlarr)
+		}
+	}
 	route("GET /api/v1/clients", false, a.clients)
 	route("POST /api/v1/clients", false, a.clients)
 	route("GET /api/v1/indexers", false, a.indexers)
