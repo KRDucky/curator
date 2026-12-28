@@ -1,0 +1,92 @@
+package server
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/google/uuid"
+
+	dc "github.com/KRDucky/curator/internal/downloadclient"
+)
+
+// Passwords and API keys are write-only. Testing never submits a release.
+type clientRow struct {
+	ID                          uuid.UUID
+	Kind                        dc.Kind
+	Name, URL, Username, Reason string
+	Settings                    dc.Settings
+	Status                      dc.Status
+}
+
+func (a *Application) clients(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+	svc := a.Clients
+	store := svc.Store()
+	if r.Method != "POST" {
+		all, err := store.List(ctx)
+		if err != nil {
+			return err
+		}
+		rows := make([]clientRow, 0, len(all))
+		for _, c := range all {
+			rows = append(rows, clientRow{c.ID, c.Kind, c.Name, c.URL, c.Username, c.Reason, c.Settings, c.Status})
+		}
+		writeJSON(w, 200, map[string]any{"clients": rows, "defaults": map[dc.Kind]dc.Settings{dc.SABnzbd: dc.DefaultSettings(dc.SABnzbd), dc.QBittorrent: dc.DefaultSettings(dc.QBittorrent)}})
+		return nil
+	}
+	var in struct {
+		Action string
+		ID     uuid.UUID
+		dc.Connection
+		Settings      dc.Settings
+		ClearPassword bool
+	}
+	if !input(w, r, &in) {
+		return nil
+	}
+	var err error
+	var report *dc.Report
+	switch in.Action {
+	case "test", "create":
+		var result dc.Report
+		result, err = svc.Test(ctx, in.Connection, in.Settings)
+		report = &result
+		if err == nil && in.Action == "create" {
+			_, err = store.Create(ctx, dc.New{Kind: in.Kind, Name: in.Name, Username: in.Username, URL: in.URL, Password: in.Password, Settings: in.Settings})
+		}
+	case "check":
+		var result dc.Report
+		result, err = svc.TestSaved(ctx, in.ID)
+		report = &result
+	case "update":
+		change := dc.Change{Name: in.Name, URL: in.URL, Username: in.Username, Settings: in.Settings}
+		if in.Password != "" || in.ClearPassword {
+			change.Password = &in.Password
+		}
+		err = store.Update(ctx, in.ID, change)
+	case "pause", "resume":
+		err = store.SetPaused(ctx, in.ID, in.Action == "pause")
+	case "delete":
+		err = store.Delete(ctx, in.ID)
+	default:
+		problem(w, 400, "Unknown download client action.")
+		return nil
+	}
+	if err != nil {
+		var bad *dc.InputError
+		var failure *dc.Error
+		switch {
+		case errors.As(err, &bad):
+			problem(w, 422, bad.Reason)
+		case errors.As(err, &failure):
+			problem(w, 422, failure.Reason)
+		case errors.Is(err, dc.ErrNotFound):
+			problem(w, 404, "This client no longer exists.")
+		default:
+			return err
+		}
+		return nil
+	}
+	writeJSON(w, 200, map[string]any{"report": report})
+	return nil
+}

@@ -22,6 +22,7 @@ import (
 	"github.com/KRDucky/curator/internal/config"
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/decision"
+	"github.com/KRDucky/curator/internal/downloadclient"
 	"github.com/KRDucky/curator/internal/health"
 	"github.com/KRDucky/curator/internal/indexer"
 	"github.com/KRDucky/curator/internal/jobs"
@@ -220,6 +221,7 @@ func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *j
 	}
 	app := server.NewApplication(d, lib, decisions)
 	app.Indexers = indexer.NewService(indexer.NewStore(d, keys), indexer.NewClient("Curator/"+Version()), log)
+	app.Clients = downloadclient.NewService(downloadclient.NewStore(d, keys), "Curator/"+Version(), log)
 	app.Meta = svc
 	app.Keys = keys
 	app.RegisterImports(runner)
