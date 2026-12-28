@@ -63,7 +63,7 @@ var envVars = map[Name]string{
 func (n Name) EnvVar() string { return envVars[n] }
 
 // ownedName is a secret that belongs to one row, such as an indexer.
-var ownedName = regexp.MustCompile(`^(indexer|indexersource|migration)\.[0-9a-f]{32}\.api_key$`)
+var ownedName = regexp.MustCompile(`^(indexer|indexersource|migration|downloadclient)\.[0-9a-f]{32}\.api_key$`)
 
 // IndexerKey names the API key of an indexer added by hand.
 func IndexerKey(id uuid.UUID) Name { return ownedKey("indexer", id) }
@@ -73,6 +73,9 @@ func IndexerSourceKey(id uuid.UUID) Name { return ownedKey("indexersource", id) 
 
 // MigrationKey is removed when the import finishes.
 func MigrationKey(id uuid.UUID) Name { return ownedKey("migration", id) }
+
+// DownloadClientKey names the password or API key of a download client.
+func DownloadClientKey(id uuid.UUID) Name { return ownedKey("downloadclient", id) }
 
 func ownedKey(kind string, id uuid.UUID) Name {
 	return Name(kind + "." + hex.EncodeToString(id[:]) + ".api_key")
@@ -145,7 +148,7 @@ func (s *Store) Get(ctx context.Context, n Name) (string, Source, error) {
 	var r row
 	err := s.idb.NewSelect().Model(&r).Where("name = ?", string(n)).Scan(ctx)
 	if db.IsNoRows(err) && n.EnvVar() == "" {
-		return "", NotSet, fmt.Errorf("the API key is %w; enter it in Settings", ErrNotSet)
+		return "", NotSet, fmt.Errorf("the key or password is %w; enter it in Settings", ErrNotSet)
 	}
 	if db.IsNoRows(err) {
 		return "", NotSet, fmt.Errorf("%s: %w; set it in Settings or with %s", n, ErrNotSet, n.EnvVar())
