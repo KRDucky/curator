@@ -44,6 +44,50 @@ $('providers').onclick = async () => {
 
 $('guide').onclick = () => {
   openPanel('Migrate');
+  const latest = element('section',null,'stack');
+  $('content').append(latest);
+  let watcher = 0;
+  async function follow(id) {
+    const token = ++watcher;
+    const saved = [];
+    const status = element('p','Checking import progress…');
+    status.setAttribute('role','status');
+    latest.replaceChildren(status);
+    try {
+      while (latest.isConnected && token === watcher) {
+        const current = await api('migration?offset=' + saved.length + (id ? '&id=' + id : ''));
+        if (!latest.isConnected || token !== watcher) return;
+        if (!current.ID) { latest.replaceChildren(); return; }
+        id = current.ID;
+        saved.push(...(current.Rows || []));
+        const label = current.App + ' · ' + saved.length + ' of ' + current.Total + ' titles';
+        status.textContent = label + ' · Import in progress. You can close this window.';
+        if (current.Rows?.length === 250) continue;
+        if (current.Done) {
+          const added = saved.filter(row => row.Added).length;
+          const review = saved.filter(row => row.Problem).length;
+          status.textContent = label + ' · ' + added + ' added · ' + review + ' need review';
+          if (current.Summary?.History?.Added) status.textContent += ' · ' + current.Summary.History.Added + ' new history events';
+          if (current.Problem) latest.append(element('p',current.Problem,'bad'));
+          const results = element('details');
+          results.append(element('summary','Last import report'));
+          saved.sort((a,b) => Number(!!b.Problem) - Number(!!a.Problem));
+          for (const row of saved.slice(0,100)) {
+            const line = element('div',null,'line');
+            line.append(element('b',row.Name),element('p',row.Problem || row.Status,row.Problem ? 'bad' : 'good'));
+            results.append(line);
+          }
+          if (saved.length > 100) results.append(element('p','Download the report for all titles.'));
+          latest.append(action('Download import report',() => saveReport(saved,current.App)),results);
+          if (token > 1) { results.open = true; await load(); }
+          return;
+        }
+        await new Promise(resolve => setTimeout(resolve,1500));
+      }
+    } catch (e) {
+      if (token === watcher) status.textContent = 'Could not read import progress. Reopen Migrate to retry.';
+    }
+  }
   const form = element('form');
   const source = element('select');
   const sourceLabel = element('label','Source');
@@ -103,14 +147,16 @@ $('guide').onclick = () => {
   form.oninput = invalidate;
   add.onclick = () => { mapping(); invalidate(); };
   mapping();
-  form.append(element('p','Media stays in place. After import starts, closing the tab loses the report but the import continues. Restarting Curator interrupts it. Use an address reachable from Curator. Your source API key is used only for this import.'),
+  form.append(element('p','Media stays in place. Imports run in the background. Reopen Migrate to check progress. Use an address reachable from Curator. Curator encrypts the source key while importing and removes it when the job ends.'),
     sourceLabel,url.label,key.label,roots,add,profiles.label,history.label,anime.label,preview);
   report.append(progress,details,apply,download);
   $('content').append(form,report);
-  download.onclick = () => {
+  follow();
+  download.onclick = () => saveReport(rows,source.value);
+  function saveReport(records,app) {
     const link = element('a');
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));
-    link.download = source.value + '-migration.json';
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(records,null,2)],{type:'application/json'}));
+    link.download = app + '-migration.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);
   };
@@ -173,6 +219,14 @@ $('guide').onclick = () => {
     try {
       const response = await fetch('/api/v1/migration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)});
       if (!response.ok) throw new Error((await response.json()).error);
+      if (applying) {
+        const queued = await response.json();
+        key.input.value = '';
+        progress.textContent = '';
+        follow(queued.id);
+        latest.scrollIntoView({block:'start'});
+        return;
+      }
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
       let buffer = '';
       for (;;) {
@@ -197,8 +251,7 @@ $('guide').onclick = () => {
         details.append(line);
       }
       if (rows.length > 100) details.append(element('p','Download the report for all titles.'));
-      if (applying) await load();
-      progress.scrollIntoView({block:'start'});
+      if (!applying || progress.textContent) progress.scrollIntoView({block:'start'});
     }
   }
   form.onsubmit = event => { event.preventDefault(); run(false); };

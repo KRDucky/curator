@@ -50,6 +50,10 @@ func Prepare(ctx context.Context, source Source, apiKey string) (Batch, error) {
 
 // Run emits a result for each title. A nil database selects a read-only preview.
 func (b Batch) Run(ctx context.Context, apiKey string, database *db.DB, lib *library.Service, meta library.Metadata, emit func(Outcome) error) (Summary, error) {
+	return b.resume(ctx, apiKey, database, lib, meta, nil, emit)
+}
+
+func (b Batch) resume(ctx context.Context, apiKey string, database *db.DB, lib *library.Service, meta library.Metadata, saved []Outcome, emit func(Outcome) error) (Summary, error) {
 	var summary Summary
 	source, entries, catalog := b.Source, b.Entries, b.Catalog
 	apply := database != nil
@@ -65,7 +69,18 @@ func (b Batch) Run(ctx context.Context, apiKey string, database *db.DB, lib *lib
 		profiles = profile.NewStore(database, nil)
 	}
 
-	for _, e := range entries {
+	for _, out := range saved {
+		if out.Problem != "" {
+			summary.Review++
+		}
+		if out.TitleID != uuid.Nil {
+			titles[out.SourceID] = out.TitleID
+		}
+	}
+	if len(saved) > len(entries) {
+		return summary, errors.New("invalid saved position")
+	}
+	for _, e := range entries[len(saved):] {
 		if err := ctx.Err(); err != nil {
 			return summary, err
 		}

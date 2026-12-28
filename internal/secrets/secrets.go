@@ -63,13 +63,16 @@ var envVars = map[Name]string{
 func (n Name) EnvVar() string { return envVars[n] }
 
 // ownedName is a secret that belongs to one row, such as an indexer.
-var ownedName = regexp.MustCompile(`^(indexer|indexersource)\.[0-9a-f]{32}\.api_key$`)
+var ownedName = regexp.MustCompile(`^(indexer|indexersource|migration)\.[0-9a-f]{32}\.api_key$`)
 
 // IndexerKey names the API key of an indexer added by hand.
 func IndexerKey(id uuid.UUID) Name { return ownedKey("indexer", id) }
 
 // IndexerSourceKey names the API key of an indexer manager.
 func IndexerSourceKey(id uuid.UUID) Name { return ownedKey("indexersource", id) }
+
+// MigrationKey is removed when the import finishes.
+func MigrationKey(id uuid.UUID) Name { return ownedKey("migration", id) }
 
 func ownedKey(kind string, id uuid.UUID) Name {
 	return Name(kind + "." + hex.EncodeToString(id[:]) + ".api_key")
