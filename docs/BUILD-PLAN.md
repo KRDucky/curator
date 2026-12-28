@@ -387,6 +387,23 @@ Order of work:
 
 M5 is done when both guides import, update and keep the user's changes; each library has a profile built from plain answers; any release name gets an explained verdict that matches Sonarr and Radarr apart from recorded differences; and tests pass on PostgreSQL 15 and 18, with the importers fuzz-tested.
 
+## Milestone 6: indexers, download clients and searching (build step 6)
+
+Claude builds it, Codex reviews. One pull request per task.
+
+### Task 1: Indexers (M) — built
+- `internal/indexer`: one client for Newznab and Torznab; indexers added by hand; Jackett (one feed each) and NZBHydra2 (one usenet and one torrent feed) checked every 6 hours; limits, back-off and duplicates, each with a reason. Migration 00015.
+- Later: Prowlarr (needs the Sonarr and Radarr compatible API), Jackett's `all` feed and filters as choices, one entry per NZBHydra2 indexer, changing a manager's URL in place, tags with proxies, choosing a download client per indexer.
+
+### Task 2: Download clients (M)
+- `internal/downloadclient`: SABnzbd and qBittorrent, categories per library, path mappings between containers.
+
+### Task 3: Searching (L)
+- Searches and RSS as jobs: indexers → decision engine → client. Every release that isn't taken keeps its reason.
+
+### Task 4: Following and importing downloads (L)
+- Finished downloads go into the library, with hardlinks where possible and moving after seeding. The only task that changes media files on disk.
+
 ## TrueNAS SCALE 25 app (Ian, 2026-12-16)
 
 Second distribution target: the TrueNAS apps catalog, community train. Same image as the plain Docker one.
