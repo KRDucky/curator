@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/google/uuid"
 
@@ -25,6 +26,7 @@ import (
 
 type Application struct {
 	Indexers  *indexer.Service
+	importing atomic.Bool
 	Meta      library.Metadata
 	Keys      *secrets.Store
 	db        *db.DB

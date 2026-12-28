@@ -7,7 +7,7 @@ Start with a preview. Keep your existing managers and their backups until you ha
 1. Mount your media in the Curator container. Sign in as the local administrator and open **Provider keys**. Save the TVDB and TMDB credentials needed for your titles. Environment overrides stay in effect.
 2. Open **Migrate**. Choose Sonarr or Radarr, enter the reachable server URL and its API key, and map the old roots to folders mounted in Curator. Include profiles and history if wanted. Scryer supports title inventory only.
 3. Choose **Preview library**. You can preview without root mappings to see the original paths. Review unresolved titles first. The on-screen report shows the first 100 rows. Download the complete report for larger libraries.
-4. Back up the Curator database and config. Choose **Import ready titles**. If the inventory or conversion settings changed, preview again. Keep the tab open until the summary appears. If interrupted, rerun the preview and check existing-title warnings. Source API keys are used during the request and are never saved.
+4. Back up the Curator database and config. Choose **Import ready titles**. If the inventory or conversion settings changed, preview again. Keep the tab open for the report. An accepted import continues after disconnection. Restarting Curator interrupts it. If interrupted, rerun the preview and check existing-title warnings. Source API keys are used during the request and are never saved.
 5. Repeat for the other manager. Open each imported title to check its files, quality profile and recent source history. You can test a release without downloading it.
 
 ## Connect one manager from the command line

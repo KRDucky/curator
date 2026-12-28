@@ -6,9 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/uptrace/bun"
 	"net/http"
 	"strings"
+
+	"github.com/uptrace/bun"
 
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/migrate"
@@ -39,20 +40,35 @@ func (a *Application) migration(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	revision := fmt.Sprintf("%x", sha256.Sum256(raw))
+	ctx := r.Context()
 	var target *db.DB
 	if req.Revision != "" {
 		if req.Revision != revision {
 			problem(w, 409, "The inventory changed. Preview again before importing.")
 			return nil
 		}
+		if !a.importing.CompareAndSwap(false, true) {
+			problem(w, 409, "An import is already running. Wait for it to finish before trying again.")
+			return nil
+		}
+		defer a.importing.Store(false)
+		ctx = context.WithoutCancel(ctx)
 		target = a.db
 	}
 	w.Header().Set("Content-Type", "application/x-ndjson")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Accel-Buffering", "no")
 	enc := json.NewEncoder(w)
+	detached := false
 	send := func(v any) error {
+		if detached || (target != nil && r.Context().Err() != nil) {
+			return nil
+		}
 		if err := enc.Encode(v); err != nil {
+			if target != nil {
+				detached = true
+				return nil
+			}
 			return err
 		}
 		if f, ok := w.(http.Flusher); ok {
@@ -64,7 +80,7 @@ func (a *Application) migration(w http.ResponseWriter, r *http.Request) error {
 		return nil
 	}
 	processed := 0
-	summary, err := batch.Run(r.Context(), req.Key, target, a.lib, a.Meta, func(out migrate.Outcome) error {
+	summary, err := batch.Run(ctx, req.Key, target, a.lib, a.Meta, func(out migrate.Outcome) error {
 		processed++
 		return send(map[string]any{"row": out})
 	})
