@@ -79,11 +79,31 @@ $('logout').onclick = async () => {
   catch (e) { error(e.message); }
 };
 
-for (const [key, label] of Object.entries(libraries)) {
-  const tab = element('button', label);
-  tab.dataset.library = key;
-  tab.onclick = () => { library = key; offset = 0; load(); };
-  $('tabs').append(tab);
+function menu(open) {
+  $('rail').classList.toggle('open',open);
+  $('menu').setAttribute('aria-expanded',String(open));
+}
+$('menu').onclick = () => menu(!$('rail').classList.contains('open'));
+$('rail').addEventListener('click',event => {
+  if (event.target.closest('button')) menu(false);
+});
+document.addEventListener('click',event => {
+  if (!event.target.closest('#rail,#menu')) menu(false);
+});
+$('find').onclick = () => { $('search').focus(); $('search').select(); };
+document.addEventListener('keydown', event => {
+  if (dialog.open || $('library').hidden) return;
+  if (event.key === 'Escape' && $('rail').classList.contains('open')) {
+    menu(false);
+    $('menu').focus();
+  }
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    $('find').click();
+  }
+});
+for (const tab of $('tabs').children) {
+  tab.onclick = () => { library = tab.dataset.library; offset = 0; load(); };
 }
 
 function row(t) {
@@ -100,6 +120,8 @@ function row(t) {
 
 async function load() {
   const current = ++generation;
+  $('where').textContent = $('shelfName').textContent = libraries[library];
+  document.title = libraries[library] + ' · Curator';
   for (const tab of $('tabs').children) {
     tab.setAttribute('aria-current', tab.dataset.library === library ? 'page' : 'false');
   }
