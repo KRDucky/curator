@@ -249,6 +249,12 @@ func TestFilesAndEpisodes(t *testing.T) {
 	if eps[1].Tracked || !eps[2].Tracked || !oeps[0].Tracked {
 		t.Errorf("SetEpisodesTracked changed the wrong episodes: %+v %+v", eps, oeps)
 	}
+	if err := f.lib.SetTrackNew(f.ctx, show.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	if ti, err := f.lib.Title(f.ctx, show.ID); err != nil || ti.TrackNew || !ti.Tracked {
+		t.Errorf("expected tracked series with new episodes off, got %+v, %v", ti, err)
+	}
 	if err := f.lib.SetTracked(f.ctx, show.ID, false); err != nil {
 		t.Fatal(err)
 	}

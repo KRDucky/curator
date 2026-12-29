@@ -74,6 +74,7 @@ type AddRequest struct {
 	RootFolder uuid.UUID
 	Ordering   string // series only
 	Track      TrackMode
+	TrackNew   *bool
 	// Choose lets Curator take the metadata from another provider of the same
 	// title when that serves it better (source.go). It always does when ID's
 	// provider can't list a series' episodes.
@@ -130,7 +131,7 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 	}
 	t, err := s.store.AddTitle(ctx, NewTitle{
 		Library: r.Library, Item: item, Source: r.ID, Ordering: r.Ordering,
-		Name: m.Name, Year: m.Year, Path: folder, Track: r.Track, review: r.review,
+		Name: m.Name, Year: m.Year, Path: folder, Track: r.Track, TrackNew: r.TrackNew, review: r.review,
 	})
 	if err != nil {
 		return out, err

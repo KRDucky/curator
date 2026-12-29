@@ -75,6 +75,7 @@ type NewTitle struct {
 	Year     int
 	Path     string // the title's folder, under a root folder
 	Track    TrackMode
+	TrackNew *bool // Optional override for episodes discovered after initial import.
 }
 
 // AddTitle stores a title. Its folder must sit inside a root folder (any
@@ -124,6 +125,9 @@ func (s *Store) AddTitle(ctx context.Context, n NewTitle) (Title, error) {
 		Path:           p,
 		Tracked:        n.Track != TrackNone,
 		TrackNew:       n.Track == TrackAll || n.Track == TrackFuture,
+	}
+	if n.TrackNew != nil && t.Kind == metadata.Series {
+		t.TrackNew = *n.TrackNew
 	}
 	err = s.db.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
 		rf, err := rootFolderFor(ctx, tx, p)
@@ -235,6 +239,18 @@ func (s *Store) Titles(ctx context.Context, lib metadata.Library) ([]Title, erro
 		return nil, fmt.Errorf("list titles: %w", err)
 	}
 	return out, nil
+}
+
+// SetTrackNew controls monitoring on subsequent series refreshes.
+func (s *Store) SetTrackNew(ctx context.Context, id uuid.UUID, tracked bool) error {
+	res, err := s.db.NewUpdate().Model((*Title)(nil)).Set("track_new = ?, updated_at = now()", tracked).Where("id = ? AND kind = ?", id, metadata.Series).Exec(ctx)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNoTitle
+	}
+	return nil
 }
 
 // SetTracked sets a title's Tracked toggle.
