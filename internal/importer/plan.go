@@ -116,9 +116,14 @@ func (s *Service) prepare(ctx context.Context, d search.Download) (plan, error) 
 		return stop("The folder of %s can't be read: %v", t.Name, err), nil
 	}
 
-	settings, err := s.settings(ctx, d)
+	settings, there, err := s.settings(ctx, d)
 	if err != nil {
 		return plan{}, err
+	}
+	if !there {
+		// Its mappings went with it, and nothing else says that Curator may
+		// read there: the path on record may be older than that rule.
+		return stop("The client was deleted from Curator, and its path mappings with it, so Curator won't take files from %s. Choose Stop following, then check the files yourself", d.Path), nil
 	}
 	files, problem, err := look(ctx, d.Path, settings.Mappings, roots)
 	if err != nil {

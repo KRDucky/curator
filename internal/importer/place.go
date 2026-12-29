@@ -125,7 +125,7 @@ func (s *Service) advance(ctx context.Context, d *search.Download) error {
 	if err != nil {
 		return err
 	}
-	settings, err := s.settings(ctx, *d)
+	settings, _, err := s.settings(ctx, *d)
 	if err != nil {
 		return err
 	}
@@ -198,18 +198,18 @@ func (s *Service) files(ctx context.Context, download uuid.UUID) ([]importFile, 
 }
 
 // settings are those of the download's client, or the defaults once it has
-// been removed from Curator.
-func (s *Service) settings(ctx context.Context, d search.Download) (downloadclient.Settings, error) {
+// been deleted from Curator, which there reports.
+func (s *Service) settings(ctx context.Context, d search.Download) (_ downloadclient.Settings, there bool, _ error) {
 	list, err := s.clients.List(ctx)
 	if err != nil {
-		return downloadclient.Settings{}, err
+		return downloadclient.Settings{}, false, err
 	}
 	for _, c := range list {
 		if d.ClientID != nil && c.ID == *d.ClientID {
-			return c.Settings, nil
+			return c.Settings, true, nil
 		}
 	}
-	return downloadclient.Settings{Import: downloadclient.Copy}, nil // nobody to tidy up
+	return downloadclient.Settings{Import: downloadclient.Copy}, false, nil // nobody to tidy up
 }
 
 func methodFor(d search.Download, s downloadclient.Settings) library.ImportMethod {
@@ -762,7 +762,7 @@ func (s *Service) drop(ctx context.Context, d search.Download, files bool) error
 			return err
 		}
 		if why == "" {
-			settings, err := s.settings(ctx, d)
+			settings, _, err := s.settings(ctx, d)
 			if err != nil {
 				return err
 			}

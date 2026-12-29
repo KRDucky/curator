@@ -901,3 +901,22 @@ func TestRemoveUnmapped(t *testing.T) {
 		})
 	}
 }
+
+// With its client, a download loses the mappings that said where Curator may
+// look. Nothing is taken from the path on record, and the reason doesn't ask
+// for a mapping that can't be added any more.
+func TestImportClientDeleted(t *testing.T) {
+	s := newShelf(t)
+	r := rel("S01E02", "WEB-DL")
+	d := s.grab(s.show, r, s.ep(2), r+".mkv")
+	s.exec("DELETE FROM download_clients")
+	s.client.list = nil
+	s.must(s.bring(s.ctx, d.ID))
+	s.is(d.ID, search.Blocked, "was deleted from Curator")
+	s.is(d.ID, search.Blocked, "Stop following")
+	s.records(s.show)
+	if _, err := os.Stat(filepath.Join(d.Path, r+".mkv")); err != nil {
+		t.Error(err)
+	}
+	s.removed()
+}
