@@ -396,6 +396,8 @@ $('cutover').onclick = async () => {
     const jump = (text,id) => action(text,() => $(id).click());
     page.replaceChildren(element('p','This checks saved records and configuration. Test your connections and compare files with the source before turning off your existing managers.'),
       element('h3',data.roots + ' root folders · ' + data.unmatched + ' unmatched entries'));
+    page.append(element('p',data.automatic ? 'Automatic searches are on. Pause the old managers to avoid duplicate downloads.' : 'Automatic searches are off.',data.automatic ? 'bad' : ''));
+    if (data.active) page.append(element('p',data.active + (data.active === 1 ? ' download is still open.' : ' downloads are still open.')+' Check these before switching managers.'),jump('Review downloads','downloads'));
     for (const [path,issue] of Object.entries(data.issues)) {
       page.append(element('code',path),element('p',issue,'bad'));
     }
