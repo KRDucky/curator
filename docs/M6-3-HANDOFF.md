@@ -11,7 +11,7 @@ The rules are in DESIGN.md "Search and RSS". `internal/search`:
 - `service.go`: runs a search, takes releases, and `Take` for one the user picks.
 - `jobs.go`: `search.run`, `search.rss` (15 minutes), `search.missing` (hourly), `search.waiting` (5 minutes), `search.sweep` (daily).
 
-Also changed: `internal/decision` (`Case` judges many releases for one title, `Finder` tells which titles a release may be for, `PassOver`, `Postpone`), `internal/indexer` (`Download` fetches a release), `internal/secrets` (`Seal` for links in rows), `internal/downloadclient` (a failure to record no longer hides that a release was sent).
+Also changed: `internal/decision` (`Case` judges many releases for one title, `Finder` tells which titles a release may be for, `PassOver`, `Postpone`), `internal/indexer` (`Download` fetches a release), `internal/secrets` (`Seal` for links in rows), `internal/downloadclient` (a failure to record no longer hides that a release was sent; `Ready` checks for a usable client before an indexer's download is spent), `internal/db` (reading the schema version no longer waits for the migration lock, so the health check answers while another Curator migrates).
 
 ## For the UI
 
@@ -34,3 +34,9 @@ Also changed: `internal/decision` (`Case` judges many releases for one title, `F
 - `downloading` is as far as it goes. Following, importing and seeding are M6.4, so a finished download still counts as on its way until the user forgets it.
 - No regular search for upgrades. RSS and a search by season or episode do upgrade.
 - The intervals can't be changed yet.
+
+## Tested against real programs, in disposable containers
+
+- Prowlarr in front of a stand-in Newznab site, SABnzbd 5.2.0: a movie was found by its IMDb ID, fetched through Prowlarr and queued. With its category missing in SABnzbd, the release waits and no download is spent at the indexer.
+- A stand-in Torznab site, qBittorrent 5.3.2: an episode was found by name, sent and listed under its hash.
+- Both downloads were removed again through Curator. No real indexer was asked.

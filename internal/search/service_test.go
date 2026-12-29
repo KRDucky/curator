@@ -102,11 +102,12 @@ func (s *site) serve(w http.ResponseWriter, r *http.Request) {
 // sab is a SABnzbd.
 type sab struct {
 	*httptest.Server
-	mu     sync.Mutex
-	got    []string
-	refuse map[string]bool // "": everything
-	onAdd  func()
-	hang   bool
+	mu           sync.Mutex
+	got          []string
+	refuse       map[string]bool // "": everything
+	onAdd        func()
+	hang         bool
+	noCategories bool
 }
 
 func (s *sab) serve(w http.ResponseWriter, r *http.Request) {
@@ -116,6 +117,10 @@ func (s *sab) serve(w http.ResponseWriter, r *http.Request) {
 	case "version":
 		fmt.Fprint(w, `{"version":"5.2.0"}`)
 	case "get_cats":
+		if s.noCategories {
+			fmt.Fprint(w, `{"categories":["*"]}`)
+			return
+		}
 		fmt.Fprint(w, `{"categories":["*","curator-tv","curator-anime","curator-movies","curator-animemovies"]}`)
 	case "fullstatus":
 		fmt.Fprint(w, `{"status":{"completedir":"/downloads"}}`)
@@ -941,14 +946,15 @@ func TestLastAttempt(t *testing.T) {
 	w.exec("ALTER TABLE quality_profiles RENAME TO broken")
 	payload, err := json.Marshal(runPayload{id})
 	w.must(err)
-	for attempt, want := range map[int]State{1: Running, 3: Failed} {
-		if err := w.runJob(w.ctx, &jobs.Job{Payload: payload, Attempt: attempt, MaxAttempts: 3}); err == nil {
+	for _, x := range []struct {
+		attempt int
+		want    State
+	}{{1, Running}, {3, Failed}} {
+		if err := w.runJob(w.ctx, &jobs.Job{Payload: payload, Attempt: x.attempt, MaxAttempts: 3}); err == nil {
 			t.Error("no error")
 		}
-		q, err := w.store.Get(w.ctx, id)
-		w.must(err)
-		if attempt == 3 && q.State != want || attempt == 1 && q.State == Done {
-			t.Errorf("attempt %d: %s %q", attempt, q.State, q.Summary)
+		if q, err := w.store.Get(w.ctx, id); err != nil || q.State != x.want {
+			t.Errorf("attempt %d: %s %q %v", x.attempt, q.State, q.Summary, err)
 		}
 	}
 }
@@ -1094,5 +1100,18 @@ func TestOverdueOnlyWanted(t *testing.T) {
 		if got, err := w.store.overdue(w.ctx, 5); err != nil || len(got) != 0 {
 			t.Errorf("%s: %v %v", name, got, err)
 		}
+	}
+}
+
+// A client that can't take it costs no download at the indexer.
+func TestClientNotReady(t *testing.T) {
+	w := newWorld(t)
+	w.site.names = []string{rel("S01E03", "WEB-DL")}
+	w.sab.mu.Lock()
+	w.sab.noCategories = true
+	w.sab.mu.Unlock()
+	q := w.ask(Ask{Title: w.show.ID, Episodes: []uuid.UUID{w.eps[2].ID}})
+	if len(w.site.fetched) != 0 || len(w.downloads()) != 0 || w.waits() != 1 || !strings.Contains(q.Summary, `no category "curator-tv"`) {
+		t.Errorf("fetched %q, %q, %d wait, %q", w.site.fetched, w.downloads(), w.waits(), q.Summary)
 	}
 }
