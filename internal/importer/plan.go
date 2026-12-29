@@ -121,9 +121,7 @@ func (s *Service) prepare(ctx context.Context, d search.Download) (plan, error) 
 		return plan{}, err
 	}
 	if !there {
-		// Its mappings went with it, and nothing else says that Curator may
-		// read there: the path on record may be older than that rule.
-		return stop("The client was deleted from Curator, and its path mappings with it, so Curator won't take files from %s. Choose Stop following, then check the files yourself", d.Path), nil
+		return plan{Problem: orphaned(d.Path)}, nil
 	}
 	files, problem, err := look(ctx, d.Path, settings.Mappings, roots)
 	if err != nil {
@@ -264,6 +262,29 @@ func unmapped(p string, mapped []downloadclient.Mapping) string {
 		return ""
 	}
 	return p + " isn't in a folder that the client has a path mapping for. Add one for the client's download folder, even if Curator sees it at the same path"
+}
+
+// orphaned says why nothing is taken from a path once its client is deleted.
+// The mappings went with it, and nothing else says that Curator may read
+// there: a path on record may be older than that rule.
+func orphaned(p string) string {
+	return fmt.Sprintf("The client was deleted from Curator, and its path mappings with it, so Curator won't take files from %s. Choose Stop following, then check the files yourself", p)
+}
+
+// offLimits says why a file of a stored plan isn't taken, now that the
+// mappings may have changed. A plan has the paths behind links, so the mapped
+// folders are resolved too.
+func offLimits(source string, mapped []downloadclient.Mapping, there bool) string {
+	if !there {
+		return orphaned(source)
+	}
+	behind := slices.Clone(mapped)
+	for i, m := range behind {
+		if dir, err := filepath.EvalSymlinks(m.Local); err == nil {
+			behind[i].Local = dir
+		}
+	}
+	return unmapped(source, behind)
 }
 
 // walk lists the regular files under p, which may be one itself. other

@@ -125,7 +125,7 @@ func (s *Service) advance(ctx context.Context, d *search.Download) error {
 	if err != nil {
 		return err
 	}
-	settings, _, err := s.settings(ctx, *d)
+	settings, there, err := s.settings(ctx, *d)
 	if err != nil {
 		return err
 	}
@@ -158,7 +158,7 @@ func (s *Service) advance(ctx context.Context, d *search.Download) error {
 			}
 		}
 		for i := range rows {
-			err := s.place(ctx, *d, &rows[i])
+			err := s.place(ctx, *d, &rows[i], offLimits(rows[i].Source, settings.Mappings, there))
 			if errors.Is(err, transfer.ErrHardlinkUnavailable) {
 				return s.seedFirst(ctx, d, rows)
 			}
@@ -260,15 +260,19 @@ const noLink = "it can't be hardlinked into the library, which takes one filesys
 func sameTime(a, b time.Time) bool { return a.Sub(b).Abs() <= 2*time.Second }
 
 // place puts one file into the library and records it. It looks at what is
-// there first, since an earlier try may have been stopped anywhere.
-func (s *Service) place(ctx context.Context, d search.Download, f *importFile) error {
+// there first, since an earlier try may have been stopped anywhere. off says
+// why the download's own file may not be touched, if so.
+func (s *Service) place(ctx context.Context, d search.Download, f *importFile, off string) error {
 	if f.State == stRecorded {
 		return nil
 	}
 	name := filepath.Base(f.Source)
-	src, err := os.Lstat(f.Source)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
+	var src fs.FileInfo
+	if off == "" {
+		var err error
+		if src, err = os.Lstat(f.Source); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
 	}
 	st, err := os.Lstat(f.path())
 	switch {
@@ -286,6 +290,8 @@ func (s *Service) place(ctx context.Context, d search.Download, f *importFile) e
 		return err
 	case f.State == stPlaced:
 		return block("%s was put into the library, and is gone from there", f.Target)
+	case off != "":
+		return blocked(off)
 	case src == nil:
 		return block("%s is gone from the download", name)
 	case !src.Mode().IsRegular() || src.Size() != f.Size || !sameTime(src.ModTime(), f.ModifiedAt):

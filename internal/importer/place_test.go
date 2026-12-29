@@ -545,8 +545,7 @@ func TestImportPlacedAndGone(t *testing.T) {
 	s.tree(s.tv)
 }
 
-// The file to replace may be gone, or its client may have been removed from
-// Curator. Neither keeps the new one out.
+// The file to replace may be gone. That doesn't keep the new one out.
 func TestImportNobodyThere(t *testing.T) {
 	s := newShelf(t)
 	s.have(s.show, "Season 01/old.mkv", rel("S01E02", "WEB-DL"), s.ep(2)...)
@@ -554,12 +553,11 @@ func TestImportNobodyThere(t *testing.T) {
 	d := s.grab(s.show, r, s.ep(2), r+".mkv")
 	s.must(s.lay(s.ctx, d, s.plan(d), "move"))
 	s.must(os.Remove(filepath.Join(s.show.Path, "Season 01/old.mkv")))
-	s.exec("UPDATE downloads SET client_id = NULL")
 	s.must(s.bring(s.ctx, d.ID))
 	s.is(d.ID, search.Imported, "")
 	s.records(s.show, r+".mkv move S01E02")
 	s.tree(s.tv, season1+r+".mkv")
-	s.removed()
+	s.removed(r + " with files")
 }
 
 // What the client has to solve isn't solved by looking again.
@@ -865,7 +863,7 @@ func TestRetryPartlyLinked(t *testing.T) {
 	s.must(s.lay(s.ctx, d, s.plan(d), library.ImportHardlink))
 	rows, err := s.files(s.ctx, d.ID)
 	s.must(err)
-	s.must(s.place(s.ctx, d, &rows[0]))
+	s.must(s.place(s.ctx, d, &rows[0], ""))
 	s.exec("UPDATE downloads SET state = 'blocked', client_state = 'seeding', reason = 'x' WHERE id = ?", d.ID)
 	s.how(downloadclient.Copy)
 	s.must(s.Retry(s.ctx, d.ID))
@@ -919,4 +917,70 @@ func TestImportClientDeleted(t *testing.T) {
 		t.Error(err)
 	}
 	s.removed()
+}
+
+// A plan may be older than the rule that a path needs a mapping, and mappings
+// change. So it's asked again for each file that isn't in the library yet.
+func TestImportStoredPlan(t *testing.T) {
+	r := rel("S01E02", "WEB-DL")
+	for name, c := range map[string]struct {
+		change func(*shelf)
+		want   string
+	}{
+		"client deleted": {func(s *shelf) { s.exec("DELETE FROM download_clients"); s.client.list = nil }, "was deleted from Curator"},
+		"no mapping":     {func(s *shelf) { s.client.list[0].Settings.Mappings = nil }, "path mapping"},
+		"other mapping": {func(s *shelf) {
+			s.client.list[0].Settings.Mappings = []downloadclient.Mapping{{Remote: "/downloads", Local: s.drop + "-other"}}
+		}, "path mapping"},
+	} {
+		for _, method := range []library.ImportMethod{library.ImportMove, library.ImportCopy, library.ImportHardlink} {
+			t.Run(name+" "+string(method), func(t *testing.T) {
+				s := newShelf(t)
+				d := s.grab(s.show, r, s.ep(2), r+".mkv")
+				s.must(s.lay(s.ctx, d, s.plan(d), method))
+				c.change(s)
+				s.must(s.bring(s.ctx, d.ID))
+				s.is(d.ID, search.Blocked, c.want)
+				s.records(s.show)
+				s.tree(s.tv)
+				if _, err := os.Stat(filepath.Join(d.Path, r+".mkv")); err != nil {
+					t.Error(err)
+				}
+			})
+			// It was put in place, and Curator stopped before it could say so.
+			t.Run(name+" "+string(method)+" placed", func(t *testing.T) {
+				s := newShelf(t)
+				d := s.grab(s.show, r, s.ep(2), r+".mkv")
+				s.must(s.lay(s.ctx, d, s.plan(d), method))
+				rows, err := s.files(s.ctx, d.ID)
+				s.must(err)
+				s.must(os.MkdirAll(filepath.Dir(rows[0].path()), 0o755))
+				s.must(os.Link(rows[0].Source, rows[0].path()))
+				c.change(s)
+				s.must(s.bring(s.ctx, d.ID))
+				recorded := method
+				if name == "client deleted" && method == library.ImportHardlink {
+					recorded = library.ImportCopy // there's no seeding left to wait for
+				}
+				s.records(s.show, r+".mkv "+string(recorded)+" S01E02")
+				if _, err := os.Stat(rows[0].Source); err != nil {
+					t.Error("the download was touched:", err)
+				}
+			})
+		}
+	}
+}
+
+// The mapped folder itself may be a link; a plan has the paths behind it.
+func TestImportStoredPlanLinkedFolder(t *testing.T) {
+	s := newShelf(t)
+	r := rel("S01E02", "WEB-DL")
+	d := s.grab(s.show, r, s.ep(2), r+".mkv")
+	link := s.drop + "-link"
+	s.must(os.Symlink(s.drop, link))
+	s.client.list[0].Settings.Mappings = []downloadclient.Mapping{{Remote: "/downloads", Local: link}}
+	s.exec("UPDATE downloads SET path = ? WHERE id = ?", filepath.Join(link, r), d.ID)
+	s.must(s.bring(s.ctx, d.ID))
+	s.is(d.ID, search.Imported, "")
+	s.records(s.show, r+".mkv move S01E02")
 }
