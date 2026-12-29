@@ -405,11 +405,11 @@ Claude builds it, Codex reviews. One pull request per task.
 - Done, awaiting review. Following downloads and importing them is task 4.
 - Later: regular searches for upgrades, settings for the intervals, debrid and XDCC.
 
-### Task 3: Searching (L)
-- Searches and RSS as jobs: indexers → decision engine → client. Every release that isn't taken keeps its reason.
-
 ### Task 4: Following and importing downloads (L)
 - Finished downloads go into the library, with hardlinks where possible and moving after seeding. The only task that changes media files on disk.
+- `internal/importer`: follows downloads, plans an import, puts the files into the library and cleans up at the client. Migration 00021. The rules are in DESIGN.md "Following and importing"; see `docs/M6-4-HANDOFF.md`.
+- Done, awaiting review.
+- Later: merging duplicate season folders with Undo, emptying the recycle folder, renaming on import (the naming engine), ffprobe checks before a file replaces another.
 
 ## TrueNAS SCALE 25 app (Ian, 2026-12-16)
 
