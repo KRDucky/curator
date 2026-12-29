@@ -200,7 +200,7 @@ $('downloads').onclick = () => {
       }
       if (!data.recent?.length) recent.append(element('p','No searches yet.'));
       downloads = data.downloads || [];
-      state.textContent = downloads.length === 200 ? 'Latest 200 downloads' : downloads.length + ' downloads';
+      state.textContent = downloads.length === 200 ? 'Latest 200 downloads' : downloads.length + (downloads.length === 1 ? ' download' : ' downloads');
       render();
     } catch (e) {
       if (seq === generation) state.textContent = e.message;
