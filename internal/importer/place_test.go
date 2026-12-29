@@ -714,14 +714,17 @@ func TestDeleteUsenetFiles(t *testing.T) {
 		path  string
 		left  []string
 	}{
-		"job folder":      {[]string{r + "/a.mkv", r + "/b.nfo"}, r, nil},
-		"one file":        {[]string{r + "/a.mkv"}, r + "/a.mkv", nil},
-		"one file, deep":  {[]string{r + "/" + r + "/a.mkv"}, r + "/" + r + "/a.mkv", nil},
-		"second try":      {[]string{r + ".1/a.mkv", r + "/old.mkv"}, r + ".1/a.mkv", []string{r + "/old.mkv"}},
-		"no job folder":   {[]string{"a.mkv"}, "a.mkv", nil},
-		"shared folder":   {[]string{"a.mkv"}, "", []string{"a.mkv"}},
-		"numbered alike":  {[]string{r + "-2/a.mkv"}, r + "-2", []string{r + "-2/a.mkv"}},
-		"similar release": {[]string{r + "-X/a.mkv"}, r + "-X", []string{r + "-X/a.mkv"}},
+		"job folder":     {[]string{r + "/a.mkv", r + "/b.nfo"}, r, nil},
+		"one file":       {[]string{r + "/a.mkv"}, r + "/a.mkv", nil},
+		"one file, deep": {[]string{r + "/" + r + "/a.mkv"}, r + "/" + r + "/a.mkv", nil},
+		"second try":     {[]string{r + ".1/a.mkv", r + "/old.mkv"}, r + ".1/a.mkv", []string{r + "/old.mkv"}},
+		"no job folder":  {[]string{"a.mkv"}, "a.mkv", nil},
+		"shared folder":  {[]string{"a.mkv"}, "", []string{"a.mkv"}},
+		// A folder further up may have a job's name by chance.
+		"others around the file": {[]string{r + "/movies/a.mkv", r + "/movies/Else/b.mkv"}, r + "/movies/a.mkv", []string{r + "/movies/Else/b.mkv"}},
+		"others around":          {[]string{r + "/movies/a.mkv", r + "/movies/Else/b.mkv"}, r + "/movies", []string{r + "/movies/a.mkv", r + "/movies/Else/b.mkv"}},
+		"numbered alike":         {[]string{r + "-2/a.mkv"}, r + "-2", []string{r + "-2/a.mkv"}},
+		"similar release":        {[]string{r + "-X/a.mkv"}, r + "-X", []string{r + "-X/a.mkv"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			s := newShelf(t)
@@ -736,7 +739,7 @@ func TestDeleteUsenetFiles(t *testing.T) {
 			err := s.Remove(s.ctx, d.ID, RemoveOptions{Files: true})
 			s.tree(cat, append(x.left, "Other/o.mkv")...)
 			var refused *decision.Refused
-			if x.left != nil && name != "second try" {
+			if x.left != nil && slices.Contains(x.left, x.files[0]) {
 				if !errors.As(err, &refused) {
 					t.Error(err)
 				}
