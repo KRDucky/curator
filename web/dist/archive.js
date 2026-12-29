@@ -271,10 +271,15 @@ function seasonHistory(title,path,merges) {
               return;
             }
           }
-          $('notice').textContent = 'Still queued. Reopen this series later to check progress.';
+          $('notice').textContent = 'Still queued. Refresh later to check progress.';
+          undo.replaceWith(action('Refresh series',() => detail(title)));
         } catch (e) {
           if (undo.isConnected) $('notice').textContent = e.message;
           if (undo.textContent === 'Undo merge') undo.disabled = false;
+          else if (undo.isConnected) {
+            $('notice').textContent = 'Undo was queued. Could not refresh its status.';
+            undo.replaceWith(action('Refresh series',() => detail(title)));
+          }
         }
       };
       row.append(undo);

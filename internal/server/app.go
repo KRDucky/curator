@@ -282,7 +282,7 @@ func (a *Application) detail(w http.ResponseWriter, r *http.Request) error {
 		UpdatedAt      time.Time
 		Moves          []movePath
 	}
-	var merges []mergeRow
+	merges := []mergeRow{}
 	if t.Kind == "series" && a.Importer != nil {
 		records, e := a.Importer.Merges(ctx, t.ID)
 		if e != nil {
