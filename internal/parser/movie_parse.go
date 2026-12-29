@@ -25,7 +25,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
+
 	"unicode"
 	"unicode/utf8"
 
@@ -275,13 +275,13 @@ func cleanMovieReleaseTitle(title string) string {
 
 // parseMovieTitle parses one name. A zero deadline starts a new parse
 // budget.
-func parseMovieTitle(title string, isDir bool, deadline time.Time) *MovieInfo {
+func parseMovieTitle(title string, isDir bool, deadline *parseDeadline) *MovieInfo {
 	originalTitle := title
 
 	if tooLong(title) || !validateMovieBeforeParsing(title) {
 		return nil
 	}
-	if deadline.IsZero() {
+	if deadline == nil {
 		deadline = newDeadline()
 	}
 

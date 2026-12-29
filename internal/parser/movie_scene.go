@@ -6,7 +6,6 @@ package parser
 
 import (
 	"strings"
-	"time"
 
 	"github.com/KRDucky/curator/internal/parser/quality"
 )
@@ -22,7 +21,7 @@ func MovieSceneTitle(title string) (string, bool) {
 		return "", false
 	}
 
-	info := parseMovieTitle(title, false, time.Time{})
+	info := parseMovieTitle(title, false, nil)
 	if info == nil ||
 		info.ReleaseGroup == "" ||
 		info.Quality.Quality.Key == quality.KeyUnknown ||

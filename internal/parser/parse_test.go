@@ -206,3 +206,21 @@ func TestParseAtUsesTheGivenTime(t *testing.T) {
 		}
 	}
 }
+
+func TestParseSchedulingPause(t *testing.T) {
+	d := newDeadline()
+	start := d.last
+	if d.spent(start.Add(700 * time.Millisecond)) {
+		t.Fatal("one scheduling pause consumed the whole pattern search")
+	}
+	if !d.spent(start.Add(time.Second)) {
+		t.Fatal("no absolute limit")
+	}
+	d = newDeadline()
+	start = d.last
+	for i := 1; i <= 8; i++ {
+		if d.spent(start.Add(time.Duration(i)*parseBudget/8)) != (i == 8) {
+			t.Fatalf("unexpected budget at check %d", i)
+		}
+	}
+}
