@@ -1,10 +1,10 @@
 package server
 
 import (
-	"io"
+	"context"
 	"net/http"
-	"os"
 	"slices"
+	"time"
 
 	dc "github.com/KRDucky/curator/internal/downloadclient"
 	"github.com/KRDucky/curator/internal/indexer"
@@ -72,18 +72,14 @@ func (a *Application) cutover(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	issues := map[string]string{}
+	checkCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
 	for _, root := range roots {
-		f, err := os.Open(root.Path)
-		if err != nil {
-			issues[root.Path] = "Cannot open folder"
-			continue
-		}
-		_, err = f.Readdirnames(1)
-		f.Close()
-		if err == io.EOF {
-			issues[root.Path] = "Empty folder. Check the mount."
-		} else if err != nil {
-			issues[root.Path] = "Cannot list folder"
+		reason, ok := probe(checkCtx, func() string { return rootIssue(root.Path) })
+		if !ok {
+			issues[root.Path] = "Folder check busy or timed out."
+		} else if reason != "" {
+			issues[root.Path] = reason
 		}
 	}
 	writeJSON(w, 200, map[string]any{"libraries": rows, "unmatched": total, "issues": issues, "roots": len(roots)})
