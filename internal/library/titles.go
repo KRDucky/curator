@@ -472,6 +472,11 @@ func (s *Store) ImportFile(ctx context.Context, n NewFile, replaces []uuid.UUID,
 		ImportMethod: n.Method, ProbeNeeded: true, EpisodeIDs: n.Episodes,
 	}
 	err := s.db.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
+		if len(replaces) > 0 {
+			if _, err := tx.ExecContext(ctx, "DELETE FROM media_files WHERE title_id = ? AND id IN (?)", f.TitleID, bun.List(replaces)); err != nil {
+				return err
+			}
+		}
 		var other MediaFile
 		err := tx.NewSelect().Model(&other).Column("title_id").Where("path = ?", f.Path).Scan(ctx)
 		if err == nil {
@@ -479,11 +484,6 @@ func (s *Store) ImportFile(ctx context.Context, n NewFile, replaces []uuid.UUID,
 		}
 		if !db.IsNoRows(err) {
 			return err
-		}
-		if len(replaces) > 0 {
-			if _, err := tx.ExecContext(ctx, "DELETE FROM media_files WHERE title_id = ? AND id IN (?)", f.TitleID, bun.List(replaces)); err != nil {
-				return err
-			}
 		}
 		if _, err := tx.NewInsert().Model(&f).Returning("added_at").Exec(ctx); err != nil {
 			return err

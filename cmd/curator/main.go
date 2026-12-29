@@ -24,6 +24,7 @@ import (
 	"github.com/KRDucky/curator/internal/decision"
 	"github.com/KRDucky/curator/internal/downloadclient"
 	"github.com/KRDucky/curator/internal/health"
+	"github.com/KRDucky/curator/internal/importer"
 	"github.com/KRDucky/curator/internal/indexer"
 	"github.com/KRDucky/curator/internal/jobs"
 	"github.com/KRDucky/curator/internal/library"
@@ -228,6 +229,12 @@ func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *j
 	app.Searches = search.NewService(searches, decisions, app.Indexers, app.Clients, log)
 	app.Searches.RegisterJobs(runner)
 	if err := app.Searches.ScheduleJobs(ctx); err != nil {
+		return nil, err
+	}
+	app.Importer = importer.NewService(importer.Config{DB: d, Downloads: searches, Clients: importer.ClientsOf(app.Clients), Decisions: decisions,
+		Library: library.NewStore(d), Imported: lib.FilesImported, Failed: app.Searches.AfterFailure, Log: log})
+	app.Importer.RegisterJobs(runner)
+	if err := app.Importer.ScheduleJobs(ctx); err != nil {
 		return nil, err
 	}
 	app.Meta = svc

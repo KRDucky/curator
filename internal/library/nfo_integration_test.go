@@ -155,6 +155,10 @@ func TestNFOExportOwnershipAndAutomation(t *testing.T) {
 	if err := f.db.Bun.NewRaw("SELECT count(*) FROM jobs WHERE kind=?", JobNFOExport).Scan(f.ctx, &queued); err != nil || queued != 1 {
 		t.Fatalf("automatic jobs=%d %v", queued, err)
 	}
+	f.svc.FilesImported(f.ctx, r.Title.ID)
+	if err := f.db.Bun.NewRaw("SELECT count(*) FROM jobs WHERE kind=?", JobNFOExport).Scan(f.ctx, &queued); err != nil || queued != 2 {
+		t.Fatalf("after an import: jobs=%d %v", queued, err)
+	}
 	out, err := f.svc.ExportNFO(f.ctx, NFOExportRequest{Title: r.Title.ID, Automatic: true, Regenerate: true})
 	if err != nil || out.Written != 3 {
 		t.Fatalf("export: %+v, %v", out, err)
