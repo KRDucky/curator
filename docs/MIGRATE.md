@@ -22,6 +22,12 @@ Sonarr and Radarr previews read the catalogue one title at a time. The source mu
 5. Open **Search releases → Choose releases** on the title. Review the decision, send one release and follow **Downloads**. Check that the correct file and episodes appear on the title, the media plays, and the client has the expected seeding or cleanup state. Look at **Needs attention** before retrying a blocked import. For an unclear send, check the client first to avoid duplicates.
 6. Once the trial works, choose **Enable automatic searches** in **Downloads**. Keep the old managers paused. To switch back, disable automatic searches, check ongoing downloads and imports, and stop Curator before restarting the old managers. Rescan any changed folders there. Restoring a database does not undo filesystem changes.
 
+### Duplicate season folders
+
+Library migration leaves your folder names alone. When a new download is imported, Curator may combine duplicate folders for the same season, such as `Season 1` and `Season 01`. This can move existing files, including artwork and subtitles, even when you choose **Copy** for the download.
+
+Open the series and expand **Season folder merges** to see the paths and any reason a move stopped. **Undo merge** queues a move back to the original folders. Curator checks for changed files and occupied paths first. Reopen the series to check progress. Undo only affects the folder merge. The imported download remains in the library.
+
 ## Connect one manager from the command line
 
 Start Curator once to initialize its database and encryption key. Mount the media folders in the Curator container. For the first run you can mount them read-only. Set the TVDB key for Sonarr and TMDB key for Radarr as described in the [README](../README.md). The initial preview needs no provider keys or database connection.

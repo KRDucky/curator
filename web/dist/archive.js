@@ -224,6 +224,62 @@ function openPanel(name) {
 $('close').onclick = () => dialog.close();
 dialog.onclose = () => { $('content').replaceChildren(); };
 
+function seasonHistory(title,path,merges) {
+  const history = element('details');
+  history.open = merges.some(m => ['moving','undoing','stopped'].includes(m.State));
+  history.append(element('summary','Season folder merges'));
+  for (const m of merges) {
+    const row = element('div',null,'line');
+    row.append(element('b','Season ' + m.Season + ' · ' + m.State),
+      element('p',new Date(m.UpdatedAt).toLocaleString()),element('code',m.Folder));
+    if (m.Reason) row.append(element('p',m.Reason));
+    if (m.Moves?.length) {
+      const paths = element('details');
+      paths.append(element('summary',m.Moves.length === 1 ? '1 file' : m.Moves.length+' files'));
+      for (const move of m.Moves) {
+        paths.append(element('code',move.Was + ' → ' + move.Path));
+        if (move.SameAs) paths.append(element('p','Identical file at ' + move.SameAs));
+      }
+      row.append(paths);
+    } else if (m.State === 'stopped') {
+      row.append(element('p','Curator will check again in an hour.'));
+    }
+    if (m.State === 'done' || (m.State === 'stopped' && m.Moves?.length)) {
+      const undo = element('button','Undo merge');
+      undo.onclick = async () => {
+        if (!confirm('Move the files from this merge back to their original folders for '+title.Name+' season '+m.Season+'?')) return;
+        undo.disabled = true;
+        $('notice').textContent = 'Restoring folders…';
+        try {
+          await api(path,{action:'undoMerge',merge:m.ID});
+          if (!undo.isConnected) return;
+          undo.textContent = 'Undoing…';
+          $('notice').textContent = 'Undo queued. You can close this window.';
+          for (let attempt = 0; attempt < 30; attempt++) {
+            await new Promise(resolve => setTimeout(resolve,2000));
+            if (!undo.isConnected) return;
+            const latest = await api(path);
+            if (!undo.isConnected) return;
+            const state = latest.merges?.find(item => item.ID === m.ID)?.State;
+            if (state !== 'undoing') {
+              await detail(title);
+              if (state === 'undone' && $('detailName').textContent === title.Name) $('notice').textContent = 'Season folders restored.';
+              return;
+            }
+          }
+          $('notice').textContent = 'Still queued. Reopen this series later to check progress.';
+        } catch (e) {
+          if (undo.isConnected) $('notice').textContent = e.message;
+          if (undo.textContent === 'Undo merge') undo.disabled = false;
+        }
+      };
+      row.append(undo);
+    }
+    history.append(row);
+  }
+  return history;
+}
+
 async function detail(t) {
   openPanel(t.Name);
   const path = 'titles/' + t.ID;
@@ -295,6 +351,7 @@ async function detail(t) {
     panel.append(element('h3','Release tester'),test,decisionHistory(path),element('h3','Files'));
     for (const file of data.files || []) panel.append(element('div', file.Path + (file.Missing ? ' · Missing' : ''),'line'));
     if (!data.files?.length) panel.append(element('p','No files recorded.'));
+    if (data.merges?.length) panel.append(seasonHistory(title,path,data.merges));
     if (data.replaced?.length) {
       const previous = element('details');
       previous.append(element('summary','Replaced files'),element('p','The last 100 moves to the recycle folder are listed here. Check the mount before recovering a file.'));

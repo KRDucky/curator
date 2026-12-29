@@ -254,6 +254,13 @@ func (a *Application) detail(w http.ResponseWriter, r *http.Request) error {
 	if err != nil && !errors.Is(err, profile.ErrNotFound) {
 		return err
 	}
+	var merges []importer.SeasonMerge
+	if t.Kind == "series" && a.Importer != nil {
+		merges, err = a.Importer.Merges(ctx, t.ID)
+		if err != nil {
+			return err
+		}
+	}
 	var replaced []struct {
 		Root, Was, Path string
 		Size            int64
@@ -262,7 +269,7 @@ func (a *Application) detail(w http.ResponseWriter, r *http.Request) error {
 	if err := a.db.Bun.NewSelect().Table("recycled_files").Column("root", "was", "path", "size", "created_at").Where("title_id=? AND moved", t.ID).Order("id DESC").Limit(100).Scan(ctx, &replaced); err != nil {
 		return err
 	}
-	writeJSON(w, 200, map[string]any{"title": t, "files": files, "replaced": replaced, "history": history, "profiles": names, "profile": current.ID, "assigned": by})
+	writeJSON(w, 200, map[string]any{"title": t, "files": files, "replaced": replaced, "merges": merges, "history": history, "profiles": names, "profile": current.ID, "assigned": by})
 	return nil
 }
 
@@ -273,6 +280,7 @@ func (a *Application) edit(w http.ResponseWriter, r *http.Request) error {
 	}
 	var in struct {
 		Action   string
+		Merge    uuid.UUID
 		Episodes []uuid.UUID
 		Tracked  *bool
 		Profile  *uuid.UUID
@@ -283,6 +291,27 @@ func (a *Application) edit(w http.ResponseWriter, r *http.Request) error {
 	}
 	ctx := r.Context()
 	switch {
+	case in.Action == "undoMerge" && in.Merge != uuid.Nil && t.Kind == "series" && a.Importer != nil:
+		merges, e := a.Importer.Merges(ctx, t.ID)
+		if e != nil {
+			return e
+		}
+		if !slices.ContainsFunc(merges, func(m importer.SeasonMerge) bool {
+			return m.ID == in.Merge && (m.State == importer.Merged || m.State == importer.MergeStopped && len(m.Moves) > 0)
+		}) {
+			problem(w, 409, "This merge is no longer available. Reopen the series to check its status.")
+			return nil
+		}
+		err = a.Importer.UndoMerge(ctx, in.Merge)
+		var refused *decision.Refused
+		if errors.As(err, &refused) {
+			problem(w, 422, refused.Error())
+			return nil
+		}
+		if errors.Is(err, search.ErrNotFound) {
+			problem(w, 409, "The merge changed. Reopen the series to check its status.")
+			return nil
+		}
 	case in.Action == "rescan":
 		_, err = a.lib.QueueRescanTitle(ctx, t.ID)
 	case in.Action == "episodes" && in.Tracked != nil && len(in.Episodes) > 0:
