@@ -22,8 +22,8 @@ func TestScansWaitForMoves(t *testing.T) {
 		"export": func(ctx context.Context) error { _, err := svc.ExportNFO(ctx, NFOExportRequest{Title: id}); return err },
 	} {
 		done := make(chan error, 1)
-		err := svc.store.HoldFiles(f.ctx, id, func(ctx context.Context) error {
-			go func() { done <- do(ctx) }()
+		err := svc.store.HoldFiles(f.ctx, id, func(context.Context) error {
+			go func() { done <- do(f.ctx) }() // somebody else: not with the holder's context
 			select {
 			case err := <-done:
 				t.Errorf("the %s didn't wait: %v", name, err)

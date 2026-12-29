@@ -22,7 +22,8 @@ type holding struct{}
 // Hold does something while nobody else holds key, in this process or another.
 // Without wait it returns ErrHeld if somebody does. A lock lasts as long as
 // its connection, so one is kept for it. Another Hold within do has to be
-// given do's context: it shares the connection.
+// given do's context: it shares the connection. For the same reason that
+// context is only for do itself, not for something that runs beside it.
 func (d *DB) Hold(ctx context.Context, key string, wait bool, do func(context.Context) error) error {
 	conn, nested := ctx.Value(holding{}).(bun.Conn)
 	if !nested {
