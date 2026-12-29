@@ -26,3 +26,15 @@ testdata/customformat, come from:
   Dictionarry   https://github.com/Dictionarry-Hub/database  at 7f8638a
 
 Both are published under the MIT License.
+
+M5.8 pinned guide fixtures
+==========================
+testdata/compat/guides contains data from TRaSH-Guides/Guides at
+b83927339a6e098a154ef9e166270f46c38de6d2 (copyright 2021 TRaSH; MIT license
+included in archive), Dictionarry-Hub/schema at
+e1c2bd73d7003f254ad135eeefbbed7b47f095b1 (copyright 2025 Dictionarry;
+MIT license included in archive), and Dictionarry-Hub/database at
+7f8638abd4fc34e7b97f5269d939d7702011e154 (Dictionarry Team; MIT as declared
+in the included upstream pcd.json; no separate license file at that revision).
+The guide-releases.json corpus is a name/app projection of the latter
+database's test_releases table. See testdata/compat/README.md for provenance.

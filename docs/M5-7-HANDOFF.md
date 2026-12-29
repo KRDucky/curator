@@ -176,3 +176,15 @@ Named regressions for this revision:
 | Real Sonarr/Radarr parity | M5.8, not run. |
 
 No change to SQL, the persisted profile model, guide synchronization or decision engine in the second correction. Re-run the full database-backed suites in CI before merging.
+
+### Final independent review and merged verification (2026-12-28)
+
+Claude's [final independent review of PR #25](https://github.com/KRDucky/curator/pull/25#issuecomment-8163072257) reviewed head `fb0270a9253c5fdf574ffdd371112db8d4c7b04e` and found no remaining merge blockers. PR #26 (identity/adoption) merged first as `549265b`. The trial merge tree `68a5c5e` is identical to merged main `93b77d95daa6fdb0d9366abd303e92843c2fdf08` (PR #25).
+
+| Independent check with pinned guides | PostgreSQL 15 | PostgreSQL 18 |
+|---|---:|---:|
+| Full suite on PR #25 | 5,047 passed, 0 failed, 11 skipped (second run) | 5,047 passed, 0 failed, 11 skipped |
+| Named M5.7 and migration regressions | 53 passed, 0 skipped | 53 passed, 0 skipped |
+| Full suite combined with PR #26 | 5,150 passed, 0 failed, 11 skipped | 5,150 passed, 0 failed, 11 skipped |
+
+Claude also reported clean static checks, vulnerability scanning, image build and CI. The first PG15 run's `TestHealthy` timed out on the migration lock; running the suite again without simultaneous heavy jobs passed. This is a known test contention risk, not an asserted code fix. The remaining 11 skips were four live provider tests (network/keys), one guide test requiring its own downloaded copies, one helper process, and five intentionally skipped name-parser cases. Real Sonarr/Radarr decision parity remains M5.8 work. Claude subsequently confirmed all five CI jobs passed on merged main `93b77d9` (PG15, PG18, static, design and container). These final independent results supersede the pending verification rows above; they are not new M5.8 tests.

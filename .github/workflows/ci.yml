@@ -106,3 +106,38 @@ jobs:
         run: |
           docker run --rm curator:ci -version
           docker run --rm --entrypoint ffprobe curator:ci -version | head -1
+
+  compatibility:
+    name: Pinned guide and compatibility regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Capture protocol tests
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/compat -p 'test_*.py'
+      - name: Pinned guide cases and independent SQLite replay
+        run: bash scripts/compat/pinned.sh
+      - name: Bounded importer fuzz runs
+        run: |
+          go test -run '^$' -fuzz '^FuzzTRaSHGuideDocuments$' -fuzztime=10s -parallel=1 ./internal/customformat/trash
+          go test -run '^$' -fuzz '^FuzzDictionarryGuideOperations$' -fuzztime=10s -parallel=1 ./internal/customformat/dictionarry
+          go test -run '^$' -fuzz '^FuzzArrJSON$' -fuzztime=10s -parallel=1 ./internal/customformat
+      - name: Saved real-app compatibility
+        run: |
+          if [ ! -f testdata/compat/upstream-capture.json ]; then
+            echo "::error::Initial real-app capture pending; M5.8 is not complete."
+            exit 1
+          fi
+          go run ./cmd/curator-compat compare testdata/compat/upstream-capture.json testdata/compat/allowlist.json
+      - name: Saved real-app decision compatibility
+        run: |
+          if [ ! -f testdata/compat/decision-capture.json ] || [ ! -f testdata/compat/decision-allowlist.json ]; then
+            echo "::error::Full real-app decision capture or reviewed exception ledger pending; M5.8 is not complete."
+            exit 1
+          fi
+          go run ./cmd/curator-compat compare-decisions testdata/compat/decision-capture.json testdata/compat/decision-allowlist.json

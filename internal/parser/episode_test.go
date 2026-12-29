@@ -222,3 +222,22 @@ func TestReleaseGroupHelpersCapLength(t *testing.T) {
 		t.Errorf("ParseMovieReleaseGroup on a long name = %q, want \"\"", g)
 	}
 }
+
+// TestBilingualSeasonWithoutSpace is the real M5.8 Sonarr capture gap:
+// both titles explicitly name the same season, with no whitespace before '('.
+func TestBilingualSeasonWithoutSpace(t *testing.T) {
+	name := "Книга Боби Фетта(Сезон 1) / Series Title(Season 1) (2021) WEB-DLRip Ukr/Eng"
+	got, ok := ParseEpisode(name)
+	if !ok || !got.FullSeason || len(got.SeasonNumbers) != 1 || got.SeasonNumbers[0] != 1 ||
+		len(got.EpisodeNumbers) != 0 || len(got.AbsoluteEpisodeNumbers) != 0 ||
+		got.SeriesTitle != "Series Title" || !strings.Contains(strings.Join(got.SeriesTitleInfo.AllTitles, "|"), "Книга Боби Фетта") {
+		t.Fatalf("expected both titles and season 1, got %+v", got)
+	}
+}
+
+func TestBilingualSeasonWithoutSpaceConflictingNumbers(t *testing.T) {
+	name := "Книга Боби Фетта(Сезон 1) / Series Title(Season 2) (2021) WEB-DLRip Ukr/Eng"
+	if got, ok := ParseEpisode(name); ok {
+		t.Fatalf("conflicting bilingual season numbers must not be guessed: %+v", got)
+	}
+}
