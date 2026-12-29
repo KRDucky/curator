@@ -203,7 +203,14 @@ $('downloads').onclick = () => {
           action('Remove download',async () => {
             const options = {files:files.input.checked,neverAgain:block.input.checked};
             const effect = options.files ? 'Delete its downloaded files. This cannot be undone.' : 'Keep its downloaded files.';
-            if (confirm('Remove '+d.ReleaseName+' from '+d.Client+'? '+effect+(options.neverAgain ? ' Block future grabs of this release.' : ''))) await change('remove',options);
+            const question = 'Remove '+d.ReleaseName+' from '+d.Client+'? '+effect+(options.neverAgain ? ' Block future grabs of this release.' : '');
+            if (options.files) {
+              const typed = prompt(question+' Reported size · '+releaseSize(d.Size)+'. Type the title to confirm.\n'+d.Title);
+              if (typed === null) return;
+              if (!typed || typed !== d.Title) throw new Error('Title did not match. Nothing was removed.');
+              options.confirmTitle = typed;
+            } else if (!confirm(question)) return;
+            await change('remove',options);
           }));
         card.append(remove);
       }
@@ -216,25 +223,43 @@ $('downloads').onclick = () => {
       list.append(card);
     }
   }
-  let timer;
+  let timer, poll;
+  function watch() {
+    clearTimeout(poll);
+    poll = setTimeout(() => {
+      if (!panel.isConnected) return;
+      if (document.hidden || panel.querySelector('details[open],button:disabled') || list.contains(document.activeElement)) {
+        watch();
+        return;
+      }
+      refresh(false,true);
+    },15000);
+  }
+  dialog.addEventListener('close',() => { clearTimeout(timer); clearTimeout(poll); },{once:true});
   filter.input.oninput = () => {
     clearTimeout(timer);
+    clearTimeout(poll);
     generation++;
     more.hidden = true;
     timer = setTimeout(() => refresh(),250);
   };
   group.onchange = () => refresh();
-  async function refresh(append = false) {
+  async function refresh(append = false,quiet = false) {
+    clearTimeout(poll);
     clearTimeout(timer);
     if (!panel.isConnected) return;
-    more.hidden = true;
+    if (!quiet) more.hidden = true;
     const params = new URLSearchParams({group:group.value,filter:filter.input.value.trim()});
     if (append && downloads.length) params.set('before',downloads.at(-1).ID);
     const seq = ++generation;
-    state.textContent = 'Checking downloads…';
+    if (!quiet) state.textContent = 'Checking downloads…';
     try {
       const data = await api('searches?' + params);
       if (!panel.isConnected || seq !== generation) return;
+      if (quiet && (panel.querySelector('details[open],button:disabled') || list.contains(document.activeElement))) {
+        watch();
+        return;
+      }
       const on = data.automatic;
       automation.replaceChildren(element('p',on ? 'Automatic searches enabled' : 'Automatic searches off'),
         action(on ? 'Disable automatic searches' : 'Enable automatic searches',async () => {
@@ -253,6 +278,7 @@ $('downloads').onclick = () => {
       more.hidden = !data.more;
       state.textContent = downloads.length + (downloads.length === 1 ? ' download' : ' downloads') + (data.more ? ' shown' : '');
       render();
+      if (!append && downloads.some(d => ['sending','downloading','importing','seeding','blocked'].includes(d.State))) watch();
     } catch (e) {
       if (seq === generation) state.textContent = e.message;
     }

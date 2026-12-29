@@ -140,12 +140,12 @@ func (a *Application) searches(w http.ResponseWriter, r *http.Request) error {
 		return nil
 	}
 	var in struct {
-		Files, NeverAgain      bool
-		Action, Reason         string
-		Title, Offer, Download uuid.UUID
-		Episodes               []uuid.UUID
-		Season                 *int
-		Enabled                *bool
+		Files, NeverAgain            bool
+		Action, Reason, ConfirmTitle string
+		Title, Offer, Download       uuid.UUID
+		Episodes                     []uuid.UUID
+		Season                       *int
+		Enabled                      *bool
 	}
 	if !input(w, r, &in) {
 		return nil
@@ -171,6 +171,16 @@ func (a *Application) searches(w http.ResponseWriter, r *http.Request) error {
 		writeJSON(w, 200, map[string]string{"message": string(d.State) + " · " + d.Client + " " + d.Reason})
 		return nil
 	case in.Action == "remove" && in.Download != uuid.Nil && a.Importer != nil:
+		if in.Files {
+			d, err := store.Download(ctx, in.Download)
+			if err != nil {
+				return fail(err)
+			}
+			if in.ConfirmTitle == "" || in.ConfirmTitle != d.Title {
+				problem(w, 400, "Type the title to confirm file deletion.")
+				return nil
+			}
+		}
 		err = a.Importer.Remove(ctx, in.Download, importer.RemoveOptions{Files: in.Files, NeverAgain: in.NeverAgain})
 	case in.Action == "retry" && in.Download != uuid.Nil && a.Importer != nil:
 		err = a.Importer.Retry(ctx, in.Download)

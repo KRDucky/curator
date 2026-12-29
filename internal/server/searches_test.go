@@ -112,6 +112,7 @@ func TestSearchControls(t *testing.T) {
 		if strings.Contains(call("", "?group=active", 200), "/private/download") {
 			t.Fatal("path disclosed")
 		}
+		call(`{"action":"remove","files":true,"download":"`+id.String()+`","confirmTitle":"Wrong"}`, "", 400)
 		body := `{"action":"` + op + `","download":"` + id.String() + `"}`
 		call(body, "", 200)
 		call(body, "", 404)
