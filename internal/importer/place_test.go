@@ -456,6 +456,11 @@ func TestRemoveDownload(t *testing.T) {
 	if !s.get(d.ID).NeverAgain {
 		t.Error("it may be taken again")
 	}
+	// One that is in the library stays an import.
+	l := s.torrent(s.grab(s.show, "L", s.ep(1), "l.mkv"), downloadclient.HardlinkNow)
+	s.exec("UPDATE downloads SET state = 'seeding', in_library = true WHERE id = ?", l.ID)
+	s.must(s.Remove(s.ctx, l.ID, RemoveOptions{}))
+	s.is(l.ID, search.Imported, "")
 	// Files that another download needs stay.
 	a, b := s.grab(s.show, "A", s.ep(1), "a.mkv"), s.grab(s.show, "B", s.ep(1), "b.mkv")
 	s.exec("UPDATE downloads SET state = 'blocked', reason = 'x', item_id = 'same' WHERE id IN (?, ?)", a.ID, b.ID)
