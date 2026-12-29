@@ -50,13 +50,16 @@ func TestInventories(t *testing.T) {
 				if r.Method != "GET" || r.URL.Path != "/base/api/v3/"+endpoint || r.Header.Get("X-Api-Key") != "test" {
 					t.Error("unexpected API request")
 				}
-				fmt.Fprint(w, `[{"id":1,"title":"Show","path":"/old/Show","tvdbId":11,"tmdbId":44,"seriesType":"anime","monitored":true,"qualityProfileId":4}]`)
+				fmt.Fprint(w, `[{"id":1,"title":"Show","path":"/old/Show","tvdbId":11,"tmdbId":44,"seriesType":"anime","monitorNewItems":"none","monitored":true,"qualityProfileId":4}]`)
 			}))
 			defer server.Close()
 			s := Source{App: app, URL: server.URL + "/base/", Roots: map[string]string{"/old": root}}
 			rows, err := Inventory(t.Context(), s, "test")
 			must(t, err)
 			must(t, Plan(s, rows))
+			if (rows[0].TrackNew != nil) != (app == "sonarr") || rows[0].TrackNew != nil && *rows[0].TrackNew {
+				t.Fatal("unexpected future monitoring")
+			}
 			if len(rows) != 1 || rows[0].Problem != "" || !rows[0].Monitored || rows[0].Folder != filepath.Join(root, "Show") {
 				t.Fatalf("%+v", rows)
 			}

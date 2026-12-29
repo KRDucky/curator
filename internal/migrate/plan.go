@@ -239,7 +239,7 @@ func Apply(ctx context.Context, lib *library.Service, meta library.Metadata, e E
 			return fail(errors.New("folder already belongs to a different library or provider identity"))
 		}
 		out.Status = "existing"
-		if title.Tracked != e.Monitored {
+		if title.Tracked != e.Monitored || e.TrackNew != nil && title.TrackNew != *e.TrackNew {
 			out.Problem = "existing title monitoring differs from source"
 		}
 		if e.episodeError != "" {
@@ -293,7 +293,7 @@ func Apply(ctx context.Context, lib *library.Service, meta library.Metadata, e E
 		if e.Monitored {
 			track = library.TrackAll
 		}
-		add, err := lib.Add(ctx, library.AddRequest{Library: e.Library, ID: id, Folder: e.Folder, Track: track, Choose: !tagged})
+		add, err := lib.Add(ctx, library.AddRequest{Library: e.Library, ID: id, Folder: e.Folder, Track: track, TrackNew: e.TrackNew, Choose: !tagged})
 		if err != nil {
 			return fail(err)
 		}

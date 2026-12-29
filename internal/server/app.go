@@ -279,6 +279,8 @@ func (a *Application) edit(w http.ResponseWriter, r *http.Request) error {
 	case in.Action == "episodes":
 		problem(w, 400, "Choose at least one episode and its tracking state.")
 		return nil
+	case in.Action == "trackNew" && in.Tracked != nil && t.Kind == "series":
+		err = a.lib.Store().SetTrackNew(ctx, t.ID, *in.Tracked)
 	case in.Action == "track" && in.Tracked != nil:
 		err = a.lib.Store().SetTracked(ctx, t.ID, *in.Tracked)
 	case in.Action == "profile":
