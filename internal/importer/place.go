@@ -183,6 +183,9 @@ func (s *Service) advance(ctx context.Context, d *search.Download) error {
 				return err
 			}
 		}
+		if err := s.queueSeasons(ctx, *d, rows); err != nil {
+			return err
+		}
 		d.InLibrary = true
 		if _, err := s.downloads.Advance(ctx, *d, search.Importing); err != nil {
 			return err

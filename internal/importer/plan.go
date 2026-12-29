@@ -557,19 +557,28 @@ func (b *builder) season(eps []uuid.UUID) string {
 	if len(count) > 0 {
 		return best
 	}
-	want := fmt.Sprintf("Season %02d", number)
-	var named []string
-	entries, _ := os.ReadDir(b.t.Path) // none yet for a new title
+	want := seasonFolder(number)
+	named := seasonFolders(b.t.Path, number)
+	if len(named) == 0 || slices.Contains(named, want) {
+		return want
+	}
+	return named[0]
+}
+
+// seasonFolder is what a season's folder is called.
+func seasonFolder(number int) string { return fmt.Sprintf("Season %02d", number) }
+
+// seasonFolders are the folders in a title's that are named after a season and
+// say nothing more; none if the title has no folder yet.
+func seasonFolders(title string, number int) (named []string) {
+	entries, _ := os.ReadDir(title)
 	for _, e := range entries {
 		m := plainSeason.FindStringSubmatch(e.Name())
 		if e.IsDir() && (m != nil && fmt.Sprint(number) == strings.TrimLeft(m[1], "0") || number == 0 && (m != nil && strings.Trim(m[1], "0") == "" || strings.EqualFold(e.Name(), "Specials"))) {
 			named = append(named, e.Name())
 		}
 	}
-	if len(named) == 0 || slices.Contains(named, want) {
-		return want
-	}
-	return named[0]
+	return named
 }
 
 // subtitles adds those that go with a planned video: named like it, or any in

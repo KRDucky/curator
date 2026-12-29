@@ -373,7 +373,15 @@ func (s *Store) rememberNFOExport(ctx context.Context, t Title, e NFOExportEntry
 
 // ExportNFO writes the currently planned sidecars. It runs as a job; no
 // media ownership or metadata link changes if an export fails.
-func (s *Service) ExportNFO(ctx context.Context, req NFOExportRequest) (NFOExportResult, error) {
+func (s *Service) ExportNFO(ctx context.Context, req NFOExportRequest) (out NFOExportResult, err error) {
+	err = s.store.HoldFiles(ctx, req.Title, func(ctx context.Context) error {
+		out, err = s.exportNFO(ctx, req)
+		return err
+	})
+	return out, err
+}
+
+func (s *Service) exportNFO(ctx context.Context, req NFOExportRequest) (NFOExportResult, error) {
 	var out NFOExportResult
 	if req.Automatic {
 		t, err := s.store.Title(ctx, req.Title)

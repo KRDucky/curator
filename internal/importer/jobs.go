@@ -15,6 +15,8 @@ import (
 const (
 	JobFollow = "download.follow" // asks the clients, every half minute
 	JobImport = "download.import" // one download
+	// JobSeasons makes duplicate season folders of a title one, and undoes it.
+	JobSeasons = "title.seasons"
 )
 
 type importPayload struct {
@@ -28,7 +30,7 @@ func (s *Service) RegisterJobs(r *jobs.Runner) {
 		if err := jobs.ScheduleNext(ctx, s.db.Bun, job, time.Now().Add(25*time.Second+rand.N(10*time.Second))); err != nil {
 			return err
 		}
-		return errors.Join(s.follow(ctx), s.queueReady(ctx))
+		return errors.Join(s.follow(ctx), s.queueReady(ctx), s.queueMerges(ctx))
 	})
 	r.Register(JobImport, func(ctx context.Context, job *jobs.Job) error {
 		var p importPayload
@@ -40,6 +42,13 @@ func (s *Service) RegisterJobs(r *jobs.Runner) {
 			return err
 		}
 		return errors.Join(err, s.giveUp(ctx, p.Download, err))
+	})
+	r.Register(JobSeasons, func(ctx context.Context, job *jobs.Job) error {
+		var p seasonsPayload
+		if err := job.Decode(&p); err != nil {
+			return jobs.Permanent(err)
+		}
+		return s.mergeSeasons(ctx, p.Title, p.Seasons)
 	})
 }
 
