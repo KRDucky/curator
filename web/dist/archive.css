@@ -126,3 +126,8 @@ body:has(#library:not([hidden])) main{padding:0 14px 88px}
 }
 @media(max-width:720px){#rail button{min-height:44px}}
 .mapping .destination{grid-column:1/-1;margin-bottom:10px}
+.emptyShelf{padding:clamp(18px,5vw,52px);max-width:680px}
+.emptyShelf h2{font:600 clamp(22px,3vw,30px)/1.2 Georgia,serif;margin:0 0 10px}
+.emptyShelf .tools{flex-wrap:wrap;margin:22px 0}
+.emptyShelf p:last-child{margin-bottom:0}
+#importStatus{margin-bottom:14px;color:var(--focus);text-align:left}

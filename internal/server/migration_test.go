@@ -85,3 +85,37 @@ func TestProviderSaveIsAtomic(t *testing.T) {
 		t.Fatal("first key was not rolled back", err)
 	}
 }
+
+func TestActiveImport(t *testing.T) {
+	d := dbtest.Migrated(t)
+	a := NewApplication(d, nil, nil)
+	check := func(app string, completed int) {
+		t.Helper()
+		w := httptest.NewRecorder()
+		if err := a.importProgress(w, httptest.NewRequest("GET", "/api/v1/migration?active=true", nil)); err != nil {
+			t.Fatal(err)
+		}
+		var data struct {
+			App              string
+			Total, Completed int
+		}
+		if json.Unmarshal(w.Body.Bytes(), &data) != nil || data.App != app || data.Completed != completed || app != "" && data.Total != 12 || strings.Contains(w.Body.String(), "private") {
+			t.Fatal(w.Body)
+		}
+	}
+	check("", 0)
+	for i, stmt := range []string{
+		`INSERT INTO library_imports(id,source,revision,total) VALUES(gen_random_uuid(),'{"App":"sonarr","URL":"private"}','version',12)`,
+		`INSERT INTO library_import_rows(run_id,position,outcome) SELECT id,0,'{"Name":"private"}' FROM library_imports`,
+		`UPDATE library_imports SET finished_at=now()`,
+	} {
+		if _, err := d.Bun.ExecContext(t.Context(), stmt); err != nil {
+			t.Fatal(err)
+		}
+		if i < 2 {
+			check("sonarr", i)
+		} else {
+			check("", 0)
+		}
+	}
+}

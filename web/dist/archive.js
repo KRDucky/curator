@@ -40,6 +40,7 @@ async function start() {
       $('username').textContent = state.username;
       document.title = 'Library · Curator';
       await load();
+      watchImport();
     } else {
       setup = state.setup;
       const fields = $('login').elements;
@@ -118,6 +119,39 @@ function row(t) {
   return button;
 }
 
+let importWatcher = 0;
+function watchImport(started = false) {
+  const button = $('importStatus');
+  button.onclick = () => { if (button.dataset.done) button.hidden = true; $('guide').click(); };
+  const token = ++importWatcher;
+  async function update() {
+    if (token !== importWatcher) return;
+    try {
+      const data = await api('migration?active=true');
+      if (token !== importWatcher) return;
+      if (!data.App) {
+        if (started) {
+          button.hidden = false;
+          button.dataset.done = 'yes';
+          button.textContent = 'Import ended · Review report';
+          await load();
+        }
+        return;
+      }
+      started = true;
+      delete button.dataset.done;
+      button.hidden = false;
+      button.textContent = data.App+' · '+data.Completed+' of '+data.Total+' titles · View import';
+    } catch {
+      if (!started || token !== importWatcher) return;
+      button.hidden = false;
+      button.textContent = 'Check import progress';
+    }
+    setTimeout(update,4000);
+  }
+  update();
+}
+
 async function load() {
   const current = ++generation;
   $("editPage").disabled = true;
@@ -144,8 +178,25 @@ async function load() {
     $('prev').disabled = !offset;
     $('next').disabled = offset + titles.length >= total;
     $('list').replaceChildren(...titles.map(row));
-    if (!titles.length) $('list').append(element('p', search || tracked || $("fileFilter").value ?
-      'No titles match these filters.' : 'No titles here yet. Add a title or choose Migrate to bring in your library.'));
+    if (!titles.length) {
+      const empty = element('section',null,'emptyShelf');
+      if (search || tracked || $('fileFilter').value) {
+        empty.append(element('p','No titles match these filters.'),action('Clear filters',() => {
+          $('search').value = $('tracked').value = $('fileFilter').value = '';
+          offset = 0;
+          return load();
+        }));
+      } else {
+        const choices = element('div',null,'tools');
+        const preview = action('Preview a library',() => $('guide').click());
+        preview.className = 'primary';
+        choices.append(preview,action('Set provider keys',() => $('providers').click()));
+        empty.append(element('h2','Bring your library into Curator'),
+          element('p','Preview titles from Sonarr, Radarr or Scryer. Your files stay in place. You can try one title before importing the rest.'),choices,
+          element('p','Starting with files on disk? Choose Adopt folder above.'));
+      }
+      $('list').append(empty);
+    }
   } catch (e) {
     if (current === generation) {
       $('count').textContent = '';
