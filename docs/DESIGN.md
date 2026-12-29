@@ -202,6 +202,17 @@ Three ways in, usable together; every indexer, however it arrived, can be limite
 - Path mappings: the longest one that holds the path applies. Windows and share paths need one.
 - **Default import method: move.** Torrents: **move after seeding** (ratio/time goal), while seeding the episode counts as downloaded so nothing else is grabbed. Options: hardlink now + clean up after seeding; stop and move now; copy.
 
+### Following and importing
+- Curator asks the clients every 30 seconds how its downloads are doing. A download that its client no longer lists for 10 minutes counts as removed there.
+- **Every file is judged by its own name before it's imported.** One that names another show or episode stays where it is, and the download waits for you with the reason. A name that says nothing, such as `7f3a9c1b.mkv`, is taken for the release that was asked for, but only if it's the only video.
+- A file replaces one in the library only if the profile says it's better. Samples and extras are left out. Subtitles that belong to a video come along.
+- New files go into the title's existing season folder, whatever its name, else into `Season 01`. They keep the release's name until renaming exists.
+- What an import will do is stored before anything on disk changes, so one that was interrupted is finished afterwards. Nothing is ever overwritten.
+- **A replaced file moves to `.curator-recycle` in its root folder**, under the date. Nothing there is deleted automatically.
+- Hardlinks need one filesystem and one mount. If a link can't be made, the torrent moves after seeding instead, and says so.
+- Curator has a client delete files only when each video is recorded and on disk, nothing was left out, no other download needs them, and the client still has them where they were. SABnzbd doesn't delete the files of finished jobs, so Curator deletes what it reports itself: one file, or a folder with the job's name. Any other folder may be shared, and stays.
+- A download folder must be outside every library folder. Curator doesn't follow links in it.
+
 ## Search and RSS
 - **Curator only searches by itself once you turn it on.** Then it checks the indexers' newest releases (RSS) every 15 minutes, and searches for what's missing every hour, for at most 10 titles an hour. A title with something from the last two weeks is searched for daily, any other every two weeks. Turning it off, or untracking a title, also drops what was still waiting. A search you started yourself carries on.
 - A search asks by provider ID, then by name, then episode by episode, and stops once everything wanted has a release that passes. Daily shows are asked for by date last. Anime is always asked for by name too. At most 20 requests and 3 pages per query go to one indexer.

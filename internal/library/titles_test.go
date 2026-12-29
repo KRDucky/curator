@@ -5,11 +5,13 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/db/dbtest"
@@ -367,4 +369,48 @@ func TestAgenda(t *testing.T) {
 	if err != nil || len(rows) != 0 {
 		t.Fatal(rows, err)
 	}
+}
+
+func TestImportFile(t *testing.T) {
+	f := newFixture(t)
+	show := f.series(t, "Show", tvdb("1"), TrackAll)
+	if _, err := f.lib.SyncEpisodes(f.ctx, show, seasons(ep(1, 1, "a", now), ep(1, 2, "b", now)), TrackAll, now); err != nil {
+		t.Fatal(err)
+	}
+	eps, err := f.lib.Episodes(f.ctx, show.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old, other := f.file(t, show, "old.mkv", eps[0].ID), f.file(t, show, "other.mkv", eps[1].ID)
+	paths := func(want ...string) {
+		t.Helper()
+		fs, err := f.lib.Files(f.ctx, show.ID)
+		var got []string
+		for _, x := range fs {
+			got = append(got, filepath.Base(x.Path))
+		}
+		slices.Sort(got)
+		if err != nil || !slices.Equal(got, want) {
+			t.Fatalf("%q, want %q (%v)", got, want, err)
+		}
+	}
+	n := NewFile{TitleID: show.ID, Path: filepath.Join(show.Path, "new.mkv"), Method: ImportMove, ModifiedAt: now, Episodes: []uuid.UUID{eps[0].ID}}
+	// All of it or nothing.
+	broken := errors.New("broken")
+	if _, err := f.lib.ImportFile(f.ctx, n, []uuid.UUID{old.ID}, func(context.Context, bun.Tx) error { return broken }); !errors.Is(err, broken) {
+		t.Fatal(err)
+	}
+	paths("old.mkv", "other.mkv")
+	got, err := f.lib.ImportFile(f.ctx, n, []uuid.UUID{old.ID}, func(context.Context, bun.Tx) error { return nil })
+	if err != nil || !slices.Equal(got.EpisodeIDs, n.Episodes) {
+		t.Fatal(got, err)
+	}
+	paths("new.mkv", "other.mkv")
+	// Another title's file is never dropped.
+	movie := f.series(t, "Another", tvdb("2"), TrackAll)
+	n.TitleID, n.Path, n.Episodes = movie.ID, filepath.Join(movie.Path, "x.mkv"), nil
+	if _, err := f.lib.ImportFile(f.ctx, n, []uuid.UUID{other.ID}, func(context.Context, bun.Tx) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	paths("new.mkv", "other.mkv")
 }

@@ -17,6 +17,7 @@ import (
 
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/decision"
+	"github.com/KRDucky/curator/internal/downloadclient"
 	"github.com/KRDucky/curator/internal/jobs"
 	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/metadata"
@@ -85,13 +86,18 @@ const (
 	Sending     DownloadState = "sending"
 	Downloading DownloadState = "downloading"
 	// Unclear means the client's answer was lost: it may have the release.
-	Unclear        DownloadState = "unclear"
+	Unclear DownloadState = "unclear"
+	// Seeding means it's finished, and its files wait until the goal is met.
+	Seeding   DownloadState = "seeding"
+	Importing DownloadState = "importing"
+	// Blocked means the user has to decide; Reason says what.
+	Blocked        DownloadState = "blocked"
 	DownloadFailed DownloadState = "failed"
 	Imported       DownloadState = "imported"
 	Removed        DownloadState = "removed"
 )
 
-var active = []DownloadState{Sending, Downloading, Unclear}
+var active = []DownloadState{Sending, Downloading, Unclear, Seeding, Importing, Blocked}
 
 // Download is a release that was taken.
 type Download struct {
@@ -115,8 +121,19 @@ type Download struct {
 	State       DownloadState    `bun:"state"`
 	Reason      string           `bun:"reason"`
 	NeverAgain  bool             `bun:"never_again"`
-	CreatedAt   time.Time        `bun:"created_at,nullzero,default:current_timestamp"`
-	UpdatedAt   time.Time        `bun:"updated_at,nullzero,default:current_timestamp"`
+
+	// What the client said last.
+	ClientState downloadclient.State `bun:"client_state"`
+	Left        int64                `bun:"remaining"` // bytes
+	Note        string               `bun:"note"`      // the client's, such as why it's paused
+	Path        string               `bun:"path"`      // where Curator sees its files
+	GoneSince   *time.Time           `bun:"gone_since"`
+	ImportNow   bool                 `bun:"import_now"` // the user won't wait for seeding
+	InLibrary   bool                 `bun:"in_library"` // its files are in the library; only the client is left to do
+	NoLink      bool                 `bun:"no_link"`    // can't be hardlinked, so it moves after seeding
+
+	CreatedAt time.Time `bun:"created_at,nullzero,default:current_timestamp"`
+	UpdatedAt time.Time `bun:"updated_at,nullzero,default:current_timestamp"`
 }
 
 // offer is a release kept for later, with its link sealed.
@@ -476,7 +493,7 @@ func holds(on []Download, eps []uuid.UUID) *Download {
 // active lists the title's downloads that are on their way.
 func (s *Store) active(ctx context.Context, idb bun.IDB, title uuid.UUID) ([]Download, error) {
 	var out []Download
-	err := idb.NewSelect().Model(&out).Where("title_id = ? AND state IN (?)", title, bun.List(active)).Order("id").Scan(ctx)
+	err := idb.NewSelect().Model(&out).Where("title_id = ? AND NOT in_library AND state IN (?)", title, bun.List(active)).Order("id").Scan(ctx)
 	return out, err
 }
 
@@ -485,6 +502,16 @@ func (s *Store) settle(ctx context.Context, d Download) error {
 	_, err := s.db.NewUpdate().Model(&d).Column("state", "reason", "never_again", "client_id", "client", "item_id").
 		Set("updated_at = ?", s.now()).WherePK().Where("state = ?", Sending).Exec(ctx)
 	return err
+}
+
+// Download returns a download.
+func (s *Store) Download(ctx context.Context, id uuid.UUID) (Download, error) {
+	var out Download
+	err := s.db.NewSelect().Model(&out).Where("id = ?", id).Scan(ctx)
+	if db.IsNoRows(err) {
+		return Download{}, ErrNotFound
+	}
+	return out, err
 }
 
 // Downloads lists downloads, newest first: a title's, or with uuid.Nil all.
@@ -499,10 +526,11 @@ func (s *Store) Downloads(ctx context.Context, title uuid.UUID, limit int) ([]Do
 }
 
 // Forget stops following a download, so that its episodes can be looked for
-// again. The download client isn't asked anything.
+// again. The download client isn't asked anything. While Curator is sending or
+// importing one, it can't be stopped: that is ErrNotFound.
 func (s *Store) Forget(ctx context.Context, id uuid.UUID) error {
-	res, err := s.db.ExecContext(ctx, "UPDATE downloads SET state = 'removed', reason = 'You stopped following it', updated_at = ? WHERE id = ? AND state IN (?)",
-		s.now(), id, bun.List(active))
+	res, err := s.db.ExecContext(ctx, "UPDATE downloads SET state = CASE WHEN in_library THEN 'imported' ELSE 'removed' END, reason = CASE WHEN in_library THEN '' ELSE 'You stopped following it' END, updated_at = ? WHERE id = ? AND state IN (?)",
+		s.now(), id, bun.List([]DownloadState{Downloading, Unclear, Seeding, Blocked}))
 	if err != nil {
 		return err
 	}
@@ -647,4 +675,25 @@ func (s *Store) cutOff(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, `UPDATE downloads SET state = 'unclear', reason = 'Curator was stopped while sending it; look in the download client', updated_at = ?
 		WHERE state = 'sending' AND created_at < ?`, s.now(), s.now().Add(-sendingFor))
 	return err
+}
+
+// Following lists the downloads that aren't over yet, oldest first.
+func (s *Store) Following(ctx context.Context) ([]Download, error) {
+	var out []Download
+	err := s.db.NewSelect().Model(&out).Where("state IN (?)", bun.List(active)).Order("id").Scan(ctx)
+	return out, err
+}
+
+// Advance records how a download is doing, provided that it's still in the
+// state it was read in. False means that it isn't: the user may have stopped
+// following it meanwhile, and that stands.
+func (s *Store) Advance(ctx context.Context, d Download, was DownloadState) (bool, error) {
+	res, err := s.db.NewUpdate().Model(&d).
+		Column("state", "reason", "never_again", "size", "client_state", "remaining", "note", "path", "gone_since", "in_library", "no_link", "import_now").
+		Set("updated_at = ?", s.now()).WherePK().Where("state = ?", was).Exec(ctx)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
 }

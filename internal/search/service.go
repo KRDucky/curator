@@ -58,6 +58,22 @@ func (s *Service) Start(ctx context.Context, a Ask) (uuid.UUID, error) {
 	return s.store.start(ctx, q)
 }
 
+// AfterFailure looks for another release once a download has failed, unless
+// the user wants to search by hand. A failed release isn't taken again.
+func (s *Service) AfterFailure(ctx context.Context, d Download) error {
+	if d.TitleID == nil {
+		return nil
+	}
+	if on, err := s.store.Automatic(ctx); err != nil || !on {
+		return err
+	}
+	_, err := s.store.start(ctx, Search{TitleID: *d.TitleID, Trigger: Missing, Want: d.Episodes})
+	if errors.Is(err, library.ErrNoTitle) {
+		return nil
+	}
+	return err
+}
+
 // refuse says why a search or a choice can't go ahead.
 func refuse(format string, args ...any) error {
 	return &decision.Refused{Reason: fmt.Sprintf(format, args...)}

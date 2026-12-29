@@ -195,3 +195,14 @@ func (s *Service) QueueNFOExportLibrary(ctx context.Context, lib metadata.Librar
 	}
 	return ids, nil
 }
+
+// FilesImported follows up on files that an import recorded for a title.
+func (s *Service) FilesImported(ctx context.Context, title uuid.UUID) {
+	t, err := s.store.Title(ctx, title)
+	if err != nil {
+		s.log.Warn("NFO export could not be queued", "title", title, "error", err)
+		return
+	}
+	var notes []string
+	s.queueAutomaticNFO(ctx, t, &notes)
+}

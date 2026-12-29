@@ -18,6 +18,7 @@ import (
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/decision"
 	"github.com/KRDucky/curator/internal/downloadclient"
+	"github.com/KRDucky/curator/internal/importer"
 	"github.com/KRDucky/curator/internal/indexer"
 	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/migrate"
@@ -30,6 +31,7 @@ type Application struct {
 	Indexers  *indexer.Service
 	Clients   *downloadclient.Service
 	Searches  *search.Service
+	Importer  *importer.Service
 	Meta      library.Metadata
 	Keys      *secrets.Store
 	db        *db.DB
