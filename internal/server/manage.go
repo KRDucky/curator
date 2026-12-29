@@ -153,8 +153,23 @@ func (a *Application) unmatched(w http.ResponseWriter, r *http.Request) error {
 		Action  string
 		ID      uuid.UUID
 		Updated time.Time
+		Match   metadata.ID
+		Tracked bool
 	}
 	if !input(w, r, &in) {
+		return nil
+	}
+	if in.Action == "match" {
+		added, err := a.lib.MatchReviewedFolder(r.Context(), in.ID, in.Updated, in.Match, in.Tracked)
+		if ref, ok := library.IsRefused(err); ok {
+			problem(w, 409, ref.Reason)
+			return nil
+		}
+		if err != nil {
+			problem(w, 422, "Could not match the folder. Check the metadata provider and folder access, then retry.")
+			return nil
+		}
+		writeJSON(w, 200, added)
 		return nil
 	}
 	if in.Action != "retry" && in.Action != "dismiss" {

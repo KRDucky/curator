@@ -9,6 +9,7 @@ import (
 	"github.com/KRDucky/curator/internal/jobs"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -201,4 +202,45 @@ func (s *Service) retryUnmatched(ctx context.Context, p retryPayload) error {
 		return forget()
 	}
 	return nil
+}
+
+// MatchReviewedFolder uses the path and library from the review row only.
+// AddTitle consumes the same version atomically with storing the title.
+func (s *Service) MatchReviewedFolder(ctx context.Context, id uuid.UUID, updated time.Time, match metadata.ID, tracked bool) (Added, error) {
+	if match.Check() != nil || !slices.Contains(metadata.SearchProviders, match.Provider) {
+		return Added{}, refuse("select a metadata provider result")
+	}
+	var u Unmatched
+	err := s.store.db.NewSelect().Model(&u).Where("id=? AND updated_at=? AND kind=?", id, updated, UnmatchedFolder).Scan(ctx)
+	if db.IsNoRows(err) {
+		return Added{}, refuse("folder changed or already matched. Refresh the list")
+	}
+	if err != nil {
+		return Added{}, err
+	}
+	rf, err := rootFolderFor(ctx, s.store.db, u.Path)
+	if err != nil {
+		return Added{}, err
+	}
+	resolved, err := NewConfiner(rf.Path).Check(u.Path)
+	if err != nil {
+		return Added{}, err
+	}
+	if st, err := os.Stat(resolved); err != nil || !st.IsDir() || rf.ID != u.RootFolderID {
+		return Added{}, refuse("check the original root folder and mount")
+	}
+	track := TrackNone
+	if tracked {
+		track = TrackAll
+	}
+	added, err := s.Add(ctx, AddRequest{Library: u.Library, Folder: u.Path, ID: match, Track: track, review: &u})
+	if err != nil {
+		return Added{}, err
+	}
+	if _, err := s.QueueRescanTitle(ctx, added.Title.ID); err != nil {
+		added.Notes = append(added.Notes, "Could not queue a scan. Open the title and choose Rescan files.")
+	} else {
+		added.Notes = append(added.Notes, "File scan queued.")
+	}
+	return added, nil
 }

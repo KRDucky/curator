@@ -207,7 +207,8 @@ $('unmatched').onclick = () => {
       for (const row of data.rows || []) {
         const item = element('section',null,'line stack');
         item.append(element('small',libraries[row.Library] + ' · ' + row.Kind),element('b',row.Path),element('p',row.Reason));
-        for (const match of row.Candidates || []) {
+        if (row.Kind === 'folder') item.append(matchFolder(row,refresh));
+        else for (const match of row.Candidates || []) {
           item.append(element('small',match.name + (match.year ? ' (' + match.year + ')' : '') + ' · ' + match.id.Provider + ' ' + match.id.Value));
         }
         async function change(op) {
@@ -348,3 +349,40 @@ $('agenda').onclick = () => {
   view.onchange = lib.onchange = () => { cursor = 0; draw(); };
   draw();
 };
+
+
+function matchFolder(row,refresh) {
+  const panel = element('details');
+  const search = field('Search for a title','search');
+  search.input.value = row.Path.split('/').pop();
+  const track = field('Track this title','checkbox');
+  const options = element('div',null,'stack');
+  function list(matches) {
+    options.replaceChildren();
+    for (const hit of matches) {
+      const name = hit.Name + (hit.Year ? ' (' + hit.Year + ')' : '');
+      const provider = hit.ID.Provider + ' ' + hit.ID.Value;
+      const line = element('section',null,'line');
+      line.append(element('b',name),element('small',provider));
+      if (hit.Overview) line.append(element('p',hit.Overview));
+      line.append(action('Match this folder',async () => {
+        if (!confirm('Match '+row.Path+' to '+name+' ('+provider+') in '+libraries[row.Library]+'? Files will be scanned in place.')) return;
+        const added = await api('unmatched',{action:'match',id:row.ID,updated:row.UpdatedAt,match:hit.ID,tracked:track.input.checked});
+        await load();
+        if (!panel.isConnected) return;
+        $('notice').textContent = added.Title.Name + ' added. ' + (added.Notes || []).join(' ');
+        await refresh();
+      }));
+      options.append(line);
+    }
+  }
+  panel.append(element('summary','Choose the correct title'),element('p','Verify the folder and provider ID first. Matching uses your choice even if the folder name or metadata suggests another title.'),track.label,search.label,
+    action('Search providers',async () => {
+      const matches = await api('manage',{action:'search',library:row.Library,query:search.input.value.trim()});
+      list(matches.Results || []);
+      if (!matches.Results?.length) options.append(element('p','No matching titles. Check the name and provider keys.'));
+      for (const skip of matches.Skipped || []) options.append(element('p',skip.Provider+' · '+skip.Reason));
+    }),options);
+  list((row.Candidates || []).map(hit => ({ID:hit.id,Name:hit.name,Year:hit.year})));
+  return panel;
+}
