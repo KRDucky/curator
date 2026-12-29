@@ -689,7 +689,7 @@ func (s *Store) Following(ctx context.Context) ([]Download, error) {
 // following it meanwhile, and that stands.
 func (s *Store) Advance(ctx context.Context, d Download, was DownloadState) (bool, error) {
 	res, err := s.db.NewUpdate().Model(&d).
-		Column("state", "reason", "never_again", "size", "client_state", "remaining", "note", "path", "gone_since", "in_library", "no_link").
+		Column("state", "reason", "never_again", "size", "client_state", "remaining", "note", "path", "gone_since", "in_library", "no_link", "import_now").
 		Set("updated_at = ?", s.now()).WherePK().Where("state = ?", was).Exec(ctx)
 	if err != nil {
 		return false, err

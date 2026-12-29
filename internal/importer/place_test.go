@@ -431,6 +431,9 @@ func TestImportNow(t *testing.T) {
 	s.exec("UPDATE downloads SET state = 'seeding', note = 'x' WHERE id = ?", d.ID)
 	s.must(s.ImportNow(s.ctx, d.ID))
 	s.is(d.ID, search.Importing, "")
+	if !s.get(d.ID).ImportNow {
+		t.Error("the choice is forgotten when the client is asked again")
+	}
 	s.must(s.bring(s.ctx, d.ID))
 	s.is(d.ID, search.Imported, "")
 	s.removed(r + " with files")
