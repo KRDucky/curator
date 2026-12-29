@@ -124,7 +124,11 @@ func (a *Application) episodeList(w http.ResponseWriter, r *http.Request) error 
 	for _, film := range films {
 		linked[film.EpisodeID] = film.Linked
 	}
-	writeJSON(w, 200, map[string]any{"episodes": episodes, "linked": linked})
+	present, err := a.lib.Store().PresentEpisodes(r.Context(), title.ID)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, 200, map[string]any{"episodes": episodes, "linked": linked, "present": present})
 	return nil
 }
 
@@ -166,5 +170,21 @@ func (a *Application) unmatched(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	writeJSON(w, 200, map[string]bool{"ok": true})
+	return nil
+}
+
+func (a *Application) agenda(w http.ResponseWriter, r *http.Request) error {
+	q := r.URL.Query()
+	view, lib := q.Get("view"), q.Get("library")
+	offset, err := strconv.Atoi(q.Get("offset"))
+	if (q.Get("offset") != "" && err != nil) || offset < 0 || offset > 10000000 || !slices.Contains([]string{"upcoming", "recent", "missing"}, view) || (lib != "" && lib != "tv" && lib != "anime") {
+		problem(w, 400, "Choose an episode view and library.")
+		return nil
+	}
+	rows, err := library.NewStore(a.db).Agenda(r.Context(), time.Now(), lib, view, offset)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, 200, map[string]any{"rows": rows})
 	return nil
 }
