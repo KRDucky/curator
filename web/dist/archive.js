@@ -124,6 +124,7 @@ function watchImport(started = false) {
   const button = $('importStatus');
   button.onclick = () => { if (button.dataset.done) button.hidden = true; $('guide').click(); };
   const token = ++importWatcher;
+  let failures = 0;
   async function update() {
     if (token !== importWatcher) return;
     try {
@@ -143,7 +144,11 @@ function watchImport(started = false) {
       button.hidden = false;
       button.textContent = data.App+' · '+data.Completed+' of '+data.Total+' titles · View import';
     } catch {
-      if (!started || token !== importWatcher) return;
+      if (token !== importWatcher || $('library').hidden) return;
+      if (!started) {
+        if (++failures <= 3) setTimeout(update,4000);
+        return;
+      }
       button.hidden = false;
       button.textContent = 'Check import progress';
     }
