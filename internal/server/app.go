@@ -37,6 +37,8 @@ type Application struct {
 	lib       *library.Service
 	profiles  *profile.Store
 	decisions *decision.Service
+
+	TrustedProxies []netip.Prefix
 }
 
 func NewApplication(d *db.DB, lib *library.Service, decisions *decision.Service) *Application {
@@ -74,12 +76,14 @@ func token(r *http.Request) string {
 func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 	route := func(pattern string, public bool, fn func(http.ResponseWriter, *http.Request) error) {
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+			var ok bool
+			r, ok = a.browserRequest(r)
+			if !ok {
+				problem(w, 400, "Check the reverse proxy headers.")
+				return
+			}
 			if r.Method != "GET" && r.Method != "HEAD" {
-				scheme := "http"
-				if r.TLS != nil {
-					scheme = "https"
-				}
-				if r.Header.Get("Origin") != scheme+"://"+r.Host {
+				if len(r.Header.Values("Origin")) != 1 || r.Header.Get("Origin") != r.URL.Scheme+"://"+r.Host {
 					problem(w, 403, "Open Curator at its direct address and try again.")
 					return
 				}
@@ -131,7 +135,7 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 					return nil
 				}
 			}
-			cookie := &http.Cookie{Name: sessionName, Value: value, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil, MaxAge: 7 * 86400}
+			cookie := &http.Cookie{Name: sessionName, Value: value, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.URL.Scheme == "https", MaxAge: 7 * 86400}
 			if action == "logout" {
 				cookie.MaxAge = -1
 			}
