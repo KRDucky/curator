@@ -98,6 +98,7 @@ $('clients').onclick = async () => {
       const send = op => submit({action:op,id:c.ID});
       const paused = c.Status === 'paused';
       fields.append(action('Test saved connection',() => send('check')),action(paused ? 'Resume' : 'Pause',() => send(paused ? 'resume' : 'pause')));
+      if (c.Settings.mappings?.length) fields.append(mountTest(c));
       editor(fields,c.Kind,c.Settings,c);
       fields.append(action('Remove client',() => {
         if (confirm('Remove ' + c.Name + ' from Curator?')) return send('delete');
@@ -115,3 +116,43 @@ $('clients').onclick = async () => {
   }
   try { await refresh(); } catch (e) { $('notice').textContent = e.message; }
 };
+
+function mountTest(client) {
+  const panel = element('details');
+  const paths = element('select');
+  const media = element('select');
+  const from = element('label','Saved download mapping');
+  const to = element('label','Media root');
+  from.append(paths);
+  to.append(media);
+  for (const m of client.Settings.mappings) paths.add(new Option(m.remote+' → '+m.local,m.local));
+  const output = element('section',null,'stack');
+  const button = action('Test mounts',async () => {
+    if (!media.value) return;
+    if (!confirm('Create and remove temporary test files in '+paths.value+' and '+media.selectedOptions[0].text+' to check write access and hardlinks?')) return;
+    output.replaceChildren(element('p','Testing mounts…'));
+    try {
+      const data = await api('mount-check',{client:client.ID,local:paths.value,root:media.value});
+      output.replaceChildren();
+      for (const dir of [data.Download,data.Media]) {
+        output.append(element('code',dir.Path),element('p',(dir.Volume || 'Unknown volume')+
+          (dir.TotalBytes ? ' · '+(dir.FreeBytes/1073741824).toFixed(1)+' GiB free' : '')+
+          (dir.Writable ? ' · Writable' : '')));
+        for (const problem of dir.Problems || []) output.append(element('p',problem,'bad'));
+      }
+      output.append(element('p',data.Hardlinks ? 'Hardlinks work between these folders.' : data.Reason,data.Hardlinks ? 'good' : 'bad'));
+    } catch (e) { output.replaceChildren(element('p',e.message,'bad')); }
+  });
+  button.disabled = true;
+  panel.append(element('summary','Check storage and hardlinks'),from,to,button,output);
+  panel.ontoggle = async () => {
+    if (!panel.open || media.options.length) return;
+    try {
+      const {roots} = await api('manage');
+      for (const root of roots || []) media.add(new Option(root.Path,root.ID));
+      button.disabled = !media.options.length;
+      if (button.disabled) output.replaceChildren(element('p','Add a media root in Adopt folder first.'));
+    } catch (e) { output.replaceChildren(element('p',e.message,'bad')); }
+  };
+  return panel;
+}
