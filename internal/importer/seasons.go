@@ -69,6 +69,13 @@ type SeasonMove struct {
 	Size       int64     `bun:"size"`
 	ModifiedAt time.Time `bun:"modified_at"`
 	Moved      bool      `bun:"moved"`
+	Dropped    dropped   `bun:"dropped,type:jsonb,nullzero,default:'{}'" json:"-"`
+}
+
+// dropped is what undoing needs to know about an identical copy.
+type dropped struct {
+	library.Dropped
+	Imports []uuid.UUID `json:"imports,omitempty"` // the import_files that put it there
 }
 
 type seasonsPayload struct {
@@ -198,7 +205,7 @@ func (s *Service) planMerge(ctx context.Context, t library.Title, season int) (*
 		_, err := s.db.Bun.NewDelete().Model(m).WherePK().Exec(ctx) // it was done by hand
 		return nil, err
 	}
-	reason, err := s.inTheWay(ctx, t, from)
+	reason, err := s.inTheWay(ctx, t, from, filepath.Base(m.Folder))
 	if err != nil {
 		return nil, err
 	}
@@ -254,8 +261,9 @@ func isDir(p string) bool {
 	return err == nil && st.IsDir()
 }
 
-// inTheWay says why a title's folders have to stay as they are for now.
-func (s *Service) inTheWay(ctx context.Context, t library.Title, names []string) (string, error) {
+// inTheWay says why a title's folders have to stay as they are for now, and
+// not go into another.
+func (s *Service) inTheWay(ctx context.Context, t library.Title, names []string, into string) (string, error) {
 	n, err := s.db.Bun.NewSelect().TableExpr("import_files AS f").Join("JOIN downloads AS d ON d.id = f.download_id").
 		Where("d.title_id = ? AND d.state IN ('importing', 'blocked') AND f.state <> 'recorded'", t.ID).Count(ctx)
 	if err != nil {
@@ -268,10 +276,10 @@ func (s *Service) inTheWay(ctx context.Context, t library.Title, names []string)
 	if err != nil {
 		return "", err
 	}
-	for _, name := range names {
+	for _, name := range append(slices.Clone(names), into) {
 		dir := filepath.Join(t.Path, name)
-		for _, d := range following {
-			if d.Path != "" && (under(d.Path, dir) || under(dir, d.Path)) {
+		for _, d := range following { // files that stay may be in use
+			if name != into && d.Path != "" && (under(d.Path, dir) || under(dir, d.Path)) {
 				return fmt.Sprintf("%s is still used by the download %s", name, d.ReleaseName), nil
 			}
 		}
@@ -322,6 +330,12 @@ func (p *merger) folder(dir string) (stop string, err error) {
 	}
 	name := make([]string, len(files)) // the new one
 	same := make([]string, len(files))
+	// A number that a file gets mustn't make its name that of another one here.
+	theirs := map[string]bool{}
+	for _, f := range files {
+		theirs[f.rel] = true
+	}
+	free := func(rel string) bool { return !theirs[rel] && p.free(rel) }
 	for i, f := range files {
 		if owner[i] == i {
 			if same[i], err = p.identical(f); err != nil {
@@ -335,11 +349,16 @@ func (p *merger) folder(dir string) (stop string, err error) {
 				for j, g := range files {
 					if owner[j] == i {
 						name[j] = numbered(g.rel, stem(f.rel), n)
-						ok = ok && p.free(name[j])
+						ok = ok && free(name[j])
 					}
 				}
 				if ok {
 					break
+				}
+			}
+			for j := range files {
+				if owner[j] == i {
+					p.taken[filepath.Join(p.m.Folder, name[j])] = true
 				}
 			}
 		}
@@ -350,8 +369,10 @@ func (p *merger) folder(dir string) (stop string, err error) {
 				return p.failed(f.path, err)
 			}
 			name[i] = f.rel
-			for n := 2; same[i] == "" && !p.free(name[i]); n++ {
-				name[i] = numbered(f.rel, stem(f.rel), n)
+			if same[i] == "" && !p.free(f.rel) {
+				for n := 2; name[i] == f.rel || !free(name[i]); n++ {
+					name[i] = numbered(f.rel, stem(f.rel), n)
+				}
 			}
 		}
 		mv := SeasonMove{ID: db.NewID(), MergeID: p.m.ID, Was: filepath.Join(dir, f.rel), Path: filepath.Join(p.m.Folder, name[i]), SameAs: same[i], Size: f.size, ModifiedAt: f.modified}
@@ -462,6 +483,12 @@ func (s *Service) moveSeason(ctx context.Context, t library.Title, m *SeasonMerg
 		if _, err := os.ReadDir(t.Path); err != nil {
 			return err // not mounted, perhaps; no file is gone because of that
 		}
+		// In the order they were planned, and undone in reverse: two copies of
+		// one file each add to what is known about it.
+		slices.SortFunc(m.Moves, func(a, b SeasonMove) int { return bytes.Compare(a.ID[:], b.ID[:]) })
+		if m.State == MergeUndoing {
+			slices.Reverse(m.Moves)
+		}
 		for i := range m.Moves {
 			if err := s.moveOne(ctx, m, &m.Moves[i]); err != nil {
 				return err
@@ -553,27 +580,42 @@ func (s *Service) moveOne(ctx context.Context, m *SeasonMerge, f *SeasonMove) er
 	}
 	at := func(rel string) string { return filepath.Join(m.Root, rel) }
 	err = s.db.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		target := to
-		if stays != nil {
-			target = f.SameAs
-			err = library.FileDropped(ctx, tx, at(from), at(f.SameAs), stays.ModTime())
-		} else {
-			err = library.FileMoved(ctx, tx, at(from), at(to))
+		// A torrent that still seeds is looked for at its import's target when
+		// it's done.
+		switch {
+		case stays != nil:
+			d, err := library.FileDropped(ctx, tx, at(from), at(f.SameAs), stays.ModTime())
+			if err != nil {
+				return err
+			}
+			f.Dropped = dropped{Dropped: d}
+			if err := tx.NewRaw("UPDATE import_files SET target = ? WHERE root = ? AND target = ? RETURNING id", f.SameAs, m.Root, from).Scan(ctx, &f.Dropped.Imports); err != nil {
+				return err
+			}
+		case f.SameAs != "":
+			if err := library.FileReturned(ctx, tx, f.Dropped.Dropped, at(to), at(f.SameAs)); err != nil {
+				return err
+			}
+			for _, id := range f.Dropped.Imports {
+				if _, err := tx.ExecContext(ctx, "UPDATE import_files SET target = ? WHERE id = ?", to, id); err != nil {
+					return err
+				}
+			}
+		default:
+			if err := library.FileMoved(ctx, tx, at(from), at(to)); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, "UPDATE import_files SET target = ? WHERE root = ? AND target = ?", to, m.Root, from); err != nil {
+				return err
+			}
 		}
-		if err != nil {
-			return err
-		}
-		// A torrent that still seeds is looked for here when it's done.
-		if _, err := tx.ExecContext(ctx, "UPDATE import_files SET target = ? WHERE root = ? AND target = ?", target, m.Root, from); err != nil {
-			return err
-		}
-		_, err := tx.ExecContext(ctx, "UPDATE season_moves SET moved = ? WHERE id = ?", !back, f.ID)
+		f.Moved = !back
+		_, err := tx.NewUpdate().Model(f).Column("moved", "dropped").WherePK().Exec(ctx)
 		return err
 	})
 	if err != nil {
 		return err
 	}
-	f.Moved = !back
 	if back {
 		dropEmptyDirs(m.Root, filepath.Dir(from), filepath.Dir(m.Folder))
 	}

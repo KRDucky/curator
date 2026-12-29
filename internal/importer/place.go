@@ -113,28 +113,11 @@ func (s *Service) exclusive(ctx context.Context, d search.Download, wait bool, d
 	if d.TitleID != nil {
 		key = "curator import " + d.TitleID.String()
 	}
-	conn, err := s.db.Bun.Conn(ctx)
-	if err != nil {
-		return err
+	err := s.db.Hold(ctx, key, wait, do)
+	if errors.Is(err, db.ErrHeld) {
+		return &decision.Refused{Reason: "Curator is importing files for " + d.Title + "; try again when it's done"}
 	}
-	defer conn.Close()
-	if wait {
-		_, err = conn.ExecContext(ctx, "SELECT pg_advisory_lock(hashtextextended(?, 0))", key)
-	} else {
-		var got bool
-		err = conn.NewRaw("SELECT pg_try_advisory_lock(hashtextextended(?, 0))", key).Scan(ctx, &got)
-		if err == nil && !got {
-			return &decision.Refused{Reason: "Curator is importing files for " + d.Title + "; try again when it's done"}
-		}
-	}
-	if err != nil {
-		return err
-	}
-	defer func() {
-		// Even when ctx is over: the connection goes back to the pool.
-		_, _ = conn.ExecContext(context.WithoutCancel(ctx), "SELECT pg_advisory_unlock(hashtextextended(?, 0))", key)
-	}()
-	return do(ctx)
+	return err
 }
 
 func (s *Service) advance(ctx context.Context, d *search.Download) error {
