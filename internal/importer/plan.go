@@ -271,20 +271,39 @@ func orphaned(p string) string {
 	return fmt.Sprintf("The client was deleted from Curator, and its path mappings with it, so Curator won't take files from %s. Choose Stop following, then check the files yourself", p)
 }
 
-// offLimits says why a file of a stored plan isn't taken, now that the
-// mappings may have changed. A plan has the paths behind links, so the mapped
-// folders are resolved too.
+// offLimits says why a file of a stored plan isn't taken, now that mappings
+// and folders may have changed. A plan has the paths behind links, so the
+// mapped folders are resolved too, and none may be on the way any more.
 func offLimits(source string, mapped []downloadclient.Mapping, there bool) string {
 	if !there {
 		return orphaned(source)
 	}
-	behind := slices.Clone(mapped)
-	for i, m := range behind {
-		if dir, err := filepath.EvalSymlinks(m.Local); err == nil {
-			behind[i].Local = dir
+	var behind []downloadclient.Mapping
+	unseen := ""
+	for _, m := range mapped {
+		dir, err := filepath.EvalSymlinks(m.Local)
+		if err != nil { // where it leads isn't known, so it allows nothing
+			unseen = fmt.Sprintf("Curator can't see %s: %s", m.Local, plain(err))
+			continue
 		}
+		behind = append(behind, downloadclient.Mapping{Local: dir})
 	}
-	return unmapped(source, behind)
+	if why := unmapped(source, behind); why != "" {
+		if unseen != "" {
+			return unseen
+		}
+		return why
+	}
+	dir := filepath.Dir(source)
+	switch real, err := filepath.EvalSymlinks(dir); {
+	case errors.Is(err, fs.ErrNotExist):
+		return "" // place says that the file is gone
+	case err != nil:
+		return fmt.Sprintf("Curator can't see %s: %s", dir, plain(err))
+	case real != dir:
+		return dir + " is a link or lies behind one now, which Curator doesn't follow"
+	}
+	return ""
 }
 
 // walk lists the regular files under p, which may be one itself. other

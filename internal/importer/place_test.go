@@ -930,6 +930,7 @@ func TestImportStoredPlan(t *testing.T) {
 		"client deleted": {func(s *shelf) { s.exec("DELETE FROM download_clients"); s.client.list = nil }, "was deleted from Curator"},
 		"no mapping":     {func(s *shelf) { s.client.list[0].Settings.Mappings = nil }, "path mapping"},
 		"other mapping": {func(s *shelf) {
+			s.must(os.Mkdir(s.drop+"-other", 0o755))
 			s.client.list[0].Settings.Mappings = []downloadclient.Mapping{{Remote: "/downloads", Local: s.drop + "-other"}}
 		}, "path mapping"},
 	} {
@@ -983,4 +984,37 @@ func TestImportStoredPlanLinkedFolder(t *testing.T) {
 	s.must(s.bring(s.ctx, d.ID))
 	s.is(d.ID, search.Imported, "")
 	s.records(s.show, r+".mkv move S01E02")
+}
+
+// Since the plan was made, a folder on the way may have become a link, or a
+// mapped folder may be gone.
+func TestImportStoredPlanMoved(t *testing.T) {
+	r := rel("S01E02", "WEB-DL")
+	for name, x := range map[string]struct {
+		change func(s *shelf, d search.Download)
+		want   string
+	}{
+		"folder became a link": {func(s *shelf, d search.Download) {
+			s.must(os.Rename(d.Path, s.drop+"-elsewhere"))
+			s.must(os.Symlink(s.drop+"-elsewhere", d.Path))
+		}, "link"},
+		"mapped folder is gone": {func(s *shelf, d search.Download) {
+			s.must(os.Rename(s.drop, s.drop+"-elsewhere"))
+		}, "can't see"},
+		"mapped folder became a link": {func(s *shelf, d search.Download) {
+			s.must(os.Rename(s.drop, s.drop+"-elsewhere"))
+			s.must(os.Symlink(s.drop+"-elsewhere", s.drop))
+		}, "path mapping"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newShelf(t)
+			d := s.grab(s.show, r, s.ep(2), r+".mkv")
+			s.must(s.lay(s.ctx, d, s.plan(d), "copy"))
+			x.change(s, d)
+			s.must(s.bring(s.ctx, d.ID))
+			s.is(d.ID, search.Blocked, x.want)
+			s.records(s.show)
+			s.tree(s.tv)
+		})
+	}
 }
