@@ -230,6 +230,24 @@ func (s *Store) seal(n Name, value string) []byte {
 	return s.aead.Seal(nonce, nonce, []byte(value), additionalData(n))
 }
 
+// ErrSealed means a value from Seal can't be read back.
+var ErrSealed = errors.New("it can't be decrypted: it was saved with another " + KeyFile + ", or is damaged")
+
+// Seal encrypts a value kept in a row of another table, such as a download
+// link with a key in it. It only opens for the same row.
+func (s *Store) Seal(row uuid.UUID, value string) []byte { return s.seal(rowName(row), value) }
+
+// Unseal returns what Seal encrypted for the row, or ErrSealed.
+func (s *Store) Unseal(row uuid.UUID, sealed []byte) (string, error) {
+	v, err := s.open(rowName(row), sealed)
+	if err != nil {
+		return "", ErrSealed
+	}
+	return v, nil
+}
+
+func rowName(id uuid.UUID) Name { return Name("row." + hex.EncodeToString(id[:])) }
+
 func (s *Store) open(n Name, sealed []byte) (string, error) {
 	ns := s.aead.NonceSize()
 	if len(sealed) < ns+s.aead.Overhead() {
