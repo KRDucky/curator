@@ -28,7 +28,6 @@ CREATE TABLE offers (
     release_key bytea       NOT NULL, -- of the GUID, which may hold a key too
     link        bytea       NOT NULL, -- secrets.Store.Seal
     seeders     integer,
-    page        text        NOT NULL DEFAULT '', -- the release's page at the indexer
     wait_until  timestamptz,
     asked       boolean     NOT NULL DEFAULT false, -- by the user, rather than found by itself
     created_at  timestamptz NOT NULL DEFAULT now(),

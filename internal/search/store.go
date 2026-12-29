@@ -131,7 +131,6 @@ type offer struct {
 	Key        []byte     `bun:"release_key"`
 	Link       []byte     `bun:"link"`
 	Seeders    *int       `bun:"seeders"`
-	Page       string     `bun:"page"`
 	WaitUntil  *time.Time `bun:"wait_until"`
 	Asked      bool       `bun:"asked"`
 	CreatedAt  time.Time  `bun:"created_at,nullzero,default:current_timestamp"`
@@ -140,7 +139,6 @@ type offer struct {
 // Offer is a release the user may pick. The link stays here: it may hold a key.
 type Offer struct {
 	ID       uuid.UUID
-	Page     string // the release's page at the indexer; "" for none
 	Seeders  *int
 	Decision decision.Record
 }
@@ -253,7 +251,7 @@ func (s *Store) offer(ctx context.Context, idb bun.IDB, search *uuid.UUID, title
 	for i, c := range cs {
 		id := db.NewID()
 		rows[i] = offer{ID: id, SearchID: search, TitleID: title, DecisionID: rs[i].ID, IndexerID: c.indexer, Key: []byte(c.key),
-			Link: s.keys.Seal(id, c.link), Seeders: c.seeders, Page: c.page, Asked: c.asked, CreatedAt: s.now()}
+			Link: s.keys.Seal(id, c.link), Seeders: c.seeders, Asked: c.asked, CreatedAt: s.now()}
 		if search == nil {
 			rows[i].WaitUntil = rs[i].WaitUntil
 		}
@@ -283,7 +281,7 @@ func (s *Store) Offers(ctx context.Context, search uuid.UUID) ([]Offer, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, Offer{ID: r.ID, Page: r.Page, Seeders: r.Seeders, Decision: d})
+		out = append(out, Offer{ID: r.ID, Seeders: r.Seeders, Decision: d})
 	}
 	return out, nil
 }
@@ -301,7 +299,10 @@ func (s *Store) candidate(ctx context.Context, o offer) (candidate, error) {
 	if err != nil {
 		return candidate{}, fmt.Errorf("the saved link of %s: %w", d.Release.Name, err)
 	}
-	c := candidate{Decision: d.Decision, indexer: o.IndexerID, key: string(o.Key), link: link, seeders: o.Seeders, page: o.Page, asked: o.Asked, offer: o.ID}
+	c := candidate{Decision: d.Decision, indexer: o.IndexerID, key: string(o.Key), link: link, seeders: o.Seeders, asked: o.Asked, offer: o.ID}
+	if d.Verdict == decision.Waiting {
+		c.waited = d.Reason
+	}
 	err = s.db.NewRaw("SELECT COALESCE((settings->>'priority')::int, 0) FROM indexers WHERE id = ?", o.IndexerID).Scan(ctx, &c.priority)
 	if db.IsNoRows(err) {
 		return candidate{}, ErrNotFound
@@ -352,47 +353,62 @@ func (s *Store) claim(ctx context.Context, c candidate) (Download, error) {
 
 // keep stores decisions on releases that weren't taken, and offers for those
 // to come back to: in a search all of them, otherwise those that wait.
-// Decisions that only repeat an earlier one are left out.
+// Decisions that only repeat an earlier one are left out. Waiting offers that
+// were judged once more are moved on or used up.
 func (s *Store) keep(ctx context.Context, search *uuid.UUID, title uuid.UUID, cs []candidate) error {
-	said := map[string]uuid.UUID{}
+	said := map[string]bool{}
 	line := func(name string, v decision.Verdict, reason string) string {
 		return string(v) + "\x00" + name + "\x00" + reason
 	}
 	if search == nil {
 		var old []struct {
-			ID                  uuid.UUID
 			ReleaseName, Reason string
 			Verdict             decision.Verdict
 		}
-		if err := s.db.NewRaw("SELECT id, release_name, verdict, reason FROM decisions WHERE title_id = ? AND decided_at > ?",
+		if err := s.db.NewRaw("SELECT release_name, verdict, reason FROM decisions WHERE title_id = ? AND decided_at > ?",
 			title, s.now().Add(-searchesKept)).Scan(ctx, &old); err != nil {
 			return err
 		}
 		for _, o := range old {
-			said[line(o.ReleaseName, o.Verdict, o.Reason)] = o.ID
+			said[line(o.ReleaseName, o.Verdict, o.Reason)] = true
 		}
 	}
 	var ds []decision.Decision
 	var offers []candidate
-	var records []decision.Record // of the offers
-	of := map[int]int{}           // which of ds they get
+	var of []int                       // the ds they come with
+	again := map[uuid.UUID]time.Time{} // offers that wait on for the same reason
+	var used []uuid.UUID               // offers that don't
 	for _, c := range cs {
-		id := said[line(c.Release.Name, c.Verdict, c.Reason)]
-		if search != nil || c.Verdict == decision.Waiting && c.link != "" {
-			if id == uuid.Nil {
-				of[len(offers)] = len(ds)
+		waits := c.Verdict == decision.Waiting
+		if search == nil && c.offer != uuid.Nil {
+			if waits && c.Reason == c.waited && c.WaitUntil != nil {
+				again[c.offer] = *c.WaitUntil
+				continue
 			}
-			offers, records = append(offers, c), append(records, decision.Record{ID: id, Decision: c.Decision})
+			used = append(used, c.offer)
 		}
-		if id == uuid.Nil {
-			ds = append(ds, c.Decision)
+		switch {
+		case search != nil || waits && c.link != "":
+			offers, of = append(offers, c), append(of, len(ds))
+		case said[line(c.Release.Name, c.Verdict, c.Reason)]:
+			continue
 		}
+		ds = append(ds, c.Decision)
 	}
 	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		for id, until := range again {
+			if _, err := tx.ExecContext(ctx, "UPDATE offers SET wait_until = ? WHERE id = ?", until, id); err != nil {
+				return err
+			}
+		}
+		if err := dropOffers(ctx, tx, used); err != nil {
+			return err
+		}
 		rs, err := s.decisions.With(tx).Save(ctx, ds...)
 		if err != nil {
 			return err
 		}
+		records := make([]decision.Record, len(of))
 		for i, n := range of {
 			records[i] = rs[n]
 		}
@@ -413,11 +429,11 @@ func (s *Store) waitingOffers(ctx context.Context, title uuid.UUID) ([]offer, er
 	return out, err
 }
 
-func (s *Store) dropOffers(ctx context.Context, ids ...uuid.UUID) error {
+func dropOffers(ctx context.Context, idb bun.IDB, ids []uuid.UUID) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	_, err := s.db.ExecContext(ctx, "DELETE FROM offers WHERE id IN (?)", bun.List(ids))
+	_, err := idb.ExecContext(ctx, "DELETE FROM offers WHERE id IN (?)", bun.List(ids))
 	return err
 }
 
@@ -522,6 +538,30 @@ func (s *Store) Automatic(ctx context.Context) (bool, error) {
 		return false, nil
 	}
 	return on, err
+}
+
+// unwanted says why Curator shouldn't take anything for a title by itself, or
+// "". The user may change that while a search is queued or running.
+func (s *Store) unwanted(ctx context.Context, title uuid.UUID) (string, error) {
+	on, err := s.Automatic(ctx)
+	if err != nil {
+		return "", err
+	}
+	if !on {
+		return "Automatic searching was turned off", nil
+	}
+	var t struct {
+		Name    string
+		Tracked bool
+	}
+	err = s.db.NewRaw("SELECT name, tracked FROM titles WHERE id = ?", title).Scan(ctx, &t)
+	if db.IsNoRows(err) {
+		return "", library.ErrNoTitle
+	}
+	if err != nil || t.Tracked {
+		return "", err
+	}
+	return t.Name + " isn't tracked any more", nil
 }
 
 // SetAutomatic turns searching without being asked on or off. Off, releases

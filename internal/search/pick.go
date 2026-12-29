@@ -22,7 +22,7 @@ type candidate struct {
 	seeders  *int
 	asked    bool      // the user searched for it
 	offer    uuid.UUID // the stored offer it's from, if any
-	page     string    // about the release, at the indexer
+	waited   string    // why that one has been waiting
 }
 
 // before orders candidates, the one to take first in front. Between equals

@@ -36,17 +36,7 @@ func noRows(err error) bool { return db.IsNoRows(err) }
 
 // RegisterJobs registers the searches with r.
 func (s *Service) RegisterJobs(r *jobs.Runner) {
-	r.Register(JobRun, func(ctx context.Context, job *jobs.Job) error {
-		var p runPayload
-		if err := job.Decode(&p); err != nil {
-			return jobs.Permanent(err)
-		}
-		err := s.run(ctx, p.Search)
-		if err != nil && ctx.Err() == nil && job.Attempt >= job.MaxAttempts {
-			return errors.Join(err, s.store.finish(ctx, p.Search, Failed, "Something went wrong in Curator; the log has the details", Report{}))
-		}
-		return err
-	})
+	r.Register(JobRun, s.runJob)
 	every := func(kind string, wait, spread time.Duration, do func(context.Context) error) {
 		r.Register(kind, func(ctx context.Context, job *jobs.Job) error {
 			// The next run comes first, so that a failing one doesn't end them.
@@ -60,6 +50,18 @@ func (s *Service) RegisterJobs(r *jobs.Runner) {
 	every(JobMissing, 55*time.Minute, 10*time.Minute, s.missing)
 	every(JobWaiting, 5*time.Minute, 30*time.Second, s.waiting)
 	every(JobSweep, 23*time.Hour, 2*time.Hour, s.store.sweep)
+}
+
+func (s *Service) runJob(ctx context.Context, job *jobs.Job) error {
+	var p runPayload
+	if err := job.Decode(&p); err != nil {
+		return jobs.Permanent(err)
+	}
+	err := s.run(ctx, p.Search)
+	if err != nil && ctx.Err() == nil && job.Attempt >= job.MaxAttempts {
+		return errors.Join(err, s.store.finish(ctx, p.Search, Failed, "Something went wrong in Curator; the log has the details", Report{}))
+	}
+	return err
 }
 
 // ScheduleJobs queues the recurring jobs, unless they are already.
@@ -137,24 +139,17 @@ func (s *Service) again(ctx context.Context, title uuid.UUID) error {
 	var no *decision.Refused
 	if errors.As(err, &no) || errors.Is(err, library.ErrNoTitle) {
 		s.log.Info("waiting releases dropped", "title", title, "reason", err.Error())
-		return s.store.dropOffers(ctx, all...)
+		return dropOffers(ctx, s.store.db, all)
 	}
 	if err != nil {
 		return err
 	}
-	on, err := s.store.Automatic(ctx)
+	unwanted, err := s.store.unwanted(ctx, title)
 	if err != nil {
 		return err
-	}
-	unwanted := "" // why what the user didn't ask for is dropped
-	switch t := rules.Title(); {
-	case !on:
-		unwanted = "Automatic searching was turned off"
-	case !t.Tracked:
-		unwanted = t.Name + " isn't tracked any more"
 	}
 	var cs []candidate
-	var over []uuid.UUID
+	var over []uuid.UUID // can't be read any more
 	for _, o := range offers {
 		c, err := s.store.candidate(ctx, o)
 		if err != nil {
@@ -174,12 +169,12 @@ func (s *Service) again(ctx context.Context, title uuid.UUID) error {
 		if c.Verdict == decision.Waiting {
 			continue
 		}
-		cs, over = append(cs, c), append(over, o.ID)
+		cs = append(cs, c)
 	}
 	if err := s.fill(ctx, title, cs, open(rules.Title(), cs), &Report{}); err != nil {
 		return err
 	}
-	return s.store.dropOffers(ctx, over...)
+	return dropOffers(ctx, s.store.db, over)
 }
 
 // open is what the releases that pass would bring and is wanted: tracked

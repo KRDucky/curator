@@ -90,6 +90,11 @@ func (s *Service) run(ctx context.Context, id uuid.UUID) error {
 
 func (s *Service) search(ctx context.Context, q Search) (string, Report, error) {
 	var rep Report
+	if q.Trigger == Missing {
+		if why, err := s.store.unwanted(ctx, q.TitleID); err != nil || why != "" {
+			return why, rep, err
+		}
+	}
 	c, err := s.decisions.Open(ctx, q.TitleID)
 	if err != nil {
 		return "", rep, err
@@ -299,7 +304,7 @@ func (h hit) candidate(ctx context.Context, c *decision.Case, want []uuid.UUID) 
 	case min > 0 && h.Seeders != nil && *h.Seeders < min:
 		d = d.PassOver(fmt.Sprintf("It has %d seeders, and %s is set to at least %d", *h.Seeders, h.ix.Name, min))
 	}
-	return candidate{Decision: d, indexer: h.ix.ID, priority: h.ix.Settings.Priority, key: releaseKey(h.GUID), link: h.DownloadURL, seeders: h.Seeders, page: h.InfoURL},
+	return candidate{Decision: d, indexer: h.ix.ID, priority: h.ix.Settings.Priority, key: releaseKey(h.GUID), link: h.DownloadURL, seeders: h.Seeders},
 		d.Outcome(decision.CheckTitle) == decision.Passed && d.Outcome(decision.CheckEpisodes) != decision.Failed, nil
 }
 
@@ -531,6 +536,18 @@ func (s *Service) fill(ctx context.Context, title uuid.UUID, cs []candidate, n n
 		}
 		c := picks[0]
 		pool = slices.DeleteFunc(pool, func(o candidate) bool { return o.indexer == c.indexer && o.key == c.key && o.offer == c.offer })
+		if !c.asked {
+			why, err := s.store.unwanted(ctx, title)
+			if err != nil {
+				return err
+			}
+			if why != "" {
+				c.Decision = c.PassOver(why)
+				rest = append(rest, c)
+				problem(c, why)
+				continue
+			}
+		}
 		var d Download
 		if wait := down[c.Release.Protocol]; wait != nil {
 			err = wait
@@ -588,12 +605,8 @@ func (s *Service) fill(ctx context.Context, title uuid.UUID, cs []candidate, n n
 		c.Decision = c.PassOver(why)
 		rest = append(rest, c)
 	}
-	for i, c := range rest {
-		if c.Verdict == decision.Waiting && !slices.ContainsFunc(taken, func(t candidate) bool { return t.key == c.key && t.indexer == c.indexer }) &&
-			passedOver(c, taken) != "" {
-			rest[i].link = "" // no use coming back to it
-		}
-	}
+	// What still waits stays, also for an episode that was just taken: it may
+	// be an upgrade by then.
 	return s.store.keep(ctx, nil, title, rest)
 }
 
@@ -618,6 +631,8 @@ func (s *Service) grab(ctx context.Context, c candidate) (Download, error) {
 		switch {
 		case errors.As(err, &not) && not.Until != nil:
 			return Download{}, &later{not.Error(), *not.Until}
+		case errors.As(err, &not) && not.Status == indexer.LimitHit: // counted over any 24 hours
+			return Download{}, &later{not.Error(), s.store.now().Add(time.Hour)}
 		case errors.As(err, &not):
 			return Download{}, &unfetched{not.Error()}
 		case errors.As(err, &e) && e.Kind == indexer.LimitReached:

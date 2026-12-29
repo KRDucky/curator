@@ -3,6 +3,7 @@ package search
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
@@ -24,6 +25,7 @@ import (
 	"github.com/KRDucky/curator/internal/decision"
 	"github.com/KRDucky/curator/internal/downloadclient"
 	"github.com/KRDucky/curator/internal/indexer"
+	"github.com/KRDucky/curator/internal/jobs"
 	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/metadata"
 	"github.com/KRDucky/curator/internal/profile"
@@ -46,6 +48,7 @@ type site struct {
 	fetched []string
 	status  int    // of a search; 0 is fine
 	failAt  string // the offset that fails
+	cannot  func(q url.Values) bool
 	gone    map[string]int
 }
 
@@ -67,6 +70,10 @@ func (s *site) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.asked = append(s.asked, q)
+	if s.cannot != nil && s.cannot(q) {
+		fmt.Fprint(w, `<error code="201" description="Incorrect parameter"/>`)
+		return
+	}
 	if s.failAt != "" && q.Get("offset") == s.failAt {
 		w.WriteHeader(502)
 		return
@@ -97,7 +104,8 @@ type sab struct {
 	*httptest.Server
 	mu     sync.Mutex
 	got    []string
-	refuse map[string]bool
+	refuse map[string]bool // "": everything
+	onAdd  func()
 	hang   bool
 }
 
@@ -117,7 +125,10 @@ func (s *sab) serve(w http.ResponseWriter, r *http.Request) {
 		if s.hang {
 			panic(http.ErrAbortHandler)
 		}
-		if s.refuse[name] {
+		if s.onAdd != nil {
+			s.onAdd()
+		}
+		if s.refuse[name] || s.refuse[""] {
 			fmt.Fprint(w, `{"status":false,"nzo_ids":[]}`)
 			return
 		}
@@ -395,6 +406,9 @@ func TestSearchMovie(t *testing.T) {
 	w.site.names = []string{"Heat.2015.1080p.WEB-DL.x264-GRP", "Heat.1995.1080p.BluRay.x264-GRP"}
 	w.ask(Ask{Title: m.ID})
 	w.same("downloads", w.downloads(), "Heat.2015.1080p.WEB-DL.x264-GRP downloading")
+	if len(w.site.asked) != 1 {
+		t.Errorf("found by ID, yet asked %v", w.site.asked)
+	}
 	if q := w.ask(Ask{Title: m.ID}); !strings.Contains(q.Summary, "on its way") {
 		t.Errorf("%q", q.Summary)
 	}
@@ -458,6 +472,7 @@ func TestNoClient(t *testing.T) {
 	t.Run("paused", func(t *testing.T) {
 		w := newWorld(t)
 		w.site.names = []string{rel("S01E03", "WEB-DL")}
+		w.exec("UPDATE download_clients SET failures = 1, fail_kind = 'unavailable', fail_reason = 'no answer', retry_at = now() - interval '1 minute'")
 		w.must(w.clients.Store().SetPaused(w.ctx, w.sabID, true))
 		q := w.ask(Ask{Title: w.show.ID, Episodes: []uuid.UUID{w.eps[2].ID}})
 		if !strings.Contains(q.Summary, "you paused it") || w.waits() != 0 || len(w.site.fetched) != 0 {
@@ -483,7 +498,7 @@ func TestIndexerDown(t *testing.T) {
 	w := newWorld(t)
 	w.site.status = 502
 	q := w.ask(Ask{Title: w.show.ID})
-	if q.State != Done || !strings.Contains(q.Summary, "not fully searched: Site (") || len(w.site.asked) != 1 {
+	if q.State != Done || !strings.Contains(q.Summary, "not fully searched: Site (") || len(w.site.asked) != 1 || q.Report.Indexers[0].Requests != 2 {
 		t.Errorf("%s %q, asked %d times", q.State, q.Summary, len(w.site.asked))
 	}
 }
@@ -519,7 +534,13 @@ func TestChooseAndTake(t *testing.T) {
 		t.Fatal(d, err)
 	}
 	w.has("decisions", w.verdicts(), tv+" override: You chose to grab it anyway: It's rare")
-	// The episode is taken now.
+	// The episode is taken now, and no grab is spent to find out.
+	fetched := len(w.site.fetched)
+	defer func() {
+		if len(w.site.fetched) != fetched {
+			t.Error("fetched for nothing")
+		}
+	}()
 	if _, err := w.Take(w.ctx, offers[0].ID, ""); !errors.As(err, &no) || !strings.Contains(no.Reason, "on its way") {
 		t.Errorf("%v", err)
 	}
@@ -580,6 +601,14 @@ func TestDelay(t *testing.T) {
 		t.Fatal(w.waits(), w.downloads())
 	}
 	w.must(w.waiting(w.ctx))
+	// Picked by hand it doesn't wait, and needs no reason.
+	q := w.ask(Ask{Title: w.show.ID, Episodes: []uuid.UUID{w.eps[2].ID}, Choose: true})
+	offers, err := w.store.Offers(w.ctx, q.ID)
+	w.must(err)
+	d, err := w.Take(w.ctx, offers[0].ID, "")
+	w.must(err)
+	w.has("decisions", w.verdicts(), "Picked by hand, without the wait")
+	w.exec("DELETE FROM downloads WHERE id = ?", d.ID)
 	w.now = posted.Add(11 * time.Hour)
 	w.must(w.waiting(w.ctx))
 	w.same("downloads", w.downloads(), rel("S01E03", "WEB-DL")+" downloading")
@@ -640,6 +669,12 @@ func TestMissing(t *testing.T) {
 	full := w.title(metadata.LibraryMovies, "Full", metadata.ID{Provider: metadata.IMDb, Value: "tt1"})
 	w.file(full, "Full.2015.1080p.WEB-DL-GRP")
 	w.title(metadata.LibraryMovies, "Lacking", metadata.ID{Provider: metadata.IMDb, Value: "tt2"})
+	w.must(w.indexers.Store().SetPaused(w.ctx, w.ix.ID, true))
+	w.must(w.missing(w.ctx))
+	if queued() != 0 {
+		t.Error("queued without an indexer to ask")
+	}
+	w.must(w.indexers.Store().SetPaused(w.ctx, w.ix.ID, false))
 	w.must(w.missing(w.ctx))
 	if n := queued(); n != 2 {
 		t.Errorf("%d queued, want the show and one movie", n)
@@ -787,4 +822,277 @@ func TestRSSBrokenOff(t *testing.T) {
 	w.exec("UPDATE indexers SET failures = 0, fail_kind = '', fail_reason = '', retry_at = NULL")
 	w.must(w.rss(w.ctx))
 	w.same("downloads", w.downloads(), rel("S01E02", "WEB-DL")+" downloading", rel("S01E03", "WEB-DL")+" downloading")
+}
+
+// A search an indexer can't do leaves the others it can.
+func TestIndexerCannot(t *testing.T) {
+	w := newWorld(t)
+	w.site.cannot = func(q url.Values) bool { return q.Get("tvdbid") != "" }
+	w.site.names = []string{rel("S01E03", "WEB-DL")}
+	q := w.ask(Ask{Title: w.show.ID, Episodes: []uuid.UUID{w.eps[2].ID}})
+	w.same("downloads", w.downloads(), rel("S01E03", "WEB-DL")+" downloading")
+	if q.Report.Indexers[0].Problem == "" {
+		t.Error("the report doesn't say what didn't work")
+	}
+}
+
+func TestSearchReadsOn(t *testing.T) {
+	w := newWorld(t)
+	for i := range 130 {
+		w.site.names = append(w.site.names, fmt.Sprintf("Filler.%d.S01E01.1080p.WEB-DL-GRP", i))
+	}
+	w.site.names = append(w.site.names, rel("S01E03", "WEB-DL"))
+	one := 1
+	q := w.ask(Ask{Title: w.show.ID, Season: &one, Choose: true})
+	offers, err := w.store.Offers(w.ctx, q.ID)
+	w.must(err)
+	if len(offers) != 1 || q.Report.Found != 131 || q.Report.Others != 130 {
+		t.Errorf("%d offers, %+v", len(offers), q.Report)
+	}
+	// By ID and by name, two pages each, and not episode by episode.
+	if len(w.site.asked) != 4 {
+		t.Errorf("asked %v", w.site.asked)
+	}
+}
+
+func TestManyFailures(t *testing.T) {
+	w := newWorld(t)
+	w.sab.refuse[""] = true
+	for i := range 14 {
+		w.site.names = append(w.site.names, fmt.Sprintf("Dark.Matter.S01E03.1080p.WEB-DL-G%02d", i))
+	}
+	w.ask(Ask{Title: w.show.ID, Episodes: []uuid.UUID{w.eps[2].ID}})
+	if n := len(w.sent()); n != maxFailures {
+		t.Errorf("sent %d", n)
+	}
+	w.has("decisions", w.verdicts(), "10 others failed before it")
+}
+
+// Once a release is being sent, stopping Curator doesn't lose the answer.
+func TestStoppedWhileSending(t *testing.T) {
+	w := newWorld(t)
+	w.site.names = []string{rel("S01E03", "WEB-DL")}
+	id, err := w.Start(w.ctx, Ask{Title: w.show.ID, Episodes: []uuid.UUID{w.eps[2].ID}})
+	w.must(err)
+	ctx, stop := context.WithCancel(w.ctx)
+	w.sab.onAdd = stop
+	_ = w.run(ctx, id)
+	w.same("downloads", w.downloads(), rel("S01E03", "WEB-DL")+" downloading")
+}
+
+// At an indexer's limit a release waits rather than being given up.
+func TestIndexerLimits(t *testing.T) {
+	t.Run("the user's", func(t *testing.T) {
+		w := newWorld(t)
+		s := w.ix.Settings
+		s.GrabLimit = 1
+		w.must(w.indexers.Store().Update(w.ctx, w.ix.ID, indexer.Change{Settings: s}))
+		w.site.names = []string{rel("S01E02", "WEB-DL"), rel("S01E03", "WEB-DL")}
+		q := w.ask(Ask{Title: w.show.ID})
+		if len(w.downloads()) != 1 || w.waits() != 1 || len(q.Report.Problems) != 1 {
+			t.Errorf("%q, %d wait, %+v", w.downloads(), w.waits(), q.Report)
+		}
+	})
+	t.Run("the indexer's", func(t *testing.T) {
+		w := newWorld(t)
+		w.site.names = []string{rel("S01E03", "WEB-DL")}
+		w.site.gone[rel("S01E03", "WEB-DL")] = 429
+		w.ask(Ask{Title: w.show.ID, Episodes: []uuid.UUID{w.eps[2].ID}})
+		if len(w.downloads()) != 0 || w.waits() != 1 {
+			t.Errorf("%q, %d wait, %q", w.downloads(), w.waits(), w.verdicts())
+		}
+	})
+}
+
+func TestMinSeeders(t *testing.T) {
+	w := newWorld(t)
+	rules, err := w.decisions.Open(w.ctx, w.show.ID)
+	w.must(err)
+	w.ix.Settings.MinSeeders = 3
+	for seeders, want := range map[int]decision.Verdict{2: decision.NotNeeded, 3: decision.Grabbed} {
+		h := hit{indexer.Result{Name: rel("S01E03", "WEB-DL"), Seeders: &seeders}, indexer.Listed{Indexer: w.ix}}
+		c, ours, err := h.candidate(w.ctx, rules, nil)
+		if err != nil || !ours || c.Verdict != want {
+			t.Errorf("%d seeders: %s %q %v", seeders, c.Verdict, c.Reason, err)
+		}
+	}
+}
+
+// Only the libraries an indexer is for, and only this title's own releases.
+func TestRSSLeavesOut(t *testing.T) {
+	w := newWorld(t)
+	w.must(w.store.SetAutomatic(w.ctx, true))
+	w.site.names = []string{"Dark.Matter.1999.S01E03.1080p.WEB-DL-GRP"}
+	w.must(w.rss(w.ctx))
+	s := w.ix.Settings
+	s.Libraries = []metadata.Library{metadata.LibraryAnime}
+	w.must(w.indexers.Store().Update(w.ctx, w.ix.ID, indexer.Change{Settings: s}))
+	w.site.names = append([]string{rel("S01E03", "WEB-DL")}, w.site.names...)
+	w.must(w.rss(w.ctx))
+	if v := w.verdicts(); len(v) != 0 || len(w.site.asked) != 2 {
+		t.Errorf("%q, asked %d times", v, len(w.site.asked))
+	}
+}
+
+func TestLastAttempt(t *testing.T) {
+	w := newWorld(t)
+	id, err := w.Start(w.ctx, Ask{Title: w.show.ID})
+	w.must(err)
+	w.exec("ALTER TABLE quality_profiles RENAME TO broken")
+	payload, err := json.Marshal(runPayload{id})
+	w.must(err)
+	for attempt, want := range map[int]State{1: Running, 3: Failed} {
+		if err := w.runJob(w.ctx, &jobs.Job{Payload: payload, Attempt: attempt, MaxAttempts: 3}); err == nil {
+			t.Error("no error")
+		}
+		q, err := w.store.Get(w.ctx, id)
+		w.must(err)
+		if attempt == 3 && q.State != want || attempt == 1 && q.State == Done {
+			t.Errorf("attempt %d: %s %q", attempt, q.State, q.Summary)
+		}
+	}
+}
+
+// Without a profile nothing can be judged, so nothing waits either.
+func TestWaitingWithoutProfile(t *testing.T) {
+	w := newWorld(t)
+	w.site.names = []string{rel("S01E03", "WEB-DL")}
+	w.exec("UPDATE download_clients SET failures = 1, fail_kind = 'unavailable', fail_reason = 'no answer', retry_at = ?", w.now.Add(5*time.Minute))
+	w.ask(Ask{Title: w.show.ID, Episodes: []uuid.UUID{w.eps[2].ID}})
+	w.exec("DELETE FROM library_profiles")
+	w.now = w.now.Add(time.Hour)
+	w.must(w.waiting(w.ctx))
+	if w.waits() != 0 || len(w.downloads()) != 0 {
+		t.Error(w.waits(), w.downloads())
+	}
+}
+
+// Two indexers may have a release of one name that isn't the same: each offer
+// keeps its own decision.
+func TestWaitingKeepsItsOwnDecision(t *testing.T) {
+	w := newWorld(t)
+	rules, err := w.decisions.Open(w.ctx, w.show.ID)
+	w.must(err)
+	var cs []candidate
+	for _, size := range []int64{1 << 30, 3 << 30} {
+		d, err := rules.Judge(w.ctx, decision.Release{Name: rel("S01E03", "WEB-DL"), Size: size, Protocol: profile.Usenet, Indexer: "Site"}, nil)
+		w.must(err)
+		cs = append(cs, candidate{Decision: d.Postpone("later", w.now), indexer: w.ix.ID, key: releaseKey(fmt.Sprint(size)), link: w.site.URL})
+	}
+	w.must(w.store.keep(w.ctx, nil, w.show.ID, cs[:1]))
+	w.must(w.store.keep(w.ctx, nil, w.show.ID, cs[1:]))
+	offers, err := w.store.waitingOffers(w.ctx, w.show.ID)
+	w.must(err)
+	var sizes []int64
+	for _, o := range offers {
+		c, err := w.store.candidate(w.ctx, o)
+		w.must(err)
+		sizes = append(sizes, c.Release.Size)
+	}
+	if !slices.Equal(sizes, []int64{1 << 30, 3 << 30}) {
+		t.Errorf("sizes %v", sizes)
+	}
+}
+
+// The user may change their mind while a search is queued or running.
+func TestAutomaticIsCheckedAgain(t *testing.T) {
+	off := func(w *world) { w.must(w.store.SetAutomatic(w.ctx, false)) }
+	untrack := func(w *world) { w.exec("UPDATE titles SET tracked = false") }
+	for name, x := range map[string]struct {
+		change func(*world)
+		reason string
+	}{"off": {off, "Automatic searching was turned off"}, "untracked": {untrack, "Dark Matter isn't tracked any more"}} {
+		t.Run(name+", queued", func(t *testing.T) {
+			w := newWorld(t)
+			w.must(w.store.SetAutomatic(w.ctx, true))
+			w.site.names = []string{rel("S01E03", "WEB-DL")}
+			id, err := w.store.start(w.ctx, Search{TitleID: w.show.ID, Trigger: Missing})
+			w.must(err)
+			x.change(w)
+			w.must(w.run(w.ctx, id))
+			q, err := w.store.Get(w.ctx, id)
+			w.must(err)
+			if len(w.site.asked) != 0 || q.State != Done || q.Summary != x.reason {
+				t.Errorf("asked %v, %s %q", w.site.asked, q.State, q.Summary)
+			}
+		})
+		t.Run(name+", RSS running", func(t *testing.T) {
+			w := newWorld(t)
+			w.must(w.store.SetAutomatic(w.ctx, true))
+			w.site.names = []string{rel("S01E02", "WEB-DL"), rel("S01E03", "WEB-DL")}
+			w.sab.onAdd = func() { x.change(w) } // after the first one
+			w.must(w.rss(w.ctx))
+			w.same("downloads", w.downloads(), rel("S01E02", "WEB-DL")+" downloading")
+			w.has("decisions", w.verdicts(), "S01E03.1080p.WEB-DL-GRP not_needed: "+x.reason)
+		})
+	}
+	t.Run("asked for", func(t *testing.T) {
+		w := newWorld(t)
+		untrack(w)
+		w.site.names = []string{rel("S01E03", "WEB-DL")}
+		w.ask(Ask{Title: w.show.ID})
+		w.same("downloads", w.downloads(), rel("S01E03", "WEB-DL")+" downloading")
+	})
+}
+
+// A release the user asked for stays so when a regular search meets it too.
+func TestAskedStaysAsked(t *testing.T) {
+	w := newWorld(t)
+	w.must(w.store.SetAutomatic(w.ctx, true))
+	w.site.names = []string{rel("S01E03", "WEB-DL")}
+	w.exec("UPDATE download_clients SET failures = 1, fail_kind = 'unavailable', fail_reason = 'no answer', retry_at = ?", w.now.Add(5*time.Minute))
+	w.ask(Ask{Title: w.show.ID, Episodes: []uuid.UUID{w.eps[2].ID}})
+	id, err := w.store.start(w.ctx, Search{TitleID: w.show.ID, Trigger: Missing})
+	w.must(err)
+	w.must(w.run(w.ctx, id))
+	w.must(w.store.SetAutomatic(w.ctx, false))
+	w.now = w.now.Add(time.Hour)
+	w.exec("UPDATE download_clients SET retry_at = now() - interval '1 minute'")
+	w.must(w.waiting(w.ctx))
+	w.same("downloads", w.downloads(), rel("S01E03", "WEB-DL")+" downloading")
+}
+
+func TestStoreGuards(t *testing.T) {
+	w := newWorld(t)
+	rules, err := w.decisions.Open(w.ctx, w.show.ID)
+	w.must(err)
+	d, err := rules.Judge(w.ctx, decision.Release{Name: rel("S01E03", "WEB-DL"), Protocol: profile.Usenet, Indexer: "Site"}, nil)
+	w.must(err)
+	c := candidate{Decision: d, indexer: w.ix.ID}
+	first, err := w.store.claim(w.ctx, c)
+	w.must(err)
+	var by *Taken
+	if _, err := w.store.claim(w.ctx, c); !errors.As(err, &by) {
+		t.Errorf("claimed twice: %v", err)
+	}
+	// Forgotten while it's being sent, it stays forgotten.
+	w.must(w.store.Forget(w.ctx, first.ID))
+	first.State, first.ItemID = Downloading, "x"
+	w.must(w.store.settle(w.ctx, first))
+	w.same("downloads", w.downloads(), rel("S01E03", "WEB-DL")+" removed")
+	// The first result of a search stands.
+	id, err := w.Start(w.ctx, Ask{Title: w.show.ID})
+	w.must(err)
+	w.must(w.store.finish(w.ctx, id, Done, "one", Report{}))
+	w.must(w.store.finish(w.ctx, id, Failed, "two", Report{}))
+	if q, err := w.store.Get(w.ctx, id); err != nil || q.Summary != "one" {
+		t.Error(q, err)
+	}
+}
+
+func TestOverdueOnlyWanted(t *testing.T) {
+	for name, change := range map[string]string{
+		"title":   "UPDATE titles SET tracked = false",
+		"episode": "UPDATE episodes SET tracked = false",
+		"aired":   "UPDATE episodes SET aired = aired + interval '1 year'",
+	} {
+		w := newWorld(t)
+		if got, err := w.store.overdue(w.ctx, 5); err != nil || len(got) != 1 {
+			t.Fatal(got, err)
+		}
+		w.exec(change)
+		if got, err := w.store.overdue(w.ctx, 5); err != nil || len(got) != 0 {
+			t.Errorf("%s: %v %v", name, got, err)
+		}
+	}
 }
