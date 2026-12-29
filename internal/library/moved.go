@@ -100,7 +100,7 @@ func FileDropped(ctx context.Context, tx bun.Tx, from, stays string, modified ti
 			JOIN media_files n ON n.path = ?1 AND n.title_id = o.title_id WHERE o.path = ?0
 			ON CONFLICT DO NOTHING`,
 		"DELETE FROM media_files o USING media_files n WHERE o.path = ?0 AND n.path = ?1",
-		"UPDATE media_files SET path = ?1, modified_at = ?2, missing_since = NULL WHERE path = ?0",
+		"UPDATE media_files SET path = ?1, modified_at = ?2, missing_since = NULL WHERE path IN (?0, ?1)",
 		// It's known now, if it wasn't.
 		"DELETE FROM unmatched u WHERE u.path = ?0 OR u.path = ?1 AND EXISTS (SELECT 1 FROM media_files m WHERE m.path = ?1)",
 		"DELETE FROM library_nfo_sidecars WHERE path = ?0",

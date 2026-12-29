@@ -652,6 +652,24 @@ func TestUndoIdentical(t *testing.T) {
 			}
 		})
 	}
+	t.Run("kept file was marked missing", func(t *testing.T) {
+		s := setup(t, true, true)
+		before := s.known()
+		path := filepath.Join(s.show.Path, "Season 01/x.mkv")
+		s.exec("UPDATE media_files SET missing_since = now(), modified_at = now() WHERE path = ?", path)
+		m := s.merge("done", "")
+		var present bool
+		s.must(s.db.Bun.NewRaw("SELECT missing_since IS NULL AND modified_at = ? FROM media_files WHERE path = ?",
+			time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC), path).Scan(s.ctx, &present))
+		if !present {
+			t.Fatal("kept file still missing or stale")
+		}
+		s.must(s.UndoMerge(s.ctx, m.ID))
+		s.must(s.mergeSeasons(s.ctx, s.show.ID, nil))
+		if after := s.known(); after != before {
+			t.Errorf("before %s\nafter %s", before, after)
+		}
+	})
 	// What the user changed since is kept.
 	t.Run("other content", func(t *testing.T) {
 		s := setup(t, true, false)
