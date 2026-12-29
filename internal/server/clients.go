@@ -103,6 +103,9 @@ func (a *Application) clients(w http.ResponseWriter, r *http.Request) error {
 	}
 	var warnings []string
 	if in.Action == "create" || in.Action == "test" || in.Action == "update" {
+		if len(in.Settings.Mappings) == 0 {
+			warnings = append(warnings, "Add a download folder mapping before sending releases, even if both paths are the same.")
+		}
 		for _, m := range in.Settings.Mappings {
 			folder, e := library.CleanFolder(m.Local)
 			if e != nil {

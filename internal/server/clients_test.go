@@ -55,7 +55,7 @@ func TestClientControls(t *testing.T) {
 		return w.Body.String()
 	}
 	create := map[string]any{"action": "create", "kind": "sabnzbd", "name": "local", "url": sab.URL, "password": "sample-secret", "settings": dc.DefaultSettings(dc.SABnzbd)}
-	if result := call(create); !strings.Contains(result, "curator-movies") {
+	if result := call(create); !strings.Contains(result, "curator-movies") || !strings.Contains(result, "mapping") {
 		t.Fatal(result)
 	}
 	if !strings.Contains(call(nil), "local") {

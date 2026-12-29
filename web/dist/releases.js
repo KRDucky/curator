@@ -85,6 +85,7 @@ function releaseOffers(container,offers) {
   container.append(filter.label,accepted.label,total,list,more);
   let visible, shown;
   const sent = new Map();
+  let sending = 0;
   function append() {
     const end = Math.min(visible.length,shown+40);
     for (;shown<end;shown++) {
@@ -110,6 +111,11 @@ function releaseOffers(container,offers) {
       if (sent.has(o.id)) card.append(element('p',sent.get(o.id)));
       else if (o.allowed) {
         if (d.verdict !== 'grabbed') card.append(reason.label);
+        else {
+          const exception = element('details');
+          exception.append(element('summary','If the decision changes'),element('p','Curator checks again before sending. Only enter a reason if you want to override a new rejection that allows an override.'),reason.label);
+          card.append(exception);
+        }
         card.append(action('Send to client',async button => {
           if (sent.has(o.id)) return;
           if (d.verdict !== 'grabbed' && !reason.input.value.trim()) throw new Error('Give a reason to override this decision.');
@@ -117,6 +123,7 @@ function releaseOffers(container,offers) {
           $('notice').textContent = '';
           sent.set(o.id,'Sending…');
           button.textContent = 'Sending…';
+          sending++;
           filter.input.disabled = accepted.input.disabled = true;
           try {
             const data = await api('searches',{action:'take',offer:o.id,reason:reason.input.value.trim()});
@@ -124,9 +131,10 @@ function releaseOffers(container,offers) {
           } catch (e) {
             sent.set(o.id,e.message+' Check Downloads before retrying.');
           }
-          filter.input.disabled = accepted.input.disabled = false;
+          sending--;
+          filter.input.disabled = accepted.input.disabled = sending > 0;
           button.replaceWith(element('p',sent.get(o.id)));
-          reason.label.remove();
+          (d.verdict === 'grabbed' ? reason.label.parentElement : reason.label).remove();
         }));
       }
       list.append(card);
@@ -196,7 +204,7 @@ $('downloads').onclick = () => {
         const effect = d.InLibrary ? '' : ' and move the files into the library';
         if (confirm('Stop seeding '+d.ReleaseName+effect+' now? Check any tracker requirements first.')) await change('importNow');
       }));
-      if (['downloading','seeding','blocked'].includes(d.State) && d.CanRemove) {
+      if (['downloading','seeding','blocked','unclear'].includes(d.State) && d.CanRemove) {
         const remove = element('details');
         const files = field('Delete the client’s downloaded files','checkbox');
         const block = field('Never grab this release again','checkbox');
