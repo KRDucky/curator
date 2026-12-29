@@ -157,15 +157,18 @@ $('downloads').onclick = () => {
   state.setAttribute('role','status');
   const controls = element('div',null,'tools');
   controls.append(action('Refresh downloads',() => refresh()),state);
-  panel.append(controls,automation,recent,filter.label,list);
+  const group = element('select');
+  group.setAttribute('aria-label','Download status');
+  for (const [name,id] of [['All downloads',''],['Active','active'],['Needs attention','attention'],['Imported or removed','finished']]) group.add(new Option(name,id));
+  const more = action('Show older downloads',() => refresh(true));
+  more.hidden = true;
+  panel.append(controls,automation,recent,filter.label,group,list,more);
   $('content').append(panel);
   let downloads = [], generation = 0;
   function render() {
-    const query = filter.input.value.trim().toLowerCase();
-    const items = downloads.filter(d => [d.Title,d.ReleaseName,d.Client,d.State,d.Indexer].join(' ').toLowerCase().includes(query));
     list.replaceChildren();
-    if (!items.length) list.append(element('p',query ? 'No matching downloads.' : 'No downloads yet. Open a title and choose Search releases.'));
-    for (const d of items) {
+    if (!downloads.length) list.append(element('p',filter.input.value || group.value ? 'No matching downloads.' : 'No downloads yet. Open a title and choose Search releases.'));
+    for (const d of downloads) {
       const card = element('section',null,'line stack');
       card.append(element('b',d.Title),element('p',d.ReleaseName),element('small',[d.Protocol,d.Indexer,d.Client,releaseSize(d.Size),new Date(d.UpdatedAt).toLocaleString()].filter(Boolean).join(' · ')),
         element('p',d.State + (d.Reason ? ' · '+d.Reason : ''),['failed','unclear'].includes(d.State) ? 'bad' : ''));
@@ -178,12 +181,24 @@ $('downloads').onclick = () => {
       list.append(card);
     }
   }
-  filter.input.oninput = render;
-  async function refresh() {
+  let timer;
+  filter.input.oninput = () => {
+    clearTimeout(timer);
+    generation++;
+    more.hidden = true;
+    timer = setTimeout(() => refresh(),250);
+  };
+  group.onchange = () => refresh();
+  async function refresh(append = false) {
+    clearTimeout(timer);
+    if (!panel.isConnected) return;
+    more.hidden = true;
+    const params = new URLSearchParams({group:group.value,filter:filter.input.value.trim()});
+    if (append && downloads.length) params.set('before',downloads.at(-1).ID);
     const seq = ++generation;
     state.textContent = 'Checking downloads…';
     try {
-      const data = await api('searches');
+      const data = await api('searches?' + params);
       if (!panel.isConnected || seq !== generation) return;
       const on = data.automatic;
       automation.replaceChildren(element('p',on ? 'Automatic searches enabled' : 'Automatic searches off'),
@@ -199,8 +214,9 @@ $('downloads').onclick = () => {
           () => releaseSearch({ID:run.TitleID,Name:run.Name,Kind:run.Kind},{id:run.ID,episodes:run.Want?.length ? run.Want : undefined,season:run.Season})));
       }
       if (!data.recent?.length) recent.append(element('p','No searches yet.'));
-      downloads = data.downloads || [];
-      state.textContent = downloads.length === 200 ? 'Latest 200 downloads' : downloads.length + ' downloads';
+      downloads = (append ? downloads : []).concat(data.downloads || []);
+      more.hidden = !data.more;
+      state.textContent = downloads.length + (downloads.length === 1 ? ' download' : ' downloads') + (data.more ? ' shown' : '');
       render();
     } catch (e) {
       if (seq === generation) state.textContent = e.message;

@@ -92,15 +92,40 @@ func (a *Application) searches(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		downloads, err := store.Downloads(ctx, uuid.Nil, 200)
-		if err != nil {
+		var rows []downloadRow
+		params := r.URL.Query()
+		q := a.db.Bun.NewSelect().Table("downloads").ColumnExpr("id, title_name AS title, release_name, protocol, indexer, client, state, reason, size, updated_at").Order("id DESC").Limit(51)
+		if raw := params.Get("before"); raw != "" {
+			cursor, err := uuid.Parse(raw)
+			if err != nil {
+				problem(w, 400, "Invalid download position.")
+				return nil
+			}
+			q = q.Where("id < ?", cursor)
+		}
+		switch params.Get("group") {
+		case "active":
+			q = q.Where("state NOT IN ('failed','removed','imported')")
+		case "attention":
+			q = q.Where("state IN ('failed','unclear','blocked')")
+		case "finished":
+			q = q.Where("state IN ('removed','imported')")
+		case "":
+		default:
+			problem(w, 400, "Choose a download status.")
+			return nil
+		}
+		if term := strings.TrimSpace(params.Get("filter")); term != "" {
+			if len(term) > 1024 {
+				problem(w, 400, "Use a shorter filter.")
+				return nil
+			}
+			q = q.Where("strpos(lower(concat_ws(' ',title_name,release_name,client,state,indexer)),lower(?)) > 0", term)
+		}
+		if err := q.Scan(ctx, &rows); err != nil {
 			return err
 		}
-		rows := make([]downloadRow, 0, len(downloads))
-		for _, d := range downloads {
-			rows = append(rows, downloadRow{d.ID, d.Title, d.ReleaseName, string(d.Protocol), d.Indexer, d.Client, string(d.State), d.Reason, d.Size, d.UpdatedAt})
-		}
-		writeJSON(w, 200, map[string]any{"recent": recent, "downloads": rows, "automatic": on})
+		writeJSON(w, 200, map[string]any{"recent": recent, "downloads": rows[:min(len(rows), 50)], "more": len(rows) > 50, "automatic": on})
 		return nil
 	}
 	var in struct {
