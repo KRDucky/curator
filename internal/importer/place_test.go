@@ -274,6 +274,7 @@ func TestImportNoLink(t *testing.T) {
 	if dev(far) == dev(s.tv) {
 		t.Skip("/dev/shm is the same filesystem as the temporary folder")
 	}
+	s.mapped(far)
 	s.exec("UPDATE downloads SET path = ? WHERE id = ?", write(t, filepath.Join(far, r), r+".mkv"), d.ID)
 	s.at(r, filepath.Join(far, r))
 	s.must(s.bring(s.ctx, d.ID))
@@ -853,4 +854,50 @@ func TestTidyUsenetIntoLibrary(t *testing.T) {
 	s.is(d.ID, search.Imported, "")
 	s.tree(d.Path, "more.nfo")
 	s.removed()
+}
+
+// Where only some files could be hardlinked, the user is told to have the
+// client copy, and that has to help.
+func TestRetryPartlyLinked(t *testing.T) {
+	s := newShelf(t)
+	a, b := rel("S01E01", "WEB-DL"), rel("S01E02", "WEB-DL")
+	d := s.torrent(s.grab(s.show, rel("S01", "WEB-DL"), s.ep(1, 2, 3), a+".mkv", b+".mkv"), downloadclient.HardlinkNow)
+	s.must(s.lay(s.ctx, d, s.plan(d), library.ImportHardlink))
+	rows, err := s.files(s.ctx, d.ID)
+	s.must(err)
+	s.must(s.place(s.ctx, d, &rows[0]))
+	s.exec("UPDATE downloads SET state = 'blocked', client_state = 'seeding', reason = 'x' WHERE id = ?", d.ID)
+	s.how(downloadclient.Copy)
+	s.must(s.Retry(s.ctx, d.ID))
+	s.must(s.bring(s.ctx, d.ID))
+	s.is(d.ID, search.Seeding, "")
+	s.records(s.show, a+".mkv hardlink S01E01", b+".mkv copy S01E02")
+}
+
+// The path that a client reports has to be in a folder that is mapped for it.
+// That it's the place where Curator sees another folder isn't enough, nor that
+// nothing is there.
+func TestRemoveUnmapped(t *testing.T) {
+	for name, path := range map[string]func(d search.Download) string{
+		"coincides": func(d search.Download) string { return d.Path },
+		"gone":      func(d search.Download) string { return d.Path + ".gone" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newShelf(t)
+			r := rel("S01E02", "WEB-DL")
+			d := s.grab(s.show, r, s.ep(2), r+".mkv")
+			for i := range s.client.list {
+				s.client.list[i].Settings.Mappings = []downloadclient.Mapping{{Remote: "/remote", Local: s.drop}}
+			}
+			s.at(r, path(d))
+			s.exec("UPDATE downloads SET state = 'blocked', client_state = 'completed', reason = 'x' WHERE id = ?", d.ID)
+			if err := s.Remove(s.ctx, d.ID, RemoveOptions{Files: true}); err == nil || !strings.Contains(err.Error(), "path mapping") {
+				t.Errorf("%v", err)
+			}
+			s.removed()
+			if _, err := os.Stat(filepath.Join(d.Path, r+".mkv")); err != nil {
+				t.Error(err)
+			}
+		})
+	}
 }

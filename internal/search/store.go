@@ -170,6 +170,8 @@ func (e *Taken) Error() string {
 	switch e.By.State {
 	case Unclear:
 		return e.By.ReleaseName + " may be on its way already: " + e.By.Reason
+	case Blocked:
+		return e.By.ReleaseName + " was taken already, and needs you: " + e.By.Reason
 	default:
 		return e.By.ReleaseName + " is on its way already"
 	}

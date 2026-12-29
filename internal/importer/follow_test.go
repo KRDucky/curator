@@ -110,6 +110,9 @@ func newWorld(t *testing.T) *world {
 	}
 	w.client.list, err = st.List(w.ctx)
 	w.must(err)
+	for i := range w.client.list {
+		w.client.list[i].Settings.Mappings = []downloadclient.Mapping{{Remote: "/downloads", Local: "/downloads"}}
+	}
 	now := func() time.Time { return w.now }
 	ds, err := decision.NewService(decision.ServiceConfig{DB: d, Metadata: w, Now: now})
 	w.must(err)

@@ -199,7 +199,7 @@ Three ways in, usable together; every indexer, however it arrived, can be limite
 - Curator decides when seeding ends. Except with **Copy**, it turns off qBittorrent's own limits for its torrents, because a "remove torrent and files" rule would delete them before the import. New clients start with ratio 1 or 72 hours, whichever comes first.
 - Failures wait 1, 5, 15, then 30 minutes; a refused sign-in waits an hour, because qBittorrent blocks an address after five. A paused client gets nothing new, but its downloads are still followed.
 - Passwords and API keys are kept encrypted and never put in a URL. Moving a client to another server asks for its password again. Redirects aren't followed.
-- Path mappings: the longest one that holds the path applies. Windows and share paths need one.
+- **Every client needs a path mapping for its download folder**, even if Curator sees that folder at the same path. Curator imports from and deletes in mapped folders only, whatever path a client reports. The longest mapping that holds the path applies.
 - **Default import method: move.** Torrents: **move after seeding** (ratio/time goal), while seeding the episode counts as downloaded so nothing else is grabbed. Options: hardlink now + clean up after seeding; stop and move now; copy.
 
 ### Following and importing

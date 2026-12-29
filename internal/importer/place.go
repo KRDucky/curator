@@ -163,6 +163,17 @@ func (s *Service) advance(ctx context.Context, d *search.Download) error {
 				return err
 			}
 		}
+		if methodFor(*d, settings) == library.ImportCopy {
+			// What the user is told to choose if some files can't be hardlinked.
+			if _, err := s.db.Bun.ExecContext(ctx, "UPDATE import_files SET method = 'copy' WHERE download_id = ? AND state = ? AND method = 'hardlink'", d.ID, stPlanned); err != nil {
+				return err
+			}
+			for i := range rows {
+				if rows[i].State == stPlanned && rows[i].Method == library.ImportHardlink {
+					rows[i].Method = library.ImportCopy
+				}
+			}
+		}
 		for i := range rows {
 			err := s.place(ctx, *d, &rows[i])
 			if errors.Is(err, transfer.ErrHardlinkUnavailable) {
@@ -494,6 +505,9 @@ func (s *Service) deletable(ctx context.Context, d search.Download, settings dow
 			return "", "they are in " + local + " now", nil
 		}
 	}
+	if why := unmapped(local, settings.Mappings); why != "" {
+		return "", why, nil
+	}
 	if d.Protocol == profile.Usenet {
 		if own, why = ownFiles(local, it.Name, d.ReleaseName); why != "" {
 			return "", why, nil
@@ -612,7 +626,7 @@ func unimported(ctx context.Context, d search.Download, rows []importFile, p str
 	}
 	left, links, err := remains(ctx, p)
 	if err != nil {
-		return "Curator can't look into " + p, ctx.Err()
+		return fmt.Sprintf("Curator can't look into %s: %s", p, plain(err)), ctx.Err()
 	}
 	if links {
 		return "there's a link among them", nil
