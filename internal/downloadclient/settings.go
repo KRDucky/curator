@@ -147,8 +147,8 @@ func (s Settings) SeededEnough(it Item) bool {
 }
 
 // Local is where Curator sees a path the client reported: the longest mapping
-// that holds it applies, and without one both see the same path. It says
-// nothing about whether Curator may touch the path.
+// that holds it applies. Without one it's refused, even if both see the same
+// path: a client can report any, and the mappings say where Curator may go.
 func (s Settings) Local(remote string) (string, error) {
 	p, err := parseRemote(remote)
 	if err != nil {
@@ -170,7 +170,7 @@ func (s Settings) Local(remote string) (string, error) {
 	if p.windows {
 		return "", refuse("%s is a Windows path; add a path mapping that says where Curator sees that folder", clean(remote))
 	}
-	return p.path, nil
+	return "", refuse("%s isn't in a folder that the client has a path mapping for. Add one for the client's download folder, even if Curator sees it at the same path", clean(remote))
 }
 
 // remotePath is an absolute path of another machine, with forward slashes and

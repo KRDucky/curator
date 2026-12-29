@@ -27,7 +27,15 @@ type RescanResult struct {
 // a changed size or modified time is noted for ffprobe. A missing file no
 // longer counts as having its episode, so the episode is wanted again (the
 // "When a file disappears" default). Nothing on disk changes.
-func (s *Service) RescanTitle(ctx context.Context, id uuid.UUID) (RescanResult, error) {
+func (s *Service) RescanTitle(ctx context.Context, id uuid.UUID) (res RescanResult, err error) {
+	err = s.store.HoldFiles(ctx, id, func(ctx context.Context) error {
+		res, err = s.rescanTitle(ctx, id)
+		return err
+	})
+	return res, err
+}
+
+func (s *Service) rescanTitle(ctx context.Context, id uuid.UUID) (RescanResult, error) {
 	var res RescanResult
 	t, err := s.store.Title(ctx, id)
 	if err != nil {

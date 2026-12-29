@@ -112,7 +112,8 @@ A special under a TV or Anime series that is actually a movie belongs in **Movie
   - **New imports use the existing folder** even when its name doesn't match the current format ("Only new files", or a rename that hasn't run yet).
   - **Duplicate season folders are merged during import** (Ian, 2026-12-25). When an existing show has both `Season 1` and `Season 01`, everything goes into one folder named by the naming format, and the emptied one is removed. It happens without asking, once the title is identified for certain, and gets a Log entry with Undo. A season with only one folder is left as it is until a rename.
     - Only plain names for the same season number are merged on their own. Names that say more (`Season 1 (1080p)`, `Season 1 Extras`), folders with different provider IDs, and two folders for the same title are offered as a preview instead.
-    - Nothing is overwritten or lost. If both folders have a file of the same name, a byte-identical copy is dropped; a different one moves in with ` (2)` added to its name, together with its own subtitles and NFO. Two videos of the same episode are both kept and listed under "Needs you" to choose from.
+    - Nothing is overwritten or lost. If both folders have a file of the same name, a byte-identical copy goes to `.curator-recycle`, so that Undo can bring it back; a different one moves in with ` (2)` added to its name, together with its own subtitles and NFO. Two videos of the same episode are both kept and listed under "Needs you" to choose from.
+    - It's done right after an import, for the seasons that got files. Adopting, migrating and rescanning never move anything. A merge that has to wait is tried again every hour, and one that was undone isn't repeated.
     - Files a download client is still seeding from there wait until seeding ends. If the folders can't be changed (read-only, no permission), the show is still adopted where it is, with the reason.
   - If the new name belongs to another title, or the folder holds more than one title, nothing is renamed and the reason is shown. A name that differs only in capitals is still a rename on file systems that ignore case.
   - An interrupted rename is finished or undone at the next start, from what the job recorded in the database, so disk and database never stay out of step. Undo restores the old names.
@@ -199,7 +200,7 @@ Three ways in, usable together; every indexer, however it arrived, can be limite
 - Curator decides when seeding ends. Except with **Copy**, it turns off qBittorrent's own limits for its torrents, because a "remove torrent and files" rule would delete them before the import. New clients start with ratio 1 or 72 hours, whichever comes first.
 - Failures wait 1, 5, 15, then 30 minutes; a refused sign-in waits an hour, because qBittorrent blocks an address after five. A paused client gets nothing new, but its downloads are still followed.
 - Passwords and API keys are kept encrypted and never put in a URL. Moving a client to another server asks for its password again. Redirects aren't followed.
-- Path mappings: the longest one that holds the path applies. Windows and share paths need one.
+- **Every client needs a path mapping for its download folder**, even if Curator sees that folder at the same path. Curator imports from and deletes in mapped folders only, whatever path a client reports. The longest mapping that holds the path applies.
 - **Default import method: move.** Torrents: **move after seeding** (ratio/time goal), while seeding the episode counts as downloaded so nothing else is grabbed. Options: hardlink now + clean up after seeding; stop and move now; copy.
 
 ### Following and importing

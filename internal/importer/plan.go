@@ -43,6 +43,8 @@ type planned struct {
 	Episodes    []uuid.UUID
 	Parsed      library.ParsedFile
 	Replaces    []uuid.UUID // files that make way for it
+	// For subtitles: the Source of the video they are named after.
+	With string
 }
 
 // plan is what an import would do. With a Problem it does nothing: the user
@@ -203,7 +205,8 @@ func look(ctx context.Context, p string, mapped []downloadclient.Mapping, roots 
 	return out, "", nil
 }
 
-// locate finds a download on disk, or says why Curator won't touch it. Neither
+// locate finds a download on disk, or says why Curator won't touch it. It has
+// to be in a folder that the user mapped: a client can report any path. Neither
 // the download nor a folder on the way to it may be a link, apart from the
 // folders the user mapped: it could lead to any file. One that is in a
 // library, or has one in it, is refused, since its files may be ones that
@@ -213,11 +216,14 @@ func locate(p string, mapped []downloadclient.Mapping, roots []library.RootFolde
 		return "", "Curator doesn't know where the files are"
 	}
 	p = filepath.Clean(p)
+	if why := unmapped(p, mapped); why != "" {
+		return "", why
+	}
 	real, err := filepath.EvalSymlinks(p)
 	if err != nil {
-		return "", fmt.Sprintf("Curator can't see %s: %s. Mount the client's download folder in Curator's container, or add a path mapping to the client", p, plain(err))
+		return "", fmt.Sprintf("Curator can't see %s: %s. Mount the client's download folder in Curator's container, or correct the client's path mapping", p, plain(err))
 	}
-	want, best := p, "" // want is where it is if there are no links
+	want, best := "", "" // want is where it is if there are no links
 	for _, m := range mapped {
 		dir := filepath.Clean(m.Local)
 		if under(dir, p) {
@@ -244,6 +250,15 @@ func locate(p string, mapped []downloadclient.Mapping, roots []library.RootFolde
 		}
 	}
 	return real, ""
+}
+
+// unmapped says why Curator won't touch a path: it isn't in a folder that the
+// user mapped, now that the mappings may have changed.
+func unmapped(p string, mapped []downloadclient.Mapping) string {
+	if slices.ContainsFunc(mapped, func(m downloadclient.Mapping) bool { return under(p, filepath.Clean(m.Local)) }) {
+		return ""
+	}
+	return p + " isn't in a folder that the client has a path mapping for. Add one for the client's download folder, even if Curator sees it at the same path"
 }
 
 // walk lists the regular files under p, which may be one itself. other
@@ -542,19 +557,28 @@ func (b *builder) season(eps []uuid.UUID) string {
 	if len(count) > 0 {
 		return best
 	}
-	want := fmt.Sprintf("Season %02d", number)
-	var named []string
-	entries, _ := os.ReadDir(b.t.Path) // none yet for a new title
+	want := seasonFolder(number)
+	named := seasonFolders(b.t.Path, number)
+	if len(named) == 0 || slices.Contains(named, want) {
+		return want
+	}
+	return named[0]
+}
+
+// seasonFolder is what a season's folder is called.
+func seasonFolder(number int) string { return fmt.Sprintf("Season %02d", number) }
+
+// seasonFolders are the folders in a title's that are named after a season and
+// say nothing more; none if the title has no folder yet.
+func seasonFolders(title string, number int) (named []string) {
+	entries, _ := os.ReadDir(title)
 	for _, e := range entries {
 		m := plainSeason.FindStringSubmatch(e.Name())
 		if e.IsDir() && (m != nil && fmt.Sprint(number) == strings.TrimLeft(m[1], "0") || number == 0 && (m != nil && strings.Trim(m[1], "0") == "" || strings.EqualFold(e.Name(), "Specials"))) {
 			named = append(named, e.Name())
 		}
 	}
-	if len(named) == 0 || slices.Contains(named, want) {
-		return want
-	}
-	return named[0]
+	return named
 }
 
 // subtitles adds those that go with a planned video: named like it, or any in
@@ -567,6 +591,9 @@ func (b *builder) subtitles(files, videos []source) {
 		}
 		for _, v := range b.out.Files {
 			i := slices.IndexFunc(videos, func(s source) bool { return s.path == v.Source })
+			if i < 0 {
+				continue // subtitles that were added
+			}
 			rest, ok := strings.CutPrefix(f.base(), videos[i].base())
 			if !ok || rest != "" && !strings.ContainsAny(rest[:1], "._- ") {
 				if !b.only {
@@ -576,7 +603,7 @@ func (b *builder) subtitles(files, videos []source) {
 			}
 			target := strings.TrimSuffix(v.Target, filepath.Ext(v.Target)) + safe(rest) + ext
 			if !slices.ContainsFunc(b.out.Files, func(p planned) bool { return p.Target == target }) {
-				b.out.Files = append(b.out.Files, planned{Source: f.path, Size: f.size, Modified: f.modified, Root: b.root, Target: target, Kind: kindSubtitle})
+				b.out.Files = append(b.out.Files, planned{Source: f.path, Size: f.size, Modified: f.modified, Root: b.root, Target: target, Kind: kindSubtitle, With: v.Source})
 			}
 			break
 		}
@@ -594,13 +621,20 @@ func (b *builder) free() string {
 		}
 	}
 	seen := map[string]bool{}
-	for i, f := range b.out.Files {
+	for i := range b.out.Files { // the videos come first
+		f := b.out.Files[i]
 		p := filepath.Join(f.Root, f.Target)
 		if going[p] {
 			// The old file only leaves once the new one is there.
 			ext := filepath.Ext(f.Target)
-			f.Target = strings.TrimSuffix(f.Target, ext) + " (2)" + ext
+			was := strings.TrimSuffix(f.Target, ext)
+			f.Target = was + " (2)" + ext
 			b.out.Files[i], p = f, filepath.Join(f.Root, f.Target)
+			for j, sub := range b.out.Files {
+				if sub.With == f.Source {
+					b.out.Files[j].Target = was + " (2)" + strings.TrimPrefix(sub.Target, was)
+				}
+			}
 		}
 		if seen[p] {
 			return "Two files of the download would get the same name, " + filepath.Base(p)

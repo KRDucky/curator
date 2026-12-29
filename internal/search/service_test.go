@@ -1127,7 +1127,11 @@ func TestHoldsUntilImported(t *testing.T) {
 	w.sent()
 	for _, s := range []DownloadState{Seeding, Importing, Blocked} {
 		w.exec("UPDATE downloads SET state = ?, reason = 'why'", s)
-		if q := w.ask(ask); !strings.Contains(q.Summary, "on its way") || len(w.sent()) != 0 {
+		want := "on its way"
+		if s == Blocked {
+			want = "needs you: why"
+		}
+		if q := w.ask(ask); !strings.Contains(q.Summary, want) || len(w.sent()) != 0 {
 			t.Errorf("%s: %q", s, q.Summary)
 		}
 	}
