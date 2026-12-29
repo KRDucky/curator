@@ -321,6 +321,8 @@ func TestLocalPath(t *testing.T) {
 		"/downloads-old/Show":      "/downloads-old/Show",
 		`c:\down\Show\e.mkv`:       "/data/win/Show/e.mkv",
 		`\\NAS\share\Show`:         "/data/nas/Show",
+		"//nas/Share/Show/e.mkv":   "/data/nas/Show/e.mkv",
+		"//other/share/Show":       "",
 		"/downloads/a\\b":          "/data/torrents/a\\b",
 		"/elsewhere/Show":          "/elsewhere/Show",
 		"/downloads/../etc/passwd": "",
@@ -352,5 +354,58 @@ func TestSeedingGoal(t *testing.T) {
 				t.Errorf("%s, item %d: %v", when, i, got)
 			}
 		}
+	}
+}
+
+// A client that fails before it was sent anything doesn't end the grab.
+func TestGrabGoesOnWhenNothingWasSent(t *testing.T) {
+	f := newFixture(t)
+	first, second := newQbit(t), newQbit(t)
+	second.hash = strings.Repeat("ab", 20)
+	first.breakFind = true
+	f.add(t, QBittorrent, "First", first.URL, 1)
+	want := f.add(t, QBittorrent, "Second", second.URL, 2)
+	sent, err := f.Add(t.Context(), metadata.LibraryTV, profile.Torrent, Release{Name: "X", Magnet: "magnet:?xt=urn:btih:" + second.hash})
+	if err != nil || sent.Client != want.ID || first.posts != 0 || len(sent.Skipped) != 1 {
+		t.Fatal(sent, err, first.posts)
+	}
+}
+
+// When a client's failure can't be recorded the database is the problem. A
+// release that was sent stays sent, and none goes on to the next client.
+func TestGrabWhenTheDatabaseFails(t *testing.T) {
+	for name, first := range map[string]struct {
+		refuse, sent bool
+	}{"client down": {refuse: true}, "client back up": {sent: true}} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			a, b := newSab(t), newSab(t)
+			c := f.add(t, SABnzbd, "First", a.URL, 1)
+			f.add(t, SABnzbd, "Second", b.URL, 2)
+			if first.refuse {
+				a.Close()
+			}
+			if first.sent { // an earlier failure is cleared before sending and once more after
+				if err := f.store.record(t.Context(), c, &Error{Client: "First", Kind: Unavailable, Reason: "was down"}); err != nil {
+					t.Fatal(err)
+				}
+				f.now = f.now.Add(time.Hour)
+			}
+			if _, err := f.db.Bun.ExecContext(t.Context(), `CREATE FUNCTION broken() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF OLD.failures = 0 THEN RAISE EXCEPTION 'disk full'; END IF; RETURN NEW; END $$;
+				CREATE TRIGGER broken BEFORE UPDATE ON download_clients FOR EACH ROW EXECUTE FUNCTION broken()`); err != nil {
+				t.Fatal(err)
+			}
+			sent, err := f.Add(t.Context(), metadata.LibraryTV, profile.Usenet, nzb("A.Show.S01E01"))
+			var e *Error
+			if errors.As(err, &e) || (err == nil) != first.sent || err != nil && !strings.Contains(err.Error(), "disk full") {
+				t.Errorf("sent %+v, error %v", sent, err)
+			}
+			if first.sent && sent.Name != "First" {
+				t.Errorf("sent to %q", sent.Name)
+			}
+			if n := len(b.urls); n != 0 {
+				t.Errorf("the second client was asked %d times", n)
+			}
+		})
 	}
 }

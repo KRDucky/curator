@@ -32,6 +32,7 @@ type fakeQbit struct {
 	mu sync.Mutex
 	*httptest.Server
 	portRefused, banned, old, breakAdd bool
+	breakFind                          bool
 	logins, posts                      int
 	categories                         map[string]bool
 	torrents                           map[string]map[string]any
@@ -87,7 +88,19 @@ func (f *fakeQbit) serve(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(f.categories)
 	case "torrents/createCategory":
 		f.categories[r.PostFormValue("category")] = true
+	case "torrents/setShareLimits":
+		if r.PostFormValue("shareLimitAction") == "" || r.PostFormValue("shareLimitsMode") == "" {
+			answer(400, "Missing required parameters: shareLimitAction, shareLimitsMode") // since 5.3
+			return
+		}
+		for _, k := range []string{"hashes", "ratioLimit", "seedingTimeLimit", "inactiveSeedingTimeLimit"} {
+			f.fields["held "+k] = r.PostFormValue(k)
+		}
 	case "torrents/info":
+		if f.breakFind {
+			answer(500, "")
+			return
+		}
 		out := []map[string]any{}
 		for _, h := range strings.Split(r.FormValue("hashes"), "|") {
 			if x, ok := f.torrents[h]; ok {
@@ -134,6 +147,7 @@ type fakeSab struct {
 	urls           []string
 	fields         map[string]string
 	deleted        []string
+	oddID          bool // it takes an NZB and gives no ID
 }
 
 func newSab(t *testing.T) *fakeSab {
@@ -184,6 +198,10 @@ func (f *fakeSab) serve(w http.ResponseWriter, r *http.Request) {
 		f.fields["filename"] = r.MultipartForm.File["name"][0].Filename
 		if f.hang {
 			panic(http.ErrAbortHandler)
+		}
+		if f.oddID {
+			fmt.Fprint(w, `{"status":true,"nzo_ids":[]}`)
+			return
 		}
 		if f.refuse {
 			fmt.Fprint(w, `{"status":false,"nzo_ids":[]}`)
@@ -285,6 +303,12 @@ func TestQbitAdd(t *testing.T) {
 	got, err = a.add(t.Context(), Release{Name: "Show", Data: data}, "curator-tv", true)
 	if err != nil || got != (Added{ID: hash, Existed: true}) || f.posts != 1 {
 		t.Fatal(got, err, f.posts)
+	}
+	// It may be there from another program that used the category.
+	for k, want := range map[string]string{"hashes": hash, "ratioLimit": "-1", "seedingTimeLimit": "-1", "inactiveSeedingTimeLimit": "-1"} {
+		if got := f.fields["held "+k]; got != want {
+			t.Errorf("existing torrent: %s = %q, want %q", k, got, want)
+		}
 	}
 	// The user's own torrent is never taken over.
 	f.torrents[hash]["category"] = "linux"
@@ -503,4 +527,11 @@ func TestCancelledCallIsNoFailure(t *testing.T) {
 	if _, err := open(t, QBittorrent, f.URL, testPassword).version(ctx); !errors.Is(err, context.Canceled) {
 		t.Error(err)
 	}
+}
+
+func TestSabTookItWithoutAnID(t *testing.T) {
+	f := newSab(t)
+	f.oddID = true
+	_, err := open(t, SABnzbd, f.URL, testPassword).add(t.Context(), Release{Name: "Show", Data: []byte(testNZB)}, "curator-tv", true)
+	wantError(t, err, Unclear, "look there")
 }

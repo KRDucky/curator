@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/KRDucky/curator/internal/config"
+	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/db/dbtest"
 )
 
@@ -308,5 +309,35 @@ func TestLoadKeyFollowsValidSymlink(t *testing.T) {
 	got, created, err := LoadKey(dir)
 	if err != nil || created || !bytes.Equal(got, want) {
 		t.Fatalf("LoadKey via link: created %v, same %v, %v", created, bytes.Equal(got, want), err)
+	}
+}
+
+func TestSealedForARow(t *testing.T) {
+	key := bytes.Repeat([]byte{7}, 32)
+	s, err := New(nil, key, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const link = "https://indexer.example/get?apikey=s3cret"
+	a, b := db.NewID(), db.NewID()
+	sealed := s.Seal(a, link)
+	if bytes.Contains(sealed, []byte("s3cret")) || bytes.Equal(sealed, s.Seal(a, link)) {
+		t.Error("not sealed, or twice the same")
+	}
+	if got, err := s.Unseal(a, sealed); err != nil || got != link {
+		t.Errorf("%q, %v", got, err)
+	}
+	other, err := New(nil, bytes.Repeat([]byte{8}, 32), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, open := range map[string]func() (string, error){
+		"another row": func() (string, error) { return s.Unseal(b, sealed) },
+		"another key": func() (string, error) { return other.Unseal(a, sealed) },
+		"cut off":     func() (string, error) { return s.Unseal(a, sealed[:5]) },
+	} {
+		if got, err := open(); !errors.Is(err, ErrSealed) || got != "" {
+			t.Errorf("%s: %q, %v", name, got, err)
+		}
 	}
 }

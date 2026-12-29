@@ -22,12 +22,14 @@ import (
 	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/migrate"
 	"github.com/KRDucky/curator/internal/profile"
+	"github.com/KRDucky/curator/internal/search"
 	"github.com/KRDucky/curator/internal/secrets"
 )
 
 type Application struct {
 	Indexers  *indexer.Service
 	Clients   *downloadclient.Service
+	Searches  *search.Service
 	Meta      library.Metadata
 	Keys      *secrets.Store
 	db        *db.DB

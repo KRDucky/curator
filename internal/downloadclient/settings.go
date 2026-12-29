@@ -186,7 +186,7 @@ func parseRemote(s string) (remotePath, error) {
 		return p, refuse("the path is too long or has a NUL character")
 	}
 	drive := len(s) >= 2 && s[1] == ':' && (s[0]|0x20) >= 'a' && (s[0]|0x20) <= 'z'
-	if drive || strings.HasPrefix(s, `\\`) {
+	if drive || strings.HasPrefix(s, `\\`) || strings.HasPrefix(s, "//") { // qBittorrent writes shares with slashes
 		p.windows = true
 		p.path = strings.ReplaceAll(s, `\`, "/")
 	}

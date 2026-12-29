@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -443,8 +444,21 @@ func TestSameTrackerTwiceUsesOne(t *testing.T) {
 	if err := f.store.UseThisCopy(t.Context(), theirs.ID); err != nil {
 		t.Fatal(err)
 	}
-	if a, b := f.listed(t, theirs.ID), f.listed(t, mine.ID); a.Status != Healthy || b.Status != Duplicate {
-		t.Errorf("chosen %s, other %s", a.Status, b.Status)
+	// Each library has the chosen one, or the other where the chosen one isn't for it.
+	for _, lib := range metadata.Libraries {
+		want := mine.ID
+		if slices.Contains(theirs.Settings.Libraries, lib) {
+			want = theirs.ID
+		}
+		var got []uuid.UUID
+		for _, l := range must[[]Listed](t)(f.store.For(t.Context(), lib, ForRSS)) {
+			if l.Protocol == profile.Torrent {
+				got = append(got, l.ID)
+			}
+		}
+		if !slices.Equal(got, []uuid.UUID{want}) {
+			t.Errorf("%s: %v, want %v", lib, got, want)
+		}
 	}
 	// A paused copy isn't in the way of the other.
 	if err := f.store.SetPaused(t.Context(), theirs.ID, true); err != nil {
@@ -484,4 +498,35 @@ func TestSyncJobRunsWhatIsDue(t *testing.T) {
 		t.Error("not due after six hours")
 	}
 	_ = src
+}
+
+// A copy is only switched off where the other one stands in for it: a manager
+// that has the tracker for TV alone doesn't stop films being searched.
+func TestCopyForOtherLibrariesStaysOn(t *testing.T) {
+	src := func(b byte) *uuid.UUID { id := uuid.UUID{b}; return &id }
+	ix := func(id byte, source *uuid.UUID, priority int, libs ...metadata.Library) Listed {
+		return Listed{Status: Healthy, libraries: libs, Indexer: Indexer{ID: uuid.UUID{id}, SourceID: source, Name: "Nyaa", Protocol: profile.Torrent,
+			Settings: Settings{Priority: priority, Libraries: libs}}}
+	}
+	tv, movies, anime := metadata.LibraryTV, metadata.LibraryMovies, metadata.LibraryAnime
+	for name, x := range map[string]struct {
+		all  []Listed
+		want string
+	}{
+		"one has more":             {[]Listed{ix(1, src(1), 1, tv), ix(2, src(2), 2, tv, movies)}, "both"},
+		"one has less":             {[]Listed{ix(1, src(1), 1, tv, movies), ix(2, src(2), 2, tv)}, "first"},
+		"two together have it":     {[]Listed{ix(1, nil, 1, tv, anime), ix(2, nil, 1, movies), ix(3, src(3), 2, tv, movies)}, "first,second"},
+		"nothing at all in common": {[]Listed{ix(1, src(1), 1, tv), ix(2, src(2), 2, movies)}, "both"},
+	} {
+		markCopies(x.all)
+		var on []string
+		for i, l := range x.all {
+			if l.Status == Healthy {
+				on = append(on, []string{"first", "second", "third"}[i])
+			}
+		}
+		if got := strings.Join(on, ","); got != strings.Replace(x.want, "both", "first,second", 1) {
+			t.Errorf("%s: %s are used, want %s", name, got, x.want)
+		}
+	}
 }

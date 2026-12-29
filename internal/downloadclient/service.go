@@ -163,7 +163,15 @@ func (s *Service) Add(ctx context.Context, lib metadata.Library, p profile.Proto
 			return Sent{}, err
 		}
 		added, err := a.add(ctx, r, category, c.Settings.Import != Copy)
-		if err = s.note(ctx, c, err); err != nil {
+		if err == nil {
+			// It's on its way, whether or not that can be recorded.
+			if err := s.note(ctx, c, nil); err != nil {
+				s.log.Error("could not record that the download client is up", "client", c.Name, "error", err)
+			}
+		} else if err = s.note(ctx, c, err); errors.As(err, &e) && e.before {
+			skipped = append(skipped, e.Error())
+			continue
+		} else if err != nil {
 			return Sent{}, err
 		}
 		s.log.Info("release sent to download client", "client", c.Name, "release", clean(r.Name), "id", added.ID, "existed", added.Existed)
@@ -229,6 +237,9 @@ func (s *Service) note(ctx context.Context, c Client, err error) error {
 		s.log.Warn("download client failed", "client", c.Name, "kind", string(e.Kind), "reason", e.Reason)
 	}
 	if rerr := s.store.record(ctx, c, e); rerr != nil {
+		if e != nil {
+			return rerr // or the next client would be tried without a record of this one
+		}
 		return errors.Join(err, rerr)
 	}
 	return err
