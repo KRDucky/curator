@@ -12,15 +12,17 @@ A self-hosted media manager for **TV, Anime, Movies and Anime Movies**: one app 
 - `docs/BUILD-PLAN.md`: planned package layout and milestone 1
 
 ## Running it
-Curator is Docker first. No image is published yet, so build it from a checkout:
+For a **fresh checkout** on Linux with Docker Compose 2.24.4 or later, GNU coreutils, Bash and OpenSSL, choose the parent folder containing your media. The helper prepares a private database password, an isolated Compose project, a fresh Debian PostgreSQL 18 instance and a read-only media mount. It refuses existing configuration or data directories. Run as the media owner or set PUID and PGID explicitly.
 
 ```sh
 cd deploy
-echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
-docker compose up -d --build
+./prepare.sh /path/to/media 5500
+docker --context default compose up -d --build --wait
 ```
 
-Then open `http://<server>:5500`. `deploy/compose.yaml` bundles PostgreSQL and explains each setting. `PUID`/`PGID` (default 1000/1500) set the user Curator runs as; `docker ps` shows the container as unhealthy while the database is unreachable.
+Open `http://<server>:5500` on your trusted LAN. Change the port argument if needed. The media parent appears as `/data` inside Curator. For example, map `/path/to/media/TV` to `/data/TV` in **Migrate**. Keep the mount read-only for inspection. After verifying the import and backups, edit `compose.override.yaml` to allow writes when needed and recreate the service. Store the generated files privately and keep the same project name.
+
+Existing installs should keep their database image and configuration. See [backup and recovery](docs/RECOVERY.md) before changing images. For custom deployments, see [the Compose example](deploy/compose.yaml). No image is published yet.
 
 On first launch, open Curator directly from a private network and create the admin account before sharing the address. Sign in with that account to browse the library. Sessions expire after seven days. This build supports a single local admin. Use a direct LAN connection during setup. Forwarded headers are ignored and a reverse proxy that changes the browser origin cannot submit forms yet.
 
@@ -28,16 +30,14 @@ On first launch, open Curator directly from a private network and create the adm
 
 Metadata provider keys: TMDB needs your own free API key or read-access token, TVDB v4 your own project key (plus a PIN if it's a subscriber key). Use **Provider keys** in the browser, or put them in `deploy/.env` and uncomment the matching lines (`CURATOR_TMDB_API_KEY`, `CURATOR_TVDB_API_KEY`, `CURATOR_TVDB_PIN`) in `deploy/compose.yaml`. AniList needs no key.
 
-## Highlights
-- Go, single binary; PostgreSQL
-- TRaSH-Guides custom formats, synced natively, with .NET-compatible regex
-- Sonarr/Radarr-compatible APIs, so Bazarr, Prowlarr, Jellyseerr and Recyclarr keep working
-- Linked films: movie specials live in the movie libraries, linked to their series
-- Movie collections, including whole cinematic universes built from lists
-- Categories across all providers (K-Drama, Isekai, Documentary, Kids…) for filtering and search
-- FileFlows round trip with ffprobe checks and automatic rename
-- Usenet, torrents, debrid and XDCC
-- Built-in Tailscale node for remote access
+## Current scope
+
+- Adopt files in place, review unmatched folders, search providers, and track titles or episodes.
+- Bring over Sonarr and Radarr profiles, monitoring choices and history. Scryer currently supplies title inventory only.
+- Review release decisions, edit local format scores, and check file counts and missing profiles before switching.
+- Configure Prowlarr indexer sync, Jackett, NZBHydra2, Newznab and Torznab feeds, SABnzbd and qBittorrent.
+
+Keep your current automation available until you verify the entire download and import cycle. General Sonarr and Radarr API compatibility, additional clients, FileFlows and remote access are design goals. See [the design](docs/DESIGN.md) for the planned scope.
 
 ## License
 Copyright (c) 2026 Ian Comings.
