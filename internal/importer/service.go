@@ -11,7 +11,9 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/KRDucky/curator/internal/db"
+	"github.com/KRDucky/curator/internal/decision"
 	"github.com/KRDucky/curator/internal/downloadclient"
+	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/search"
 )
 
@@ -37,8 +39,14 @@ type Config struct {
 	DB        *db.DB
 	Downloads *search.Store
 	Clients   Clients
-	Now       func() time.Time
-	Log       *slog.Logger
+	Decisions *decision.Service
+	Library   *library.Store
+	// Imported is told of each title that got files; may be nil.
+	Imported func(ctx context.Context, title uuid.UUID)
+	// Failed is told once of each download that failed; may be nil.
+	Failed func(ctx context.Context, d search.Download) error
+	Now    func() time.Time
+	Log    *slog.Logger
 }
 
 // Service follows and imports downloads.
@@ -46,13 +54,17 @@ type Service struct {
 	db        *db.DB
 	downloads *search.Store
 	clients   Clients
+	decisions *decision.Service
+	library   *library.Store
+	imported  func(ctx context.Context, title uuid.UUID)
+	failed    func(ctx context.Context, d search.Download) error
 	now       func() time.Time
 	log       *slog.Logger
 }
 
 // NewService returns a Service.
 func NewService(c Config) *Service {
-	s := &Service{db: c.DB, downloads: c.Downloads, clients: c.Clients, now: c.Now, log: c.Log}
+	s := &Service{db: c.DB, downloads: c.Downloads, clients: c.Clients, decisions: c.Decisions, library: c.Library, imported: c.Imported, failed: c.Failed, now: c.Now, log: c.Log}
 	if s.now == nil {
 		s.now = time.Now
 	}

@@ -449,6 +449,12 @@ type NewFile struct {
 
 // AddFile records a file and the episodes it holds.
 func (s *Store) AddFile(ctx context.Context, n NewFile) (MediaFile, error) {
+	return s.ImportFile(ctx, n, nil, func(context.Context, bun.Tx) error { return nil })
+}
+
+// ImportFile records a file, drops the records of the title's files that it
+// replaces, and does what else belongs to it, all in one transaction.
+func (s *Store) ImportFile(ctx context.Context, n NewFile, replaces []uuid.UUID, also func(context.Context, bun.Tx) error) (MediaFile, error) {
 	if !filepath.IsAbs(n.Path) || filepath.Clean(n.Path) != n.Path {
 		return MediaFile{}, fmt.Errorf("add file: %q is not a clean absolute path", n.Path)
 	}
@@ -474,10 +480,18 @@ func (s *Store) AddFile(ctx context.Context, n NewFile) (MediaFile, error) {
 		if !db.IsNoRows(err) {
 			return err
 		}
+		if len(replaces) > 0 {
+			if _, err := tx.ExecContext(ctx, "DELETE FROM media_files WHERE title_id = ? AND id IN (?)", f.TitleID, bun.List(replaces)); err != nil {
+				return err
+			}
+		}
 		if _, err := tx.NewInsert().Model(&f).Returning("added_at").Exec(ctx); err != nil {
 			return err
 		}
-		return linkEpisodes(ctx, tx, f.ID, f.TitleID, n.Episodes)
+		if err := linkEpisodes(ctx, tx, f.ID, f.TitleID, n.Episodes); err != nil {
+			return err
+		}
+		return also(ctx, tx)
 	})
 	if err != nil {
 		return MediaFile{}, err

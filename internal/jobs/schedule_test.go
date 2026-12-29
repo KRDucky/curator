@@ -111,3 +111,44 @@ func TestEnsureScheduledSeesRunningAndFinishedJobs(t *testing.T) {
 		t.Fatalf("pending after the run = %d, want 1", n)
 	}
 }
+
+func TestEnqueueOnce(t *testing.T) {
+	d := dbtest.Migrated(t)
+	ctx := context.Background()
+	type load struct{ A, B int }
+	var wg sync.WaitGroup
+	for i := range 20 {
+		wg.Go(func() {
+			if err := EnqueueOnce(ctx, d.Bun, "test.once", load{i % 2, 1}); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+	count := func(want int) {
+		t.Helper()
+		var n int
+		if err := d.Bun.NewRaw("SELECT count(*) FROM jobs WHERE kind = 'test.once'").Scan(ctx, &n); err != nil || n != want {
+			t.Fatalf("%d jobs, want %d (%v)", n, want, err)
+		}
+	}
+	count(2) // one for each payload
+	// One that is running still counts, and a finished one doesn't.
+	j, err := claimNext(ctx, d.Bun, []string{"test.once"}, "w", time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again := func() {
+		t.Helper()
+		if err := EnqueueOnce(ctx, d.Bun, "test.once", j.Payload); err != nil {
+			t.Fatal(err)
+		}
+	}
+	again()
+	count(2)
+	if err := markDone(ctx, d.Bun, claim{id: j.ID, workerID: "w", attempt: j.Attempt}); err != nil {
+		t.Fatal(err)
+	}
+	again()
+	count(3)
+}

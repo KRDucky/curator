@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"mime/multipart"
 	"net/http/cookiejar"
 	"net/url"
@@ -153,6 +154,7 @@ type qbitTorrent struct {
 	Size        int64   `json:"size"`
 	Left        int64   `json:"amount_left"`
 	ContentPath string  `json:"content_path"`
+	SavePath    string  `json:"save_path"`
 	Ratio       float64 `json:"ratio"`
 	SeedingTime int64   `json:"seeding_time"`
 }
@@ -200,7 +202,8 @@ func (q *qbittorrent) add(ctx context.Context, r Release, category string, hold 
 
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
-	fields := [][2]string{{"category", category}, {"stopped", "false"}, {"paused", "false"}}
+	fields := [][2]string{{"category", category}, {"stopped", "false"}, {"paused", "false"},
+		{"contentLayout", "Subfolder"}} // so that its files never lie among another's
 	if hold {
 		fields = append(fields, [][2]string{{"ratioLimit", "-1"}, {"seedingTimeLimit", "-1"}, {"inactiveSeedingTimeLimit", "-1"}}...)
 	}
@@ -274,6 +277,12 @@ func (q *qbittorrent) items(ctx context.Context, ids []string) (map[string]Item,
 		}
 		for _, t := range all {
 			state, reason := qbitState(t.State)
+			if t.ContentPath != "" && strings.TrimRight(t.ContentPath, `/\`) == strings.TrimRight(t.SavePath, `/\`) {
+				t.ContentPath = ""
+				if reason == "" {
+					reason = fmt.Sprintf("The torrent has no folder of its own, so its files lie among others in %s; move them into a folder in qBittorrent", clean(t.SavePath))
+				}
+			}
 			out[t.Hash] = Item{ID: t.Hash, Name: clean(t.Name), State: state, Reason: reason, Size: t.Size, Left: t.Left,
 				Path: t.ContentPath, Ratio: t.Ratio, Seeded: time.Duration(t.SeedingTime) * time.Second}
 		}
