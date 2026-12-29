@@ -210,7 +210,7 @@ Three ways in, usable together; every indexer, however it arrived, can be limite
 - What an import will do is stored before anything on disk changes, so one that was interrupted is finished afterwards. Nothing is ever overwritten.
 - **A replaced file moves to `.curator-recycle` in its root folder**, under the date. Nothing there is deleted automatically.
 - Hardlinks need one filesystem and one mount. If a link can't be made, the torrent moves after seeding instead, and says so.
-- Curator has a client delete files only when each video is recorded and on disk, nothing was left out, no other download needs them, and the client still has them where they were. SABnzbd doesn't delete the files of finished jobs, so Curator deletes the job's own folder itself. A folder that isn't named after the job may be shared, and stays.
+- Curator has a client delete files only when each video is recorded and on disk, nothing was left out, no other download needs them, and the client still has them where they were. SABnzbd doesn't delete the files of finished jobs, so Curator deletes what it reports itself: one file, or a folder with the job's name. Any other folder may be shared, and stays.
 - A download folder must be outside every library folder. Curator doesn't follow links in it.
 
 ## Search and RSS

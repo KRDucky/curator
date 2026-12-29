@@ -439,6 +439,8 @@ func (s *Service) tidy(ctx context.Context, d *search.Download, settings downloa
 			if err := deleteJob(own, d.ReleaseName); err != nil {
 				return s.later(ctx, d, err)
 			}
+		} else if own == "" && keep == "" && d.Protocol == profile.Usenet {
+			dropEmpty(d.Path, d.ReleaseName) // all of it was moved
 		}
 	}
 	if keep != "" {
@@ -493,11 +495,8 @@ func (s *Service) deletable(ctx context.Context, d search.Download, settings dow
 		}
 	}
 	if d.Protocol == profile.Usenet {
-		if own, why = ownFiles(local, it.Name, d.ReleaseName); own == "" && (why != "" || d.InLibrary) {
+		if own, why = ownFiles(local, it.Name, d.ReleaseName); why != "" {
 			return "", why, nil
-		}
-		if own != "" {
-			local = own
 		}
 	}
 	if _, err := os.Lstat(local); errors.Is(err, fs.ErrNotExist) {
@@ -518,20 +517,13 @@ func (s *Service) deletable(ctx context.Context, d search.Download, settings dow
 	return own, why, nil
 }
 
-// ownFiles finds what belongs to one finished job of a Usenet client: the
-// folder with its name, or the one file that the client reports. A folder with
-// another name may hold other downloads as well. Nothing is found if it's gone.
+// ownFiles is what may be deleted of a finished job of a Usenet client: just
+// what the client reports, if that is one file or a folder with the job's
+// name. Any other folder may hold other downloads as well, and so may one
+// further up, whatever its name. Nothing is left to delete if it's gone.
 func ownFiles(p string, names ...string) (own, why string) {
-	for dir := filepath.Clean(p); dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
-		if isJob(filepath.Base(dir), names...) {
-			return dir, ""
-		}
-	}
 	st, err := os.Lstat(p)
-	switch {
-	case err != nil:
-		return "", ""
-	case st.Mode().IsRegular():
+	if err != nil || st.Mode().IsRegular() || isJob(filepath.Base(p), names...) {
 		return filepath.Clean(p), ""
 	}
 	return "", p + " isn't named after the download, so other downloads may be in there too"
@@ -551,11 +543,9 @@ func isJob(base string, names ...string) bool {
 }
 
 // deleteJob deletes the files of a finished job, which SABnzbd doesn't: it
-// only deletes those of jobs that aren't finished. Folders around it that have
-// its name too go if they are empty now.
+// only deletes those of jobs that aren't finished.
 func deleteJob(p string, names ...string) error {
-	dir := filepath.Dir(p)
-	root, err := os.OpenRoot(dir) // so that no link can lead out of it
+	root, err := os.OpenRoot(filepath.Dir(p)) // so that no link can lead out of it
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
@@ -566,12 +556,18 @@ func deleteJob(p string, names ...string) error {
 	if err := root.RemoveAll(filepath.Base(p)); err != nil {
 		return fmt.Errorf("delete %s: %w", p, err)
 	}
-	for ; isJob(filepath.Base(dir), names...); dir = filepath.Dir(dir) {
+	dropEmpty(p, names...)
+	return nil
+}
+
+// dropEmpty removes the folders around a job's files that have its name, as
+// long as they are empty.
+func dropEmpty(p string, names ...string) {
+	for dir := filepath.Dir(p); isJob(filepath.Base(dir), names...); dir = filepath.Dir(dir) {
 		if os.Remove(dir) != nil {
-			break
+			return
 		}
 	}
-	return nil
 }
 
 func moved(rows []importFile) bool {
