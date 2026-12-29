@@ -42,6 +42,50 @@ $('providers').onclick = async () => {
   } catch (e) { $('notice').textContent = e.message; }
 };
 
+function migrationReport(container, rows) {
+  if (!rows.length) return;
+  const search = field('Search report','search','Title, folder or issue');
+  const review = field('Only titles needing review','checkbox');
+  const count = element('p');
+  count.setAttribute('role','status');
+  const page = element('div');
+  const ordered = [...rows].sort((a,b) => Number(!!b.Problem) - Number(!!a.Problem));
+  let matches, start;
+  function draw() {
+    count.textContent = matches.length ? (start + 1) + '–' + Math.min(matches.length,start + 100) + ' of ' + matches.length : 'No matching titles';
+    page.replaceChildren();
+    for (const row of matches.slice(start,start + 100)) {
+      const line = element('div',null,'line');
+      line.append(element('b',row.Name),element('small',libraries[row.Library] || 'Review'),
+        element('p',row.SourcePath + (row.Folder ? ' → ' + row.Folder : '')),
+        element('p',row.Problem || (row.Wanted ? row.Status + ' · Wanted, no files' : row.Status),row.Problem ? 'bad' : 'good'));
+      if (row.PresentFiles != null) line.append(element('small',row.PresentFiles + ' files present · ' + row.Counts.Files + ' newly indexed · ' + row.Counts.Unmatched + ' unmatched'));
+      for (const note of row.Notes || []) line.append(element('p',note));
+      page.append(line);
+    }
+    prev.hidden = !start;
+    next.hidden = start + 100 >= matches.length;
+  }
+  function filter() {
+    const term = search.input.value.trim().toLowerCase();
+    matches = ordered.filter(r => (!review.input.checked || r.Problem) &&
+      (!term || [r.Name,r.Folder,r.SourcePath,r.Problem,...(r.Notes || [])].join(' ').toLowerCase().includes(term)));
+    start = 0;
+    draw();
+  }
+  function turn(step) {
+    start += step;
+    draw();
+    search.input.focus();
+    search.label.scrollIntoView({block:'nearest'});
+  }
+  const prev = action('Previous 100',() => turn(-100));
+  const next = action('Next 100',() => turn(100));
+  search.input.oninput = review.input.onchange = filter;
+  container.append(search.label,review.label,count,page,prev,next);
+  filter();
+}
+
 $('guide').onclick = () => {
   openPanel('Migrate');
   const latest = element('section',null,'stack');
@@ -70,14 +114,8 @@ $('guide').onclick = () => {
           if (current.Summary?.History?.Added) status.textContent += ' · ' + current.Summary.History.Added + ' new history events';
           if (current.Problem) latest.append(element('p',current.Problem,'bad'));
           const results = element('details');
-          results.append(element('summary','Last import report'));
-          saved.sort((a,b) => Number(!!b.Problem) - Number(!!a.Problem));
-          for (const row of saved.slice(0,100)) {
-            const line = element('div',null,'line');
-            line.append(element('b',row.Name),element('p',row.Problem || (row.Wanted ? row.Status + ' · Wanted, no files' : row.Status),row.Problem ? 'bad' : 'good'));
-            results.append(line);
-          }
-          if (saved.length > 100) results.append(element('p','Download the report for all titles.'));
+          results.append(element('summary','Import report'));
+          migrationReport(results,saved);
           latest.append(action('Download import report',() => saveReport(saved,current.App)),results);
           if (token > 1) { results.open = true; await load(); }
           return;
@@ -101,7 +139,7 @@ $('guide').onclick = () => {
   add.type = 'button';
   const mounted = element('datalist');
   mounted.id = 'mountedPaths';
-  function mapping(path = '', mountedPath = '') {
+  function mapping(path = '', mountedPath = '', destinationID = '') {
     const row = element('div',null,'mapping');
     const from = field('Source root','text','/tv');
     const to = field('Mounted in Curator','text','/data/tv');
@@ -119,6 +157,7 @@ $('guide').onclick = () => {
           (source.value === 'sonarr' && id.includes('movies'))) continue;
       choice.add(new Option(label,id));
     }
+    choice.value = destinationID;
     destination.append(choice);
     destination.className = 'destination';
     row.append(from.label,to.label,remove,destination);
@@ -192,7 +231,49 @@ $('guide').onclick = () => {
   form.append(element('p','Media stays in place. Imports run in the background. Reopen Migrate to check progress. Use an address reachable from Curator. Curator encrypts the source key while importing and removes it when the job ends.'),
     sourceLabel,url.label,key.label,discover,mounted,roots,add,wanted.label,profiles.label,history.label,preview);
   report.append(progress,details,apply,download);
-  $('content').append(form,report);
+  const archive = element('details');
+  const past = element('section',null,'stack');
+  archive.append(element('summary','Previous imports and mappings'),past);
+  $('content').append(form,report,archive);
+  let serial = 0;
+  async function previous(start) {
+    const request = ++serial;
+    past.replaceChildren(element('p','Reading previous imports…'));
+    try {
+      const {runs} = await api('migration?runs=true&offset=' + start);
+      if (request !== serial || !past.isConnected) return;
+      past.replaceChildren();
+      if (!runs?.length) past.append(element('p','No more imports.'));
+      for (const run of runs || []) {
+        const s = run.Source;
+        const item = element('section',null,'line');
+        item.append(element('b',s.App + ' · ' + new Date(run.CreatedAt).toLocaleString()),
+          element('p',s.URL + ' · ' + run.Total + ' titles' + (run.Done ? '' : ' · Running')),
+          action('View report',() => {
+            follow(run.ID);
+            latest.scrollIntoView({block:'start'});
+          }),action('Reuse mappings',() => {
+            if (busy) throw new Error('Wait for the current request to finish.');
+            if (!confirm('Replace the current form and clear its API key?')) return;
+            source.value = s.App;
+            source.onchange();
+            url.input.value = s.URL;
+            roots.replaceChildren();
+            for (const [path,to] of Object.entries(s.Roots || {})) mapping(path,to,s.RootLibraries?.[path]);
+            if (!roots.children.length) mapping();
+            profiles.input.checked = !!s.ImportProfiles;
+            history.input.checked = !!s.ImportHistory;
+            wanted.input.checked = !!s.IncludeWanted;
+            key.input.focus();
+            $('notice').textContent = 'Check the saved server and folders, enter the API key and preview again.';
+          }));
+        past.append(item);
+      }
+      if (start) past.append(action('Newer imports',() => previous(start-25)));
+      if (runs?.length === 25) past.append(action('Older imports',() => previous(start+25)));
+    } catch (e) { if (request === serial) past.replaceChildren(element('p',e.message,'bad')); }
+  }
+  archive.ontoggle = () => { if (archive.open) previous(0); };
   follow();
   download.onclick = () => saveReport(rows,source.value);
   function saveReport(records,app) {
@@ -267,6 +348,7 @@ $('guide').onclick = () => {
         const queued = await response.json();
         key.input.value = '';
         progress.textContent = '';
+        archive.open = false;
         follow(queued.id);
         latest.scrollIntoView({block:'start'});
         return;
@@ -287,17 +369,45 @@ $('guide').onclick = () => {
       busy = false;
       controls.forEach(el => el.disabled = false);
       download.hidden = !rows.length;
-      rows.sort((a,b) => Number(!!b.Problem) - Number(!!a.Problem));
-      for (const row of rows.slice(0,100)) {
-        const line = element('div',null,'line');
-        line.append(element('b',row.Name),element('small',libraries[row.Library] || 'Review'),element('p',row.SourcePath + (row.Folder ? ' → ' + row.Folder : '')),
-          element('p',row.Problem || (row.Wanted ? row.Status + ' · Wanted, no files' : row.Status),row.Problem ? 'bad' : 'good'));
-        details.append(line);
-      }
-      if (rows.length > 100) details.append(element('p','Download the report for all titles.'));
+      migrationReport(details,rows);
       if (!applying || progress.textContent) progress.scrollIntoView({block:'start'});
     }
   }
   form.onsubmit = event => { event.preventDefault(); run(false); };
   apply.onclick = () => run(true);
+};
+
+$('cutover').onclick = async () => {
+  openPanel('Migration checks');
+  const page = element('section',null,'stack');
+  page.append(element('p','Checking library records and mounted folders…'));
+  $('content').append(page);
+  try {
+    const data = await api('cutover');
+    if (!page.isConnected) return;
+    const jump = (text,id) => action(text,() => $(id).click());
+    page.replaceChildren(element('p','This checks saved records and configuration. Test your connections and compare files with the source before turning off your existing managers.'),
+      element('h3',data.roots + ' root folders · ' + data.unmatched + ' unmatched entries'));
+    for (const [path,issue] of Object.entries(data.issues)) {
+      page.append(element('code',path),element('p',issue,'bad'));
+    }
+    if (!data.roots || Object.keys(data.issues).length) page.append(jump('Check root folders','roots'));
+    if (data.unmatched) page.append(jump('Resolve unmatched files','unmatched'));
+    if (!data.libraries?.length) page.append(element('p','No titles imported yet.'));
+    const routes = (label,paths) => element('p',label + ' · ' +
+      (paths?.length ? paths.join(', ') : 'No available indexer and client pair'),paths?.length ? '' : 'bad');
+    for (const row of data.libraries || []) {
+      const block = element('section',null,'line');
+      block.append(element('h3',libraries[row.Library] + ' · ' + row.Titles + ' titles'),
+        element('p',row.Tracked + ' tracked · ' + row.Empty + ' without files · ' + row.Unmatched + ' unmatched entries'),
+        element('p',row.Present + ' files present · ' + row.Missing + ' recorded files missing',row.Missing ? 'bad' : ''),
+        element('p',row.WithoutProfile + ' tracked titles without a profile',row.WithoutProfile ? 'bad' : ''),
+        routes('Interactive search',row.Interactive),routes('Automatic search configuration',row.Automatic));
+      page.append(block);
+    }
+    page.append(element('p','An available pair means the feed and client share a protocol and are enabled for that library. This does not start searches or downloads.'));
+    const links = element('div',null,'tools');
+    links.append(jump('Review imports','guide'),jump('Quality profiles','profiles'),jump('Indexers','indexers'),jump('Download clients','clients'));
+    page.append(links);
+  } catch (e) { page.replaceChildren(element('p',e.message,'bad')); }
 };

@@ -24,9 +24,9 @@ Then open `http://<server>:5500`. `deploy/compose.yaml` bundles PostgreSQL and e
 
 On first launch, open Curator directly from a private network and create the admin account before sharing the address. Sign in with that account to browse the library. Sessions expire after seven days. This build supports a single local admin. Use a direct LAN connection during setup. Forwarded headers are ignored and a reverse proxy that changes the browser origin cannot submit forms yet.
 
-**Back up the config volume with the database.** On first start Curator writes `secret.key` there; provider keys and passwords in the database are encrypted with it, so a database restored without its `secret.key` means entering them again.
+**[Back up the config volume with the database](docs/RECOVERY.md).** On first start Curator writes `secret.key` there; provider keys and passwords in the database are encrypted with it, so a database restored without its `secret.key` means entering them again.
 
-Metadata provider keys: TMDB needs your own free API key or read-access token, TVDB v4 your own project key (plus a PIN if it's a subscriber key). Until the Settings screens exist, put them in `deploy/.env` and uncomment the matching lines (`CURATOR_TMDB_API_KEY`, `CURATOR_TVDB_API_KEY`, `CURATOR_TVDB_PIN`) in `deploy/compose.yaml`. AniList needs no key.
+Metadata provider keys: TMDB needs your own free API key or read-access token, TVDB v4 your own project key (plus a PIN if it's a subscriber key). Use **Provider keys** in the browser, or put them in `deploy/.env` and uncomment the matching lines (`CURATOR_TMDB_API_KEY`, `CURATOR_TVDB_API_KEY`, `CURATOR_TVDB_PIN`) in `deploy/compose.yaml`. AniList needs no key.
 
 ## Highlights
 - Go, single binary; PostgreSQL

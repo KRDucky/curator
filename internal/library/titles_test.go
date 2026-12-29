@@ -309,3 +309,56 @@ func TestFollowMerge(t *testing.T) {
 		t.Errorf("after the refused merge tvdb:3000 = %+v, %v; want item %s unchanged", it, err, b.ID)
 	}
 }
+
+func TestTrackSelection(t *testing.T) {
+	f := newFixture(t)
+	a := f.series(t, "First", tvdb("201"), TrackAll)
+	b := f.series(t, "Second", tvdb("202"), TrackAll)
+	if !errors.Is(f.lib.TrackSelection(f.ctx, []uuid.UUID{a.ID, db.NewID()}, false), ErrNoTitle) {
+		t.Fatal("missing title accepted")
+	}
+	rows, err := f.lib.Browse(f.ctx, "tv", "", "true", "empty", 0)
+	if err != nil || len(rows) != 2 {
+		t.Fatal(rows, err)
+	}
+	if err := f.lib.TrackSelection(f.ctx, []uuid.UUID{a.ID, b.ID}, false); err != nil {
+		t.Fatal(err)
+	}
+	rows, err = f.lib.Browse(f.ctx, "tv", "", "false", "", 0)
+	if err != nil || len(rows) != 2 {
+		t.Fatal(rows, err)
+	}
+	rows, err = f.lib.Browse(f.ctx, "tv", "", "", "missing", 0)
+	if err != nil || len(rows) != 0 {
+		t.Fatal(rows, err)
+	}
+}
+
+func TestAgenda(t *testing.T) {
+	f := newFixture(t)
+	show := f.series(t, "Example", tvdb("101"), TrackAll)
+	e := f.episode(t, show.ID, 1, 2)
+	now := time.Now().UTC().Truncate(time.Second)
+	if _, err := f.db.Bun.NewUpdate().Model(&e).Set("aired=?", now).WherePK().Exec(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		view  string
+		after time.Duration
+		want  int
+	}{
+		{"upcoming", 0, 1}, {"recent", 0, 0}, {"missing", 0, 0}, {"recent", time.Hour, 1}, {"missing", time.Hour, 1}, {"recent", 8 * 24 * time.Hour, 0},
+	} {
+		rows, err := f.lib.Agenda(f.ctx, now.Add(c.after), "tv", c.view, 0)
+		if err != nil || len(rows) != c.want {
+			t.Fatal(c, rows, err)
+		}
+	}
+	if err := f.lib.SetTracked(f.ctx, show.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := f.lib.Agenda(f.ctx, now, "", "upcoming", 0)
+	if err != nil || len(rows) != 0 {
+		t.Fatal(rows, err)
+	}
+}

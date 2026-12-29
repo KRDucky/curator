@@ -131,15 +131,21 @@ func TestApplyInPlace(t *testing.T) {
 	must(t, os.WriteFile(path, []byte("unchanged"), 0644))
 	rows := []Entry{{Name: "Example", SourcePath: "/movies/Example (2022)", Library: metadata.LibraryMovies, IDs: []metadata.ID{{Provider: metadata.TMDB, Value: "42"}}}}
 	must(t, Plan(Source{Roots: map[string]string{"/movies": root}}, rows))
+	rows[0].ExpectedFiles = 1
 	for _, want := range []string{"added", "existing"} {
 		out := Apply(ctx, lib, catalog, rows[0])
-		if out.Status != want || out.Problem != "" {
+		if out.Status != want || out.Problem != "" || out.PresentFiles == nil || *out.PresentFiles != 1 {
 			t.Fatalf("%+v", out)
 		}
 	}
 	title, err := lib.Store().TitleByPath(ctx, folder)
 	must(t, err)
 	retry := rows[0]
+	retry.ExpectedFiles = 2
+	if short := Apply(ctx, lib, catalog, retry); !strings.Contains(short.Problem, "found 1 of at least 2") {
+		t.Fatal(short)
+	}
+	retry.ExpectedFiles = 1
 	retry.episodeError = "source unavailable"
 	result := Apply(ctx, lib, catalog, retry)
 	if result.Status != "existing" || !strings.Contains(result.Problem, "source unavailable") {

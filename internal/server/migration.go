@@ -37,6 +37,14 @@ func (a *Application) importProgress(w http.ResponseWriter, r *http.Request) err
 		problem(w, 400, "Invalid report position.")
 		return nil
 	}
+	if q.Get("runs") == "true" {
+		rows, err := a.imports().Runs(r.Context(), offset)
+		if err != nil {
+			return err
+		}
+		writeJSON(w, 200, map[string]any{"runs": rows})
+		return nil
+	}
 	p, err := a.imports().Progress(r.Context(), id, offset)
 	if err != nil {
 		return err

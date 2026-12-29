@@ -120,13 +120,14 @@ function row(t) {
 
 async function load() {
   const current = ++generation;
+  $("editPage").disabled = true;
   $('where').textContent = $('shelfName').textContent = libraries[library];
   document.title = libraries[library] + ' · Curator';
   for (const tab of $('tabs').children) {
     tab.setAttribute('aria-current', tab.dataset.library === library ? 'page' : 'false');
   }
   const search = $('search').value.trim(), tracked = $('tracked').value;
-  const query = new URLSearchParams({library, search, tracked, offset});
+  const query = new URLSearchParams({library, search, tracked, files: $("fileFilter").value, offset});
   $('count').textContent = 'Loading…';
   error();
   try {
@@ -135,13 +136,15 @@ async function load() {
     const titles = data.titles || [];
     if (!titles.length && offset) { offset = 0; return load(); }
     const total = titles[0]?.Total || 0;
+    $("editPage").disabled = !titles.length;
+    $("editPage").onclick = () => editPage(titles);
     $('count').textContent = total.toLocaleString() + (total === 1 ? ' title' : ' titles');
     $('pages').hidden = total <= 60;
     $('page').textContent = (offset + 1) + '–' + (offset + titles.length) + ' of ' + total;
     $('prev').disabled = !offset;
     $('next').disabled = offset + titles.length >= total;
     $('list').replaceChildren(...titles.map(row));
-    if (!titles.length) $('list').append(element('p', search || tracked ?
+    if (!titles.length) $('list').append(element('p', search || tracked || $("fileFilter").value ?
       'No titles match these filters.' : 'No titles here yet. Add a title or choose Migrate to bring in your library.'));
   } catch (e) {
     if (current === generation) {

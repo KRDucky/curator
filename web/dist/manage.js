@@ -123,6 +123,16 @@ $('addTitle').onclick = async () => {
   };
 };
 
+// Providers without airtimes use midnight UTC. Preserve that calendar day
+// even west of UTC. The stored value cannot distinguish exact midnight.
+function airingDate(value) {
+  const stamp = new Date(value);
+  const dateOnly = stamp.toISOString().endsWith('T00:00:00.000Z');
+  const day = dateOnly ? new Date(stamp.getUTCFullYear(),stamp.getUTCMonth(),stamp.getUTCDate()) : stamp;
+  const clock = dateOnly ? '' : day.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}) + ' · ';
+  return {day,clock};
+}
+
 function titleActions(panel,title,path) {
   const group = element('div',null,'bar');
   const episodes = element('section');
@@ -143,6 +153,11 @@ function titleActions(panel,title,path) {
       }
       const line = element('div',null,'line bar');
       line.append(element('span',ep.Number + ' · ' + (ep.Name || 'Episode')));
+      if (!data.linked?.[ep.ID]) {
+        const date = ep.Aired && !ep.Aired.startsWith('0001-') ? airingDate(ep.Aired).day : null;
+        line.append(element('small',(date ? date.toLocaleDateString() + ' · ' : '') +
+          (data.present[ep.ID] ? 'On disk' : date && date > new Date() ? 'Upcoming' : 'No file')));
+      }
       if (data.linked?.[ep.ID]) line.append(element('small','Linked film'));
       else line.append(action(ep.Tracked ? 'Stop tracking' : 'Track',async toggle => {
         await api(path,{action:'episodes',episodes:[ep.ID],tracked:!ep.Tracked});
@@ -216,4 +231,120 @@ $('unmatched').onclick = () => {
   scope.onchange = () => { start = 0; refresh(); };
   search.input.oninput = () => { clearTimeout(delay); start = 0; delay = setTimeout(refresh,250); };
   refresh();
+};
+
+$('fileFilter').onchange = () => { offset = 0; load(); };
+
+function editPage(titles) {
+  openPanel('Edit titles');
+  const page = element('section',null,'stack');
+  $('content').append(page);
+  const all = field('Select this page','checkbox');
+  const list = element('div',null,'results');
+  const checks = titles.map(t => {
+    const name = t.Name + (t.Year ? ' (' + t.Year + ')' : '');
+    const box = field(name + ' · ' + libraries[t.Library],'checkbox');
+    list.append(box.label);
+    return [box.input,t];
+  });
+  const count = element('p');
+  const label = element('label','Change');
+  const op = element('select');
+  label.append(op);
+  op.add(new Option('Choose a change',''));
+  op.add(new Option('Track titles','track'));
+  op.add(new Option('Stop tracking titles','stop'));
+  op.add(new Option('Use each library’s default profile','default'));
+  if (library) op.add(new Option('Assign a quality profile','assign'));
+  const target = element('label','Quality profile');
+  const profiles = element('select');
+  target.append(profiles);
+  const selected = () => checks.filter(([el]) => el.checked).map(([,t]) => t.ID);
+  const submit = action('Apply changes', async () => {
+    const ids = selected();
+    const change = op.value === 'assign' ? profiles.selectedOptions[0].text : op.selectedOptions[0].text;
+    if (!confirm('Apply “' + change + '” to ' + ids.length + ' selected titles?')) return;
+    await api('selection',{ids,action:op.value,profile:op.value === 'assign' ? profiles.value : null});
+    if (page.isConnected) dialog.close();
+    await load();
+  });
+  function update() {
+    const n = selected().length;
+    count.textContent = n + ' of ' + titles.length + ' selected';
+    all.input.indeterminate = n > 0 && n < titles.length;
+    all.input.checked = n === titles.length;
+    target.hidden = op.value !== 'assign';
+    submit.disabled = !n || !op.value || (!target.hidden && !profiles.value);
+  }
+  all.input.onchange = () => {
+    for (const [el] of checks) el.checked = all.input.checked;
+    update();
+  };
+  list.onchange = profiles.onchange = op.onchange = update;
+  page.append(element('p','Tracking changes keep individual episode choices. Files stay in place.'),all.label,list,count,label,target,submit);
+  update();
+  if (library) {
+    profiles.add(new Option('Choose a profile',''));
+    api('profiles?library=' + library).then(data => {
+      for (const p of data.profiles) profiles.add(new Option(p.Name,p.ID));
+      if (!data.profiles.length) profiles.options[0].text = 'No profiles available';
+      if (page.isConnected) update();
+    }).catch(e => { if (page.isConnected) $('notice').textContent = e.message; });
+  } else page.append(element('p','Open a single library to assign a specific profile.'));
+}
+
+$('agenda').onclick = () => {
+  openPanel('Upcoming');
+  const controls = element('div',null,'tools');
+  const view = element('select');
+  view.setAttribute('aria-label','Episode dates');
+  view.add(new Option('Next 7 days','upcoming'));
+  view.add(new Option('Past 7 days','recent'));
+  view.add(new Option('Aired without files','missing'));
+  const lib = element('select');
+  lib.setAttribute('aria-label','Series library');
+  lib.add(new Option('TV and Anime',''));
+  lib.add(new Option('TV','tv'));
+  lib.add(new Option('Anime','anime'));
+  if (['tv','anime'].includes(library)) lib.value = library;
+  controls.append(view,lib);
+  const list = element('section');
+  $('content').append(controls,element('p','Tracked episodes with an air date. Times use your device’s time zone.'),list);
+  let cursor = 0, seq = 0;
+  async function draw() {
+    const n = ++seq;
+    list.replaceChildren(element('p','Loading episodes…'));
+    try {
+      const data = await api('agenda?' + new URLSearchParams({view:view.value,library:lib.value,offset:cursor}));
+      if (!list.isConnected || n !== seq) return;
+      const rows = data.rows || [];
+      if (cursor && !rows.length) { cursor = 0; return draw(); }
+      list.replaceChildren();
+      if (!rows.length) list.append(element('p','No tracked episodes in this view.'));
+      const total = rows[0]?.Total || 0;
+      if (total > 100) {
+        const nav = element('div',null,'bar');
+        if (cursor) nav.append(action('Previous',() => { cursor -= 100; return draw(); }));
+        nav.append(element('p',(cursor+1)+'–'+(cursor+rows.length)+' of '+total));
+        if (cursor+rows.length < total) nav.append(action('Next',() => { cursor += 100; return draw(); }));
+        list.append(nav);
+      }
+      let last;
+      const dates = rows.map(row => ({row,...airingDate(row.Aired)}));
+      const direction = view.value === 'upcoming' ? 1 : -1;
+      dates.sort((a,b) => direction * (a.day - b.day));
+      for (const {row,day:when,clock} of dates) {
+        const day = when.toLocaleDateString(undefined,{dateStyle:'full'});
+        if (last !== day) list.append(element('h3',day));
+        last = day;
+        const entry = element('div',null,'line');
+        const code = 'S'+String(row.Season).padStart(2,'0')+'E'+String(row.Number).padStart(2,'0');
+        entry.append(element('small',clock+libraries[row.Library]+' · '+(row.Present ? 'On disk' : 'No file')),
+          action(row.Name,() => detail(row)),element('p',code+' '+row.Episode));
+        list.append(entry);
+      }
+    } catch (e) { if (n === seq) list.replaceChildren(element('p',e.message,'bad')); }
+  }
+  view.onchange = lib.onchange = () => { cursor = 0; draw(); };
+  draw();
 };

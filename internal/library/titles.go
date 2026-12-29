@@ -237,6 +237,28 @@ func (s *Store) SetTracked(ctx context.Context, id uuid.UUID, tracked bool) erro
 	return nil
 }
 
+// TrackSelection changes only the selected title toggles. Roll back if any
+// title has disappeared since the selection was made.
+func (s *Store) TrackSelection(ctx context.Context, ids []uuid.UUID, tracked bool) error {
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if len(ids) == 0 {
+			return ErrNoTitle
+		}
+		res, err := tx.NewUpdate().Model((*Title)(nil)).Set("tracked = ?, updated_at = now()", tracked).Where("id IN (?)", bun.List(ids)).Exec(ctx)
+		if err != nil {
+			return err
+		}
+		n, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n != int64(len(ids)) {
+			return ErrNoTitle
+		}
+		return nil
+	})
+}
+
 // DeleteTitle removes a title, its episodes and its file records. Files on
 // disk aren't touched; the folder can be adopted again later.
 func (s *Store) DeleteTitle(ctx context.Context, id uuid.UUID) error {
@@ -372,6 +394,13 @@ const (
 	ImportMove     ImportMethod = "move"
 	ImportCopy     ImportMethod = "copy"
 )
+
+// PresentFileCount counts recorded videos still present after a rescan,
+// including those already known before the scan started.
+func (s *Store) PresentFileCount(ctx context.Context, title uuid.UUID) (int, error) {
+	n, err := s.db.NewSelect().Model((*MediaFile)(nil)).Where("title_id = ? AND missing_since IS NULL", title).Count(ctx)
+	return int(n), err
+}
 
 // MediaFile is a video file of a title.
 type MediaFile struct {
