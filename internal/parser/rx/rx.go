@@ -8,6 +8,9 @@
 package rx
 
 import (
+	"log/slog"
+	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/dlclark/regexp2"
@@ -68,15 +71,41 @@ func C(pattern string) *Regex { return New(pattern, None) }
 // String returns the source pattern.
 func (r *Regex) String() string { return r.re.String() }
 
+// Don't log the input, expression or error, which can contain private names.
+// Bound warnings as well as work when an indexer repeats a hostile name.
+var lastWarning atomic.Int64
+
+func warnExhausted() {
+	now := time.Now().Unix()
+	if prev := lastWarning.Load(); now-prev >= 60 && lastWarning.CompareAndSwap(prev, now) {
+		slog.Warn("Parser pattern timed out repeatedly. Release details may be incomplete. Check CPU limits if this persists.")
+	}
+}
+
+// run retries a built-in match when its wall clock runs out. A container
+// can be suspended for longer than the match budget in a single CPU quota
+// period. Each retry starts from the same input and has its own deadline.
+// Keep a fixed attempt limit for names which really do backtrack.
+func run[T any](match func() (T, error)) (T, error) {
+	v, err := match()
+	for i := 1; err != nil && i < 4; i++ {
+		v, err = match()
+	}
+	if err != nil {
+		warnExhausted()
+	}
+	return v, err
+}
+
 // IsMatch reports whether s contains a match.
 func (r *Regex) IsMatch(s string) bool {
-	ok, err := r.re.MatchString(s)
+	ok, err := run(func() (bool, error) { return r.re.MatchString(s) })
 	return err == nil && ok
 }
 
 // Match returns the first match in s, or nil.
 func (r *Regex) Match(s string) *Match {
-	m, err := r.re.FindStringMatch(s)
+	m, err := run(func() (*regexp2.Match, error) { return r.re.FindStringMatch(s) })
 	if err != nil || m == nil {
 		return nil
 	}
@@ -86,10 +115,13 @@ func (r *Regex) Match(s string) *Match {
 // Matches returns every non-overlapping match in s, like .NET Regex.Matches.
 func (r *Regex) Matches(s string) []*Match {
 	var out []*Match
-	m, err := r.re.FindStringMatch(s)
+	m, err := run(func() (*regexp2.Match, error) { return r.re.FindStringMatch(s) })
 	for err == nil && m != nil {
 		out = append(out, &Match{m: m})
-		m, err = r.re.FindNextMatch(m)
+		m, err = run(func() (*regexp2.Match, error) { return r.re.FindNextMatch(m) })
+	}
+	if err != nil {
+		return nil // never expose a partial list
 	}
 	return out
 }
@@ -97,23 +129,49 @@ func (r *Regex) Matches(s string) []*Match {
 // Replace replaces every match using .NET substitution syntax ($1, ${name}).
 // On timeout it returns s unchanged.
 func (r *Regex) Replace(s, repl string) string {
-	out, err := r.re.Replace(s, repl, -1, -1)
+	// regexp2 v1.12 returns an empty string and nil on a timeout finding
+	// the next match in Replace. Walk literal replacements ourselves.
+	if !strings.Contains(repl, "$") {
+		return r.ReplaceFunc(s, func(*Match) string { return repl })
+	}
+	// regexp2 handles .NET template expansion. Mark each substitution
+	// with a character absent from both the input and the template. This
+	// distinguishes a valid empty expansion from a lost match iteration.
+	marker := rune(0)
+	for strings.ContainsRune(s, marker) || strings.ContainsRune(repl, marker) {
+		marker++
+	}
+	marked := repl + string(marker)
+	out, err := run(func() (string, error) {
+		result, e := r.re.Replace(s, marked, -1, -1)
+		if e == nil && result == "" && s != "" {
+			return "", ErrTimeout
+		}
+		return result, e
+	})
 	if err != nil {
 		return s
 	}
-	return out
+	return strings.ReplaceAll(out, string(marker), "")
 }
 
 // ReplaceFunc replaces every match with the result of fn.
 // On timeout it returns s unchanged.
 func (r *Regex) ReplaceFunc(s string, fn func(*Match) string) string {
-	out, err := r.re.ReplaceFunc(s, func(m regexp2.Match) string {
-		return fn(&Match{m: &m})
-	}, -1, -1)
-	if err != nil {
+	matches := r.Matches(s)
+	if len(matches) == 0 {
 		return s
 	}
-	return out
+	rs := []rune(s)
+	var b strings.Builder
+	at := 0
+	for _, m := range matches {
+		b.WriteString(string(rs[at:m.Index()]))
+		b.WriteString(fn(m))
+		at = m.Index() + m.Length()
+	}
+	b.WriteString(string(rs[at:]))
+	return b.String()
 }
 
 // Split splits s around matches, like .NET Regex.Split without captures.
