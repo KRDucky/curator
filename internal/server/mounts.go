@@ -19,6 +19,9 @@ var probeSlots = make(chan struct{}, 4)
 
 func probe[T any](ctx context.Context, fn func() T) (T, bool) {
 	var zero T
+	if ctx.Err() != nil {
+		return zero, false
+	}
 	select {
 	case probeSlots <- struct{}{}:
 	case <-ctx.Done():
@@ -28,8 +31,9 @@ func probe[T any](ctx context.Context, fn func() T) (T, bool) {
 	}
 	result := make(chan T, 1)
 	go func() {
-		defer func() { <-probeSlots }()
-		result <- fn()
+		value := fn()
+		<-probeSlots
+		result <- value
 	}()
 	select {
 	case <-ctx.Done():

@@ -1,14 +1,17 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/KRDucky/curator/internal/db/dbtest"
 	dc "github.com/KRDucky/curator/internal/downloadclient"
 	"github.com/KRDucky/curator/internal/indexer"
+	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/profile"
 	"github.com/KRDucky/curator/internal/secrets"
 )
@@ -58,5 +61,25 @@ func TestCutover(t *testing.T) {
 		if row.WithoutProfile != 1 || row.Empty != 1 || row.Tracked != 1 || paused != (len(row.Interactive) == 0) || paused != (len(row.Automatic) == 0) {
 			t.Fatal(row)
 		}
+	}
+}
+
+func TestRootIssuesIsolatesStuckShare(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	defer cancel()
+	stuck := make(chan struct{})
+	defer close(stuck)
+	roots := []library.RootFolder{{Path: "stall"}, {Path: "healthy"}, {Path: "empty"}}
+	issues := rootIssues(ctx, roots, func(path string) string {
+		switch path {
+		case "stall":
+			<-stuck
+		case "empty":
+			return "Empty folder"
+		}
+		return ""
+	})
+	if len(issues) != 2 || issues["stall"] == "" || issues["empty"] != "Empty folder" {
+		t.Fatal(issues)
 	}
 }
