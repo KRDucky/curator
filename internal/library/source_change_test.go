@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/metadata"
 )
 
@@ -133,6 +134,16 @@ func TestSourceChangeAppliesThePreview(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := f.plan(t, ti, tmdb("6600"))
+	// Not while a merge has files on their way: only it knows where they are.
+	if _, err := f.lib.db.ExecContext(f.ctx, "INSERT INTO season_merges (id, title_id, season, root, folder, state) VALUES (?, ?, 1, '/x', 'a/b', 'moving')", db.NewID(), ti.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.ChangeSource(f.ctx, SourceChange{Title: ti.ID, To: tmdb("6600"), Token: p.Token}); err == nil || !strings.Contains(err.Error(), "season folders") {
+		t.Fatalf("while a merge is open: %v", err)
+	}
+	if _, err := f.lib.db.ExecContext(f.ctx, "UPDATE season_merges SET state = 'done'"); err != nil {
+		t.Fatal(err)
+	}
 	if err := f.svc.ChangeSource(f.ctx, SourceChange{Title: ti.ID, To: tmdb("6600"), Token: p.Token}); err != nil {
 		t.Fatal(err)
 	}

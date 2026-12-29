@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -873,4 +874,145 @@ func TestQueueMergesHourly(t *testing.T) {
 	s.exec("INSERT INTO season_merges (id, title_id, season, root, folder, state) VALUES (?, ?, 1, '/x', 'a/b', 'done')", db.NewID(), s.show.ID)
 	s.must(s.queueMerges(s.ctx))
 	s.queued()
+}
+
+// recorded are the title's files by folder, with their episodes.
+func (s *shelf) recorded() string {
+	s.Helper()
+	var out []string
+	s.must(s.db.Bun.NewRaw(`SELECT split_part(f.path, '/', -2) || ' ' || coalesce((SELECT string_agg(e.number::text, '+' ORDER BY e.number)
+		FROM episode_files l JOIN episodes e ON e.id = l.episode_id WHERE l.file_id = f.id), '-') FROM media_files f
+		UNION ALL SELECT 'unmatched ' || split_part(path, '/', -2) FROM unmatched ORDER BY 1`).Scan(s.ctx, &out))
+	return strings.Join(out, ", ")
+}
+
+func TestUndoResumedAfterScan(t *testing.T) {
+	s := newShelf(t)
+	s.have(s.show, "Season 1/x.mkv", "", s.ep(1)...)
+	s.put(show+"Season 01/x.mkv", "Season 1/x.mkv")
+	m := s.merge("done", "")
+	s.must(s.UndoMerge(s.ctx, m.ID))
+	was := filepath.Join(s.show.Path, "Season 1/x.mkv")
+	s.must(os.MkdirAll(filepath.Dir(was), 0o755))
+	s.must(os.Rename(filepath.Join(s.tv, m.Moves[0].Path), was))
+	s.exec(`INSERT INTO unmatched (id, path, kind, library, root_folder_id, title_id, reason) VALUES (?, ?, 'file', 'tv', ?, ?, 'x')`,
+		db.NewID(), was, s.show.RootFolderID, s.show.ID)
+	s.must(s.mergeSeasons(s.ctx, s.show.ID, nil))
+	if got := s.recorded(); got != "Season 1 1" {
+		t.Error(got)
+	}
+}
+
+// The file that stayed may have moved since: it's found by its record.
+func TestUndoOldestFirst(t *testing.T) {
+	for name, both := range map[string]bool{"both recorded": true, "only the copy": false} {
+		t.Run(name, func(t *testing.T) {
+			s := newShelf(t)
+			record := func(dir string, ep int) {
+				id := s.have(s.show, dir+"/x.mkv", "", s.ep(ep)...)
+				s.put(show+dir+"/x.mkv", "same")
+				st, err := os.Stat(filepath.Join(s.show.Path, dir, "x.mkv"))
+				s.must(err)
+				s.exec("UPDATE media_files SET size = ?, modified_at = ? WHERE id = ?", st.Size(), st.ModTime(), id)
+			}
+			s.put(show+"Season 01/b.txt", "b")
+			want := "S01 2"
+			if both {
+				record("Season 1", 1)
+				want = "S01 2, Season 1 1"
+			} else {
+				s.put(show+"Season 1/x.mkv", "same")
+			}
+			one := s.merge("done", "")
+			record("S01", 2)
+			two := s.merge("done", "")
+			for _, m := range []SeasonMerge{one, two} {
+				s.must(s.UndoMerge(s.ctx, m.ID))
+				s.must(s.mergeSeasons(s.ctx, s.show.ID, nil))
+			}
+			if got := s.recorded(); got != want {
+				t.Errorf("%s, want %s", got, want)
+			}
+		})
+	}
+}
+
+// Another program may write a file while the others move.
+func TestMergeFileAddedMeanwhile(t *testing.T) {
+	s := newShelf(t)
+	s.put(show+"Season 1/a.mkv", "a")
+	s.put(show+"Season 01/b.mkv", "b")
+	_, err := s.planMerge(s.ctx, s.show, 1)
+	s.must(err)
+	s.put(show+"Season 1/a.en.srt", "new")
+	s.must(s.mergeSeasons(s.ctx, s.show.ID, nil))
+	s.tree(s.tv, show+"Season 01/a.mkv", show+"Season 01/a.en.srt", show+"Season 01/b.mkv")
+}
+
+func TestMergeFileAddedWhileMoving(t *testing.T) {
+	s := newShelf(t)
+	for i := range 200 {
+		s.put(fmt.Sprintf(show+"Season 1/%03d.txt", i), "x")
+	}
+	s.put(show+"Season 01/b.mkv", "b")
+	added := make(chan error, 1)
+	go func() {
+		for range 5000 {
+			if _, err := os.Stat(filepath.Join(s.show.Path, "Season 01/000.txt")); err == nil {
+				added <- os.WriteFile(filepath.Join(s.show.Path, "Season 1/late.srt"), []byte("late"), 0o644)
+				return
+			}
+			time.Sleep(time.Millisecond)
+		}
+		added <- errors.New("nothing moved")
+	}()
+	s.must(s.mergeSeasons(s.ctx, s.show.ID, []int{1}))
+	s.must(<-added)
+	s.holds(show+"Season 01/late.srt", "late")
+}
+
+func TestMergeRefusedLeavesNoFolders(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root may write anywhere")
+	}
+	s := newShelf(t)
+	s.put(show+"Season 1/a.mkv", "same")
+	s.put(show+"Season 01/a.mkv", "same")
+	dir := filepath.Join(s.show.Path, "Season 1")
+	s.must(os.Chmod(dir, 0o555))
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+	s.merge("stopped", "can't be moved")
+	if es, _ := os.ReadDir(filepath.Join(s.tv, recycle)); len(es) != 0 {
+		t.Error("empty folders are left in the recycle folder")
+	}
+}
+
+func TestUndoFileInTheWay(t *testing.T) {
+	s := newShelf(t)
+	s.put(show+"Season 1/a.mkv", "a")
+	s.put(show+"Season 01/b.mkv", "b")
+	m := s.merge("done", "")
+	at := filepath.Join(s.show.Path, "Season 1")
+	s.must(os.WriteFile(at, []byte("x"), 0o644))
+	var no *decision.Refused
+	if err := s.UndoMerge(s.ctx, m.ID); !errors.As(err, &no) {
+		t.Error(err)
+	}
+	s.must(os.Remove(at))
+	s.must(s.UndoMerge(s.ctx, m.ID))
+	s.must(os.WriteFile(at, []byte("x"), 0o644))
+	s.must(s.mergeSeasons(s.ctx, s.show.ID, nil))
+	if m := s.merges()[0]; m.State != MergeStopped || !strings.Contains(m.Reason, "Season 1") {
+		t.Errorf("%s %q", m.State, m.Reason)
+	}
+}
+
+// A merge that stopped halfway, and that the user finished by hand, is done.
+func TestMergeFinishedByHand(t *testing.T) {
+	s := newShelf(t)
+	s.put(show+"Season 1/a.mkv", "a")
+	s.put(show+"Season 01/b.mkv", "b")
+	s.merge("done", "")
+	s.exec("UPDATE season_merges SET state = 'stopped', reason = 'x'")
+	s.merge("done", "")
 }
