@@ -1115,3 +1115,18 @@ func TestClientNotReady(t *testing.T) {
 		t.Errorf("fetched %q, %q, %d wait, %q", w.site.fetched, w.downloads(), w.waits(), q.Summary)
 	}
 }
+
+// Until its files are in the library, a download has its episodes.
+func TestHoldsUntilImported(t *testing.T) {
+	w := newWorld(t)
+	w.site.names = []string{rel("S01E03", "WEB-DL")}
+	ask := Ask{Title: w.show.ID, Episodes: []uuid.UUID{w.eps[2].ID}}
+	w.ask(ask)
+	w.sent()
+	for _, s := range []DownloadState{Seeding, Importing, Blocked} {
+		w.exec("UPDATE downloads SET state = ?, reason = 'why'", s)
+		if q := w.ask(ask); !strings.Contains(q.Summary, "on its way") || len(w.sent()) != 0 {
+			t.Errorf("%s: %q", s, q.Summary)
+		}
+	}
+}
