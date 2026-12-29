@@ -10,6 +10,7 @@ import (
 
 	"github.com/KRDucky/curator/internal/db/dbtest"
 	"github.com/KRDucky/curator/internal/decision"
+	"github.com/KRDucky/curator/internal/importer"
 	"github.com/KRDucky/curator/internal/search"
 	"github.com/KRDucky/curator/internal/secrets"
 )
@@ -98,4 +99,22 @@ func TestSearchControls(t *testing.T) {
 	page("?filter=%25", 0, false)
 	call("", "?before=no", 400)
 	call("", "?group=bad", 400)
+
+	a.Importer = importer.NewService(importer.Config{DB: d, Downloads: a.Searches.Store()})
+	call(`{"action":"remove"}`, "", 400)
+	for state, op := range map[string]string{"blocked": "retry", "seeding": "importNow"} {
+		id := uuid.New()
+		_, err = d.Bun.ExecContext(t.Context(), `INSERT INTO downloads(id,title_name,library,release_name,protocol,indexer,state,reason,item_id,path)
+ VALUES(?,'Example','movies','Test','torrent','Local',?,'Wait','item','/private/download')`, id, state)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(call("", "?group=active", 200), "/private/download") {
+			t.Fatal("path disclosed")
+		}
+		body := `{"action":"` + op + `","download":"` + id.String() + `"}`
+		call(body, "", 200)
+		call(body, "", 404)
+		call(`{"action":"remove","download":"`+id.String()+`"}`, "", 404)
+	}
 }

@@ -190,7 +190,8 @@ $('downloads').onclick = () => {
         await api('searches',{action,download:d.ID,...options});
         await refresh();
       }
-      if (d.State === 'blocked') card.append(action('Retry import',() => change('retry')));
+      if (d.InLibrary) card.append(element('p','Recorded in the library.','good'));
+      if (d.State === 'blocked' && d.CanRetry) card.append(action('Retry import',() => change('retry')));
       if (d.State === 'seeding' && !d.ImportNow) card.append(action('Import now',async () => {
         if (confirm('Stop seeding '+d.ReleaseName+' and move the files into the library now? Check any tracker requirements first.')) await change('importNow');
       }));
@@ -206,6 +207,7 @@ $('downloads').onclick = () => {
           }));
         card.append(remove);
       }
+      if (d.State === 'blocked' && !d.CanRetry) card.append(element('p','Check the client and folder mappings. Curator will check again automatically.'));
       if (d.State === 'unclear') card.append(element('p','Check the client before sending another copy. It may already have this release.'));
       if (['downloading','unclear','blocked','seeding'].includes(d.State)) card.append(action('Stop following',async () => {
         if (!confirm('Stop following '+d.ReleaseName+' in Curator? This leaves the client and its files alone. A new search could send another copy.')) return;
