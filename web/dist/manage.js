@@ -167,11 +167,13 @@ function titleActions(panel,title,path) {
         ep.Tracked = saved.Tracked;
         toggle.textContent = ep.Tracked ? 'Stop tracking' : 'Track';
       }));
+      if (!data.linked?.[ep.ID]) line.append(action("Find release",() => releaseSearch(title,{episodes:[ep.ID],description:"S"+ep.Season+"E"+ep.Number})));
       seasons.get(ep.Season).append(line);
     }
     if (!seasons.size) episodes.append(element('p','No episodes recorded.'));
     button.textContent = 'Hide episodes';
   }));
+  group.append(action("Search releases",() => releaseSearch(title)));
   panel.append(group,episodes);
 }
 
