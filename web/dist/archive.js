@@ -263,9 +263,8 @@ function seasonHistory(title,path,merges) {
           for (let attempt = 0; attempt < 30; attempt++) {
             await new Promise(resolve => setTimeout(resolve,2000));
             if (!undo.isConnected) return;
-            const latest = await api(path);
+            const {state} = await api(path + '?merge=' + m.ID);
             if (!undo.isConnected) return;
-            const state = latest.merges?.find(item => item.ID === m.ID)?.State;
             if (state !== 'undoing') {
               await detail(title);
               if (state === 'undone' && $('detailName').textContent === title.Name) $('notice').textContent = 'Season folders restored.';

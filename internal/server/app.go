@@ -234,6 +234,24 @@ func (a *Application) detail(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	ctx := r.Context()
+	if raw := r.URL.Query().Get("merge"); raw != "" {
+		id, e := uuid.Parse(raw)
+		if e != nil || id == uuid.Nil || t.Kind != "series" {
+			problem(w, 400, "Choose a season merge.")
+			return nil
+		}
+		var state string
+		e = a.db.Bun.NewSelect().Table("season_merges").Column("state").Where("id = ? AND title_id = ?", id, t.ID).Scan(ctx, &state)
+		if db.IsNoRows(e) {
+			problem(w, 404, "Merge no longer available.")
+			return nil
+		}
+		if e != nil {
+			return e
+		}
+		writeJSON(w, 200, map[string]string{"state": state})
+		return nil
+	}
 	files, err := a.lib.Store().BrowseFiles(ctx, t.ID)
 	if err != nil {
 		return err
@@ -254,11 +272,28 @@ func (a *Application) detail(w http.ResponseWriter, r *http.Request) error {
 	if err != nil && !errors.Is(err, profile.ErrNotFound) {
 		return err
 	}
-	var merges []importer.SeasonMerge
+	// Recovery records can contain full sidecars. Only send display fields.
+	type movePath struct{ Was, Path, SameAs string }
+	type mergeRow struct {
+		ID             uuid.UUID
+		Season         int
+		Folder, Reason string
+		State          importer.MergeState
+		UpdatedAt      time.Time
+		Moves          []movePath
+	}
+	var merges []mergeRow
 	if t.Kind == "series" && a.Importer != nil {
-		merges, err = a.Importer.Merges(ctx, t.ID)
-		if err != nil {
-			return err
+		records, e := a.Importer.Merges(ctx, t.ID)
+		if e != nil {
+			return e
+		}
+		for _, m := range records {
+			row := mergeRow{ID: m.ID, Season: m.Season, Folder: m.Folder, Reason: m.Reason, State: m.State, UpdatedAt: m.UpdatedAt}
+			for _, move := range m.Moves {
+				row.Moves = append(row.Moves, movePath{move.Was, move.Path, move.SameAs})
+			}
+			merges = append(merges, row)
 		}
 	}
 	var replaced []struct {

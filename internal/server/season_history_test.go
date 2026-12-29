@@ -46,6 +46,16 @@ func TestSeasonHistoryScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, title := range []library.Title{one, two} {
+		status := httptest.NewRequest("GET", "/?merge="+merge.String(), nil)
+		status.SetPathValue("id", title.ID.String())
+		result := httptest.NewRecorder()
+		want := 404
+		if title.ID == one.ID {
+			want = 200
+		}
+		if err := app.detail(result, status); err != nil || result.Code != want || strings.Contains(result.Body.String(), "done") != (want == 200) {
+			t.Fatal(err, result.Code, result.Body)
+		}
 		req := httptest.NewRequest("GET", "/", nil)
 		req.SetPathValue("id", title.ID.String())
 		w := httptest.NewRecorder()
