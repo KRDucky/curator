@@ -32,6 +32,8 @@ type client struct {
 	asked   int
 	removed []string // "id" or "id with files"
 	stuck   error    // what Remove answers
+	// removing is called while something is being removed
+	removing func()
 }
 
 func (c *client) List(context.Context) ([]downloadclient.Listed, error) { return c.list, nil }
@@ -49,6 +51,9 @@ func (c *client) Items(_ context.Context, id uuid.UUID, ids []string) (map[strin
 func (c *client) Remove(_ context.Context, _ uuid.UUID, id string, files bool) error {
 	if c.stuck != nil {
 		return c.stuck
+	}
+	if c.removing != nil {
+		c.removing()
 	}
 	if files {
 		id += " with files"

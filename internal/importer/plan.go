@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/KRDucky/curator/internal/decision"
+	"github.com/KRDucky/curator/internal/downloadclient"
 	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/metadata"
 	"github.com/KRDucky/curator/internal/parser/quality"
@@ -117,11 +118,7 @@ func (s *Service) prepare(ctx context.Context, d search.Download) (plan, error) 
 	if err != nil {
 		return plan{}, err
 	}
-	var mapped []string
-	for _, m := range settings.Mappings {
-		mapped = append(mapped, m.Local)
-	}
-	files, problem, err := look(ctx, d.Path, mapped, roots)
+	files, problem, err := look(ctx, d.Path, settings.Mappings, roots)
 	if err != nil {
 		return plan{}, err
 	}
@@ -190,49 +187,13 @@ func extra(t library.Title, rel string) bool {
 	return library.ReadSeriesFile("", rel, t.Library.Anime()).Skip != ""
 }
 
-// look lists the files of a download. Links aren't followed, so nothing
-// outside it is ever touched, and neither the download nor a folder on the way
-// to it may be a link, apart from the folders the user mapped. A download that
-// is in a library, or has one in it, is refused: its files may be ones that
-// Curator already keeps.
-func look(ctx context.Context, p string, mapped []string, roots []library.RootFolder) (out []source, problem string, err error) {
-	if !filepath.IsAbs(p) {
-		return nil, "Curator doesn't know where the files are", nil
+// look lists the files of a download. Links in it aren't followed.
+func look(ctx context.Context, p string, mapped []downloadclient.Mapping, roots []library.RootFolder) ([]source, string, error) {
+	real, problem := locate(p, mapped, roots)
+	if problem != "" {
+		return nil, problem, nil
 	}
-	p = filepath.Clean(p)
-	real, err := filepath.EvalSymlinks(p)
-	if err != nil {
-		return nil, fmt.Sprintf("Curator can't see %s: %s. Mount the client's download folder in Curator's container, or add a path mapping to the client", p, plain(err)), nil
-	}
-	want := p // where it is if there are no links
-	best := ""
-	for _, m := range mapped {
-		m = filepath.Clean(m)
-		if under(m, p) {
-			return nil, p + " is the client's whole download folder, not one download", nil
-		}
-		if under(p, m) && len(m) > len(best) {
-			best = m
-			base, err := filepath.EvalSymlinks(m)
-			if err != nil {
-				return nil, fmt.Sprintf("Curator can't see %s: %s", m, plain(err)), nil
-			}
-			want = filepath.Join(base, strings.TrimPrefix(p, m))
-		}
-	}
-	if real != want {
-		return nil, p + " is a link or lies behind one, which Curator doesn't follow. Map the client's download folder to the folder that it really is", nil
-	}
-	for _, r := range roots {
-		dir := r.Path
-		if res, err := filepath.EvalSymlinks(dir); err == nil {
-			dir = res
-		}
-		if under(real, dir) || under(dir, real) {
-			return nil, fmt.Sprintf("%s overlaps the library folder %s; the client needs a download folder of its own", p, r.Path), nil
-		}
-	}
-	out, _, err = walk(ctx, real)
+	out, _, err := walk(ctx, real)
 	if ctx.Err() != nil {
 		return nil, "", ctx.Err()
 	}
@@ -240,6 +201,49 @@ func look(ctx context.Context, p string, mapped []string, roots []library.RootFo
 		return nil, fmt.Sprintf("Curator can't read all of %s: %s", p, plain(err)), nil
 	}
 	return out, "", nil
+}
+
+// locate finds a download on disk, or says why Curator won't touch it. Neither
+// the download nor a folder on the way to it may be a link, apart from the
+// folders the user mapped: it could lead to any file. One that is in a
+// library, or has one in it, is refused, since its files may be ones that
+// Curator already keeps.
+func locate(p string, mapped []downloadclient.Mapping, roots []library.RootFolder) (real, problem string) {
+	if !filepath.IsAbs(p) {
+		return "", "Curator doesn't know where the files are"
+	}
+	p = filepath.Clean(p)
+	real, err := filepath.EvalSymlinks(p)
+	if err != nil {
+		return "", fmt.Sprintf("Curator can't see %s: %s. Mount the client's download folder in Curator's container, or add a path mapping to the client", p, plain(err))
+	}
+	want, best := p, "" // want is where it is if there are no links
+	for _, m := range mapped {
+		dir := filepath.Clean(m.Local)
+		if under(dir, p) {
+			return "", p + " is the client's whole download folder, not one download"
+		}
+		if under(p, dir) && len(dir) > len(best) {
+			base, err := filepath.EvalSymlinks(dir)
+			if err != nil {
+				return "", fmt.Sprintf("Curator can't see %s: %s", dir, plain(err))
+			}
+			best, want = dir, filepath.Join(base, strings.TrimPrefix(p, dir))
+		}
+	}
+	if real != want {
+		return "", p + " is a link or lies behind one, which Curator doesn't follow. Map the client's download folder to the folder that it really is"
+	}
+	for _, r := range roots {
+		dir := r.Path
+		if res, err := filepath.EvalSymlinks(dir); err == nil {
+			dir = res
+		}
+		if under(real, dir) || under(dir, real) {
+			return "", fmt.Sprintf("%s overlaps the library folder %s; the client needs a download folder of its own", p, r.Path)
+		}
+	}
+	return real, ""
 }
 
 // walk lists the regular files under p, which may be one itself. other
