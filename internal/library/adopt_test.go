@@ -399,3 +399,35 @@ func TestRetryMissingFolder(t *testing.T) {
 		t.Fatal(n, err)
 	}
 }
+
+func TestMatchReviewedFolder(t *testing.T) {
+	f, svc, _ := adoptFixture(t)
+	path := filepath.Join(f.tv, "Unknown Folder")
+	touch(t, path, "The Office - S01E01.mkv")
+	rf, err := rootFolderFor(f.ctx, f.db.Bun, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u := Unmatched{Path: path, Kind: UnmatchedFolder, Library: metadata.LibraryTV, RootFolderID: rf.ID, Reason: "ambiguous"}
+	if err := putUnmatched(f.ctx, f.db.Bun, &u); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := f.lib.UnmatchedIn(f.ctx, metadata.LibraryTV)
+	if err != nil || len(rows) != 1 {
+		t.Fatal(rows, err)
+	}
+	u = rows[0]
+	if _, err := svc.MatchReviewedFolder(f.ctx, u.ID, u.UpdatedAt.Add(time.Second), tvdb("73244"), true); err == nil {
+		t.Fatal("stale review")
+	}
+	added, err := svc.MatchReviewedFolder(f.ctx, u.ID, u.UpdatedAt, tvdb("73244"), false)
+	if err != nil || added.Title.Path != path || added.Title.Tracked {
+		t.Fatal(added, err)
+	}
+	if n, err := f.lib.UnmatchedCount(f.ctx); n != 0 || err != nil {
+		t.Fatal(n, err)
+	}
+	if _, err := svc.MatchReviewedFolder(f.ctx, u.ID, u.UpdatedAt, tvdb("81189"), true); err == nil {
+		t.Fatal("review reused")
+	}
+}
