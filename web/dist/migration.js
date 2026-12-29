@@ -114,7 +114,7 @@ $('guide').onclick = () => {
           if (current.Summary?.History?.Added) status.textContent += ' · ' + current.Summary.History.Added + ' new history events';
           if (current.Problem) latest.append(element('p',current.Problem,'bad'));
           const results = element('details');
-          results.append(element('summary','Last import report'));
+          results.append(element('summary','Import report'));
           migrationReport(results,saved);
           latest.append(action('Download import report',() => saveReport(saved,current.App)),results);
           if (token > 1) { results.open = true; await load(); }
@@ -139,7 +139,7 @@ $('guide').onclick = () => {
   add.type = 'button';
   const mounted = element('datalist');
   mounted.id = 'mountedPaths';
-  function mapping(path = '', mountedPath = '') {
+  function mapping(path = '', mountedPath = '', destinationID = '') {
     const row = element('div',null,'mapping');
     const from = field('Source root','text','/tv');
     const to = field('Mounted in Curator','text','/data/tv');
@@ -157,6 +157,7 @@ $('guide').onclick = () => {
           (source.value === 'sonarr' && id.includes('movies'))) continue;
       choice.add(new Option(label,id));
     }
+    choice.value = destinationID;
     destination.append(choice);
     destination.className = 'destination';
     row.append(from.label,to.label,remove,destination);
@@ -230,7 +231,49 @@ $('guide').onclick = () => {
   form.append(element('p','Media stays in place. Imports run in the background. Reopen Migrate to check progress. Use an address reachable from Curator. Curator encrypts the source key while importing and removes it when the job ends.'),
     sourceLabel,url.label,key.label,discover,mounted,roots,add,wanted.label,profiles.label,history.label,preview);
   report.append(progress,details,apply,download);
-  $('content').append(form,report);
+  const archive = element('details');
+  const past = element('section',null,'stack');
+  archive.append(element('summary','Previous imports and mappings'),past);
+  $('content').append(form,report,archive);
+  let serial = 0;
+  async function previous(start) {
+    const request = ++serial;
+    past.replaceChildren(element('p','Reading previous imports…'));
+    try {
+      const {runs} = await api('migration?runs=true&offset=' + start);
+      if (request !== serial || !past.isConnected) return;
+      past.replaceChildren();
+      if (!runs?.length) past.append(element('p','No more imports.'));
+      for (const run of runs || []) {
+        const s = run.Source;
+        const item = element('section',null,'line');
+        item.append(element('b',s.App + ' · ' + new Date(run.CreatedAt).toLocaleString()),
+          element('p',s.URL + ' · ' + run.Total + ' titles' + (run.Done ? '' : ' · Running')),
+          action('View report',() => {
+            follow(run.ID);
+            latest.scrollIntoView({block:'start'});
+          }),action('Reuse mappings',() => {
+            if (busy) throw new Error('Wait for the current request to finish.');
+            if (!confirm('Replace the current form and clear its API key?')) return;
+            source.value = s.App;
+            source.onchange();
+            url.input.value = s.URL;
+            roots.replaceChildren();
+            for (const [path,to] of Object.entries(s.Roots || {})) mapping(path,to,s.RootLibraries?.[path]);
+            if (!roots.children.length) mapping();
+            profiles.input.checked = !!s.ImportProfiles;
+            history.input.checked = !!s.ImportHistory;
+            wanted.input.checked = !!s.IncludeWanted;
+            key.input.focus();
+            $('notice').textContent = 'Check the saved server and folders, enter the API key and preview again.';
+          }));
+        past.append(item);
+      }
+      if (start) past.append(action('Newer imports',() => previous(start-25)));
+      if (runs?.length === 25) past.append(action('Older imports',() => previous(start+25)));
+    } catch (e) { if (request === serial) past.replaceChildren(element('p',e.message,'bad')); }
+  }
+  archive.ontoggle = () => { if (archive.open) previous(0); };
   follow();
   download.onclick = () => saveReport(rows,source.value);
   function saveReport(records,app) {
@@ -305,6 +348,7 @@ $('guide').onclick = () => {
         const queued = await response.json();
         key.input.value = '';
         progress.textContent = '';
+        archive.open = false;
         follow(queued.id);
         latest.scrollIntoView({block:'start'});
         return;
