@@ -3,7 +3,6 @@ package library
 import (
 	"context"
 	"errors"
-	"github.com/uptrace/bun"
 	"os"
 	"path/filepath"
 	"slices"

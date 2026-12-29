@@ -331,8 +331,18 @@ func (s *Service) place(ctx context.Context, d search.Download, f *importFile) e
 			return err
 		}
 	}
+	replaces := slices.Clone(f.Replaces)
+	all, err := s.library.Files(ctx, *d.TitleID)
+	if err != nil {
+		return err
+	}
+	for _, m := range all {
+		if m.Path == f.path() {
+			replaces = append(replaces, m.ID) // a rescan was quicker
+		}
+	}
 	_, err = s.library.ImportFile(ctx, library.NewFile{TitleID: *d.TitleID, Path: f.path(), Size: st.Size(), ModifiedAt: st.ModTime(),
-		ReleaseName: f.ReleaseName, Parsed: f.Parsed, Method: f.Method, Episodes: f.Episodes}, f.Replaces,
+		ReleaseName: f.ReleaseName, Parsed: f.Parsed, Method: f.Method, Episodes: f.Episodes}, replaces,
 		func(ctx context.Context, tx bun.Tx) error { return s.set(ctx, tx, f, stRecorded) })
 	if r, ok := library.IsRefused(err); ok {
 		return blocked(r.Reason)

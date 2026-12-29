@@ -456,6 +456,11 @@ func TestRemoveDownload(t *testing.T) {
 	if !s.get(d.ID).NeverAgain {
 		t.Error("it may be taken again")
 	}
+	// One that is in the library stays an import.
+	l := s.torrent(s.grab(s.show, "L", s.ep(1), "l.mkv"), downloadclient.HardlinkNow)
+	s.exec("UPDATE downloads SET state = 'seeding', in_library = true WHERE id = ?", l.ID)
+	s.must(s.Remove(s.ctx, l.ID, RemoveOptions{}))
+	s.is(l.ID, search.Imported, "")
 	// Files that another download needs stay.
 	a, b := s.grab(s.show, "A", s.ep(1), "a.mkv"), s.grab(s.show, "B", s.ep(1), "b.mkv")
 	s.exec("UPDATE downloads SET state = 'blocked', reason = 'x', item_id = 'same' WHERE id IN (?, ?)", a.ID, b.ID)
@@ -667,4 +672,22 @@ func TestRemoveAgainstImport(t *testing.T) {
 		}
 		return nil
 	}))
+}
+
+// A rescan may see the new file before the import records it.
+func TestImportAlreadyScanned(t *testing.T) {
+	s := newShelf(t)
+	r := rel("S01E02", "WEB-DL")
+	d := s.grab(s.show, r, s.ep(2), r+".mkv")
+	s.must(s.lay(s.ctx, d, s.plan(d), "move"))
+	s.must(os.MkdirAll(filepath.Join(s.tv, season1), 0o755))
+	s.must(os.Rename(filepath.Join(d.Path, r+".mkv"), filepath.Join(s.tv, season1, r+".mkv")))
+	st, err := os.Stat(filepath.Join(s.tv, season1, r+".mkv"))
+	s.must(err)
+	_, err = s.lib.AddFile(s.ctx, library.NewFile{TitleID: s.show.ID, Path: filepath.Join(s.tv, season1, r+".mkv"), Size: st.Size(), ModifiedAt: st.ModTime(), Method: library.ImportAdopted, Episodes: s.ep(2)})
+	s.must(err)
+	s.must(s.bring(s.ctx, d.ID))
+	s.is(d.ID, search.Imported, "")
+	s.records(s.show, r+".mkv move S01E02")
+	s.tree(s.tv, season1+r+".mkv")
 }
