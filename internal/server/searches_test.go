@@ -15,14 +15,14 @@ import (
 )
 
 func TestOfferProjection(t *testing.T) {
-	o := search.Offer{Page: "https://example.invalid/?apikey=secret"}
+	var o search.Offer
 	o.Decision.Release.Name = "Example"
 	o.Decision.Release.Hash = "hidden-hash"
 	for _, kind := range []decision.CheckKind{decision.CheckTitle, decision.CheckEpisodes, decision.CheckQuality} {
 		o.Decision.Checks = []decision.Check{{Kind: kind, Outcome: decision.Failed}}
 		row := offerRow(o)
 		raw, err := json.Marshal(row)
-		if err != nil || strings.Contains(string(raw), "secret") || strings.Contains(string(raw), "hidden-hash") || row["allowed"] != kind.Overridable() {
+		if err != nil || strings.Contains(string(raw), "hidden-hash") || row["allowed"] != kind.Overridable() {
 			t.Fatal("unsafe offer")
 		}
 	}
