@@ -192,8 +192,9 @@ $('downloads').onclick = () => {
       }
       if (d.InLibrary) card.append(element('p','Recorded in the library.','good'));
       if (d.State === 'blocked' && d.CanRetry) card.append(action('Retry import',() => change('retry')));
-      if (d.State === 'seeding' && !d.ImportNow) card.append(action('Import now',async () => {
-        if (confirm('Stop seeding '+d.ReleaseName+' and move the files into the library now? Check any tracker requirements first.')) await change('importNow');
+      if (d.State === 'seeding' && !d.ImportNow) card.append(action(d.InLibrary ? 'Stop seeding' : 'Import now',async () => {
+        const effect = d.InLibrary ? '' : ' and move the files into the library';
+        if (confirm('Stop seeding '+d.ReleaseName+effect+' now? Check any tracker requirements first.')) await change('importNow');
       }));
       if (['downloading','seeding','blocked'].includes(d.State) && d.CanRemove) {
         const remove = element('details');
