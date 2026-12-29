@@ -24,7 +24,9 @@ Open `http://<server>:5500` on your trusted LAN. Change the port argument if nee
 
 Existing installs should keep their database image and configuration. See [backup and recovery](docs/RECOVERY.md) before changing images. For custom deployments, see [the Compose example](deploy/compose.yaml). No image is published yet.
 
-On first launch, open Curator directly from a private network and create the admin account before sharing the address. Sign in with that account to browse the library. Sessions expire after seven days. This build supports a single local admin. Use a direct LAN connection during setup. Forwarded headers are ignored and a reverse proxy that changes the browser origin cannot submit forms yet.
+On first launch, open Curator directly from a private network and create the admin account before sharing the address. Sign in with that account to browse the library. Sessions expire after seven days. This build supports a single local admin. Use a direct LAN connection during setup. Curator ignores forwarded headers by default.
+
+For an HTTPS reverse proxy serving Curator at the site root, set `CURATOR_TRUSTED_PROXIES` in the Curator service environment to the proxy IP as seen by Curator. Multiple IPs or dedicated proxy CIDRs can be comma-separated. Only trust addresses used exclusively by the proxy. Leave this setting unset if direct clients share that address through NAT. Configure the proxy to overwrite `X-Forwarded-Host` with the public host including any nonstandard port, `X-Forwarded-Proto` with `https` and `X-Forwarded-For` with the actual client IP. For a proxy chain, each subsequent trusted hop must append its peer to the address list. Curator checks the browser origin, uses the nearest untrusted address for login limits and sets secure session cookies over HTTPS. Subpaths and proxy-based single sign-on are unsupported.
 
 **[Back up the config volume with the database](docs/RECOVERY.md).** On first start Curator writes `secret.key` there; provider keys and passwords in the database are encrypted with it, so a database restored without its `secret.key` means entering them again.
 
