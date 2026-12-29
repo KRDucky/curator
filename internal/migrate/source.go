@@ -45,6 +45,7 @@ type Entry struct {
 	Library       metadata.Library
 	IDs           []metadata.ID
 	Monitored     bool
+	TrackNew      *bool `json:",omitempty"`
 	Profile       string
 	SourcePath    string
 	Root          string
@@ -158,11 +159,11 @@ func Inventory(ctx context.Context, s Source, key string) ([]Entry, error) {
 		err := s.read(ctx, key, endpoint, nil, func(r io.Reader) error {
 			return readCatalogue(r, func(d *json.Decoder) error {
 				var t struct {
-					HasFile                                    *bool
-					Statistics                                 struct{ EpisodeFileCount *int }
-					Title, Path, SeriesType, ImdbID            string
-					ID, Year, TmdbID, TvdbID, QualityProfileID int
-					Monitored                                  bool
+					HasFile                                          *bool
+					Statistics                                       struct{ EpisodeFileCount *int }
+					Title, Path, SeriesType, MonitorNewItems, ImdbID string
+					ID, Year, TmdbID, TvdbID, QualityProfileID       int
+					Monitored                                        bool
 				}
 				if err := d.Decode(&t); err != nil {
 					return errors.New("invalid or oversized source title")
@@ -179,6 +180,13 @@ func Inventory(ctx context.Context, s Source, key string) ([]Entry, error) {
 					}
 					e.NoFiles = t.HasFile != nil && !*t.HasFile
 				} else {
+					switch strings.ToLower(t.MonitorNewItems) {
+					case "all", "none":
+						e.TrackNew = new(strings.EqualFold(t.MonitorNewItems, "all"))
+					case "":
+					default:
+						return errors.New("unsupported Sonarr monitorNewItems setting")
+					}
 					if n := t.Statistics.EpisodeFileCount; n != nil && *n > 0 {
 						e.ExpectedFiles = *n
 					}

@@ -192,12 +192,13 @@ async function detail(t) {
     select.value = data.assigned === 'title' ? data.profile : '';
     const label = element('label', 'Quality profile');
     label.append(select);
+    const future = element('input');
     const save = async (body, success, failure) => {
-      track.disabled = select.disabled = true;
+      future.disabled = track.disabled = select.disabled = true;
       $('notice').textContent = 'Saving…';
       try { await api(path, body); success(); $('notice').textContent = 'Saved'; await load(); }
       catch (e) { failure(); $('notice').textContent = e.message; }
-      finally { track.disabled = select.disabled = false; }
+      finally { future.disabled = track.disabled = select.disabled = false; }
     };
     track.onclick = () => save({action:'track',tracked:!title.Tracked}, () => {
       title.Tracked = !title.Tracked;
@@ -209,6 +210,15 @@ async function detail(t) {
     const panel = $('content');
     panel.append(element('p', [libraries[title.Library],title.Year || '',title.SourceProvider.toUpperCase() + ' ' + title.SourceID].filter(Boolean).join(' · ')),
       element('code',title.Path), track, label);
+    if (title.Kind === 'series') {
+      future.type = 'checkbox';
+      future.checked = title.TrackNew;
+      const option = element('label', 'Track newly discovered episodes while tracking this series (except specials)');
+      option.prepend(future);
+      future.onchange = () => save({action:'trackNew',tracked:future.checked},
+        () => { title.TrackNew = future.checked; }, () => { future.checked = title.TrackNew; });
+      panel.append(option);
+    }
     titleActions(panel, title, path);
     const test = element('form');
     const release = element('input');
