@@ -14,7 +14,7 @@ import (
 
 // offered is a release that passes: "bluray 1,2,3" with a score.
 func offered(name, quality string, score int, eps ...byte) candidate {
-	c := candidate{guid: name, priority: 25}
+	c := candidate{key: name, priority: 25}
 	c.Verdict, c.Release.Name, c.Release.Indexer, c.Release.Quality, c.Score = decision.Grabbed, name, "Ix", quality, score
 	c.Profile.Settings.Qualities = []profile.QualityItem{{Qualities: []string{"bluray-1080p"}}, {Qualities: []string{"webdl-1080p", "webrip-1080p"}}, {Qualities: []string{"hdtv-1080p"}}}
 	if len(eps) > 0 {

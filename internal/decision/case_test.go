@@ -3,6 +3,7 @@ package decision
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -33,8 +34,16 @@ func TestCaseJudgesWithoutStoring(t *testing.T) {
 	if err := passed.Validate(); err != nil || passed.Verdict != NotNeeded || passed.Reason != "A better release was picked" {
 		t.Fatalf("%s %q %v", passed.Verdict, passed.Reason, err)
 	}
-	rs, err := s.Save(w.ctx, d, passed)
-	if err != nil || len(rs) != 2 {
+	until := d.At.Add(time.Minute)
+	later := d.Postpone("No client is up", until)
+	if later.Validate() != nil || later.Verdict != Waiting || !later.WaitUntil.Equal(until) || passed.Postpone("x", until).Verdict != NotNeeded {
+		t.Fatalf("%+v", later)
+	}
+	if d.Outcome(CheckTitle) != Passed || d.Outcome("none") != Skipped {
+		t.Error("check outcomes")
+	}
+	rs, err := s.Save(w.ctx, d, passed, later)
+	if err != nil || len(rs) != 3 {
 		t.Fatal(rs, err)
 	}
 	if _, err := s.Open(w.ctx, uuid.New()); err == nil {

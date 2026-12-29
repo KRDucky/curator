@@ -16,11 +16,13 @@ import (
 type candidate struct {
 	decision.Decision
 	indexer  uuid.UUID
-	priority int // of the indexer; lower comes first
-	guid     string
+	priority int    // of the indexer; lower comes first
+	key      string // releaseKey of the GUID
 	link     string // may hold a key
 	seeders  *int
+	asked    bool      // the user searched for it
 	offer    uuid.UUID // the stored offer it's from, if any
+	page     string    // about the release, at the indexer
 }
 
 // before orders candidates, the one to take first in front. Between equals
@@ -39,7 +41,7 @@ func before(a, b candidate) int {
 		return c.Release.Published.Unix()
 	}
 	return cmp.Or(decision.Compare(a.Decision, b.Decision), cmp.Compare(a.priority, b.priority), cmp.Compare(seeds(b), seeds(a)),
-		cmp.Compare(posted(b), posted(a)), strings.Compare(a.Release.Name, b.Release.Name), strings.Compare(a.guid, b.guid))
+		cmp.Compare(posted(b), posted(a)), strings.Compare(a.Release.Name, b.Release.Name), strings.Compare(a.key, b.key))
 }
 
 // episodes are those the release would bring.

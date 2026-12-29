@@ -66,10 +66,14 @@ func (r row) record() (Record, error) {
 }
 
 // Store keeps decisions (table decisions).
-type Store struct{ db *bun.DB }
+type Store struct{ db bun.IDB }
 
 // NewStore returns a store on d.
 func NewStore(d *db.DB) *Store { return &Store{db: d.Bun} }
+
+// With returns the store working in idb, for a decision that is stored
+// together with what comes of it.
+func (s *Store) With(idb bun.IDB) *Store { return &Store{db: idb} }
 
 // Save stores decisions, all or none. One made without a title isn't a
 // decision about anything in the library, and is refused.

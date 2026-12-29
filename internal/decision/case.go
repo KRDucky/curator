@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -78,6 +79,25 @@ func (d Decision) PassOver(reason string) Decision {
 		d.Verdict, d.Reason = NotNeeded, reason
 	}
 	return d
+}
+
+// Postpone puts off a release that passes every check, as when no download
+// client is up. Any other decision stays as it is.
+func (d Decision) Postpone(reason string, until time.Time) Decision {
+	if d.Verdict == Grabbed {
+		d.Verdict, d.Reason, d.WaitUntil = Waiting, reason, &until
+	}
+	return d
+}
+
+// Outcome is the result of a check.
+func (d Decision) Outcome(k CheckKind) CheckOutcome {
+	for _, c := range d.Checks {
+		if c.Kind == k {
+			return c.Outcome
+		}
+	}
+	return Skipped
 }
 
 // Compare orders two decisions of one title, the better release first: by the
