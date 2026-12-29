@@ -227,11 +227,11 @@ async function detail(t) {
       try {
         const d = await api(path,{action:'test',release:release.value});
         output.replaceChildren(element('b', d.verdict.replaceAll('_',' ') + ' · Score ' + d.score),element('p',d.reason));
-        for (const c of d.checks || []) output.append(element('p', c.kind.replaceAll('_',' ') + ' · ' + c.reason,'line'));
+        explainDecision(output,d);
       } catch (e) { output.textContent = e.message; }
       finally { submit.disabled = false; }
     };
-    panel.append(element('h3','Release tester'),test,element('h3','Files'));
+    panel.append(element('h3','Release tester'),test,decisionHistory(path),element('h3','Files'));
     for (const file of data.files || []) panel.append(element('div', file.Path + (file.Missing ? ' · Missing' : ''),'line'));
     if (!data.files?.length) panel.append(element('p','No files recorded.'));
     if (data.history?.length) {
@@ -242,3 +242,59 @@ async function detail(t) {
 }
 
 start();
+
+function explainDecision(container,d) {
+  const r = d.release || {};
+  container.append(element('p',[r.quality,r.numbers,r.group,r.edition,...(r.languages || [])].filter(Boolean).join(' · ')));
+  if (d.identity?.name) container.append(element('p','Matches · '+d.identity.name));
+  if (d.overridden) container.append(element('p','Override · '+d.overridden.reason+' · Original decision · '+d.overridden.why));
+  for (const c of d.checks || []) container.append(element('p',c.kind.replaceAll('_',' ')+' · '+c.outcome+' · '+c.reason,'line'));
+  if (d.formats?.length) {
+    const box = element('details');
+    const matches = d.formats.filter(f => f.outcome !== 'not_met');
+    box.append(element('summary',matches.length+' matched or undecided formats'));
+    for (const f of matches) {
+      const item = element('details');
+      item.append(element('summary',f.name+' · '+(f.counted ? f.score+' points' : f.not_counted_reason || f.outcome)),element('p',f.reason));
+      for (const c of f.conditions || []) item.append(element('p',c.reason));
+      box.append(item);
+    }
+    container.append(box);
+  }
+  for (const note of d.notes || []) container.append(element('p',note));
+}
+
+function decisionHistory(path) {
+  const log = element('details');
+  const list = element('div');
+  let before = '', started = false;
+  const more = action('Older decisions',() => read());
+  log.append(element('summary','Release decisions'),list,more);
+  async function read() {
+    more.hidden = true;
+    try {
+      const data = await api(path+'/decisions?before='+before);
+      if (!data.rows?.length && !before) list.append(element('p','No saved decisions. Testing a release does not start a download or add to this log.'));
+      for (const d of data.rows || []) {
+        const item = element('section',null,'line stack');
+        item.append(element('b',d.ReleaseName),element('small',new Date(d.DecidedAt).toLocaleString()+' · '+d.Verdict.replaceAll('_',' ')+' · Score '+d.Score),
+          element('p',d.Reason),action('Why?',async button => {
+            const detail = await api(path+'/decisions?decision='+d.ID);
+            button.remove();
+            explainDecision(item,detail);
+          }));
+        list.append(item);
+        before = d.ID;
+      }
+      more.hidden = !data.more;
+    } catch (e) {
+      more.hidden = false;
+      more.textContent = 'Retry';
+      if (log.isConnected) $('notice').textContent = e.message;
+    }
+  }
+  log.ontoggle = () => {
+    if (log.open && !started) { started = true; read(); }
+  };
+  return log;
+}
