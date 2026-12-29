@@ -20,7 +20,7 @@ type qualityRow struct {
 	Local    bool
 	Revision int64
 	Settings profile.Settings
-	Scores   int
+	Scores   map[uuid.UUID]int
 }
 
 func (a *Application) qualityProfiles(w http.ResponseWriter, r *http.Request) error {
@@ -31,6 +31,14 @@ func (a *Application) qualityProfiles(w http.ResponseWriter, r *http.Request) er
 		return nil
 	}
 	app := cf.AppFor(lib)
+	var formats []cf.Format
+	if err := a.db.Bun.NewSelect().Model(&formats).Where("app = ?", app).Scan(ctx); err != nil {
+		return err
+	}
+	labels := map[uuid.UUID]string{}
+	for _, f := range formats {
+		labels[f.ID] = f.Effective().Name + " · " + string(f.Origin)
+	}
 	if r.Method != "POST" {
 		ps, err := a.profiles.List(ctx, app)
 		if err != nil {
@@ -38,7 +46,11 @@ func (a *Application) qualityProfiles(w http.ResponseWriter, r *http.Request) er
 		}
 		rows := make([]qualityRow, 0, len(ps))
 		for _, p := range ps {
-			rows = append(rows, qualityRow{p.ID, p.EffectiveName(), p.Origin == cf.User, p.Revision, p.Effective(), len(p.Scores)})
+			values := map[uuid.UUID]int{}
+			for _, v := range p.Scores {
+				values[v.FormatID] = v.Value()
+			}
+			rows = append(rows, qualityRow{p.ID, p.EffectiveName(), p.Origin == cf.User, p.Revision, p.Effective(), values})
 		}
 		defaults, err := a.profiles.LibraryDefaults(ctx)
 		if err != nil {
@@ -51,7 +63,7 @@ func (a *Application) qualityProfiles(w http.ResponseWriter, r *http.Request) er
 			}
 			choices = append(choices, q.Key)
 		}
-		writeJSON(w, 200, map[string]any{"profiles": rows, "default": defaults[lib], "choices": choices})
+		writeJSON(w, 200, map[string]any{"formats": labels, "profiles": rows, "default": defaults[lib], "choices": choices})
 		return nil
 	}
 	var in struct {
@@ -59,9 +71,21 @@ func (a *Application) qualityProfiles(w http.ResponseWriter, r *http.Request) er
 		ID           *uuid.UUID
 		Revision     int64
 		Settings     profile.Settings
+		Scores       map[uuid.UUID]*int
 	}
-	if !input(w, r, &in) {
+	if !limitedInput(w, r, &in, 256<<10) {
 		return nil
+	}
+	for id, v := range in.Scores {
+		if _, ok := labels[id]; !ok || v != nil && (*v < -2147483648 || *v > 2147483647) {
+			problem(w, 422, "Choose a format in this library and enter a 32-bit integer score.")
+			return nil
+		}
+	}
+	applyScores := func(p *profile.Profile) {
+		for id, v := range in.Scores {
+			p.SetScore(id, v)
+		}
 	}
 	var err error
 	var saved profile.Profile
@@ -69,7 +93,9 @@ func (a *Application) qualityProfiles(w http.ResponseWriter, r *http.Request) er
 	case "default":
 		err = a.profiles.SetLibraryDefault(ctx, lib, in.ID)
 	case "create":
-		saved, err = a.profiles.Create(ctx, profile.Profile{App: app, Origin: cf.User, Prefer: cf.User, Name: strings.TrimSpace(in.Name), Settings: in.Settings})
+		p := profile.Profile{App: app, Origin: cf.User, Prefer: cf.User, Name: strings.TrimSpace(in.Name), Settings: in.Settings}
+		applyScores(&p)
+		saved, err = a.profiles.Create(ctx, p)
 	case "update":
 		if in.ID == nil {
 			problem(w, 400, "Choose a profile.")
@@ -81,6 +107,7 @@ func (a *Application) qualityProfiles(w http.ResponseWriter, r *http.Request) er
 			}
 			p.Name = strings.TrimSpace(in.Name)
 			p.Settings = in.Settings
+			applyScores(p)
 			return nil
 		})
 	default:

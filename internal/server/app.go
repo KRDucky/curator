@@ -45,7 +45,11 @@ func problem(w http.ResponseWriter, status int, message string) {
 }
 
 func input(w http.ResponseWriter, r *http.Request, v any) bool {
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192))
+	return limitedInput(w, r, v, 8192)
+}
+
+func limitedInput(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	dec.DisallowUnknownFields()
 	if dec.Decode(v) != nil || dec.Decode(new(any)) != io.EOF {
 		problem(w, 400, "Check the submitted fields.")
