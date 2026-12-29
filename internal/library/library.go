@@ -18,11 +18,12 @@ import (
 
 // Store reads and writes library data.
 type Store struct {
-	db *bun.DB
+	db   *bun.DB
+	pool *db.DB
 }
 
 // NewStore returns a store on d.
-func NewStore(d *db.DB) *Store { return &Store{db: d.Bun} }
+func NewStore(d *db.DB) *Store { return &Store{db: d.Bun, pool: d} }
 
 // Refused is an operation Curator won't do, with the reason to show.
 type Refused struct {

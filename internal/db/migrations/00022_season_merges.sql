@@ -27,6 +27,7 @@ CREATE TABLE season_moves (
     was         text        NOT NULL CHECK (was <> '' AND was NOT LIKE '/%'), -- inside root
     path        text        NOT NULL CHECK (path <> '' AND path NOT LIKE '/%'), -- inside root
     same_as     text        NOT NULL DEFAULT '', -- the identical file that stays, if this one goes to the recycle folder
+    dropped     jsonb       NOT NULL DEFAULT '{}', -- what was known about a file that went to the recycle folder, for undo
     size        bigint      NOT NULL CHECK (size >= 0),
     modified_at timestamptz NOT NULL,
     moved       boolean     NOT NULL DEFAULT false,

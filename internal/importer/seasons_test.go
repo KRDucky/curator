@@ -185,6 +185,10 @@ func TestMergeSeasonsLeftAlone(t *testing.T) {
 		"another title": {func(s *shelf) {
 			s.exec("UPDATE media_files SET title_id = ? WHERE path LIKE '%/b.mkv'", s.film.ID)
 		}, "another title"},
+		"another title, where all goes": {func(s *shelf) {
+			s.have(s.show, "Season 01/d.mkv", "")
+			s.exec("UPDATE media_files SET title_id = ? WHERE path LIKE '%/d.mkv'", s.film.ID)
+		}, "another title"},
 		"unfinished import": {func(s *shelf) {
 			d := s.grab(s.show, rel("S01E03", "WEB-DL"), s.ep(3), "x.mkv")
 			s.must(s.lay(s.ctx, d, s.plan(d), "move"))
@@ -558,4 +562,133 @@ func TestMergeIdenticalRecords(t *testing.T) {
 	if n != 0 {
 		t.Errorf("%d records are left", n)
 	}
+}
+
+// A name that a file gets isn't one that another file there has, or gets.
+func TestMergeNumberedNames(t *testing.T) {
+	s := newShelf(t)
+	in := show + "Season 01/"
+	s.put(in+"a.mkv", "1")
+	s.put(in+"x.txt", "1")
+	for _, f := range []string{"a.mkv", "a.srt", "a (2).mkv", "a (2).srt", "a (3).srt", "x.txt", "x (2).txt"} {
+		s.put(show+"Season 1/"+f, "Season 1/"+f)
+	}
+	m := s.merge("done", "")
+	s.holds(in+"a.mkv", "1")
+	s.holds(in+"a (2).mkv", "Season 1/a (2).mkv")
+	s.holds(in+"a (2).srt", "Season 1/a (2).srt")
+	s.holds(in+"a (3).srt", "Season 1/a (3).srt")
+	s.holds(in+"a (4).mkv", "Season 1/a.mkv")
+	s.holds(in+"a (4).srt", "Season 1/a.srt")
+	s.holds(in+"x (2).txt", "Season 1/x (2).txt")
+	s.holds(in+"x (3).txt", "Season 1/x.txt")
+	s.must(s.UndoMerge(s.ctx, m.ID))
+	s.must(s.mergeSeasons(s.ctx, s.show.ID, nil))
+	s.holds(show+"Season 1/a.mkv", "Season 1/a.mkv")
+}
+
+// everything Curator knows about the title's files.
+func (s *shelf) known() string {
+	s.Helper()
+	var out string
+	s.must(s.db.Bun.NewRaw(`SELECT jsonb_pretty(jsonb_build_object(
+		'files', (SELECT jsonb_agg(to_jsonb(f) ORDER BY path) FROM media_files f),
+		'episodes', (SELECT jsonb_agg(to_jsonb(e) ORDER BY file_id, episode_id) FROM episode_files e),
+		'unmatched', (SELECT jsonb_agg(to_jsonb(u) ORDER BY path) FROM unmatched u),
+		'sidecars', (SELECT jsonb_agg(to_jsonb(n) ORDER BY path) FROM library_nfo_sidecars n),
+		'imports', (SELECT jsonb_agg(to_jsonb(i) ORDER BY id) FROM import_files i)))`).Scan(s.ctx, &out))
+	return out
+}
+
+// Undo brings back what was known about identical copies, whichever of the
+// two files had a record.
+func TestUndoIdentical(t *testing.T) {
+	setup := func(t *testing.T, was, stays bool) *shelf {
+		s := newShelf(t)
+		d := s.grab(s.show, rel("S01E01", "WEB-DL"), s.ep(1), "i.mkv")
+		s.must(s.lay(s.ctx, d, s.plan(d), "move"))
+		s.exec("UPDATE import_files SET state = 'recorded', target = ?", show+"Season 1/x.mkv")
+		s.exec("UPDATE downloads SET state = 'imported'")
+		for _, x := range []struct {
+			dir      string
+			recorded bool
+			ep       int
+		}{{"Season 1/", was, 1}, {"S01/", was, 3}, {"Season 01/", stays, 2}} {
+			p := filepath.Join(s.show.Path, x.dir, "x.mkv")
+			if x.recorded {
+				id := s.have(s.show, x.dir+"x.mkv", "", s.ep(x.ep)...)
+				s.put(show+x.dir+"x.mkv", "same")
+				st, err := os.Stat(p)
+				s.must(err)
+				s.exec("UPDATE media_files SET size = ?, modified_at = ? WHERE id = ?", st.Size(), st.ModTime(), id)
+			} else {
+				s.put(show+x.dir+"x.mkv", "same")
+				s.exec(`INSERT INTO unmatched (id, path, kind, library, root_folder_id, title_id, reason) VALUES (?, ?, 'file', 'tv', ?, ?, 'x')`,
+					db.NewID(), p, s.show.RootFolderID, s.show.ID)
+			}
+			s.put(show+x.dir+"x.nfo", "nfo")
+			s.exec(`INSERT INTO library_nfo_sidecars (root_folder_id, path, title_path, scope, snapshot, document, exported_snapshot)
+				VALUES (?, ?, ?, 'episodedetails', '{}', '{}', '{"Size":1}')`, s.show.RootFolderID, filepath.Join(s.show.Path, x.dir, "x.nfo"), s.show.Path)
+		}
+		return s
+	}
+	for name, x := range map[string][2]bool{"both": {true, true}, "the copy": {true, false}, "the one that stays": {false, true}, "neither": {false, false}} {
+		t.Run(name, func(t *testing.T) {
+			s := setup(t, x[0], x[1])
+			before := s.known()
+			m := s.merge("done", "")
+			if s.known() == before {
+				t.Fatal("nothing changed")
+			}
+			s.must(s.UndoMerge(s.ctx, m.ID))
+			s.must(s.mergeSeasons(s.ctx, s.show.ID, nil))
+			if m := s.merges()[0]; m.State != MergeUndone {
+				t.Fatalf("%s %s", m.State, m.Reason)
+			}
+			if after := s.known(); after != before {
+				t.Errorf("before %s\nafter %s", before, after)
+			}
+		})
+	}
+	// What the user changed since is kept.
+	t.Run("other content", func(t *testing.T) {
+		s := setup(t, true, false)
+		m := s.merge("done", "")
+		s.exec("UPDATE media_files SET size = 99 WHERE path LIKE '%/Season 01/x.mkv'") // an upgrade, say
+		s.must(s.UndoMerge(s.ctx, m.ID))
+		s.must(s.mergeSeasons(s.ctx, s.show.ID, nil))
+		if m := s.merges()[0]; m.State != MergeUndone {
+			t.Fatalf("%s %s", m.State, m.Reason)
+		}
+		var got []string
+		s.must(s.db.Bun.NewRaw(`SELECT split_part(path, '/', -2) || ' ' || size FROM media_files
+			UNION ALL SELECT 'unmatched ' || path FROM unmatched ORDER BY 1`).Scan(s.ctx, &got))
+		if strings.Join(got, ", ") != "S01 4, Season 01 99, Season 1 4" {
+			t.Errorf("%q", got)
+		}
+	})
+	t.Run("episodes changed", func(t *testing.T) {
+		s := setup(t, true, true)
+		m := s.merge("done", "")
+		s.exec("DELETE FROM episode_files WHERE episode_id = ?", s.ep(2)[0])
+		s.must(s.UndoMerge(s.ctx, m.ID))
+		s.must(s.mergeSeasons(s.ctx, s.show.ID, nil))
+		var stays []string
+		s.must(s.db.Bun.NewRaw(`SELECT e.number::text FROM episode_files l JOIN media_files f ON f.id = l.file_id JOIN episodes e ON e.id = l.episode_id
+			WHERE f.path LIKE '%/Season 01/x.mkv' ORDER BY 1`).Scan(s.ctx, &stays))
+		if strings.Join(stays, " ") != "1 3" {
+			t.Errorf("the file that stayed has episodes %q", stays)
+		}
+	})
+}
+
+// Only what moves mustn't be in use; what stays may be.
+func TestMergeWhileSeedingFromTarget(t *testing.T) {
+	s := newShelf(t)
+	s.put(show+"Season 1/a.mkv", "a")
+	s.put(show+"Season 01/b.mkv", "b")
+	d := s.grab(s.show, "L", s.ep(3), "x.mkv")
+	s.exec("UPDATE downloads SET state = 'seeding', path = ? WHERE id = ?", filepath.Join(s.show.Path, "Season 01/b.mkv"), d.ID)
+	s.merge("done", "")
+	s.holds(show+"Season 01/a.mkv", "a")
 }
