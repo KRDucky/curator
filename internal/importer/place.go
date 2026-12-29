@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -415,7 +416,8 @@ func (s *Service) discard(ctx context.Context, d search.Download, id uuid.UUID) 
 // tidy drops an imported download from its client, with what is left of its
 // files only if nothing of value can be among them.
 func (s *Service) tidy(ctx context.Context, d *search.Download, settings downloadclient.Settings, rows []importFile) error {
-	if settings.Import == downloadclient.Copy { // or no client any more
+	copied := slices.ContainsFunc(rows, func(f importFile) bool { return f.Method == library.ImportCopy })
+	if copied || settings.Import == downloadclient.Copy { // or no client any more
 		return nil
 	}
 	keep, shared, err := s.keep(ctx, *d, rows)
@@ -424,12 +426,20 @@ func (s *Service) tidy(ctx context.Context, d *search.Download, settings downloa
 	}
 	if keep == "" {
 		// The path was checked before the import, which may be days ago.
-		var problem string
-		problem, err = s.deletable(ctx, *d, settings)
-		if err != nil {
+		var own string
+		if own, keep, err = s.deletable(ctx, *d, settings); err != nil {
 			return s.later(ctx, d, err)
 		}
-		keep = problem
+		if own != "" {
+			if keep, err = unimported(ctx, *d, rows, own); err != nil {
+				return err
+			}
+		}
+		if own != "" && keep == "" {
+			if err := deleteJob(own, d.ReleaseName); err != nil {
+				return s.later(ctx, d, err)
+			}
+		}
 	}
 	if keep != "" {
 		note := "the files in " + d.Client + " were left: " + keep
@@ -456,41 +466,112 @@ func (s *Service) later(ctx context.Context, d *search.Download, why error) erro
 
 // deletable asks the client where a download is, right before it deletes the
 // files, and says why it mustn't, or "".
-func (s *Service) deletable(ctx context.Context, d search.Download, settings downloadclient.Settings) (string, error) {
+func (s *Service) deletable(ctx context.Context, d search.Download, settings downloadclient.Settings) (own, why string, err error) {
 	items, err := s.clients.Items(ctx, *d.ClientID, []string{d.ItemID})
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	it, ok := items[d.ItemID]
 	if !ok {
-		return "", nil // it has nothing to delete
+		return "", "", nil // it has nothing to delete
 	}
 	if it.Path == "" {
-		unfinished := []downloadclient.State{downloadclient.Queued, downloadclient.Downloading, downloadclient.Paused, downloadclient.Processing}
+		unfinished := []downloadclient.State{downloadclient.Queued, downloadclient.Downloading, downloadclient.Paused, downloadclient.Processing, downloadclient.Blocked}
 		if d.Protocol == profile.Usenet && slices.Contains(unfinished, it.State) {
-			return "", nil // still in the client's own folder for unfinished ones
+			return "", "", nil // still in the client's own folder for unfinished ones
 		}
-		return d.Client + " doesn't say where they are", nil
+		return "", d.Client + " doesn't say where they are", nil
 	}
 	local, err := settings.Local(it.Path)
 	if err != nil {
-		return err.Error(), nil
+		return "", err.Error(), nil
 	}
 	if d.InLibrary {
 		// What was moved is no longer there; it must be the folder it was in.
 		if filepath.Clean(local) != filepath.Clean(d.Path) {
-			return "they are in " + local + " now", nil
+			return "", "they are in " + local + " now", nil
 		}
-		if _, err := os.Lstat(local); errors.Is(err, fs.ErrNotExist) {
-			return "", nil
+	}
+	if d.Protocol == profile.Usenet {
+		if own, why = ownFiles(local, it.Name, d.ReleaseName); own == "" && (why != "" || d.InLibrary) {
+			return "", why, nil
+		}
+		if own != "" {
+			local = own
+		}
+	}
+	if _, err := os.Lstat(local); errors.Is(err, fs.ErrNotExist) {
+		// Only if the folder around it can be seen is it really gone.
+		_, err := os.Lstat(filepath.Dir(local))
+		if d.InLibrary || d.Protocol == profile.Usenet && err == nil {
+			return "", "", nil
 		}
 	}
 	roots, err := s.library.RootFolders(ctx)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
-	_, problem := locate(local, settings.Mappings, roots)
-	return problem, nil
+	_, why = locate(local, settings.Mappings, roots)
+	if why != "" {
+		own = ""
+	}
+	return own, why, nil
+}
+
+// ownFiles finds what belongs to one finished job of a Usenet client: the
+// folder with its name, or the one file that the client reports. A folder with
+// another name may hold other downloads as well. Nothing is found if it's gone.
+func ownFiles(p string, names ...string) (own, why string) {
+	for dir := filepath.Clean(p); dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
+		if isJob(filepath.Base(dir), names...) {
+			return dir, ""
+		}
+	}
+	st, err := os.Lstat(p)
+	switch {
+	case err != nil:
+		return "", ""
+	case st.Mode().IsRegular():
+		return filepath.Clean(p), ""
+	}
+	return "", p + " isn't named after the download, so other downloads may be in there too"
+}
+
+// isJob reports whether a folder has a job's name. SABnzbd adds a number if
+// there was one already.
+func isJob(base string, names ...string) bool {
+	return slices.ContainsFunc(names, func(name string) bool {
+		rest, ok := strings.CutPrefix(base, name)
+		if !ok || name == "" || rest == "" {
+			return ok && name != ""
+		}
+		n, err := strconv.Atoi(rest[1:])
+		return rest[0] == '.' && err == nil && n > 0
+	})
+}
+
+// deleteJob deletes the files of a finished job, which SABnzbd doesn't: it
+// only deletes those of jobs that aren't finished. Folders around it that have
+// its name too go if they are empty now.
+func deleteJob(p string, names ...string) error {
+	dir := filepath.Dir(p)
+	root, err := os.OpenRoot(dir) // so that no link can lead out of it
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	if err := root.RemoveAll(filepath.Base(p)); err != nil {
+		return fmt.Errorf("delete %s: %w", p, err)
+	}
+	for ; isJob(filepath.Base(dir), names...); dir = filepath.Dir(dir) {
+		if os.Remove(dir) != nil {
+			break
+		}
+	}
+	return nil
 }
 
 func moved(rows []importFile) bool {
@@ -503,9 +584,7 @@ func (s *Service) keep(ctx context.Context, d search.Download, rows []importFile
 	if why, err = s.sharedWith(ctx, d); why != "" || err != nil {
 		return why, true, err
 	}
-	taken := map[string]bool{}
 	for _, f := range rows {
-		taken[f.Source] = true
 		if f.Kind != kindVideo {
 			continue
 		}
@@ -514,27 +593,40 @@ func (s *Service) keep(ctx context.Context, d search.Download, rows []importFile
 			continue
 		}
 		// A better file may have taken its place since.
-		ok, err := s.db.Bun.NewSelect().Model((*recycled)(nil)).Where("root = ? AND was = ? AND moved", f.Root, f.Target).Exists(ctx)
-		if err != nil {
+		var old []recycled
+		if err := s.db.Bun.NewSelect().Model(&old).Where("root = ? AND was = ? AND moved AND size = ?", f.Root, f.Target, f.Size).Scan(ctx); err != nil {
 			return "", false, err
 		}
-		if !ok {
+		if !slices.ContainsFunc(old, func(r recycled) bool {
+			st, err := os.Lstat(filepath.Join(r.Root, r.Path))
+			return err == nil && st.Mode().IsRegular() && st.Size() == f.Size
+		}) {
 			return filepath.Base(f.Target) + " isn't in the library any more", false, nil
 		}
 	}
-	left, links, err := remains(ctx, d.Path)
+	why, err = unimported(ctx, d, rows, d.Path)
+	return why, false, err
+}
+
+// unimported says why what is left of a download in p isn't to be deleted.
+func unimported(ctx context.Context, d search.Download, rows []importFile, p string) (string, error) {
+	taken := map[string]bool{}
+	for _, f := range rows {
+		taken[f.Source] = true
+	}
+	left, links, err := remains(ctx, p)
 	if err != nil {
-		return "Curator can't look into " + d.Path, false, ctx.Err()
+		return "Curator can't look into " + p, ctx.Err()
 	}
 	if links {
-		return "there's a link among them", false, nil
+		return "there's a link among them", nil
 	}
 	for _, f := range left {
 		if library.IsVideo(f.rel) && !taken[f.path] && !extra(library.Title{Kind: d.Library.Kind(), Library: d.Library}, f.rel) {
-			return filepath.Base(f.rel) + " wasn't imported", false, nil
+			return filepath.Base(f.rel) + " wasn't imported", nil
 		}
 	}
-	return "", false, nil
+	return "", nil
 }
 
 // remains lists what is left of a download; nothing if it's gone.
@@ -570,21 +662,26 @@ func (s *Service) Retry(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	if d.State != search.Blocked || d.Path == "" || d.ClientState == downloadclient.Blocked {
-		return search.ErrNotFound
-	}
-	rows, err := s.files(ctx, id)
-	if err != nil {
-		return err
-	}
-	// Unless some files are in the library already, it's planned anew.
-	if !slices.ContainsFunc(rows, func(f importFile) bool { return f.State != stPlanned }) {
-		if _, err := s.db.Bun.NewDelete().Model((*importFile)(nil)).Where("download_id = ?", id).Exec(ctx); err != nil {
+	return s.exclusive(ctx, d, false, func(ctx context.Context) error {
+		if d, err = s.downloads.Download(ctx, id); err != nil {
 			return err
 		}
-	}
-	d.State, d.Reason, d.Note = search.Importing, "", ""
-	return s.start(ctx, d, search.Blocked)
+		if d.State != search.Blocked || d.Path == "" || d.ClientState == downloadclient.Blocked {
+			return search.ErrNotFound
+		}
+		rows, err := s.files(ctx, id)
+		if err != nil {
+			return err
+		}
+		// Unless some files are in the library already, it's planned anew.
+		if !slices.ContainsFunc(rows, func(f importFile) bool { return f.State != stPlanned }) {
+			if _, err := s.db.Bun.NewDelete().Model((*importFile)(nil)).Where("download_id = ?", id).Exec(ctx); err != nil {
+				return err
+			}
+		}
+		d.State, d.Reason, d.Note = search.Importing, "", ""
+		return s.start(ctx, d, search.Blocked)
+	})
 }
 
 // ImportNow doesn't wait any longer for a torrent to seed. It ends the
@@ -662,6 +759,7 @@ func (s *Service) drop(ctx context.Context, d search.Download, files bool) error
 	if d.ClientID == nil || d.ItemID == "" {
 		return nil
 	}
+	own := ""
 	if files {
 		why, err := s.sharedWith(ctx, d)
 		if err != nil {
@@ -672,12 +770,17 @@ func (s *Service) drop(ctx context.Context, d search.Download, files bool) error
 			if err != nil {
 				return err
 			}
-			if why, err = s.deletable(ctx, d, settings); err != nil {
+			if own, why, err = s.deletable(ctx, d, settings); err != nil {
 				return err
 			}
 		}
 		if why != "" {
 			return &decision.Refused{Reason: "Curator won't have the files deleted: " + why}
+		}
+		if own != "" {
+			if err := deleteJob(own, d.ReleaseName); err != nil {
+				return &decision.Refused{Reason: "Curator couldn't delete the files: " + plain(err)}
+			}
 		}
 	}
 	return s.clients.Remove(ctx, *d.ClientID, d.ItemID, files)

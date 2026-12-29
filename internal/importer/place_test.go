@@ -17,6 +17,7 @@ import (
 	"github.com/KRDucky/curator/internal/decision"
 	"github.com/KRDucky/curator/internal/downloadclient"
 	"github.com/KRDucky/curator/internal/library"
+	"github.com/KRDucky/curator/internal/metadata"
 	"github.com/KRDucky/curator/internal/profile"
 	"github.com/KRDucky/curator/internal/search"
 )
@@ -111,7 +112,7 @@ func TestImportEpisode(t *testing.T) {
 	s.must(s.bring(s.ctx, d.ID))
 	s.is(d.ID, search.Imported, "")
 	s.tree(s.tv, season1+r+".mkv", season1+r+".en.srt")
-	s.tree(d.Path, "readme.nfo")
+	s.tree(s.drop)
 	s.records(s.show, r+".mkv move S01E02")
 	s.removed(r + " with files")
 	fs, _ := s.lib.Files(s.ctx, s.show.ID)
@@ -325,7 +326,7 @@ func TestImportInterrupted(t *testing.T) {
 			s.must(s.bring(s.ctx, d.ID))
 			s.is(d.ID, search.Imported, "")
 			s.tree(s.tv, season1+r+".mkv", recycle+"/…/old.mkv")
-			s.tree(d.Path)
+			s.tree(s.drop)
 			s.records(s.show, r+".mkv move S01E02")
 			s.removed(r + " with files")
 		})
@@ -673,6 +674,14 @@ func TestRemoveAgainstImport(t *testing.T) {
 		if err := s.Remove(s.ctx, e.ID, RemoveOptions{}); !errors.As(err, &refused) {
 			t.Error(err)
 		}
+		// A retry throws the old plan away, which mustn't be one in use.
+		s.must(s.lay(s.ctx, e, s.plan(e), "move"))
+		if err := s.Retry(s.ctx, e.ID); !errors.As(err, &refused) {
+			t.Error(err)
+		}
+		if rows, err := s.files(s.ctx, e.ID); err != nil || len(rows) != 1 {
+			t.Error("the plan is gone", rows, err)
+		}
 		return nil
 	}))
 }
@@ -693,4 +702,152 @@ func TestImportAlreadyScanned(t *testing.T) {
 	s.is(d.ID, search.Imported, "")
 	s.records(s.show, r+".mkv move S01E02")
 	s.tree(s.tv, season1+r+".mkv")
+}
+
+// SABnzbd deletes what it has only for jobs that aren't finished. Its history
+// names a job's folder, or the one file in it however deep, or the folder of
+// the whole category if that is where it unpacks.
+func TestDeleteUsenetFiles(t *testing.T) {
+	r := rel("S01E02", "WEB-DL")
+	for name, x := range map[string]struct {
+		files []string // in the category folder, next to another download
+		path  string
+		left  []string
+	}{
+		"job folder":      {[]string{r + "/a.mkv", r + "/b.nfo"}, r, nil},
+		"one file":        {[]string{r + "/a.mkv"}, r + "/a.mkv", nil},
+		"one file, deep":  {[]string{r + "/" + r + "/a.mkv"}, r + "/" + r + "/a.mkv", nil},
+		"second try":      {[]string{r + ".1/a.mkv", r + "/old.mkv"}, r + ".1/a.mkv", []string{r + "/old.mkv"}},
+		"no job folder":   {[]string{"a.mkv"}, "a.mkv", nil},
+		"shared folder":   {[]string{"a.mkv"}, "", []string{"a.mkv"}},
+		"numbered alike":  {[]string{r + "-2/a.mkv"}, r + "-2", []string{r + "-2/a.mkv"}},
+		"similar release": {[]string{r + "-X/a.mkv"}, r + "-X", []string{r + "-X/a.mkv"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newShelf(t)
+			d := s.grab(s.show, r, s.ep(2), "x.mkv")
+			s.must(os.RemoveAll(d.Path))
+			cat := filepath.Join(s.drop, "tv")
+			for _, f := range append(x.files, "Other/o.mkv") {
+				write(t, filepath.Join(cat, filepath.Dir(f)), filepath.Base(f))
+			}
+			s.exec("UPDATE downloads SET state = 'blocked', reason = 'x', path = ? WHERE id = ?", filepath.Join(cat, x.path), d.ID)
+			s.client.items[r] = downloadclient.Item{ID: r, Name: r, State: downloadclient.Completed, Path: filepath.Join(cat, x.path)}
+			err := s.Remove(s.ctx, d.ID, RemoveOptions{Files: true})
+			s.tree(cat, append(x.left, "Other/o.mkv")...)
+			var refused *decision.Refused
+			if x.left != nil && name != "second try" {
+				if !errors.As(err, &refused) {
+					t.Error(err)
+				}
+				s.removed()
+				return
+			}
+			s.must(err)
+			s.removed(r + " with files")
+			if es, _ := os.ReadDir(cat); len(es) != 1+len(x.left) {
+				t.Errorf("empty folders are left: %v", es)
+			}
+		})
+	}
+}
+
+func TestTidyUsenetFolder(t *testing.T) {
+	r := rel("S01E02", "WEB-DL")
+	for name, more := range map[string]string{"": "", "another video": "b.mkv"} {
+		t.Run(name, func(t *testing.T) {
+			s := newShelf(t)
+			d := s.grab(s.show, r, s.ep(2), r+".mkv")
+			if more != "" {
+				write(t, d.Path, more)
+			}
+			file := filepath.Join(d.Path, r+".mkv")
+			s.exec("UPDATE downloads SET path = ? WHERE id = ?", file, d.ID)
+			s.client.items[r] = downloadclient.Item{ID: r, Name: r, State: downloadclient.Completed, Path: file}
+			s.must(s.bring(s.ctx, d.ID))
+			s.is(d.ID, search.Imported, "")
+			_, err := os.Stat(d.Path)
+			if more == "" && !errors.Is(err, os.ErrNotExist) {
+				t.Error("the job's folder is left:", err)
+			} else if more != "" && err != nil {
+				t.Error("a video that wasn't imported is gone:", err)
+			}
+		})
+	}
+}
+
+// What is left at the client goes only if Curator has the files for certain.
+func TestTidyOnlyWhatIsKept(t *testing.T) {
+	r := rel("S01E02", "WEB-DL")
+	for name, x := range map[string]struct {
+		change func(s *shelf, d search.Download)
+		gone   bool
+	}{
+		"kept":   {func(*shelf, search.Download) {}, true},
+		"copied": {func(s *shelf, _ search.Download) { s.exec("UPDATE import_files SET method = 'copy'") }, false},
+		"replaced since": {func(s *shelf, d search.Download) {
+			s.replaced(d, r+".mkv", int64(len(r+".mkv")), true)
+		}, true},
+		"an older file was replaced": {func(s *shelf, d search.Download) { s.replaced(d, r+".mkv", 1, true) }, false},
+		"replaced and cut short": {func(s *shelf, d search.Download) {
+			s.replaced(d, r+".mkv", int64(len(r+".mkv")), true)
+			s.must(os.Truncate(filepath.Join(s.tv, recycle, "2026-01-01 x", r+".mkv"), 1))
+		}, false},
+		"replaced and deleted": {func(s *shelf, d search.Download) { s.replaced(d, r+".mkv", int64(len(r+".mkv")), false) }, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newShelf(t)
+			d := s.torrent(s.grab(s.show, r, s.ep(2), r+".mkv"), downloadclient.HardlinkNow)
+			s.at(r, d.Path)
+			s.client.items[r] = downloadclient.Item{ID: r, State: downloadclient.Seeding, Path: d.Path}
+			s.must(s.bring(s.ctx, d.ID))
+			s.is(d.ID, search.Seeding, "")
+			x.change(s, d)
+			s.exec("UPDATE downloads SET state = 'importing' WHERE id = ?", d.ID)
+			s.client.items[r] = downloadclient.Item{ID: r, State: downloadclient.Completed, Path: d.Path}
+			s.how(downloadclient.MoveAfterSeeding)
+			s.must(s.bring(s.ctx, d.ID))
+			s.is(d.ID, search.Imported, "")
+			if x.gone {
+				s.removed(r + " with files")
+			} else {
+				s.removed()
+				if name != "copied" && s.get(d.ID).Note == "" {
+					t.Error("no word on why the files stay")
+				}
+			}
+		})
+	}
+}
+
+// replaced takes a file out of the library as an upgrade does.
+func (s *shelf) replaced(d search.Download, name string, size int64, there bool) {
+	s.Helper()
+	s.must(os.Remove(filepath.Join(s.tv, season1, name)))
+	path := recycle + "/2026-01-01 x/" + name
+	if there {
+		s.must(os.MkdirAll(filepath.Dir(filepath.Join(s.tv, path)), 0o755))
+		s.must(os.WriteFile(filepath.Join(s.tv, path), make([]byte, size), 0o644))
+	}
+	s.exec("INSERT INTO recycled_files (id, title_id, download_id, root, was, path, size, moved) VALUES (?, ?, ?, ?, ?, ?, ?, true)",
+		db.NewID(), s.show.ID, d.ID, s.tv, season1+name, path, size)
+}
+
+// Even files that Curator deletes itself are looked at once more.
+func TestTidyUsenetIntoLibrary(t *testing.T) {
+	s := newShelf(t)
+	r := rel("S01E02", "WEB-DL")
+	d := s.grab(s.show, r, s.ep(2), r+".mkv", "more.nfo")
+	s.client.err = map[uuid.UUID]error{s.usenet: &downloadclient.Error{Client: "sab", Kind: downloadclient.Unavailable, Reason: "no answer"}}
+	if err := s.bring(s.ctx, d.ID); err == nil {
+		t.Fatal("the client wasn't asked")
+	}
+	s.is(d.ID, search.Importing, "")
+	s.client.err = nil
+	_, err := s.lib.AddRootFolder(s.ctx, metadata.LibraryMovies, d.Path, false)
+	s.must(err)
+	s.must(s.bring(s.ctx, d.ID))
+	s.is(d.ID, search.Imported, "")
+	s.tree(d.Path, "more.nfo")
+	s.removed()
 }
