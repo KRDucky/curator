@@ -40,6 +40,10 @@ func TestQueuedImport(t *testing.T) {
 	if _, err = q.Start(ctx, b, "other"); !errors.Is(err, ErrBusy) {
 		t.Fatal(err)
 	}
+	runs, err := q.Runs(ctx, 0)
+	if err != nil || len(runs) != 1 || runs[0].ID != id || runs[0].Source.Roots["/movies"] != b.Source.Roots["/movies"] || runs[0].Done {
+		t.Fatal(runs, err)
+	}
 	p, err := q.Progress(ctx, uuid.Nil, 0)
 	if err != nil || p.ID != id || p.Done || p.Total != 2 {
 		t.Fatal(p, err)

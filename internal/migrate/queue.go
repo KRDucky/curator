@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
@@ -174,4 +175,20 @@ func (q Queue) finish(ctx context.Context, id uuid.UUID, s Summary, problem stri
 		}
 		return q.Keys.With(tx).Delete(ctx, secrets.MigrationKey(id))
 	})
+}
+
+// RunInfo holds the non-secret inputs to a previous import. Source API
+// credentials are never part of Source and must be supplied again.
+type RunInfo struct {
+	ID        uuid.UUID
+	Source    Source
+	CreatedAt time.Time
+	Total     int
+	Done      bool
+}
+
+func (q Queue) Runs(ctx context.Context, offset int) ([]RunInfo, error) {
+	var rows []RunInfo
+	err := q.DB.Bun.NewRaw("SELECT id,source,created_at,total,finished_at IS NOT NULL AS done FROM library_imports ORDER BY created_at DESC,id DESC LIMIT 25 OFFSET ?", offset).Scan(ctx, &rows)
+	return rows, err
 }
