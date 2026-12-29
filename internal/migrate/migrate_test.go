@@ -369,3 +369,34 @@ func TestLargeCatalogue(t *testing.T) {
 		t.Fatal("lost catalogue data")
 	}
 }
+
+func TestSingleTitlePreview(t *testing.T) {
+	root := t.TempDir()
+	for _, name := range []string{"One", "Two"} {
+		must(t, os.Mkdir(filepath.Join(root, name), 0755))
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		io.WriteString(w, `[{"id":1,"title":"One","tmdbId":10,"path":"/old/One"},{"id":2,"title":"Two","tmdbId":20,"path":"/old/Two"}]`)
+	}))
+	defer srv.Close()
+	s := Source{App: "radarr", URL: srv.URL, Roots: map[string]string{"/old": root}}
+	all, err := Prepare(t.Context(), s, "key")
+	must(t, err)
+	s.OnlyPath = "/old/Two"
+	one, err := Prepare(t.Context(), s, "key")
+	must(t, err)
+	if len(all.Entries) != 2 || len(one.Entries) != 1 || one.Entries[0].SourceID != 2 || one.Entries[0].Problem != "" {
+		t.Fatal(one.Entries)
+	}
+	a, err := all.Revision()
+	must(t, err)
+	b, err := one.Revision()
+	must(t, err)
+	if a == b {
+		t.Fatal("selection must require a new preview")
+	}
+	s.OnlyPath = "/old/Missing"
+	if _, err = Prepare(t.Context(), s, "key"); err == nil {
+		t.Fatal("lost selection expanded to full library")
+	}
+}

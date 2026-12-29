@@ -42,7 +42,7 @@ $('providers').onclick = async () => {
   } catch (e) { $('notice').textContent = e.message; }
 };
 
-function migrationReport(container, rows) {
+function migrationReport(container, rows, trial) {
   if (!rows.length) return;
   const search = field('Search report','search','Title, folder or issue');
   const review = field('Only titles needing review','checkbox');
@@ -61,6 +61,9 @@ function migrationReport(container, rows) {
         element('p',row.Problem || (row.Wanted ? row.Status + ' · Wanted, no files' : row.Status),row.Problem ? 'bad' : 'good'));
       if (row.PresentFiles != null) line.append(element('small',row.PresentFiles + ' files present · ' + row.Counts.Files + ' newly indexed · ' + row.Counts.Unmatched + ' unmatched'));
       for (const note of row.Notes || []) line.append(element('p',note));
+      if (trial && !row.Problem && row.SourcePath) {
+        line.append(action('Preview only this title',() => trial(row.SourcePath)));
+      }
       page.append(line);
     }
     prev.hidden = !start;
@@ -204,9 +207,9 @@ $('guide').onclick = () => {
   const download = element('button','Download report');
   download.hidden = true;
   download.type = 'button';
-  let revision = '', rows = [], busy = false;
+  let onlyPath = '', revision = '', rows = [], busy = false;
   function invalidate() {
-    revision = '';
+    onlyPath = revision = '';
     apply.hidden = download.hidden = true;
     details.replaceChildren();
     progress.textContent = '';
@@ -287,7 +290,7 @@ $('guide').onclick = () => {
   dialog.addEventListener('cancel',prevent);
   dialog.addEventListener('close', () => dialog.removeEventListener('cancel',prevent), {once:true});
 
-  async function run(applying) {
+  async function run(applying, selected = '') {
     if (busy || (applying && !revision)) return;
     const mappings = Object.create(null), rootLibraries = Object.create(null);
     for (const row of roots.children) {
@@ -302,7 +305,7 @@ $('guide').onclick = () => {
       if (destination) rootLibraries[from] = destination;
     }
     const request = {
-      source:{app:source.value,url:url.input.value.trim(),roots:mappings,
+      source:{app:source.value,url:url.input.value.trim(),roots:mappings,onlyPath:applying ? onlyPath : selected,
         includeWanted:!wanted.label.hidden && wanted.input.checked,importProfiles:!profiles.label.hidden && profiles.input.checked,
         importHistory:!history.label.hidden && history.input.checked,
         rootLibraries},
@@ -335,7 +338,12 @@ $('guide').onclick = () => {
         if (applying && request.source.importHistory) extras += ' · ' + h.Added + ' new history events';
         progress.textContent = (applying ? imported + ' added' : ready + ' ready') + ' · ' + data.summary.Review + ' need review' + extras;
         if (!applying && ready) {
+          onlyPath = selected;
           revision = data.revision;
+          if (selected) {
+            progress.textContent += ' · Only this title will be imported. Preview library returns to the full list.';
+            if (request.source.importProfiles) progress.textContent += ' All selected source profiles and formats will be copied.';
+          }
           apply.textContent = 'Import ' + ready + (ready === 1 ? ' ready title' : ' ready titles');
           apply.hidden = false;
         }
@@ -369,7 +377,7 @@ $('guide').onclick = () => {
       busy = false;
       controls.forEach(el => el.disabled = false);
       download.hidden = !rows.length;
-      migrationReport(details,rows);
+      migrationReport(details,rows,done && !selected && rows.length > 1 ? path => run(false,path) : null);
       if (!applying || progress.textContent) progress.scrollIntoView({block:'start'});
     }
   }
