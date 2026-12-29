@@ -946,14 +946,15 @@ func TestLastAttempt(t *testing.T) {
 	w.exec("ALTER TABLE quality_profiles RENAME TO broken")
 	payload, err := json.Marshal(runPayload{id})
 	w.must(err)
-	for attempt, want := range map[int]State{1: Running, 3: Failed} {
-		if err := w.runJob(w.ctx, &jobs.Job{Payload: payload, Attempt: attempt, MaxAttempts: 3}); err == nil {
+	for _, x := range []struct {
+		attempt int
+		want    State
+	}{{1, Running}, {3, Failed}} {
+		if err := w.runJob(w.ctx, &jobs.Job{Payload: payload, Attempt: x.attempt, MaxAttempts: 3}); err == nil {
 			t.Error("no error")
 		}
-		q, err := w.store.Get(w.ctx, id)
-		w.must(err)
-		if attempt == 3 && q.State != want || attempt == 1 && q.State == Done {
-			t.Errorf("attempt %d: %s %q", attempt, q.State, q.Summary)
+		if q, err := w.store.Get(w.ctx, id); err != nil || q.State != x.want {
+			t.Errorf("attempt %d: %s %q %v", x.attempt, q.State, q.Summary, err)
 		}
 	}
 }
