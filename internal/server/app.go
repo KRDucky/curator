@@ -170,6 +170,8 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 	route("GET /api/v1/titles/{id}/episodes", false, a.episodeList)
 	route("GET /api/v1/titles/{id}/decisions", false, a.decisionLog)
 	route("POST /api/v1/selection", false, a.selection)
+	route("GET /api/v1/searches", false, a.searches)
+	route("POST /api/v1/searches", false, a.searches)
 	route("GET /api/v1/cutover", false, a.cutover)
 	route("GET /api/v1/agenda", false, a.agenda)
 	route("GET /api/v1/titles", false, a.list)
