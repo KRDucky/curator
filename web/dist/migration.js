@@ -416,7 +416,7 @@ $('cutover').onclick = async () => {
         routes('Interactive search',row.Interactive),routes('Automatic search configuration',row.Automatic));
       page.append(block);
     }
-    page.append(element('p','An available pair means the feed and client share a protocol and are enabled for that library. This does not start searches or downloads.'));
+    page.append(element('p','An available pair means the feed and client share a protocol, are enabled for that library and the client has a download folder mapping. This does not start searches or downloads.'));
     const links = element('div',null,'tools');
     links.append(jump('Review imports','guide'),jump('Quality profiles','profiles'),jump('Indexers','indexers'),jump('Download clients','clients'));
     page.append(links);

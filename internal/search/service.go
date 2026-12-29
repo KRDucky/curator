@@ -492,6 +492,10 @@ func (s *Service) clientsDown(ctx context.Context) (map[profile.Protocol]*later,
 			if l.Kind.Protocol() != p {
 				continue
 			}
+			if len(l.Settings.Mappings) == 0 {
+				no.Reasons = append(no.Reasons, l.Name+": add a download folder mapping")
+				continue
+			}
 			// One that failed is tried again once its wait is over.
 			if l.Status == downloadclient.Healthy || l.RetryAt != nil && !l.Paused && !l.RetryAt.After(s.store.now()) {
 				up = true

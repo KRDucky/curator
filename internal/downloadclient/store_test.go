@@ -34,9 +34,22 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
+func TestUnmappedClientNotReady(t *testing.T) {
+	f := newFixture(t)
+	_, err := f.store.Create(t.Context(), New{Kind: SABnzbd, Name: "Unmapped", URL: "http://unused.invalid", Password: testPassword, Settings: DefaultSettings(SABnzbd)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = f.Ready(t.Context(), metadata.LibraryMovies, profile.Usenet)
+	if err == nil || !strings.Contains(err.Error(), "mapping") {
+		t.Fatal(err)
+	}
+}
+
 func (f *fixture) add(t *testing.T, k Kind, name, url string, priority int) Client {
 	t.Helper()
 	s := DefaultSettings(k)
+	s.Mappings = []Mapping{{Remote: "/downloads", Local: "/downloads"}}
 	s.Priority = priority
 	c, err := f.store.Create(t.Context(), New{Kind: k, Name: name, URL: url, Username: "admin", Password: testPassword, Settings: s})
 	if err != nil {

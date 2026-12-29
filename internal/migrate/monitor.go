@@ -25,13 +25,18 @@ func (s Source) Episodes(ctx context.Context, key string, id int) ([]Episode, er
 	if err := s.fetch(ctx, key, "api/v3/episode?seriesId="+strconv.Itoa(id), nil, &episodes); err != nil {
 		return nil, err
 	}
+	if episodes == nil {
+		return nil, errors.New("missing Sonarr episode list")
+	}
 	seen := map[[2]int]bool{}
+	ids := map[int]bool{}
 	for _, ep := range episodes {
 		number := [2]int{ep.SeasonNumber, ep.EpisodeNumber}
-		if ep.SeriesID != id || ep.Monitored == nil || seen[number] {
+		if ep.SeriesID != id || ep.Monitored == nil || seen[number] || ep.TvdbID > 0 && ids[ep.TvdbID] {
 			return nil, errors.New("invalid or repeated Sonarr episode")
 		}
 		seen[number] = true
+		ids[ep.TvdbID] = true
 	}
 	return episodes, nil
 }
@@ -60,6 +65,7 @@ func monitoring(ctx context.Context, store *library.Store, title library.Title, 
 		byNumber[[2]int{ep.Season, ep.Number}] = ep
 	}
 	changes := map[bool][]uuid.UUID{}
+	matched := map[uuid.UUID]bool{}
 	missed := 0
 	for _, ep := range source {
 		dst, ok := byNumber[[2]int{ep.SeasonNumber, ep.EpisodeNumber}]
@@ -70,6 +76,11 @@ func monitoring(ctx context.Context, store *library.Store, title library.Title, 
 			missed++
 			continue
 		}
+		// One source row can match by ID and another by number after renumbering.
+		if matched[dst.ID] {
+			return errors.New("multiple Sonarr episodes match the same library episode, review monitoring")
+		}
+		matched[dst.ID] = true
 		if linked[dst.ID] {
 			continue
 		}
