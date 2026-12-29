@@ -376,3 +376,38 @@ $('guide').onclick = () => {
   form.onsubmit = event => { event.preventDefault(); run(false); };
   apply.onclick = () => run(true);
 };
+
+$('cutover').onclick = async () => {
+  openPanel('Migration checks');
+  const page = element('section',null,'stack');
+  page.append(element('p','Checking library records and mounted folders…'));
+  $('content').append(page);
+  try {
+    const data = await api('cutover');
+    if (!page.isConnected) return;
+    const jump = (text,id) => action(text,() => $(id).click());
+    page.replaceChildren(element('p','This checks saved records and configuration. Test your connections and compare files with the source before turning off your existing managers.'),
+      element('h3',data.roots + ' root folders · ' + data.unmatched + ' unmatched entries'));
+    for (const [path,issue] of Object.entries(data.issues)) {
+      page.append(element('code',path),element('p',issue,'bad'));
+    }
+    if (!data.roots || Object.keys(data.issues).length) page.append(jump('Check root folders','roots'));
+    if (data.unmatched) page.append(jump('Resolve unmatched files','unmatched'));
+    if (!data.libraries?.length) page.append(element('p','No titles imported yet.'));
+    const routes = (label,paths) => element('p',label + ' · ' +
+      (paths?.length ? paths.join(', ') : 'No available indexer and client pair'),paths?.length ? '' : 'bad');
+    for (const row of data.libraries || []) {
+      const block = element('section',null,'line');
+      block.append(element('h3',libraries[row.Library] + ' · ' + row.Titles + ' titles'),
+        element('p',row.Tracked + ' tracked · ' + row.Empty + ' without files · ' + row.Unmatched + ' unmatched entries'),
+        element('p',row.Present + ' files present · ' + row.Missing + ' recorded files missing',row.Missing ? 'bad' : ''),
+        element('p',row.WithoutProfile + ' tracked titles without a profile',row.WithoutProfile ? 'bad' : ''),
+        routes('Interactive search',row.Interactive),routes('Automatic search configuration',row.Automatic));
+      page.append(block);
+    }
+    page.append(element('p','An available pair means the feed and client share a protocol and are enabled for that library. This does not start searches or downloads.'));
+    const links = element('div',null,'tools');
+    links.append(jump('Review imports','guide'),jump('Quality profiles','profiles'),jump('Indexers','indexers'),jump('Download clients','clients'));
+    page.append(links);
+  } catch (e) { page.replaceChildren(element('p',e.message,'bad')); }
+};
