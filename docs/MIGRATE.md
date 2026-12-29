@@ -2,6 +2,8 @@
 
 Start with a preview. Keep your existing managers and their backups until you have checked the resulting library. The importer reads the source API, adds records in PostgreSQL and indexes media in place. It has no command to move, delete or rename your files. Download automation is still in development.
 
+Sonarr and Radarr previews read the catalogue one title at a time. The source must finish sending the list within 60 seconds. Curator rejects incomplete lists, repeated IDs and catalogues above 1 GiB uncompressed, 500,000 titles or 8 MiB per record.
+
 ## Use the library screen
 
 1. Mount your media in the Curator container. Sign in as the local administrator and open **Provider keys**. Save the TVDB and TMDB credentials needed for your titles. Environment overrides stay in effect.
