@@ -357,6 +357,7 @@ $('guide').onclick = () => {
         key.input.value = '';
         progress.textContent = '';
         archive.open = false;
+        watchImport(true);
         follow(queued.id);
         latest.scrollIntoView({block:'start'});
         return;

@@ -11,6 +11,7 @@ import (
 
 	"github.com/uptrace/bun"
 
+	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/jobs"
 	"github.com/KRDucky/curator/internal/migrate"
 	"github.com/KRDucky/curator/internal/secrets"
@@ -35,6 +36,22 @@ func (a *Application) importProgress(w http.ResponseWriter, r *http.Request) err
 	offset, e := strconv.Atoi(q.Get("offset"))
 	if err != nil || offset < 0 || (e != nil && q.Get("offset") != "") {
 		problem(w, 400, "Invalid report position.")
+		return nil
+	}
+	if q.Get("active") == "true" {
+		// Check the last durable position without transferring file paths or the
+		// previous report every time someone opens the shelf.
+		var row struct {
+			App              string
+			Total, Completed int
+		}
+		err := a.db.Bun.NewRaw(`SELECT source->>'App' AS app,total,
+ coalesce((SELECT position+1 FROM library_import_rows WHERE run_id=i.id ORDER BY position DESC LIMIT 1),0) AS completed
+ FROM library_imports i WHERE finished_at IS NULL LIMIT 1`).Scan(r.Context(), &row)
+		if err != nil && !db.IsNoRows(err) {
+			return err
+		}
+		writeJSON(w, 200, row)
 		return nil
 	}
 	if q.Get("runs") == "true" {
