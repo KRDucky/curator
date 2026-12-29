@@ -13,7 +13,7 @@ type TitleSummary struct {
 	Total                int
 }
 
-func (s *Store) Browse(ctx context.Context, lib, search, tracked string, offset int) ([]TitleSummary, error) {
+func (s *Store) Browse(ctx context.Context, lib, search, tracked, files string, offset int) ([]TitleSummary, error) {
 	var rows []TitleSummary
 	err := s.db.NewRaw(`SELECT t.id,t.name,COALESCE(t.year,0) AS year,t.library,t.tracked,
  count(*) OVER () AS total,
@@ -21,7 +21,10 @@ func (s *Store) Browse(ctx context.Context, lib, search, tracked string, offset 
  (SELECT count(*) FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NOT NULL) AS missing
  FROM titles t WHERE (?='' OR t.library=?) AND strpos(lower(t.name),lower(?))>0
  AND (?='' OR t.tracked::text=?)
- ORDER BY t.sort_name,t.id LIMIT 60 OFFSET ?`, lib, lib, search, tracked, tracked, offset).Scan(ctx, &rows)
+ AND (?='' OR (?='empty' AND NOT EXISTS(SELECT 1 FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NULL))
+ OR (?='missing' AND EXISTS(SELECT 1 FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NOT NULL))
+ OR (?='present' AND EXISTS(SELECT 1 FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NULL)))
+ ORDER BY t.sort_name,t.id LIMIT 60 OFFSET ?`, lib, lib, search, tracked, tracked, files, files, files, files, offset).Scan(ctx, &rows)
 	return rows, err
 }
 

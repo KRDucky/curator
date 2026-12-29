@@ -309,3 +309,27 @@ func TestFollowMerge(t *testing.T) {
 		t.Errorf("after the refused merge tvdb:3000 = %+v, %v; want item %s unchanged", it, err, b.ID)
 	}
 }
+
+func TestTrackSelection(t *testing.T) {
+	f := newFixture(t)
+	a := f.series(t, "First", tvdb("201"), TrackAll)
+	b := f.series(t, "Second", tvdb("202"), TrackAll)
+	if !errors.Is(f.lib.TrackSelection(f.ctx, []uuid.UUID{a.ID, db.NewID()}, false), ErrNoTitle) {
+		t.Fatal("missing title accepted")
+	}
+	rows, err := f.lib.Browse(f.ctx, "tv", "", "true", "empty", 0)
+	if err != nil || len(rows) != 2 {
+		t.Fatal(rows, err)
+	}
+	if err := f.lib.TrackSelection(f.ctx, []uuid.UUID{a.ID, b.ID}, false); err != nil {
+		t.Fatal(err)
+	}
+	rows, err = f.lib.Browse(f.ctx, "tv", "", "false", "", 0)
+	if err != nil || len(rows) != 2 {
+		t.Fatal(rows, err)
+	}
+	rows, err = f.lib.Browse(f.ctx, "tv", "", "", "missing", 0)
+	if err != nil || len(rows) != 0 {
+		t.Fatal(rows, err)
+	}
+}

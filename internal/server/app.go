@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/netip"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -160,6 +161,7 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 	route("GET /api/v1/manage", false, a.manage)
 	route("POST /api/v1/manage", false, a.manage)
 	route("GET /api/v1/titles/{id}/episodes", false, a.episodeList)
+	route("POST /api/v1/selection", false, a.selection)
 	route("GET /api/v1/titles", false, a.list)
 	route("GET /api/v1/titles/{id}", false, a.detail)
 	route("POST /api/v1/titles/{id}", false, a.edit)
@@ -185,11 +187,11 @@ func (a *Application) session(w http.ResponseWriter, r *http.Request) error {
 func (a *Application) list(w http.ResponseWriter, r *http.Request) error {
 	q := r.URL.Query()
 	offset, _ := strconv.Atoi(q.Get("offset"))
-	if offset < 0 || offset > 10000000 || len(q.Get("search")) > 512 || strings.ContainsAny(q.Get("search")+q.Get("library")+q.Get("tracked"), "\x00") {
+	if !slices.Contains([]string{"", "empty", "present", "missing"}, q.Get("files")) || offset < 0 || offset > 10000000 || len(q.Get("search")) > 512 || strings.ContainsAny(q.Get("search")+q.Get("library")+q.Get("tracked"), "\x00") {
 		problem(w, 400, "Invalid search.")
 		return nil
 	}
-	rows, err := library.NewStore(a.db).Browse(r.Context(), q.Get("library"), q.Get("search"), q.Get("tracked"), offset)
+	rows, err := library.NewStore(a.db).Browse(r.Context(), q.Get("library"), q.Get("search"), q.Get("tracked"), q.Get("files"), offset)
 	if err != nil {
 		return err
 	}
@@ -294,5 +296,48 @@ func (a *Application) edit(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	writeJSON(w, 200, map[string]bool{"ok": true})
+	return nil
+}
+
+func (a *Application) selection(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		IDs     []uuid.UUID
+		Action  string
+		Profile *uuid.UUID
+	}
+	if !input(w, r, &in) {
+		return nil
+	}
+	if len(in.IDs) == 0 || len(in.IDs) > 60 {
+		problem(w, 400, "Choose 1 to 60 titles.")
+		return nil
+	}
+	var err error
+	switch in.Action {
+	case "track", "stop":
+		err = library.NewStore(a.db).TrackSelection(r.Context(), in.IDs, in.Action == "track")
+	case "assign":
+		if in.Profile == nil {
+			problem(w, 400, "Select a profile.")
+			return nil
+		}
+		err = a.profiles.AssignTitles(r.Context(), in.IDs, in.Profile)
+	case "default":
+		err = a.profiles.AssignTitles(r.Context(), in.IDs, nil)
+	default:
+		problem(w, 400, "Choose an action.")
+		return nil
+	}
+	var bad *profile.Refused
+	switch {
+	case errors.As(err, &bad):
+		problem(w, 422, bad.Reason)
+	case errors.Is(err, library.ErrNoTitle):
+		problem(w, 409, "The title selection changed. Refresh the library.")
+	case err != nil:
+		return err
+	default:
+		writeJSON(w, 200, struct{}{})
+	}
 	return nil
 }
