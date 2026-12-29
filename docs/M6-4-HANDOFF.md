@@ -33,7 +33,7 @@ One import or removal at a time per title, under a database lock.
 
 - An old file's subtitles and NFO stay beside the new one when it's replaced.
 - `.curator-recycle` is never emptied, and has no setting yet.
-- Duplicate season folders aren't merged yet.
+- Duplicate season folders: see M6-5-HANDOFF.md.
 - A file that was changed within 2 seconds and kept its size counts as the same file, for filesystems with coarse times.
 - Archives aren't unpacked. SABnzbd does that itself; a torrent with only archives waits for the user.
 

@@ -367,6 +367,19 @@ func titleState(ctx context.Context, idb bun.IDB, title uuid.UUID) (string, erro
 // folder tagged with the old source's ID is renamed. All of it happens, or
 // none. Doing it again finishes a change that was cut short.
 func (s *Service) ChangeSource(ctx context.Context, c SourceChange) error {
+	return s.store.HoldFiles(ctx, c.Title, func(ctx context.Context) error { return s.changeSource(ctx, c) })
+}
+
+func (s *Service) changeSource(ctx context.Context, c SourceChange) error {
+	// One that was interrupted between a file and its record has to finish
+	// first: with the folder renamed, nothing would say where that file is.
+	open, err := s.store.db.NewSelect().Table("season_merges").Where("title_id = ? AND state IN ('moving', 'undoing')", c.Title).Exists(ctx)
+	if err != nil {
+		return err
+	}
+	if open {
+		return refuse("Curator is still merging or restoring season folders of this title; change the source once that's done")
+	}
 	p, err := s.planSource(ctx, c.Title, c.To, c.Ordering)
 	if err != nil {
 		return err
