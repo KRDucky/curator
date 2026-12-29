@@ -224,3 +224,29 @@ func TestParseSchedulingPause(t *testing.T) {
 		}
 	}
 }
+
+func TestQuotedEpisodePrefix(t *testing.T) {
+	checked := 0
+	for _, re := range reportTitleRegexes {
+		if !strings.HasPrefix(re.String(), `(?:\G|(?<=\n))`) {
+			continue
+		}
+		token := "S1E2"
+		switch {
+		case strings.Contains(re.String(), "Season"):
+			token = "Season 1 Episode 2"
+		case strings.Contains(re.String(), `\d{3}`):
+			token = "S101E2"
+		}
+		checked++
+		s := "prefix\ntext \"First " + token + " other \"Second " + token
+		// A greedy prefix picks the final usable quote on the line.
+		m := re.Matches(s)
+		if len(m) != 1 || m[0].Group("title") != "Second" || m[0].Index() != len("prefix\n") {
+			t.Errorf("unexpected quoted match for %q", s)
+		}
+	}
+	if checked != 3 {
+		t.Fatalf("checked %d quoted patterns", checked)
+	}
+}
