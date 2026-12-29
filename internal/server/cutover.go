@@ -11,6 +11,7 @@ import (
 	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/metadata"
 	"github.com/KRDucky/curator/internal/profile"
+	"github.com/KRDucky/curator/internal/search"
 )
 
 type libraryCheck struct {
@@ -71,17 +72,48 @@ func (a *Application) cutover(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	issues := map[string]string{}
+	on, err := search.NewStore(a.db, a.Keys).Automatic(ctx)
+	if err != nil {
+		return err
+	}
+	var active int
+	if err := a.db.Bun.NewRaw("SELECT count(*) FROM downloads WHERE state NOT IN ('removed','failed','imported')").Scan(ctx, &active); err != nil {
+		return err
+	}
 	checkCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
+	issues := rootIssues(checkCtx, roots, rootIssue)
+	writeJSON(w, 200, map[string]any{"libraries": rows, "unmatched": total, "issues": issues, "roots": len(roots), "automatic": on, "active": active})
+	return nil
+}
+
+// Leave room for an interactive mount check. One stalled share should not
+// use up the deadline for every other root.
+func rootIssues(ctx context.Context, roots []library.RootFolder, check func(string) string) map[string]string {
+	type result struct{ path, reason string }
+	paths := make(chan string, len(roots))
+	results := make(chan result, len(roots))
 	for _, root := range roots {
-		reason, ok := probe(checkCtx, func() string { return rootIssue(root.Path) })
-		if !ok {
-			issues[root.Path] = "Folder check busy or timed out."
-		} else if reason != "" {
-			issues[root.Path] = reason
+		paths <- root.Path
+	}
+	close(paths)
+	for range min(3, len(roots)) {
+		go func() {
+			for path := range paths {
+				reason, ok := probe(ctx, func() string { return check(path) })
+				if !ok {
+					reason = "Folder check busy or timed out."
+				}
+				results <- result{path, reason}
+			}
+		}()
+	}
+	issues := map[string]string{}
+	for range roots {
+		r := <-results
+		if r.reason != "" {
+			issues[r.path] = r.reason
 		}
 	}
-	writeJSON(w, 200, map[string]any{"libraries": rows, "unmatched": total, "issues": issues, "roots": len(roots)})
-	return nil
+	return issues
 }
