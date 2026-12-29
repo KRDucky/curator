@@ -171,12 +171,45 @@ $('downloads').onclick = () => {
     for (const d of downloads) {
       const card = element('section',null,'line stack');
       card.append(element('b',d.Title),element('p',d.ReleaseName),element('small',[d.Protocol,d.Indexer,d.Client,releaseSize(d.Size),new Date(d.UpdatedAt).toLocaleString()].filter(Boolean).join(' · ')),
-        element('p',d.State + (d.Reason ? ' · '+d.Reason : ''),['failed','unclear'].includes(d.State) ? 'bad' : ''));
-      if (d.State === 'unclear') card.append(element('p','Check the client before sending another copy. It may already have this release.'));
-      if (['downloading','unclear'].includes(d.State)) card.append(action('Stop following',async () => {
-        if (!confirm('Stop following '+d.ReleaseName+' in Curator? The client will continue downloading it. A new search could send another copy.')) return;
-        await api('searches',{action:'forget',download:d.ID});
+        element('p',d.State + (d.Reason ? ' · '+d.Reason : ''),['blocked','failed','unclear'].includes(d.State) ? 'bad' : ''));
+      if (d.State === 'downloading' && d.ClientState) {
+        const line = element('div',null,'tools');
+        if (d.Size > 0 && d.Remaining > 0 && d.Remaining <= d.Size) {
+          const meter = element('progress');
+          meter.max = d.Size;
+          meter.value = d.Size - d.Remaining;
+          meter.setAttribute('aria-label','Download progress for '+d.ReleaseName);
+          line.append(meter,element('small',Math.floor(100 * meter.value / meter.max)+'% · '+releaseSize(d.Remaining)+' left'));
+        }
+        if (d.ClientState !== d.State) line.append(element('small',d.ClientState));
+        card.append(line);
+      }
+      if (d.Note) card.append(element('p',d.Note));
+      if (d.TitleID) card.append(action('View title',() => detail({ID:d.TitleID,Name:d.Title})));
+      async function change(action,options = {}) {
+        await api('searches',{action,download:d.ID,...options});
         await refresh();
+      }
+      if (d.State === 'blocked') card.append(action('Retry import',() => change('retry')));
+      if (d.State === 'seeding' && !d.ImportNow) card.append(action('Import now',async () => {
+        if (confirm('Stop seeding '+d.ReleaseName+' and move the files into the library now? Check any tracker requirements first.')) await change('importNow');
+      }));
+      if (['downloading','seeding','blocked'].includes(d.State) && d.CanRemove) {
+        const remove = element('details');
+        const files = field('Delete the client’s downloaded files','checkbox');
+        const block = field('Never grab this release again','checkbox');
+        remove.append(element('summary','Remove from client'),files.label,block.label,
+          action('Remove download',async () => {
+            const options = {files:files.input.checked,neverAgain:block.input.checked};
+            const effect = options.files ? 'Delete its downloaded files. This cannot be undone.' : 'Keep its downloaded files.';
+            if (confirm('Remove '+d.ReleaseName+' from '+d.Client+'? '+effect+(options.neverAgain ? ' Block future grabs of this release.' : ''))) await change('remove',options);
+          }));
+        card.append(remove);
+      }
+      if (d.State === 'unclear') card.append(element('p','Check the client before sending another copy. It may already have this release.'));
+      if (['downloading','unclear','blocked','seeding'].includes(d.State)) card.append(action('Stop following',async () => {
+        if (!confirm('Stop following '+d.ReleaseName+' in Curator? This leaves the client and its files alone. A new search could send another copy.')) return;
+        await change('forget');
       }));
       list.append(card);
     }

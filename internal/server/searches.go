@@ -30,6 +30,11 @@ func offerRow(o search.Offer) map[string]any {
 }
 
 type downloadRow struct {
+	CanRemove                                                    bool
+	TitleID                                                      *uuid.UUID
+	ClientState, Note                                            string
+	Remaining                                                    int64
+	ImportNow                                                    bool
 	ID                                                           uuid.UUID
 	Title, ReleaseName, Protocol, Indexer, Client, State, Reason string
 	Size                                                         int64
@@ -94,7 +99,7 @@ func (a *Application) searches(w http.ResponseWriter, r *http.Request) error {
 		}
 		var rows []downloadRow
 		params := r.URL.Query()
-		q := a.db.Bun.NewSelect().Table("downloads").ColumnExpr("id, title_name AS title, release_name, protocol, indexer, client, state, reason, size, updated_at").Order("id DESC").Limit(51)
+		q := a.db.Bun.NewSelect().Table("downloads").ColumnExpr("id, title_id, (client_id IS NOT NULL AND item_id <> '') AS can_remove, client_state, remaining, note, import_now, title_name AS title, release_name, protocol, indexer, client, state, reason, size, updated_at").Order("id DESC").Limit(51)
 		if raw := params.Get("before"); raw != "" {
 			cursor, err := uuid.Parse(raw)
 			if err != nil {
