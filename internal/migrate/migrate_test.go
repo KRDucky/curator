@@ -202,6 +202,15 @@ func TestEpisodeFlagsAndHistory(t *testing.T) {
 	if monitoring(ctx, store, title, flags, false) == nil {
 		t.Fatal("missed existing monitoring conflict")
 	}
+	collision := append(flags, Episode{SeriesID: 22, SeasonNumber: 1, EpisodeNumber: 2, Monitored: new(true)})
+	if monitoring(ctx, store, title, collision, true) == nil {
+		t.Fatal("accepted colliding TVDB and episode number matches")
+	}
+	unchanged, err := store.Episodes(ctx, title.ID)
+	must(t, err)
+	if !unchanged[0].Tracked {
+		t.Fatal("partially applied ambiguous monitoring")
+	}
 	must(t, monitoring(ctx, store, title, flags, true))
 	must(t, monitoring(ctx, store, title, flags, false))
 	eps, err := store.Episodes(ctx, title.ID)
@@ -401,5 +410,16 @@ func TestSingleTitlePreview(t *testing.T) {
 	s.OnlyPath = "/old/Missing"
 	if _, err = Prepare(t.Context(), s, "key"); err == nil {
 		t.Fatal("lost selection expanded to full library")
+	}
+}
+
+func TestSourceEpisodeIdentities(t *testing.T) {
+	for _, body := range []string{"null", "[]", `[{"seriesId":1,"episodeNumber":1,"tvdbId":4,"monitored":true},{"seriesId":1,"episodeNumber":2,"tvdbId":4,"monitored":false}]`} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, body) }))
+		_, err := (Source{URL: server.URL, App: "sonarr"}).Episodes(t.Context(), "key", 1)
+		server.Close()
+		if (err == nil) != (body == "[]") {
+			t.Errorf("body %s, error %v", body, err)
+		}
 	}
 }
