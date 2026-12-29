@@ -179,6 +179,10 @@ func (s *Service) first(ctx context.Context, lib metadata.Library, p profile.Pro
 			skipped = append(skipped, c.Name+": "+c.listed().Reason)
 			continue
 		}
+		if err == nil && len(c.Settings.Mappings) == 0 {
+			skipped = append(skipped, c.Name+": add a download folder mapping before sending releases")
+			continue
+		}
 		category := c.Settings.Categories[lib]
 		if err == nil {
 			err = s.note(ctx, c, a.ready(ctx, category))
