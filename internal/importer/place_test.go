@@ -274,6 +274,7 @@ func TestImportNoLink(t *testing.T) {
 	if dev(far) == dev(s.tv) {
 		t.Skip("/dev/shm is the same filesystem as the temporary folder")
 	}
+	s.mapped(far)
 	s.exec("UPDATE downloads SET path = ? WHERE id = ?", write(t, filepath.Join(far, r), r+".mkv"), d.ID)
 	s.at(r, filepath.Join(far, r))
 	s.must(s.bring(s.ctx, d.ID))
@@ -853,4 +854,22 @@ func TestTidyUsenetIntoLibrary(t *testing.T) {
 	s.is(d.ID, search.Imported, "")
 	s.tree(d.Path, "more.nfo")
 	s.removed()
+}
+
+// Where only some files could be hardlinked, the user is told to have the
+// client copy, and that has to help.
+func TestRetryPartlyLinked(t *testing.T) {
+	s := newShelf(t)
+	a, b := rel("S01E01", "WEB-DL"), rel("S01E02", "WEB-DL")
+	d := s.torrent(s.grab(s.show, rel("S01", "WEB-DL"), s.ep(1, 2, 3), a+".mkv", b+".mkv"), downloadclient.HardlinkNow)
+	s.must(s.lay(s.ctx, d, s.plan(d), library.ImportHardlink))
+	rows, err := s.files(s.ctx, d.ID)
+	s.must(err)
+	s.must(s.place(s.ctx, d, &rows[0]))
+	s.exec("UPDATE downloads SET state = 'blocked', client_state = 'seeding', reason = 'x' WHERE id = ?", d.ID)
+	s.how(downloadclient.Copy)
+	s.must(s.Retry(s.ctx, d.ID))
+	s.must(s.bring(s.ctx, d.ID))
+	s.is(d.ID, search.Seeding, "")
+	s.records(s.show, a+".mkv hardlink S01E01", b+".mkv copy S01E02")
 }

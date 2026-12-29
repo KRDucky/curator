@@ -612,7 +612,7 @@ func unimported(ctx context.Context, d search.Download, rows []importFile, p str
 	}
 	left, links, err := remains(ctx, p)
 	if err != nil {
-		return "Curator can't look into " + p, ctx.Err()
+		return fmt.Sprintf("Curator can't look into %s: %s", p, plain(err)), ctx.Err()
 	}
 	if links {
 		return "there's a link among them", nil
@@ -672,6 +672,16 @@ func (s *Service) Retry(ctx context.Context, id uuid.UUID) error {
 		// Unless some files are in the library already, it's planned anew.
 		if !slices.ContainsFunc(rows, func(f importFile) bool { return f.State != stPlanned }) {
 			if _, err := s.db.Bun.NewDelete().Model((*importFile)(nil)).Where("download_id = ?", id).Exec(ctx); err != nil {
+				return err
+			}
+		}
+		// Those that couldn't be hardlinked are copied, if the user says so now.
+		settings, err := s.settings(ctx, d)
+		if err != nil {
+			return err
+		}
+		if methodFor(d, settings) == library.ImportCopy {
+			if _, err := s.db.Bun.ExecContext(ctx, "UPDATE import_files SET method = 'copy' WHERE download_id = ? AND state = ?", id, stPlanned); err != nil {
 				return err
 			}
 		}

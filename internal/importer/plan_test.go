@@ -58,6 +58,7 @@ func newShelf(t *testing.T) *shelf {
 		w.must(err)
 		return ti
 	}
+	s.mapped(s.drop)
 	s.show = add(metadata.LibraryTV, s.tv, "Dark Matter", metadata.ID{Provider: metadata.TVDB, Value: "292174"})
 	s.film = add(metadata.LibraryMovies, s.movies, "Some Movie", metadata.ID{Provider: metadata.TMDB, Value: "77"})
 	se := metadata.Season{Number: 1}
@@ -262,6 +263,9 @@ func TestPlanSameName(t *testing.T) {
 	d := s.grab(s.show, r, s.ep(2), r+".mkv")
 	s.forced(d.ID)
 	s.goes(s.plan(s.get(d.ID)), r+".mkv -> Dark Matter (2015)/Season 01/"+r+" (2).mkv")
+	// Its subtitles are named like it.
+	write(s.T, d.Path, r+".en.srt")
+	s.goes(s.plan(s.get(d.ID)), r+".mkv -> Dark Matter (2015)/Season 01/"+r+" (2).mkv", r+".en.srt -> Dark Matter (2015)/Season 01/"+r+" (2).en.srt")
 }
 
 func TestPlanNothingUsable(t *testing.T) {
@@ -282,7 +286,10 @@ func TestPlanConfined(t *testing.T) {
 	s.must(os.Symlink(filepath.Join(outside, r+".mkv"), filepath.Join(d.Path, r+".mkv")))
 	s.must(os.Symlink(outside, filepath.Join(d.Path, "more")))
 	s.stops(s.plan(d), "no video")
-	for _, p := range []string{s.tv, filepath.Dir(s.tv), s.show.Path, "/"} {
+	s.mapped("/") // even if the user mapped far too much
+	d.Path = "/"
+	s.stops(s.plan(d), "whole download folder")
+	for _, p := range []string{s.tv, filepath.Dir(s.tv), s.show.Path} {
 		s.must(os.MkdirAll(s.show.Path, 0o755))
 		d.Path = p
 		s.stops(s.plan(d), "library")
@@ -339,4 +346,36 @@ func TestPlanTitleGone(t *testing.T) {
 	d := s.grab(s.show, r, s.ep(2), r+".mkv")
 	s.must(s.lib.DeleteTitle(s.ctx, s.show.ID))
 	s.stops(s.plan(s.get(d.ID)), "no longer in the library")
+}
+
+// A client may only have Curator touch files in a folder the user mapped, even
+// if both see the same paths.
+func TestPlanUnmapped(t *testing.T) {
+	s := newShelf(t)
+	r := rel("S01E02", "WEB-DL")
+	d := s.grab(s.show, r, s.ep(2), r+".mkv")
+	s.mapped(filepath.Join(s.drop, "other"))
+	s.stops(s.plan(d), "path mapping")
+	s.mapped(s.drop + "x")
+	s.stops(s.plan(d), "path mapping")
+	for i := range s.client.list {
+		s.client.list[i].Settings.Mappings = nil
+	}
+	s.stops(s.plan(d), "path mapping")
+	s.exec("UPDATE downloads SET state = 'blocked', client_state = 'completed', reason = 'x' WHERE id = ?", d.ID)
+	if err := s.Remove(s.ctx, d.ID, RemoveOptions{Files: true}); err == nil || !strings.Contains(err.Error(), "path mapping") {
+		t.Errorf("remove with files: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(d.Path, r+".mkv")); err != nil {
+		t.Error(err)
+	}
+}
+
+// In a pack, a subtitle that belongs to none of the videos is left out,
+// wherever it comes in the list.
+func TestPlanStraySubtitle(t *testing.T) {
+	s := newShelf(t)
+	a, b := rel("S01E01", "WEB-DL"), rel("S01E02", "WEB-DL")
+	p := s.plan(s.grab(s.show, rel("S01", "WEB-DL"), s.ep(1, 2, 3), a+".mkv", b+".mkv", a+".en.srt", "stray.srt", "zz.srt"))
+	s.goes(p, a+".mkv -> Dark Matter (2015)/Season 01/"+a+".mkv", b+".mkv -> Dark Matter (2015)/Season 01/"+b+".mkv", a+".en.srt -> Dark Matter (2015)/Season 01/"+a+".en.srt")
 }
