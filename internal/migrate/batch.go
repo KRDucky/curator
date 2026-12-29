@@ -33,6 +33,24 @@ func Prepare(ctx context.Context, source Source, apiKey string) (Batch, error) {
 	if err := Plan(source, entries); err != nil {
 		return b, err
 	}
+	// Plan the entire inventory first so another row claiming this folder
+	// still blocks the import, even when only one title was selected.
+	if source.OnlyPath != "" {
+		selected := -1
+		for i, e := range entries {
+			if e.SourcePath != source.OnlyPath {
+				continue
+			}
+			if selected != -1 {
+				return b, errors.New("more than one title uses the selected source path")
+			}
+			selected = i
+		}
+		if selected < 0 {
+			return b, errors.New("selected title no longer found, preview the full library again")
+		}
+		entries = []Entry{entries[selected]}
+	}
 	if source.ImportProfiles {
 		b.Catalog, err = ReadProfiles(ctx, source, apiKey)
 		if err != nil {

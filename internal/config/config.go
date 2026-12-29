@@ -36,11 +36,12 @@ func (d Database) Redacted() string { return redact(d.URL) }
 
 // Config holds the settings read at startup.
 type Config struct {
-	Database  Database
-	Port      int
-	Bind      netip.Addr
-	ConfigDir string
-	LogFormat string // "text" or "json"
+	TrustedProxies []netip.Prefix
+	Database       Database
+	Port           int
+	Bind           netip.Addr
+	ConfigDir      string
+	LogFormat      string // "text" or "json"
 	// SecretOverrides holds provider keys set through the environment, by
 	// variable name (see SecretEnvVars). They win over keys stored in the
 	// database. Printing it shows only which variables are set.
@@ -115,6 +116,22 @@ func LoadFrom(lookup LookupFunc) (Config, error) {
 		errs = append(errs, errors.New("DATABASE_URL is not set; Curator needs PostgreSQL, e.g. postgres://curator:password@postgres:5432/curator"))
 	}
 
+	if v, ok := get("CURATOR_TRUSTED_PROXIES"); ok {
+		for _, item := range strings.Split(v, ",") {
+			raw := strings.TrimSpace(item)
+			p, err := netip.ParsePrefix(raw)
+			if ip, e := netip.ParseAddr(raw); e == nil && ip.Zone() == "" {
+				ip = ip.Unmap()
+				p = netip.PrefixFrom(ip, ip.BitLen())
+				err = nil
+			}
+			if err != nil || p.Bits() == 0 || p.Addr().Is4In6() || p.Masked() != p {
+				errs = append(errs, errors.New("CURATOR_TRUSTED_PROXIES needs comma-separated proxy IPs or network CIDRs"))
+				break
+			}
+			cfg.TrustedProxies = append(cfg.TrustedProxies, p)
+		}
+	}
 	if v, ok := get("CURATOR_CONFIG_DIR"); ok {
 		if !strings.HasPrefix(v, "/") {
 			errs = append(errs, fmt.Errorf("CURATOR_CONFIG_DIR %q must be an absolute path", v))
