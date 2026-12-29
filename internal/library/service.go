@@ -79,7 +79,8 @@ type AddRequest struct {
 	// provider can't list a series' episodes.
 	Choose bool
 	// same are IDs elsewhere that a folder's name and year fit just as well.
-	same []metadata.ID
+	same   []metadata.ID
+	review *Unmatched
 }
 
 // Added is the outcome of Add.
@@ -129,7 +130,7 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 	}
 	t, err := s.store.AddTitle(ctx, NewTitle{
 		Library: r.Library, Item: item, Source: r.ID, Ordering: r.Ordering,
-		Name: m.Name, Year: m.Year, Path: folder, Track: r.Track,
+		Name: m.Name, Year: m.Year, Path: folder, Track: r.Track, review: r.review,
 	})
 	if err != nil {
 		return out, err

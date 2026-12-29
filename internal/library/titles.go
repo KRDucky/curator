@@ -66,6 +66,7 @@ func (m TrackMode) valid() bool {
 
 // NewTitle is what AddTitle needs.
 type NewTitle struct {
+	review   *Unmatched
 	Library  metadata.Library
 	Item     metadata.Item
 	Source   metadata.ID // the provider the metadata comes from
@@ -130,6 +131,17 @@ func (s *Store) AddTitle(ctx context.Context, n NewTitle) (Title, error) {
 			return err
 		}
 		t.RootFolderID = rf.ID
+		if u := n.review; u != nil {
+			res, err := tx.NewDelete().Model((*Unmatched)(nil)).Where("id=? AND updated_at=? AND kind=? AND path=? AND root_folder_id=? AND library=?", u.ID, u.UpdatedAt, UnmatchedFolder, p, rf.ID, n.Library).Exec(ctx)
+			if err != nil {
+				return err
+			}
+			if count, err := res.RowsAffected(); err != nil {
+				return err
+			} else if count != 1 {
+				return refuse("the folder changed while matching. Refresh the list")
+			}
+		}
 		var clash Title
 		err = tx.NewSelect().Model(&clash).Where("item_id = ? OR path = ?", t.ItemID, t.Path).Limit(1).Scan(ctx)
 		switch {
