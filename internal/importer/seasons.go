@@ -13,6 +13,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
@@ -114,11 +115,13 @@ func (s *Service) queueSeasons(ctx context.Context, d search.Download, rows []im
 }
 
 // queueMerges has another look, once an hour, at merges that something was in
-// the way of, and at those whose job was lost.
+// the way of, and at those whose job failed or was lost.
 func (s *Service) queueMerges(ctx context.Context) error {
 	var all []SeasonMerge
-	err := s.db.Bun.NewSelect().Model(&all).Where("updated_at < ?", s.now().Add(-time.Hour)).
-		Where("state IN ('moving', 'undoing') OR state = 'stopped' AND NOT undo AND NOT EXISTS (SELECT 1 FROM season_moves WHERE merge_id = season_merge.id)").Scan(ctx)
+	err := s.db.Bun.NewRaw(`UPDATE season_merges AS m SET updated_at = ? WHERE updated_at < ?
+		AND (state IN ('moving', 'undoing') OR state = 'stopped' AND NOT undo
+			AND NOT EXISTS (SELECT 1 FROM season_merges n WHERE n.title_id = m.title_id AND n.season = m.season AND n.id > m.id))
+		RETURNING title_id, season`, s.now(), s.now().Add(-time.Hour)).Scan(ctx, &all)
 	if err != nil {
 		return err
 	}
@@ -130,37 +133,40 @@ func (s *Service) queueMerges(ctx context.Context) error {
 }
 
 // mergeSeasons finishes what was begun for a title, and then makes the folders
-// of each of the seasons one.
+// of each of the seasons one. Nothing else writes to the title's folder from
+// the look at it until the last file is moved.
 func (s *Service) mergeSeasons(ctx context.Context, title uuid.UUID, seasons []int) error {
 	return s.exclusive(ctx, search.Download{TitleID: &title}, true, func(ctx context.Context) error {
-		t, err := s.library.Title(ctx, title)
-		if errors.Is(err, library.ErrNoTitle) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		all, err := s.Merges(ctx, title)
-		if err != nil {
-			return err
-		}
-		for i := range all {
-			if all[i].State == Merging || all[i].State == MergeUndoing {
-				if err := s.moveSeason(ctx, t, &all[i]); err != nil {
-					return err
-				}
-			}
-		}
-		for _, n := range seasons {
-			m, err := s.planMerge(ctx, t, n)
-			if err == nil && m != nil && m.State == Merging {
-				err = s.moveSeason(ctx, t, m)
+		return s.library.HoldFiles(ctx, title, func(ctx context.Context) error {
+			t, err := s.library.Title(ctx, title)
+			if errors.Is(err, library.ErrNoTitle) {
+				return nil
 			}
 			if err != nil {
 				return err
 			}
-		}
-		return nil
+			all, err := s.Merges(ctx, title)
+			if err != nil {
+				return err
+			}
+			for i := range all {
+				if all[i].State == Merging || all[i].State == MergeUndoing {
+					if err := s.moveSeason(ctx, t, &all[i]); err != nil {
+						return err
+					}
+				}
+			}
+			for _, n := range seasons {
+				m, err := s.planMerge(ctx, t, n)
+				if err == nil && m != nil && m.State == Merging {
+					err = s.moveSeason(ctx, t, m)
+				}
+				if err != nil {
+					return err
+				}
+			}
+			return nil
+		})
 	})
 }
 
@@ -175,10 +181,10 @@ func (s *Service) planMerge(ctx context.Context, t library.Title, season int) (*
 	if err != nil {
 		return nil, err
 	}
+	if slices.ContainsFunc(all, func(o SeasonMerge) bool { return o.Season == season && o.Undo }) {
+		return nil, nil
+	}
 	if i := slices.IndexFunc(all, func(o SeasonMerge) bool { return o.Season == season }); i >= 0 {
-		if all[i].Undo {
-			return nil, nil
-		}
 		if all[i].State == MergeStopped && len(all[i].Moves) == 0 {
 			m.ID = all[i].ID // the same try
 		}
@@ -301,6 +307,7 @@ type merger struct {
 	root     *os.Root
 	recycled string // where identical files go
 	taken    map[string]bool
+	bad      error // why a name can't be used at all
 }
 
 // folder plans one of the folders, given inside the root folder.
@@ -314,6 +321,11 @@ func (p *merger) folder(dir string) (stop string, err error) {
 	}
 	if other {
 		return filepath.Base(dir) + " has a link or another special file in it, which Curator doesn't move", nil
+	}
+	for _, f := range files {
+		if !utf8.ValidString(f.rel) {
+			return fmt.Sprintf("The name of %q isn't valid UTF-8, so Curator can't keep track of it; rename it first", f.rel), nil
+		}
 	}
 	// What goes with a video is named like it, and has to stay that way.
 	owner := make([]int, len(files))
@@ -341,10 +353,22 @@ func (p *merger) folder(dir string) (stop string, err error) {
 			if same[i], err = p.identical(f); err != nil {
 				return p.failed(f.path, err)
 			}
-			if name[i] = f.rel; same[i] != "" || p.free(f.rel) {
+			if name[i] = f.rel; same[i] != "" {
 				continue
 			}
-			for n := 2; ; n++ {
+			keep := p.free(f.rel)
+			for j, g := range files {
+				if keep && owner[j] == i && j != i && !p.free(g.rel) {
+					if same[j], err = p.identical(g); err != nil {
+						return p.failed(g.path, err)
+					}
+					keep = same[j] != ""
+				}
+			}
+			if keep {
+				continue
+			}
+			for n := 2; p.bad == nil; n++ {
 				ok := true
 				for j, g := range files {
 					if owner[j] == i {
@@ -358,6 +382,7 @@ func (p *merger) folder(dir string) (stop string, err error) {
 			}
 			for j := range files {
 				if owner[j] == i {
+					same[j] = ""
 					p.taken[filepath.Join(p.m.Folder, name[j])] = true
 				}
 			}
@@ -370,10 +395,13 @@ func (p *merger) folder(dir string) (stop string, err error) {
 			}
 			name[i] = f.rel
 			if same[i] == "" && !p.free(f.rel) {
-				for n := 2; name[i] == f.rel || !free(name[i]); n++ {
+				for n := 2; p.bad == nil && (name[i] == f.rel || !free(name[i])); n++ {
 					name[i] = numbered(f.rel, stem(f.rel), n)
 				}
 			}
+		}
+		if p.bad != nil {
+			return fmt.Sprintf("%s can't get another name: %s", filepath.Base(f.rel), plain(p.bad)), nil
 		}
 		mv := SeasonMove{ID: db.NewID(), MergeID: p.m.ID, Was: filepath.Join(dir, f.rel), Path: filepath.Join(p.m.Folder, name[i]), SameAs: same[i], Size: f.size, ModifiedAt: f.modified}
 		if mv.SameAs != "" {
@@ -398,6 +426,9 @@ func (p *merger) failed(at string, err error) (string, error) {
 func (p *merger) free(rel string) bool {
 	at := filepath.Join(p.m.Folder, rel)
 	_, err := p.root.Lstat(at)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) { // the latter is fileAbove's
+		p.bad = err
+	}
 	return err != nil && !p.taken[at]
 }
 
@@ -474,28 +505,10 @@ func numbered(rel, stem string, n int) string {
 	return fmt.Sprintf("%s (%d)%s", stem, n, strings.TrimPrefix(rel, stem))
 }
 
-// moveSeason does what a merge says, or takes it back.
+// moveSeason does what a merge says, or takes it back. The title's files have
+// to be held.
 func (s *Service) moveSeason(ctx context.Context, t library.Title, m *SeasonMerge) error {
-	err := s.library.HoldFiles(ctx, t.ID, func(ctx context.Context) error {
-		if filepath.Join(m.Root, filepath.Dir(m.Folder)) != t.Path {
-			return block("The folder of %s has changed since", t.Name)
-		}
-		if _, err := os.ReadDir(t.Path); err != nil {
-			return err // not mounted, perhaps; no file is gone because of that
-		}
-		// In the order they were planned, and undone in reverse: two copies of
-		// one file each add to what is known about it.
-		slices.SortFunc(m.Moves, func(a, b SeasonMove) int { return bytes.Compare(a.ID[:], b.ID[:]) })
-		if m.State == MergeUndoing {
-			slices.Reverse(m.Moves)
-		}
-		for i := range m.Moves {
-			if err := s.moveOne(ctx, m, &m.Moves[i]); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+	err := s.moveAll(ctx, t, m)
 	back := m.State == MergeUndoing
 	var b blocked
 	switch {
@@ -526,6 +539,29 @@ func (s *Service) moveSeason(ctx context.Context, t library.Title, m *SeasonMerg
 	})
 }
 
+func (s *Service) moveAll(ctx context.Context, t library.Title, m *SeasonMerge) error {
+	if !m.in(t) {
+		return block("The folder of %s has changed since", t.Name)
+	}
+	// In the order they were planned, and undone in reverse: two copies of one
+	// file each add to what is known about it.
+	slices.SortFunc(m.Moves, func(a, b SeasonMove) int { return bytes.Compare(a.ID[:], b.ID[:]) })
+	if m.State == MergeUndoing {
+		slices.Reverse(m.Moves)
+	}
+	for i := range m.Moves {
+		if err := s.moveOne(ctx, m, &m.Moves[i]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// in reports whether a merge is of the folder that the title has now.
+func (m *SeasonMerge) in(t library.Title) bool {
+	return filepath.Join(m.Root, filepath.Dir(m.Folder)) == t.Path
+}
+
 // moveOne moves one file, unless it is there already, and then its records.
 func (s *Service) moveOne(ctx context.Context, m *SeasonMerge, f *SeasonMove) error {
 	back := m.State == MergeUndoing
@@ -535,6 +571,10 @@ func (s *Service) moveOne(ctx context.Context, m *SeasonMerge, f *SeasonMove) er
 	}
 	if f.Moved != back {
 		return nil
+	}
+	// Without the title's folder, no file in it was deleted.
+	if _, err := os.ReadDir(filepath.Join(m.Root, filepath.Dir(m.Folder))); err != nil {
+		return err
 	}
 	old, err := os.Lstat(filepath.Join(m.Root, from))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -572,7 +612,9 @@ func (s *Service) moveOne(ctx context.Context, m *SeasonMerge, f *SeasonMove) er
 		case ctx.Err() != nil:
 			return ctx.Err()
 		case errors.Is(err, transfer.ErrExists), errors.Is(err, transfer.ErrNotRegular), errors.Is(err, transfer.ErrCrossDevice),
-			errors.Is(err, fs.ErrPermission), errors.Is(err, syscall.EROFS), errors.Is(err, syscall.ENOTDIR):
+			errors.Is(err, fs.ErrPermission), errors.Is(err, syscall.EROFS), errors.Is(err, syscall.ENOTDIR), errors.Is(err, syscall.ENAMETOOLONG),
+			// This filesystem can't rename without the risk of replacing a file.
+			errors.Is(err, errors.ErrUnsupported), errors.Is(err, syscall.EINVAL), errors.Is(err, fs.ErrInvalid):
 			return block("%s can't be moved to %s: %s", from, filepath.Dir(to), plain(err))
 		default:
 			return fmt.Errorf("move %s: %w", from, err)
@@ -702,6 +744,13 @@ func (s *Service) UndoMerge(ctx context.Context, id uuid.UUID) error {
 		}
 		if m.State != Merged && m.State != MergeStopped || len(m.Moves) == 0 {
 			return search.ErrNotFound
+		}
+		t, err := s.library.Title(ctx, m.TitleID)
+		if err != nil {
+			return err
+		}
+		if !m.in(t) {
+			return &decision.Refused{Reason: "The folder of " + t.Name + " has changed since"}
 		}
 		for _, f := range m.Moves {
 			name := filepath.Base(f.Path)

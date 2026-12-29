@@ -2,12 +2,13 @@ package library
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"testing"
 	"time"
 )
 
-// A scan and an NFO export wait for whoever moves the title's files.
+// A scan, an NFO export and a change of source wait for whoever moves the title's files.
 func TestScansWaitForMoves(t *testing.T) {
 	f, svc, _ := adoptFixture(t)
 	dir := filepath.Join(f.tv, "The Office (US) (2005) {tvdb-73244}")
@@ -20,6 +21,13 @@ func TestScansWaitForMoves(t *testing.T) {
 	for name, do := range map[string]func(context.Context) error{
 		"scan":   func(ctx context.Context) error { _, err := svc.RescanTitle(ctx, id); return err },
 		"export": func(ctx context.Context) error { _, err := svc.ExportNFO(ctx, NFOExportRequest{Title: id}); return err },
+		"change of source": func(ctx context.Context) error {
+			// Refused, since there was no preview, but only after waiting.
+			if err := svc.ChangeSource(ctx, SourceChange{Title: id, To: r.Title.Source()}); err == nil {
+				return errors.New("changed without a preview")
+			}
+			return nil
+		},
 	} {
 		done := make(chan error, 1)
 		err := svc.store.HoldFiles(f.ctx, id, func(context.Context) error {

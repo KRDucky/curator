@@ -37,7 +37,9 @@ func FileMoved(ctx context.Context, tx bun.Tx, from, to string) error {
 			return err
 		}
 	}
-	return nil
+	// A scan may have listed it as unknown before its record followed.
+	_, err := tx.ExecContext(ctx, "DELETE FROM unmatched u WHERE u.path = ?0 AND EXISTS (SELECT 1 FROM media_files m WHERE m.path = ?0)", to)
+	return err
 }
 
 // Dropped is what was known about an identical copy that went, and what that
@@ -121,26 +123,32 @@ func FileReturned(ctx context.Context, tx bun.Tx, d Dropped, from, stays string)
 	}
 	if len(d.File) > 0 {
 		row := string(d.File)
-		// A scan may have found it already. If the file that stayed got its
-		// record, that comes back, unless it's for other content by now.
+		// A scan may have found it already.
 		if err := do("DELETE FROM media_files WHERE path = ?", from); err != nil {
 			return err
 		}
-		if err := do(`DELETE FROM media_files m USING jsonb_populate_record(NULL::media_files, ?::jsonb) o
-			WHERE m.id = o.id AND m.path = ? AND m.size = o.size`, row, stays); err != nil {
-			return err
-		}
-		var id uuid.UUID
-		err := tx.NewRaw(`INSERT INTO media_files SELECT o.* FROM jsonb_populate_record(NULL::media_files, ?0::jsonb
-				|| CASE WHEN EXISTS (SELECT 1 FROM media_files WHERE id = (?0::jsonb->>'id')::uuid) THEN jsonb_build_object('id', ?1::text) ELSE '{}' END) o
-			RETURNING id`, row, db.NewID().String()).Scan(ctx, &id)
+		// If the file that stayed got its record, that comes back as it is now,
+		// unless it's for other content by then.
+		res, err := tx.ExecContext(ctx, `UPDATE media_files m SET path = o.path, modified_at = o.modified_at, missing_since = NULL
+			FROM jsonb_populate_record(NULL::media_files, ?::jsonb) o WHERE m.id = o.id AND m.path = ? AND m.size = o.size`, row, stays)
 		if err != nil {
 			return err
 		}
-		for _, e := range d.Episodes {
-			if err := do(`INSERT INTO episode_files (file_id, episode_id, title_id)
-				SELECT m.id, e.id, m.title_id FROM media_files m JOIN episodes e ON e.title_id = m.title_id AND e.id = ? WHERE m.id = ?`, e, id); err != nil {
+		if n, err := res.RowsAffected(); err != nil {
+			return err
+		} else if n == 0 {
+			var id uuid.UUID
+			err := tx.NewRaw(`INSERT INTO media_files SELECT o.* FROM jsonb_populate_record(NULL::media_files, ?0::jsonb
+					|| CASE WHEN EXISTS (SELECT 1 FROM media_files WHERE id = (?0::jsonb->>'id')::uuid) THEN jsonb_build_object('id', ?1::text) ELSE '{}' END) o
+				RETURNING id`, row, db.NewID().String()).Scan(ctx, &id)
+			if err != nil {
 				return err
+			}
+			for _, e := range d.Episodes {
+				if err := do(`INSERT INTO episode_files (file_id, episode_id, title_id)
+					SELECT m.id, e.id, m.title_id FROM media_files m JOIN episodes e ON e.title_id = m.title_id AND e.id = ? WHERE m.id = ?`, e, id); err != nil {
+					return err
+				}
 			}
 		}
 	}
