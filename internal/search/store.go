@@ -129,6 +129,8 @@ type Download struct {
 	Path        string               `bun:"path"`      // where Curator sees its files
 	GoneSince   *time.Time           `bun:"gone_since"`
 	ImportNow   bool                 `bun:"import_now"` // the user won't wait for seeding
+	InLibrary   bool                 `bun:"in_library"` // its files are in the library; only the client is left to do
+	NoLink      bool                 `bun:"no_link"`    // can't be hardlinked, so it moves after seeding
 
 	CreatedAt time.Time `bun:"created_at,nullzero,default:current_timestamp"`
 	UpdatedAt time.Time `bun:"updated_at,nullzero,default:current_timestamp"`
@@ -491,7 +493,7 @@ func holds(on []Download, eps []uuid.UUID) *Download {
 // active lists the title's downloads that are on their way.
 func (s *Store) active(ctx context.Context, idb bun.IDB, title uuid.UUID) ([]Download, error) {
 	var out []Download
-	err := idb.NewSelect().Model(&out).Where("title_id = ? AND state IN (?)", title, bun.List(active)).Order("id").Scan(ctx)
+	err := idb.NewSelect().Model(&out).Where("title_id = ? AND NOT in_library AND state IN (?)", title, bun.List(active)).Order("id").Scan(ctx)
 	return out, err
 }
 
@@ -500,6 +502,16 @@ func (s *Store) settle(ctx context.Context, d Download) error {
 	_, err := s.db.NewUpdate().Model(&d).Column("state", "reason", "never_again", "client_id", "client", "item_id").
 		Set("updated_at = ?", s.now()).WherePK().Where("state = ?", Sending).Exec(ctx)
 	return err
+}
+
+// Download returns a download.
+func (s *Store) Download(ctx context.Context, id uuid.UUID) (Download, error) {
+	var out Download
+	err := s.db.NewSelect().Model(&out).Where("id = ?", id).Scan(ctx)
+	if db.IsNoRows(err) {
+		return Download{}, ErrNotFound
+	}
+	return out, err
 }
 
 // Downloads lists downloads, newest first: a title's, or with uuid.Nil all.
@@ -514,10 +526,11 @@ func (s *Store) Downloads(ctx context.Context, title uuid.UUID, limit int) ([]Do
 }
 
 // Forget stops following a download, so that its episodes can be looked for
-// again. The download client isn't asked anything.
+// again. The download client isn't asked anything. While Curator is sending or
+// importing one, it can't be stopped: that is ErrNotFound.
 func (s *Store) Forget(ctx context.Context, id uuid.UUID) error {
-	res, err := s.db.ExecContext(ctx, "UPDATE downloads SET state = 'removed', reason = 'You stopped following it', updated_at = ? WHERE id = ? AND state IN (?)",
-		s.now(), id, bun.List(active))
+	res, err := s.db.ExecContext(ctx, "UPDATE downloads SET state = CASE WHEN in_library THEN 'imported' ELSE 'removed' END, reason = CASE WHEN in_library THEN '' ELSE 'You stopped following it' END, updated_at = ? WHERE id = ? AND state IN (?)",
+		s.now(), id, bun.List([]DownloadState{Downloading, Unclear, Seeding, Blocked}))
 	if err != nil {
 		return err
 	}
@@ -676,7 +689,7 @@ func (s *Store) Following(ctx context.Context) ([]Download, error) {
 // following it meanwhile, and that stands.
 func (s *Store) Advance(ctx context.Context, d Download, was DownloadState) (bool, error) {
 	res, err := s.db.NewUpdate().Model(&d).
-		Column("state", "reason", "never_again", "size", "client_state", "remaining", "note", "path", "gone_since").
+		Column("state", "reason", "never_again", "size", "client_state", "remaining", "note", "path", "gone_since", "in_library", "no_link").
 		Set("updated_at = ?", s.now()).WherePK().Where("state = ?", was).Exec(ctx)
 	if err != nil {
 		return false, err

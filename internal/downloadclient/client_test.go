@@ -294,7 +294,8 @@ func TestQbitAdd(t *testing.T) {
 	}
 	// Curator decides when seeding is over, so no limit of qBittorrent's may
 	// remove the files first.
-	for k, want := range map[string]string{"category": "curator-tv", "ratioLimit": "-1", "seedingTimeLimit": "-1", "inactiveSeedingTimeLimit": "-1", "stopped": "false", "paused": "false"} {
+	for k, want := range map[string]string{"category": "curator-tv", "ratioLimit": "-1", "seedingTimeLimit": "-1", "inactiveSeedingTimeLimit": "-1", "stopped": "false", "paused": "false",
+		"contentLayout": "Subfolder"} { // its files never lie among another's
 		if f.fields[k] != want {
 			t.Errorf("%s = %q, want %q", k, f.fields[k], want)
 		}
@@ -366,6 +367,17 @@ func TestQbitStates(t *testing.T) {
 		if it.Size != 100 || it.Left != 40 || it.Ratio != 1.5 || it.Seeded != time.Minute || it.Path != "/downloads/N" {
 			t.Errorf("%s: %+v", state, it)
 		}
+	}
+}
+
+// Some torrents have no folder of their own. qBittorrent then gives the save
+// folder, with the files of all the others.
+func TestQbitSharedFolder(t *testing.T) {
+	f := newQbit(t)
+	f.torrents["h"] = map[string]any{"hash": "h", "name": "N", "state": "uploading", "size": 100, "content_path": "/downloads/tv", "save_path": "/downloads/tv/"}
+	items, err := open(t, QBittorrent, f.URL, testPassword).items(t.Context(), []string{"h"})
+	if it := items["h"]; err != nil || it.Path != "" || !strings.Contains(it.Reason, "/downloads/tv") {
+		t.Errorf("%+v %v", it, err)
 	}
 }
 

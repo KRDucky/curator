@@ -78,6 +78,8 @@ func (s *Service) ask(ctx context.Context, c downloadclient.Listed, ds []search.
 		switch {
 		case down != nil:
 			d.Note = down.Error()
+		case d.InLibrary && (!found || it.State == downloadclient.Failed):
+			d.State, d.Reason, d.Note = search.Imported, "", ""
 		case !found:
 			s.missing(&d)
 		default:
@@ -96,6 +98,11 @@ func (s *Service) ask(ctx context.Context, c downloadclient.Listed, ds []search.
 		}
 		if changed && d.State != was {
 			s.log.Info("download moved on", "title", d.Title, "release", d.ReleaseName, "client", d.Client, "state", string(d.State), "reason", d.Reason)
+			if d.State == search.DownloadFailed && s.failed != nil {
+				if err := s.failed(ctx, d); err != nil {
+					return err
+				}
+			}
 		}
 	}
 	return nil
@@ -120,6 +127,15 @@ func heard(d *search.Download, it downloadclient.Item, settings, goal downloadcl
 	if it.Size > 0 {
 		d.Size = it.Size
 	}
+	if d.InLibrary {
+		// Hardlinked, and only waits for its goal; a stopped one is past it.
+		if it.State == downloadclient.Completed || it.State == downloadclient.Seeding && (d.ImportNow || goal.SeededEnough(it)) {
+			d.State = search.Importing
+		} else if it.State == downloadclient.Seeding {
+			d.Note = seeded(it, goal)
+		}
+		return
+	}
 	switch it.State {
 	case downloadclient.Failed:
 		d.State, d.Reason, d.Note, d.NeverAgain = search.DownloadFailed, it.Reason, "", true
@@ -140,7 +156,10 @@ func heard(d *search.Download, it downloadclient.Item, settings, goal downloadcl
 	}
 	d.Path = ""
 	if it.Path == "" {
-		d.State, d.Reason = search.Blocked, d.Client+" doesn't say where the files are"
+		d.State, d.Reason, d.Note = search.Blocked, it.Reason, ""
+		if d.Reason == "" {
+			d.Reason = d.Client + " doesn't say where the files are"
+		}
 		return
 	}
 	local, err := settings.Local(it.Path)
@@ -150,8 +169,12 @@ func heard(d *search.Download, it downloadclient.Item, settings, goal downloadcl
 	}
 	d.Path = local
 	// A torrent that is stopped in its client doesn't get any closer to its goal.
-	if it.State == downloadclient.Seeding && settings.Import == downloadclient.MoveAfterSeeding && !d.ImportNow && !goal.SeededEnough(it) {
+	if it.State == downloadclient.Seeding && (settings.Import == downloadclient.MoveAfterSeeding || settings.Import == downloadclient.HardlinkNow && d.NoLink) &&
+		!d.ImportNow && !goal.SeededEnough(it) {
 		d.State, d.Note = search.Seeding, seeded(it, goal)
+		if d.NoLink {
+			d.Note += "; " + noLink
+		}
 		return
 	}
 	d.State = search.Importing

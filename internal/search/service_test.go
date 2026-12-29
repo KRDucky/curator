@@ -1071,8 +1071,8 @@ func TestStoreGuards(t *testing.T) {
 	if _, err := w.store.claim(w.ctx, c); !errors.As(err, &by) {
 		t.Errorf("claimed twice: %v", err)
 	}
-	// Forgotten while it's being sent, it stays forgotten.
-	w.must(w.store.Forget(w.ctx, first.ID))
+	// What ended while it was being sent stays so.
+	w.exec("UPDATE downloads SET state = 'removed', reason = 'x' WHERE id = ?", first.ID)
 	first.State, first.ItemID = Downloading, "x"
 	w.must(w.store.settle(w.ctx, first))
 	w.same("downloads", w.downloads(), rel("S01E03", "WEB-DL")+" removed")
@@ -1129,4 +1129,66 @@ func TestHoldsUntilImported(t *testing.T) {
 			t.Errorf("%s: %q", s, q.Summary)
 		}
 	}
+}
+
+// Curator itself is at work while it sends or imports, and must finish.
+func TestForgetOnlyWaiting(t *testing.T) {
+	w := newWorld(t)
+	w.site.names = []string{rel("S01E03", "WEB-DL")}
+	w.ask(Ask{Title: w.show.ID, Episodes: []uuid.UUID{w.eps[2].ID}})
+	ds, err := w.store.Downloads(w.ctx, w.show.ID, 5)
+	w.must(err)
+	for state, ok := range map[DownloadState]bool{Downloading: true, Unclear: true, Seeding: true, Blocked: true,
+		Sending: false, Importing: false, Imported: false, DownloadFailed: false} {
+		w.exec("UPDATE downloads SET state = ?, reason = 'why'", state)
+		if err := w.store.Forget(w.ctx, ds[0].ID); ok && err != nil || !ok && !errors.Is(err, ErrNotFound) {
+			t.Errorf("%s: %v", state, err)
+		}
+	}
+}
+
+// A hardlinked download that still seeds is in the library already: it keeps
+// nothing from being upgraded, and stopping to follow it doesn't undo that.
+func TestInLibraryHoldsNothing(t *testing.T) {
+	w := newWorld(t)
+	w.site.names = []string{rel("S01E03", "WEB-DL")}
+	ask := Ask{Title: w.show.ID, Episodes: []uuid.UUID{w.eps[2].ID}}
+	w.ask(ask)
+	w.exec("UPDATE downloads SET state = 'seeding', in_library = true")
+	if q := w.ask(ask); strings.Contains(q.Summary, "on its way") {
+		t.Errorf("%q", q.Summary)
+	}
+	ds, err := w.store.Downloads(w.ctx, w.show.ID, 5)
+	w.must(err)
+	first := ds[len(ds)-1]
+	w.must(w.store.Forget(w.ctx, first.ID))
+	if d, err := w.store.Download(w.ctx, first.ID); err != nil || d.State != Imported || d.Reason != "" {
+		t.Errorf("%s %q %v", d.State, d.Reason, err)
+	}
+}
+
+// After a failed download the next best release is looked for, if the user
+// wants Curator to search by itself.
+func TestAfterFailure(t *testing.T) {
+	w := newWorld(t)
+	w.site.names = []string{rel("S01E03", "WEB-DL")}
+	w.ask(Ask{Title: w.show.ID, Episodes: []uuid.UUID{w.eps[2].ID}})
+	ds, err := w.store.Downloads(w.ctx, w.show.ID, 5)
+	w.must(err)
+	queued := func(want int) {
+		t.Helper()
+		var n int
+		w.must(w.db.Bun.NewRaw("SELECT count(*) FROM searches WHERE state = 'queued' AND trigger = 'missing' AND want = ?::jsonb", `["`+w.eps[2].ID.String()+`"]`).Scan(w.ctx, &n))
+		if n != want {
+			t.Errorf("%d searches, want %d", n, want)
+		}
+	}
+	w.must(w.AfterFailure(w.ctx, ds[0]))
+	queued(0)
+	w.must(w.store.SetAutomatic(w.ctx, true))
+	w.must(w.AfterFailure(w.ctx, ds[0]))
+	queued(1)
+	ds[0].TitleID = nil
+	w.must(w.AfterFailure(w.ctx, ds[0]))
+	queued(1)
 }
