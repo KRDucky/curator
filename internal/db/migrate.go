@@ -75,9 +75,10 @@ func (m *Migrator) UpTo(ctx context.Context, version int64) error {
 	return nil
 }
 
-// Current is the version the database is at; 0 for an empty database.
+// Current is the version the database is at; 0 for an empty database. It
+// doesn't wait for a migration that is running elsewhere.
 func (m *Migrator) Current(ctx context.Context) (int64, error) {
-	v, err := m.p.GetDBVersion(ctx)
+	v, _, err := m.p.GetVersions(ctx)
 	if err != nil {
 		return 0, fmt.Errorf("read schema version: %w", err)
 	}

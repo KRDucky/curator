@@ -400,6 +400,11 @@ Claude builds it, Codex reviews. One pull request per task.
 - Done, awaiting review: migration 00018, `internal/downloadclient` (`client.go`, `sabnzbd.go`, `qbittorrent.go`, `torrent.go`, `settings.go`, `store.go`, `service.go`). Nothing sends releases yet; see `docs/M6-2-HANDOFF.md`.
 - Later: NZBGet, Deluge, Transmission, rTorrent, debrid services, tags, a proxy per client.
 
+### Task 3: Search and RSS (L)
+- `internal/search`: searches by hand (take the best, or choose), the regular search for what's missing, the RSS check and waiting releases, each as a job. Migration 00020. The rules are in DESIGN.md "Search and RSS"; see `docs/M6-3-HANDOFF.md`.
+- Done, awaiting review. Following downloads and importing them is task 4.
+- Later: regular searches for upgrades, settings for the intervals, debrid and XDCC.
+
 ### Task 3: Searching (L)
 - Searches and RSS as jobs: indexers → decision engine → client. Every release that isn't taken keeps its reason.
 

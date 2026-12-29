@@ -202,6 +202,18 @@ Three ways in, usable together; every indexer, however it arrived, can be limite
 - Path mappings: the longest one that holds the path applies. Windows and share paths need one.
 - **Default import method: move.** Torrents: **move after seeding** (ratio/time goal), while seeding the episode counts as downloaded so nothing else is grabbed. Options: hardlink now + clean up after seeding; stop and move now; copy.
 
+## Search and RSS
+- **Curator only searches by itself once you turn it on.** Then it checks the indexers' newest releases (RSS) every 15 minutes, and searches for what's missing every hour, for at most 10 titles an hour. A title with something from the last two weeks is searched for daily, any other every two weeks. Turning it off, or untracking a title, also drops what was still waiting. A search you started yourself carries on.
+- A search asks by provider ID, then by name, then episode by episode, and stops once everything wanted has a release that passes. Daily shows are asked for by date last. Anime is always asked for by name too. At most 20 requests and 3 pages per query go to one indexer.
+- An indexer that can't do one query is still asked the others. One that is down, at a limit or refuses its key is left alone, and the result says so.
+- The best release is chosen by the profile's quality order, then score, then the indexer's priority, seeders and age. A pack is preferred over single episodes only if it's at least as good for each of them.
+- One download at a time per episode or movie. While one is on its way, or may be, nothing else is taken for it.
+- A release that can't be fetched or is refused by the client gives way to the next, up to 10 in a row. A release that a client refused isn't taken again.
+- **If a client's answer is lost, the release counts as possibly sent.** Nothing else is taken for the episode until you look, so nothing is downloaded twice.
+- When every client is down or an indexer is at its limit, the best release waits and is judged again before it's taken.
+- Decisions on this title's releases are stored. Releases for other titles are only counted, with a few examples and their reasons.
+- Download links often hold a key, so they are kept encrypted and never sent to the UI.
+
 ## XDCC / IRC
 - Search packlists and indexers (nibl, SubsPlease packlist, animk, SunXDCC, xdcc.eu, xdcc.rocks); pack names are parsed and scored like any release; XDCC is included in automatic searches.
 - Known-good networks shipped with the app: Rizon (`irc.rizon.net:6697`, #nibl, #subsplease), Xertion (`irc.xertion.org:6697`, #MK, #XDCCLeech). Abjects and SceneP2P listed off by default; **verify their addresses/channels before shipping**.

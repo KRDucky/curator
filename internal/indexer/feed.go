@@ -215,11 +215,12 @@ type Client struct {
 	http      *http.Client
 	userAgent string
 	maxBody   int64
+	maxFile   int64
 }
 
 // NewClient returns a Client that names itself userAgent.
 func NewClient(userAgent string) *Client {
-	return &Client{userAgent: userAgent, maxBody: maxAnswer, http: &http.Client{
+	return &Client{userAgent: userAgent, maxBody: maxAnswer, maxFile: maxFile, http: &http.Client{
 		Timeout: callTimeout,
 		CheckRedirect: func(r *http.Request, via []*http.Request) error {
 			// Go fills in the previous URL, and with it the key.

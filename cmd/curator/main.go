@@ -33,6 +33,7 @@ import (
 	"github.com/KRDucky/curator/internal/metadata/mappings"
 	"github.com/KRDucky/curator/internal/metadata/tmdb"
 	"github.com/KRDucky/curator/internal/metadata/tvdb"
+	"github.com/KRDucky/curator/internal/search"
 	"github.com/KRDucky/curator/internal/secrets"
 	"github.com/KRDucky/curator/internal/server"
 	"github.com/KRDucky/curator/web"
@@ -215,13 +216,19 @@ func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *j
 	if err := svc.ScheduleJobs(ctx); err != nil {
 		return nil, err
 	}
-	decisions, err := decision.NewService(decision.ServiceConfig{DB: d, Metadata: svc, Anime: maps})
+	searches := search.NewStore(d, keys)
+	decisions, err := decision.NewService(decision.ServiceConfig{DB: d, Metadata: svc, Anime: maps, Blocked: searches.Blocked})
 	if err != nil {
 		return nil, err
 	}
 	app := server.NewApplication(d, lib, decisions)
 	app.Indexers = indexer.NewService(indexer.NewStore(d, keys), indexer.NewClient("Curator/"+Version()), log)
 	app.Clients = downloadclient.NewService(downloadclient.NewStore(d, keys), "Curator/"+Version(), log)
+	app.Searches = search.NewService(searches, decisions, app.Indexers, app.Clients, log)
+	app.Searches.RegisterJobs(runner)
+	if err := app.Searches.ScheduleJobs(ctx); err != nil {
+		return nil, err
+	}
 	app.Meta = svc
 	app.Keys = keys
 	app.RegisterImports(runner)
