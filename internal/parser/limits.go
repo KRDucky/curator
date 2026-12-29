@@ -16,7 +16,7 @@ const (
 	// every name a path parse tries). Real names take a few milliseconds at
 	// most; a crafted name that keeps patterns busy for this long is
 	// reported as not recognised. Each single match is also bounded by
-	// rx.Timeout, so a call ends at most about one match timeout later.
+	// rx.Timeout, so the current match may finish its bounded retries.
 	// Race-detector builds get rx.RaceSlowdown times as long.
 	parseBudget = 200 * time.Millisecond * rx.RaceSlowdown
 
@@ -33,9 +33,24 @@ const (
 // tooLong reports whether a name is over MaxNameLength characters.
 func tooLong(name string) bool { return utf8.RuneCountInString(name) > MaxNameLength }
 
-// newDeadline starts the time budget of one parse call.
-func newDeadline() time.Time { return time.Now().Add(parseBudget) }
+// parseDeadline is shared by the attempts to parse a path. A single
+// descheduling pause can exhaust an entire wall-clock budget on a NAS with
+// a CPU quota. Charge at most one match budget for each gap between checks,
+// but always stop starting new patterns after one second elapsed.
+type parseDeadline struct {
+	last, stop time.Time
+	left       time.Duration
+}
 
-// expired reports whether a parse budget is spent. The zero deadline never
-// expires.
-func expired(deadline time.Time) bool { return !deadline.IsZero() && !time.Now().Before(deadline) }
+func newDeadline() *parseDeadline {
+	now := time.Now()
+	return &parseDeadline{last: now, stop: now.Add(time.Second), left: parseBudget}
+}
+
+func expired(d *parseDeadline) bool { return d != nil && d.spent(time.Now()) }
+
+func (d *parseDeadline) spent(now time.Time) bool {
+	d.left -= min(now.Sub(d.last), rx.Timeout*rx.RaceSlowdown)
+	d.last = now
+	return d.left <= 0 || !now.Before(d.stop)
+}

@@ -64,7 +64,7 @@ type Options struct {
 
 	// deadline ends the pattern search (parseBudget); zero means one is
 	// started by the parse call. A path parse shares one across its tries.
-	deadline time.Time
+	deadline *parseDeadline
 }
 
 // defaultOptions are used by the functions without an Options argument.
@@ -573,7 +573,7 @@ func parsePath(path string, opts Options) *EpisodeInfo {
 	if tooLong(fileName) || tooLong(dirName) {
 		return nil
 	}
-	if opts.deadline.IsZero() {
+	if opts.deadline == nil {
 		opts.deadline = newDeadline()
 	}
 
@@ -711,7 +711,7 @@ func parseTitle(title string, opts Options) *EpisodeInfo {
 	if tooLong(title) || !validateBeforeParsing(title) {
 		return nil
 	}
-	if opts.deadline.IsZero() {
+	if opts.deadline == nil {
 		opts.deadline = newDeadline()
 	}
 
