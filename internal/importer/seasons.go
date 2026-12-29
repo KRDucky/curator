@@ -154,15 +154,25 @@ func (s *Service) mergeSeasons(ctx context.Context, title uuid.UUID, seasons []i
 					if err := s.moveSeason(ctx, t, &all[i]); err != nil {
 						return err
 					}
+					if all[i].State == Merged && !slices.Contains(seasons, all[i].Season) {
+						seasons = append(seasons, all[i].Season)
+					}
 				}
 			}
 			for _, n := range seasons {
-				m, err := s.planMerge(ctx, t, n)
-				if err == nil && m != nil && m.State == Merging {
-					err = s.moveSeason(ctx, t, m)
-				}
-				if err != nil {
-					return err
+				// Another program may add a file while the others move, so it
+				// looks again, but not without end.
+				for range 3 {
+					m, err := s.planMerge(ctx, t, n)
+					if err == nil && m != nil && m.State == Merging {
+						err = s.moveSeason(ctx, t, m)
+					}
+					if err != nil {
+						return err
+					}
+					if m == nil || m.State != Merged {
+						break
+					}
 				}
 			}
 			return nil
@@ -183,6 +193,14 @@ func (s *Service) planMerge(ctx context.Context, t library.Title, season int) (*
 	}
 	if slices.ContainsFunc(all, func(o SeasonMerge) bool { return o.Season == season && o.Undo }) {
 		return nil, nil
+	}
+	// The rest was done by hand, or there never was any.
+	nothing := func() (*SeasonMerge, error) {
+		if _, err := s.db.Bun.NewDelete().Model(m).WherePK().Exec(ctx); err != nil {
+			return nil, err
+		}
+		_, err := s.db.Bun.ExecContext(ctx, "UPDATE season_merges SET state = 'done', reason = '', updated_at = now() WHERE title_id = ? AND season = ? AND state = 'stopped'", t.ID, season)
+		return nil, err
 	}
 	if i := slices.IndexFunc(all, func(o SeasonMerge) bool { return o.Season == season }); i >= 0 {
 		if all[i].State == MergeStopped && len(all[i].Moves) == 0 {
@@ -208,8 +226,7 @@ func (s *Service) planMerge(ctx context.Context, t library.Title, season int) (*
 	m.Folder = filepath.Join(inside, seasonFolder(season))
 	from := others(t.Path, season)
 	if len(from) == 0 || len(from) == 1 && !isDir(filepath.Join(m.Root, m.Folder)) {
-		_, err := s.db.Bun.NewDelete().Model(m).WherePK().Exec(ctx) // it was done by hand
-		return nil, err
+		return nothing()
 	}
 	reason, err := s.inTheWay(ctx, t, from, filepath.Base(m.Folder))
 	if err != nil {
@@ -237,8 +254,7 @@ func (s *Service) planMerge(ctx context.Context, t library.Title, season int) (*
 		m.State, m.Reason, m.Moves = MergeStopped, reason, nil
 	} else if len(m.Moves) == 0 {
 		dropLeftovers(t, season)
-		_, err := s.db.Bun.NewDelete().Model(m).WherePK().Exec(ctx)
-		return nil, err
+		return nothing()
 	}
 	err = s.db.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		_, err := tx.NewInsert().Model(m).On("CONFLICT (id) DO UPDATE").Set("state = EXCLUDED.state, reason = EXCLUDED.reason, folder = EXCLUDED.folder, root = EXCLUDED.root, updated_at = now()").Exec(ctx)
@@ -577,11 +593,11 @@ func (s *Service) moveOne(ctx context.Context, m *SeasonMerge, f *SeasonMove) er
 		return err
 	}
 	old, err := os.Lstat(filepath.Join(m.Root, from))
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err != nil && !gone(err) {
 		return err
 	}
 	now, err := os.Lstat(filepath.Join(m.Root, to))
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err != nil && !gone(err) {
 		return err
 	}
 	switch {
@@ -615,6 +631,7 @@ func (s *Service) moveOne(ctx context.Context, m *SeasonMerge, f *SeasonMove) er
 			errors.Is(err, fs.ErrPermission), errors.Is(err, syscall.EROFS), errors.Is(err, syscall.ENOTDIR), errors.Is(err, syscall.ENAMETOOLONG),
 			// This filesystem can't rename without the risk of replacing a file.
 			errors.Is(err, errors.ErrUnsupported), errors.Is(err, syscall.EINVAL), errors.Is(err, fs.ErrInvalid):
+			dropEmptyDirs(m.Root, filepath.Dir(to), filepath.Dir(m.Folder)) // it may have made them
 			return block("%s can't be moved to %s: %s", from, filepath.Dir(to), plain(err))
 		default:
 			return fmt.Errorf("move %s: %w", from, err)
@@ -635,7 +652,7 @@ func (s *Service) moveOne(ctx context.Context, m *SeasonMerge, f *SeasonMove) er
 				return err
 			}
 		case f.SameAs != "":
-			if err := library.FileReturned(ctx, tx, f.Dropped.Dropped, at(to), at(f.SameAs)); err != nil {
+			if err := library.FileReturned(ctx, tx, f.Dropped.Dropped, at(to)); err != nil {
 				return err
 			}
 			for _, id := range f.Dropped.Imports {
@@ -663,6 +680,9 @@ func (s *Service) moveOne(ctx context.Context, m *SeasonMerge, f *SeasonMove) er
 	}
 	return nil
 }
+
+// gone reports that there's no file, or that its folder is a file now.
+func gone(err error) bool { return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) }
 
 // copyOf looks at a file and returns nil if it isn't, or no longer is, an
 // identical copy of another. Until that's certain, neither may go.
@@ -756,7 +776,7 @@ func (s *Service) UndoMerge(ctx context.Context, id uuid.UUID) error {
 			name := filepath.Base(f.Path)
 			st, err := os.Lstat(filepath.Join(m.Root, f.Path))
 			switch {
-			case errors.Is(err, fs.ErrNotExist):
+			case gone(err):
 				return &decision.Refused{Reason: name + " isn't there any more"}
 			case err != nil:
 				return err
@@ -765,6 +785,8 @@ func (s *Service) UndoMerge(ctx context.Context, id uuid.UUID) error {
 			}
 			if _, err := os.Lstat(filepath.Join(m.Root, f.Was)); err == nil {
 				return &decision.Refused{Reason: "There's another file at " + f.Was + " now"}
+			} else if errors.Is(err, syscall.ENOTDIR) {
+				return &decision.Refused{Reason: "There's a file now where the folder " + filepath.Dir(f.Was) + " was"}
 			} else if !errors.Is(err, fs.ErrNotExist) {
 				return err
 			}

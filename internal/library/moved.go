@@ -37,8 +37,13 @@ func FileMoved(ctx context.Context, tx bun.Tx, from, to string) error {
 			return err
 		}
 	}
-	// A scan may have listed it as unknown before its record followed.
-	_, err := tx.ExecContext(ctx, "DELETE FROM unmatched u WHERE u.path = ?0 AND EXISTS (SELECT 1 FROM media_files m WHERE m.path = ?0)", to)
+	return known(ctx, tx, to)
+}
+
+// known drops what a scan says about a file that it found before its record
+// followed.
+func known(ctx context.Context, tx bun.Tx, path string) error {
+	_, err := tx.ExecContext(ctx, "DELETE FROM unmatched u WHERE u.path = ?0 AND EXISTS (SELECT 1 FROM media_files m WHERE m.path = ?0)", path)
 	return err
 }
 
@@ -115,8 +120,9 @@ func episodesAt(ctx context.Context, tx bun.Tx, path string) (out []uuid.UUID, e
 
 // FileReturned undoes FileDropped, now that the copy is back at from. What
 // was changed since stays: the episodes of the file that stayed are put back
-// only if they are still those it got then.
-func FileReturned(ctx context.Context, tx bun.Tx, d Dropped, from, stays string) error {
+// only if they are still those it got then. That file is found by its record,
+// since it may have moved.
+func FileReturned(ctx context.Context, tx bun.Tx, d Dropped, from string) error {
 	do := func(q string, args ...any) error {
 		_, err := tx.ExecContext(ctx, q, args...)
 		return err
@@ -130,7 +136,7 @@ func FileReturned(ctx context.Context, tx bun.Tx, d Dropped, from, stays string)
 		// If the file that stayed got its record, that comes back as it is now,
 		// unless it's for other content by then.
 		res, err := tx.ExecContext(ctx, `UPDATE media_files m SET path = o.path, modified_at = o.modified_at, missing_since = NULL
-			FROM jsonb_populate_record(NULL::media_files, ?::jsonb) o WHERE m.id = o.id AND m.path = ? AND m.size = o.size`, row, stays)
+			FROM jsonb_populate_record(NULL::media_files, ?::jsonb) o WHERE m.id = o.id AND m.size = o.size`, row)
 		if err != nil {
 			return err
 		}
@@ -153,8 +159,8 @@ func FileReturned(ctx context.Context, tx bun.Tx, d Dropped, from, stays string)
 		}
 	}
 	if d.Stays != nil {
-		now, err := episodesAt(ctx, tx, stays)
-		if err != nil {
+		var now []uuid.UUID
+		if err := tx.NewRaw("SELECT episode_id FROM episode_files WHERE file_id = ? ORDER BY 1", *d.Stays).Scan(ctx, &now); err != nil {
 			return err
 		}
 		if slices.Equal(now, d.After) {
@@ -166,6 +172,9 @@ func FileReturned(ctx context.Context, tx bun.Tx, d Dropped, from, stays string)
 				}
 			}
 		}
+	}
+	if err := known(ctx, tx, from); err != nil {
+		return err
 	}
 	for _, u := range d.Unmatched {
 		if err := do(`INSERT INTO unmatched SELECT u.* FROM jsonb_populate_record(NULL::unmatched, ?::jsonb) u
