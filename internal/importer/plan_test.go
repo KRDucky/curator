@@ -111,7 +111,7 @@ func rel(ep, src string) string { return "Dark.Matter." + ep + ".1080p." + src +
 // mapped sets the folder that the clients' downloads are mapped to.
 func (s *shelf) mapped(dir string) {
 	for i := range s.client.list {
-		s.client.list[i].Settings.Mappings = []downloadclient.Mapping{{Remote: "/downloads", Local: dir}}
+		s.client.list[i].Settings.Mappings = []downloadclient.Mapping{{Remote: dir, Local: dir}}
 	}
 }
 

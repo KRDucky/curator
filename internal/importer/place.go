@@ -163,6 +163,17 @@ func (s *Service) advance(ctx context.Context, d *search.Download) error {
 				return err
 			}
 		}
+		if methodFor(*d, settings) == library.ImportCopy {
+			// What the user is told to choose if some files can't be hardlinked.
+			if _, err := s.db.Bun.ExecContext(ctx, "UPDATE import_files SET method = 'copy' WHERE download_id = ? AND state = ? AND method = 'hardlink'", d.ID, stPlanned); err != nil {
+				return err
+			}
+			for i := range rows {
+				if rows[i].State == stPlanned && rows[i].Method == library.ImportHardlink {
+					rows[i].Method = library.ImportCopy
+				}
+			}
+		}
 		for i := range rows {
 			err := s.place(ctx, *d, &rows[i])
 			if errors.Is(err, transfer.ErrHardlinkUnavailable) {
@@ -494,6 +505,9 @@ func (s *Service) deletable(ctx context.Context, d search.Download, settings dow
 			return "", "they are in " + local + " now", nil
 		}
 	}
+	if why := unmapped(local, settings.Mappings); why != "" {
+		return "", why, nil
+	}
 	if d.Protocol == profile.Usenet {
 		if own, why = ownFiles(local, it.Name, d.ReleaseName); why != "" {
 			return "", why, nil
@@ -672,16 +686,6 @@ func (s *Service) Retry(ctx context.Context, id uuid.UUID) error {
 		// Unless some files are in the library already, it's planned anew.
 		if !slices.ContainsFunc(rows, func(f importFile) bool { return f.State != stPlanned }) {
 			if _, err := s.db.Bun.NewDelete().Model((*importFile)(nil)).Where("download_id = ?", id).Exec(ctx); err != nil {
-				return err
-			}
-		}
-		// Those that couldn't be hardlinked are copied, if the user says so now.
-		settings, err := s.settings(ctx, d)
-		if err != nil {
-			return err
-		}
-		if methodFor(d, settings) == library.ImportCopy {
-			if _, err := s.db.Bun.ExecContext(ctx, "UPDATE import_files SET method = 'copy' WHERE download_id = ? AND state = ?", id, stPlanned); err != nil {
 				return err
 			}
 		}

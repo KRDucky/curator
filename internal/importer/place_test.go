@@ -873,3 +873,31 @@ func TestRetryPartlyLinked(t *testing.T) {
 	s.is(d.ID, search.Seeding, "")
 	s.records(s.show, a+".mkv hardlink S01E01", b+".mkv copy S01E02")
 }
+
+// The path that a client reports has to be in a folder that is mapped for it.
+// That it's the place where Curator sees another folder isn't enough, nor that
+// nothing is there.
+func TestRemoveUnmapped(t *testing.T) {
+	for name, path := range map[string]func(d search.Download) string{
+		"coincides": func(d search.Download) string { return d.Path },
+		"gone":      func(d search.Download) string { return d.Path + ".gone" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newShelf(t)
+			r := rel("S01E02", "WEB-DL")
+			d := s.grab(s.show, r, s.ep(2), r+".mkv")
+			for i := range s.client.list {
+				s.client.list[i].Settings.Mappings = []downloadclient.Mapping{{Remote: "/remote", Local: s.drop}}
+			}
+			s.at(r, path(d))
+			s.exec("UPDATE downloads SET state = 'blocked', client_state = 'completed', reason = 'x' WHERE id = ?", d.ID)
+			if err := s.Remove(s.ctx, d.ID, RemoveOptions{Files: true}); err == nil || !strings.Contains(err.Error(), "path mapping") {
+				t.Errorf("%v", err)
+			}
+			s.removed()
+			if _, err := os.Stat(filepath.Join(d.Path, r+".mkv")); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+}

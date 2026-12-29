@@ -216,8 +216,8 @@ func locate(p string, mapped []downloadclient.Mapping, roots []library.RootFolde
 		return "", "Curator doesn't know where the files are"
 	}
 	p = filepath.Clean(p)
-	if !slices.ContainsFunc(mapped, func(m downloadclient.Mapping) bool { return under(p, filepath.Clean(m.Local)) }) {
-		return "", fmt.Sprintf("%s isn't in a folder that the client has a path mapping for. Add one for the client's download folder, even if Curator sees it at the same path", p)
+	if why := unmapped(p, mapped); why != "" {
+		return "", why
 	}
 	real, err := filepath.EvalSymlinks(p)
 	if err != nil {
@@ -250,6 +250,15 @@ func locate(p string, mapped []downloadclient.Mapping, roots []library.RootFolde
 		}
 	}
 	return real, ""
+}
+
+// unmapped says why Curator won't touch a path: it isn't in a folder that the
+// user mapped, now that the mappings may have changed.
+func unmapped(p string, mapped []downloadclient.Mapping) string {
+	if slices.ContainsFunc(mapped, func(m downloadclient.Mapping) bool { return under(p, filepath.Clean(m.Local)) }) {
+		return ""
+	}
+	return p + " isn't in a folder that the client has a path mapping for. Add one for the client's download folder, even if Curator sees it at the same path"
 }
 
 // walk lists the regular files under p, which may be one itself. other
