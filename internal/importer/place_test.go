@@ -274,6 +274,7 @@ func TestImportNoLink(t *testing.T) {
 		t.Skip("/dev/shm is the same filesystem as the temporary folder")
 	}
 	s.exec("UPDATE downloads SET path = ? WHERE id = ?", write(t, filepath.Join(far, r), r+".mkv"), d.ID)
+	s.at(r, filepath.Join(far, r))
 	s.must(s.bring(s.ctx, d.ID))
 	s.is(d.ID, search.Seeding, "")
 	if g := s.get(d.ID); !g.NoLink || g.InLibrary || !strings.Contains(g.Note, "hardlink") {
@@ -483,4 +484,187 @@ func TestHooks(t *testing.T) {
 	if want := []string{"imported " + s.show.ID.String(), "failed " + f.String()}; !slices.Equal(told, want) {
 		t.Errorf("%q, want %q", told, want)
 	}
+}
+
+// A torrent that lost files to the library can't seed any more. It leaves the
+// client, but what wasn't imported stays on disk.
+func TestImportTorrentLeavesTheRest(t *testing.T) {
+	s := newShelf(t)
+	s.have(s.show, "Season 01/one.mkv", rel("S01E01", "BluRay"), s.ep(1)...)
+	r := rel("S01", "WEB-DL")
+	d := s.torrent(s.grab(s.show, r, s.ep(1, 2), rel("S01E01", "WEB-DL")+".mkv", rel("S01E02", "WEB-DL")+".mkv"), downloadclient.MoveNow)
+	s.must(s.bring(s.ctx, d.ID))
+	s.is(d.ID, search.Imported, "")
+	s.removed(r)
+	s.tree(d.Path, rel("S01E01", "WEB-DL")+".mkv")
+}
+
+// Two downloads of one title take turns, or both could replace the same file.
+func TestImportTakesTurns(t *testing.T) {
+	s := newShelf(t)
+	a, b := rel("S01E01", "WEB-DL"), rel("S01E02", "WEB-DL")
+	da, dbl := s.grab(s.show, a, s.ep(1), a+".mkv"), s.grab(s.show, b, s.ep(2), b+".mkv")
+	conn, err := s.db.Bun.Conn(s.ctx)
+	s.must(err)
+	defer conn.Close()
+	_, err = conn.ExecContext(s.ctx, "SELECT pg_advisory_lock(hashtextextended(?, 0))", "curator import "+s.show.ID.String())
+	s.must(err)
+	for _, d := range []search.Download{da, dbl} {
+		ctx, stop := context.WithTimeout(s.ctx, 300*time.Millisecond)
+		if err := s.bring(ctx, d.ID); err == nil {
+			t.Error("it didn't wait")
+		}
+		stop()
+		s.is(d.ID, search.Importing, "")
+	}
+	_, err = conn.ExecContext(s.ctx, "SELECT pg_advisory_unlock_all()")
+	s.must(err)
+	s.must(s.bring(s.ctx, da.ID))
+	s.must(s.bring(s.ctx, dbl.ID))
+	s.records(s.show, a+".mkv move S01E01", b+".mkv move S01E02")
+}
+
+func TestImportPlacedAndGone(t *testing.T) {
+	s := newShelf(t)
+	r := rel("S01E02", "WEB-DL")
+	d := s.grab(s.show, r, s.ep(2), r+".mkv")
+	s.must(s.lay(s.ctx, d, s.plan(d), "copy"))
+	s.exec("UPDATE import_files SET state = 'placed'")
+	s.must(s.bring(s.ctx, d.ID))
+	s.is(d.ID, search.Blocked, "is gone from there")
+	s.tree(s.tv)
+}
+
+// The file to replace may be gone, or its client may have been removed from
+// Curator. Neither keeps the new one out.
+func TestImportNobodyThere(t *testing.T) {
+	s := newShelf(t)
+	s.have(s.show, "Season 01/old.mkv", rel("S01E02", "WEB-DL"), s.ep(2)...)
+	r := rel("S01E02", "BluRay")
+	d := s.grab(s.show, r, s.ep(2), r+".mkv")
+	s.must(s.lay(s.ctx, d, s.plan(d), "move"))
+	s.must(os.Remove(filepath.Join(s.show.Path, "Season 01/old.mkv")))
+	s.exec("UPDATE downloads SET client_id = NULL")
+	s.must(s.bring(s.ctx, d.ID))
+	s.is(d.ID, search.Imported, "")
+	s.records(s.show, r+".mkv move S01E02")
+	s.tree(s.tv, season1+r+".mkv")
+	s.removed()
+}
+
+// What the client has to solve isn't solved by looking again.
+func TestRetryOnlyImports(t *testing.T) {
+	s := newShelf(t)
+	d := s.grab(s.show, rel("S01E02", "WEB-DL"), s.ep(2), "x.mkv")
+	for _, set := range []string{"state = 'blocked', reason = 'x', client_state = 'blocked'", "state = 'blocked', reason = 'x', client_state = '', path = ''", "state = 'downloading', path = '/x'"} {
+		s.exec("UPDATE downloads SET " + set)
+		if err := s.Retry(s.ctx, d.ID); !errors.Is(err, search.ErrNotFound) {
+			t.Errorf("%s: %v", set, err)
+		}
+	}
+}
+
+// at sets where the client says that a download is.
+func (s *shelf) at(item, path string) {
+	it := s.client.items[item]
+	it.Path = path
+	s.client.items[item] = it
+}
+
+// A client deletes whatever it has where it has it. Curator asks where that is
+// right before, since the user may have moved it, even into the library.
+func TestTidyMovedDownload(t *testing.T) {
+	r := rel("S01E02", "WEB-DL")
+	for name, path := range map[string]func(s *shelf) string{
+		"into the library": func(s *shelf) string { return s.show.Path },
+		"elsewhere":        func(s *shelf) string { return write(s.T, filepath.Join(s.drop, "else"), "x") },
+		"unknown":          func(*shelf) string { return "" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newShelf(t)
+			d := s.torrent(s.grab(s.show, r, s.ep(2), r+".mkv"), downloadclient.HardlinkNow)
+			s.must(s.bring(s.ctx, d.ID))
+			s.at(r, path(s))
+			s.exec("UPDATE downloads SET state = 'importing' WHERE id = ?", d.ID)
+			s.must(s.bring(s.ctx, d.ID))
+			s.is(d.ID, search.Imported, "")
+			s.removed()
+			if s.get(d.ID).Note == "" {
+				t.Error("no word on why the files stay")
+			}
+		})
+	}
+}
+
+func TestRemoveFilesConfined(t *testing.T) {
+	r := rel("S01E02", "WEB-DL")
+	for name, x := range map[string]struct {
+		path    func(s *shelf) string
+		state   downloadclient.State
+		usenet  bool
+		allowed bool
+	}{
+		"in the library":        {func(s *shelf) string { return write(s.T, s.show.Path, "x.mkv") }, downloadclient.Seeding, false, false},
+		"holds the library":     {func(s *shelf) string { return filepath.Dir(s.tv) }, downloadclient.Seeding, false, false},
+		"torrent, unknown":      {func(*shelf) string { return "" }, downloadclient.Downloading, false, false},
+		"torrent, not seen":     {func(*shelf) string { return "/nowhere/x" }, downloadclient.Downloading, false, false},
+		"torrent, its folder":   {func(s *shelf) string { return write(s.T, filepath.Join(s.drop, "own"), "x") }, downloadclient.Downloading, false, true},
+		"usenet, not done yet":  {func(*shelf) string { return "" }, downloadclient.Downloading, true, true},
+		"usenet, done, unknown": {func(*shelf) string { return "" }, downloadclient.Completed, true, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newShelf(t)
+			d := s.grab(s.show, r, s.ep(2), "x.mkv")
+			if !x.usenet {
+				d = s.torrent(d, downloadclient.MoveAfterSeeding)
+			}
+			s.exec("UPDATE downloads SET state = 'downloading', path = ''")
+			s.client.items[r] = downloadclient.Item{ID: r, State: x.state, Path: x.path(s)}
+			err := s.Remove(s.ctx, d.ID, RemoveOptions{Files: true})
+			var refused *decision.Refused
+			if x.allowed && err != nil || !x.allowed && !errors.As(err, &refused) {
+				t.Fatal(err)
+			}
+			if x.allowed {
+				s.is(d.ID, search.Removed, "You removed it")
+				s.removed(r + " with files")
+				return
+			}
+			s.is(d.ID, search.Downloading, "")
+			s.removed()
+			// Without the files it's always possible.
+			s.must(s.Remove(s.ctx, d.ID, RemoveOptions{}))
+			s.removed(r)
+		})
+	}
+}
+
+// No import may begin while the client is asked to delete the files.
+func TestRemoveAgainstImport(t *testing.T) {
+	s := newShelf(t)
+	r := rel("S01E02", "WEB-DL")
+	d := s.grab(s.show, r, s.ep(2), r+".mkv")
+	s.exec("UPDATE downloads SET state = 'seeding' WHERE id = ?", d.ID)
+	begun := make(chan error, 1)
+	s.client.removing = func() {
+		// follow finds it ready just now, and a worker takes it up.
+		s.exec("UPDATE downloads SET state = 'importing' WHERE id = ?", d.ID)
+		go func() { begun <- s.bring(s.ctx, d.ID) }()
+		time.Sleep(200 * time.Millisecond)
+	}
+	s.must(s.Remove(s.ctx, d.ID, RemoveOptions{Files: true}))
+	s.must(<-begun)
+	s.is(d.ID, search.Removed, "You removed it")
+	s.records(s.show)
+	s.tree(s.tv)
+	// And the other way round: it doesn't wait for a long import.
+	e := s.grab(s.show, rel("S01E01", "WEB-DL"), s.ep(1), "x.mkv")
+	s.exec("UPDATE downloads SET state = 'blocked', reason = 'x' WHERE id = ?", e.ID)
+	s.must(s.exclusive(s.ctx, e, true, func(context.Context) error {
+		var refused *decision.Refused
+		if err := s.Remove(s.ctx, e.ID, RemoveOptions{}); !errors.As(err, &refused) {
+			t.Error(err)
+		}
+		return nil
+	}))
 }

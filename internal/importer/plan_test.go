@@ -81,7 +81,9 @@ func (s *shelf) grab(t library.Title, release string, eps []uuid.UUID, files ...
 	s.exec("UPDATE downloads SET title_id = ?, title_name = ?, library = ?, release_name = ?, state = 'importing', path = ? WHERE id = ?",
 		t.ID, t.Name, t.Library, release, write(s.T, filepath.Join(s.drop, release), files...), id)
 	s.exec("UPDATE downloads SET episodes = ?::jsonb WHERE id = ?", idsJSON(eps), id)
-	return s.get(id)
+	d := s.get(id)
+	s.client.items[release] = downloadclient.Item{ID: release, State: downloadclient.Completed, Path: d.Path}
+	return d
 }
 
 // have records a file that is on the shelf already.
@@ -237,7 +239,11 @@ func TestPlanKeepsDouble(t *testing.T) {
 	s := newShelf(t)
 	s.have(s.show, "Season 01/double.mkv", rel("S01E01E02", "WEB-DL"), s.ep(1, 2)...)
 	r := rel("S01E02", "BluRay")
-	s.stops(s.plan(s.grab(s.show, r, s.ep(2), r+".mkv")), "S01E01")
+	d := s.grab(s.show, r, s.ep(2), r+".mkv")
+	s.stops(s.plan(d), "S01E01")
+	// Not even if the user insists: they said nothing about the other one.
+	s.forced(d.ID)
+	s.stops(s.plan(s.get(d.ID)), "would be lost")
 }
 
 func TestPlanTargetTaken(t *testing.T) {

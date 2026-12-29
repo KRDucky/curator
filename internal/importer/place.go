@@ -88,34 +88,52 @@ func (s *Service) bring(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	// One import at a time for each title: each decides by the files there.
-	key := d.ID
+	return s.exclusive(ctx, d, true, func(ctx context.Context) error {
+		if d, err = s.downloads.Download(ctx, id); err != nil || d.State != search.Importing {
+			return err
+		}
+		err := s.advance(ctx, &d)
+		var b blocked
+		if errors.As(err, &b) {
+			d.State, d.Reason, d.Note = search.Blocked, string(b), ""
+			s.log.Info("import needs a decision", "title", d.Title, "release", d.ReleaseName, "reason", d.Reason)
+			_, err = s.downloads.Advance(ctx, d, search.Importing)
+		}
+		return err
+	})
+}
+
+// exclusive does something with a download while nobody else imports or
+// removes one of the same title: each import decides by the files there, and
+// a client mustn't delete what is being imported. Without wait it's refused if
+// somebody does.
+func (s *Service) exclusive(ctx context.Context, d search.Download, wait bool, do func(context.Context) error) error {
+	key := "curator import " + d.ID.String()
 	if d.TitleID != nil {
-		key = *d.TitleID
+		key = "curator import " + d.TitleID.String()
 	}
 	conn, err := s.db.Bun.Conn(ctx)
 	if err != nil {
 		return err
 	}
 	defer conn.Close()
-	if _, err := conn.ExecContext(ctx, "SELECT pg_advisory_lock(hashtextextended(?, 0))", "curator import "+key.String()); err != nil {
+	if wait {
+		_, err = conn.ExecContext(ctx, "SELECT pg_advisory_lock(hashtextextended(?, 0))", key)
+	} else {
+		var got bool
+		err = conn.NewRaw("SELECT pg_try_advisory_lock(hashtextextended(?, 0))", key).Scan(ctx, &got)
+		if err == nil && !got {
+			return &decision.Refused{Reason: "Curator is importing files for " + d.Title + "; try again when it's done"}
+		}
+	}
+	if err != nil {
 		return err
 	}
 	defer func() {
 		// Even when ctx is over: the connection goes back to the pool.
-		_, _ = conn.ExecContext(context.WithoutCancel(ctx), "SELECT pg_advisory_unlock(hashtextextended(?, 0))", "curator import "+key.String())
+		_, _ = conn.ExecContext(context.WithoutCancel(ctx), "SELECT pg_advisory_unlock(hashtextextended(?, 0))", key)
 	}()
-	if d, err = s.downloads.Download(ctx, id); err != nil || d.State != search.Importing {
-		return err
-	}
-	err = s.advance(ctx, &d)
-	var b blocked
-	if errors.As(err, &b) {
-		d.State, d.Reason, d.Note = search.Blocked, string(b), ""
-		s.log.Info("import needs a decision", "title", d.Title, "release", d.ReleaseName, "reason", d.Reason)
-		_, err = s.downloads.Advance(ctx, d, search.Importing)
-	}
-	return err
+	return do(ctx)
 }
 
 func (s *Service) advance(ctx context.Context, d *search.Download) error {
@@ -387,12 +405,21 @@ func (s *Service) discard(ctx context.Context, d search.Download, id uuid.UUID) 
 // tidy drops an imported download from its client, with what is left of its
 // files only if nothing of value can be among them.
 func (s *Service) tidy(ctx context.Context, d *search.Download, settings downloadclient.Settings, rows []importFile) error {
-	if settings.Import == downloadclient.Copy || d.ClientID == nil {
+	if settings.Import == downloadclient.Copy { // or no client any more
 		return nil
 	}
 	keep, shared, err := s.keep(ctx, *d, rows)
 	if err != nil {
 		return err
+	}
+	if keep == "" {
+		// The path was checked before the import, which may be days ago.
+		var problem string
+		problem, err = s.deletable(ctx, *d, settings)
+		if err != nil {
+			return s.later(ctx, d, err)
+		}
+		keep = problem
 	}
 	if keep != "" {
 		note := "the files in " + d.Client + " were left: " + keep
@@ -405,11 +432,55 @@ func (s *Service) tidy(ctx context.Context, d *search.Download, settings downloa
 		}
 	}
 	if err := s.clients.Remove(ctx, *d.ClientID, d.ItemID, keep == ""); err != nil {
-		d.Note = "it's in the library; " + d.Client + " still has it: " + err.Error()
-		_, aerr := s.downloads.Advance(ctx, *d, search.Importing)
-		return errors.Join(err, aerr)
+		return s.later(ctx, d, err)
 	}
 	return nil
+}
+
+// later notes why the client still has an imported download.
+func (s *Service) later(ctx context.Context, d *search.Download, why error) error {
+	d.Note = "it's in the library; " + d.Client + " still has it: " + why.Error()
+	_, err := s.downloads.Advance(ctx, *d, search.Importing)
+	return errors.Join(why, err)
+}
+
+// deletable asks the client where a download is, right before it deletes the
+// files, and says why it mustn't, or "".
+func (s *Service) deletable(ctx context.Context, d search.Download, settings downloadclient.Settings) (string, error) {
+	items, err := s.clients.Items(ctx, *d.ClientID, []string{d.ItemID})
+	if err != nil {
+		return "", err
+	}
+	it, ok := items[d.ItemID]
+	if !ok {
+		return "", nil // it has nothing to delete
+	}
+	if it.Path == "" {
+		unfinished := []downloadclient.State{downloadclient.Queued, downloadclient.Downloading, downloadclient.Paused, downloadclient.Processing}
+		if d.Protocol == profile.Usenet && slices.Contains(unfinished, it.State) {
+			return "", nil // still in the client's own folder for unfinished ones
+		}
+		return d.Client + " doesn't say where they are", nil
+	}
+	local, err := settings.Local(it.Path)
+	if err != nil {
+		return err.Error(), nil
+	}
+	if d.InLibrary {
+		// What was moved is no longer there; it must be the folder it was in.
+		if filepath.Clean(local) != filepath.Clean(d.Path) {
+			return "they are in " + local + " now", nil
+		}
+		if _, err := os.Lstat(local); errors.Is(err, fs.ErrNotExist) {
+			return "", nil
+		}
+	}
+	roots, err := s.library.RootFolders(ctx)
+	if err != nil {
+		return "", err
+	}
+	_, problem := locate(local, settings.Mappings, roots)
+	return problem, nil
 }
 
 func moved(rows []importFile) bool {
@@ -545,31 +616,59 @@ func (s *Service) Remove(ctx context.Context, id uuid.UUID, o RemoveOptions) err
 	if err != nil {
 		return err
 	}
-	if !slices.Contains([]search.DownloadState{search.Downloading, search.Unclear, search.Seeding, search.Blocked}, d.State) {
-		return search.ErrNotFound
+	return s.exclusive(ctx, d, false, func(ctx context.Context) error {
+		if d, err = s.downloads.Download(ctx, id); err != nil {
+			return err
+		}
+		if !slices.Contains([]search.DownloadState{search.Downloading, search.Unclear, search.Seeding, search.Blocked}, d.State) {
+			return search.ErrNotFound
+		}
+		if err := s.drop(ctx, d, o.Files); err != nil {
+			return err
+		}
+		// The client may have been asked about it meanwhile, which can change
+		// its state, but no import began.
+		for {
+			was := d.State
+			if was == search.Imported || was == search.Removed || was == search.DownloadFailed {
+				return nil
+			}
+			d.State, d.Reason, d.Note, d.NeverAgain = search.Removed, "You removed it", "", d.NeverAgain || o.NeverAgain
+			if d.InLibrary {
+				d.State, d.Reason = search.Imported, ""
+			}
+			if ok, err := s.downloads.Advance(ctx, d, was); err != nil || ok {
+				return err
+			}
+			if d, err = s.downloads.Download(ctx, id); err != nil {
+				return err
+			}
+		}
+	})
+}
+
+// drop has the client remove a download, if it has it.
+func (s *Service) drop(ctx context.Context, d search.Download, files bool) error {
+	if d.ClientID == nil || d.ItemID == "" {
+		return nil
 	}
-	if d.ClientID != nil && d.ItemID != "" {
-		if o.Files {
-			why, err := s.sharedWith(ctx, d)
+	if files {
+		why, err := s.sharedWith(ctx, d)
+		if err != nil {
+			return err
+		}
+		if why == "" {
+			settings, err := s.settings(ctx, d)
 			if err != nil {
 				return err
 			}
-			if why != "" {
-				return &decision.Refused{Reason: "The files can't be deleted: " + why}
+			if why, err = s.deletable(ctx, d, settings); err != nil {
+				return err
 			}
 		}
-		if err := s.clients.Remove(ctx, *d.ClientID, d.ItemID, o.Files); err != nil {
-			return err
+		if why != "" {
+			return &decision.Refused{Reason: "Curator won't have the files deleted: " + why}
 		}
 	}
-	was := d.State
-	d.State, d.Reason, d.Note, d.NeverAgain = search.Removed, "You removed it", "", d.NeverAgain || o.NeverAgain
-	if d.InLibrary {
-		d.State, d.Reason = search.Imported, ""
-	}
-	ok, err := s.downloads.Advance(ctx, d, was)
-	if err == nil && !ok {
-		return search.ErrNotFound
-	}
-	return err
+	return s.clients.Remove(ctx, *d.ClientID, d.ItemID, files)
 }
