@@ -132,14 +132,23 @@ $('clients').onclick = async () => {
     const url = field('Manager URL','url');
     const key = field('Manager API key','password');
     const found = element('div',null,'stack');
+    let revision = 0;
+    function sameAddress(a,b) {
+      try {
+        const normalized = value => new URL(value).href.replace(/\/+$/, '');
+        return normalized(a) === normalized(b);
+      } catch { return a === b; }
+    }
     const read = action('Find clients',async () => {
+      const requested = ++revision;
       found.replaceChildren();
       const request = {action:'drafts',source:{app:source.input.value,url:url.input.value.trim()},key:key.input.value};
       key.input.value = '';
       const {drafts} = await api('clients',request);
+      if (requested !== revision || !found.isConnected) return;
       if (!drafts?.length) found.append(element('p','No supported clients found.'));
       for (const draft of drafts || []) {
-        const duplicate = (data.clients || []).find(c => c.Kind === draft.Kind && c.URL === draft.URL);
+        const duplicate = (data.clients || []).find(c => c.Kind === draft.Kind && sameAddress(c.URL,draft.URL));
         const row = element('div',null,'line');
         row.append(element('b',draft.Name+(draft.Enabled ? '' : ' · Disabled at source')),element('p',draft.URL),
           element('p',libraries[draft.Library]+' · '+(draft.Category || 'Default category')));
@@ -155,7 +164,8 @@ $('clients').onclick = async () => {
         found.append(row);
       }
     });
-    source.input.onchange = url.input.oninput = () => { key.input.value = ''; found.replaceChildren(); };
+    source.input.onchange = url.input.oninput = () => { revision++; key.input.value = ''; found.replaceChildren(); };
+    key.input.oninput = () => { revision++; found.replaceChildren(); };
     lookup.append(element('summary','Copy client settings from Sonarr or Radarr'),element('p','Preview SABnzbd and qBittorrent settings. Enter client credentials separately. Nothing is saved until Test and add succeeds.'),source.label,url.label,key.label,read,found);
     page.append(lookup,kind.label,fields);
   }
