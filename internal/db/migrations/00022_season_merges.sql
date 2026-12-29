@@ -17,7 +17,7 @@ CREATE TABLE season_merges (
     CHECK (state <> 'stopped' OR reason <> '')
 );
 CREATE INDEX season_merges_title ON season_merges (title_id, id);
-CREATE UNIQUE INDEX season_merges_open ON season_merges (title_id) WHERE state IN ('moving', 'undoing');
+CREATE UNIQUE INDEX season_merges_open ON season_merges (title_id) WHERE state = 'moving';
 
 -- One row for each file, written before the disk is touched so that an
 -- interrupted merge can be finished, and a finished one undone.

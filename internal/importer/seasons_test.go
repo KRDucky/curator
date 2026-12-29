@@ -366,10 +366,10 @@ func TestQueueMerges(t *testing.T) {
 	if len(s.merges()) != 1 || len(m.Moves) != 1 || !m.Moves[0].Moved {
 		t.Errorf("%+v", s.merges())
 	}
-	s.exec("UPDATE season_merges SET updated_at = now() - interval '2 hours', state = 'stopped', reason = 'x'")
+	s.exec("UPDATE season_merges SET updated_at = now() - interval '2 hours', state = 'stopped', reason = 'x', undo = true")
 	s.must(s.queueMerges(s.ctx))
 	s.queued()
-	s.exec("UPDATE season_merges SET state = 'moving', reason = ''")
+	s.exec("UPDATE season_merges SET state = 'moving', reason = '', undo = false")
 	s.must(s.queueMerges(s.ctx))
 	s.queued(`{"title": "` + s.show.ID.String() + `", "seasons": [1]}`)
 }
@@ -618,6 +618,7 @@ func TestUndoIdentical(t *testing.T) {
 			if x.recorded {
 				id := s.have(s.show, x.dir+"x.mkv", "", s.ep(x.ep)...)
 				s.put(show+x.dir+"x.mkv", "same")
+				s.must(os.Chtimes(p, time.Time{}, time.Date(2026, 1, x.ep, 0, 0, 0, 0, time.UTC)))
 				st, err := os.Stat(p)
 				s.must(err)
 				s.exec("UPDATE media_files SET size = ?, modified_at = ? WHERE id = ?", st.Size(), st.ModTime(), id)
@@ -691,4 +692,185 @@ func TestMergeWhileSeedingFromTarget(t *testing.T) {
 	s.exec("UPDATE downloads SET state = 'seeding', path = ? WHERE id = ?", filepath.Join(s.show.Path, "Season 01/b.mkv"), d.ID)
 	s.merge("done", "")
 	s.holds(show+"Season 01/a.mkv", "a")
+}
+
+// What is written into a folder while a merge waits for its turn goes along.
+func TestMergePlansAfterWaiting(t *testing.T) {
+	s := newShelf(t)
+	s.put(show+"Season 1/a.mkv", "a")
+	s.put(show+"Season 1/old.nfo", "old")
+	s.put(show+"Season 01/b.mkv", "b")
+	done := make(chan error, 1)
+	s.must(s.lib.HoldFiles(s.ctx, s.show.ID, func(context.Context) error {
+		go func() { done <- s.mergeSeasons(s.ctx, s.show.ID, []int{1}) }()
+		time.Sleep(300 * time.Millisecond)
+		s.put(show+"Season 1/new.nfo", "new")
+		s.put(show+"Season 1/old.nfo", "changed")
+		return nil
+	}))
+	s.must(<-done)
+	if m := s.merges()[0]; m.State != Merged {
+		t.Errorf("%s %s", m.State, m.Reason)
+	}
+	s.tree(s.tv, show+"Season 01/a.mkv", show+"Season 01/b.mkv", show+"Season 01/new.nfo", show+"Season 01/old.nfo")
+}
+
+// A title's folder that's gone doesn't mean that the user deleted its files.
+func TestMergeFolderGoneMeanwhile(t *testing.T) {
+	s := newShelf(t)
+	s.put(show+"Season 1/a.mkv", "a")
+	s.put(show+"Season 01/b.mkv", "b")
+	m, err := s.planMerge(s.ctx, s.show, 1)
+	s.must(err)
+	s.must(os.Rename(s.show.Path, s.show.Path+" x"))
+	if err := s.moveOne(s.ctx, m, &m.Moves[0]); err == nil {
+		t.Error("the file counts as deleted")
+	}
+	if n := len(s.merges()[0].Moves); n != 1 {
+		t.Errorf("%d moves are left", n)
+	}
+}
+
+// What another try can't solve stops a merge, with the reason.
+func TestMergeNamesThatCannotBe(t *testing.T) {
+	long := strings.Repeat("a", 250) + ".mkv"
+	for name, x := range map[string]struct {
+		files []string
+		why   string
+	}{
+		"too long":  {[]string{"Season 1/" + long, "Season 01/" + long}, "too long"},
+		"not UTF-8": {[]string{"Season 1/caf\xe9.srt", "Season 01/b.mkv"}, "UTF-8"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newShelf(t)
+			for _, f := range x.files {
+				p := filepath.Join(s.show.Path, f)
+				s.must(os.MkdirAll(filepath.Dir(p), 0o755))
+				if err := os.WriteFile(p, []byte(f), 0o644); err != nil {
+					t.Skip("this filesystem refuses the name:", err)
+				}
+			}
+			s.merge("stopped", x.why)
+			s.holds(show+x.files[0], x.files[0])
+		})
+	}
+}
+
+func TestUndoTwoMerges(t *testing.T) {
+	s := newShelf(t)
+	for _, f := range []string{"Season 1/a.mkv", "Season 01/b.mkv", "Season 2/c.mkv", "Season 02/d.mkv"} {
+		s.put(show+f, f)
+	}
+	s.must(s.mergeSeasons(s.ctx, s.show.ID, []int{1, 2}))
+	for _, m := range s.merges() {
+		s.must(s.UndoMerge(s.ctx, m.ID))
+	}
+	s.must(s.mergeSeasons(s.ctx, s.show.ID, nil))
+	for _, f := range []string{"Season 1/a.mkv", "Season 01/b.mkv", "Season 2/c.mkv", "Season 02/d.mkv"} {
+		s.holds(show+f, f)
+	}
+}
+
+func TestUndoOlderMerge(t *testing.T) {
+	s := newShelf(t)
+	s.put(show+"Season 1/a.mkv", "a")
+	s.put(show+"Season 01/b.mkv", "b")
+	first := s.merge("done", "")
+	s.put(show+"Season 1/c.mkv", "c")
+	s.merge("done", "")
+	s.must(s.UndoMerge(s.ctx, first.ID))
+	s.must(s.mergeSeasons(s.ctx, s.show.ID, []int{1}))
+	s.tree(s.tv, show+"Season 1/a.mkv", show+"Season 01/b.mkv", show+"Season 01/c.mkv")
+}
+
+func TestUndoAfterFolderChanged(t *testing.T) {
+	s := newShelf(t)
+	s.put(show+"Season 1/a.mkv", "a")
+	s.put(show+"Season 01/b.mkv", "b")
+	m := s.merge("done", "")
+	s.must(os.Rename(s.show.Path, s.show.Path+" x"))
+	s.exec("UPDATE titles SET path = path || ' x' WHERE id = ?", s.show.ID)
+	var no *decision.Refused
+	if err := s.UndoMerge(s.ctx, m.ID); !errors.As(err, &no) || !strings.Contains(no.Reason, "folder") {
+		t.Error(err)
+	}
+}
+
+// The user may correct a file after its record went to the identical one.
+func TestUndoKeepsCorrection(t *testing.T) {
+	s := newShelf(t)
+	s.have(s.show, "Season 1/x.mkv", "", s.ep(1)...)
+	s.put(show+"Season 01/x.mkv", "Season 1/x.mkv")
+	m := s.merge("done", "")
+	s.exec("UPDATE episode_files SET episode_id = ?", s.ep(3)[0])
+	s.exec("UPDATE media_files SET release_name = 'corrected'")
+	s.must(s.UndoMerge(s.ctx, m.ID))
+	s.must(s.mergeSeasons(s.ctx, s.show.ID, nil))
+	s.records(s.show, "x.mkv adopted S01E03")
+	if fs, _ := s.lib.Files(s.ctx, s.show.ID); fs[0].Path != filepath.Join(s.show.Path, "Season 1/x.mkv") || fs[0].ReleaseName != "corrected" {
+		t.Errorf("%+v", fs[0])
+	}
+}
+
+// Stopped before the records followed, a scan may list the file as unknown.
+func TestMergeResumedAfterScan(t *testing.T) {
+	s := newShelf(t)
+	s.have(s.show, "Season 1/x.mkv", "", s.ep(1)...)
+	s.put(show+"Season 01/b.mkv", "b")
+	_, err := s.planMerge(s.ctx, s.show, 1)
+	s.must(err)
+	at := filepath.Join(s.show.Path, "Season 01/x.mkv")
+	s.must(os.Rename(filepath.Join(s.show.Path, "Season 1/x.mkv"), at))
+	s.exec(`INSERT INTO unmatched (id, path, kind, library, root_folder_id, title_id, reason) VALUES (?, ?, 'file', 'tv', ?, ?, 'x')`,
+		db.NewID(), at, s.show.RootFolderID, s.show.ID)
+	s.merge("done", "")
+	s.records(s.show, "x.mkv adopted S01E01")
+	var n int
+	s.must(s.db.Bun.NewRaw("SELECT count(*) FROM unmatched").Scan(s.ctx, &n))
+	if n != 0 {
+		t.Error("a recorded file still waits for the user")
+	}
+}
+
+// A video doesn't end up beside another one's subtitles.
+func TestMergeBesideOrphan(t *testing.T) {
+	s := newShelf(t)
+	in := show + "Season 01/"
+	s.put(in+"a.en.srt", "orphan")
+	s.put(in+"a.ass", "same")
+	s.put(in+"b.nfo", "same")
+	for f, c := range map[string]string{"a.mkv": "a", "a.en.srt": "a's", "a.nfo": "a's", "a.ass": "same", "b.mkv": "b", "b.nfo": "same"} {
+		s.put(show+"Season 1/"+f, c)
+	}
+	s.merge("done", "")
+	s.holds(in+"a.en.srt", "orphan")
+	s.holds(in+"a (2).mkv", "a")
+	s.holds(in+"a (2).en.srt", "a's")
+	s.holds(in+"a (2).nfo", "a's")
+	s.holds(in+"a (2).ass", "same")
+	s.holds(in+"b.mkv", "b") // an identical one isn't in the way
+	s.holds(in+"b.nfo", "same")
+}
+
+// Work that keeps failing is tried hourly, not each time that the clients are
+// asked, and what a surprise stopped halfway is tried too.
+func TestQueueMergesHourly(t *testing.T) {
+	s := newShelf(t)
+	id := db.NewID()
+	s.exec("INSERT INTO season_merges (id, title_id, season, root, folder, state, updated_at) VALUES (?, ?, 1, '/x', 'a/b', 'moving', now() - interval '2 hours')", id, s.show.ID)
+	s.must(s.queueMerges(s.ctx))
+	s.queued(`{"title":"` + s.show.ID.String() + `","seasons":[1]}`)
+	s.exec("DELETE FROM jobs")
+	s.must(s.queueMerges(s.ctx))
+	s.queued()
+	s.exec("UPDATE season_merges SET state = 'stopped', reason = 'x', updated_at = now() - interval '2 hours'")
+	s.exec("INSERT INTO season_moves (id, merge_id, was, path, size, modified_at, moved) VALUES (?, ?, 'a', 'b', 1, now(), true)", db.NewID(), id)
+	s.must(s.queueMerges(s.ctx))
+	s.queued(`{"title":"` + s.show.ID.String() + `","seasons":[1]}`)
+	// Once there's a newer one, that one counts.
+	s.exec("DELETE FROM jobs")
+	s.exec("UPDATE season_merges SET updated_at = now() - interval '2 hours'")
+	s.exec("INSERT INTO season_merges (id, title_id, season, root, folder, state) VALUES (?, ?, 1, '/x', 'a/b', 'done')", db.NewID(), s.show.ID)
+	s.must(s.queueMerges(s.ctx))
+	s.queued()
 }
