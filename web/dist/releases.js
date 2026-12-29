@@ -99,7 +99,14 @@ function releaseOffers(container,offers) {
       if (o.published) tags.push(new Date(o.published).toLocaleString());
       card.append(element('b',o.name),element('small',tags.filter(Boolean).join(' · ')),
         element('p',d.verdict === 'grabbed' ? 'Passes · Score '+d.score : d.verdict.replaceAll('_',' ')+' · Score '+d.score,d.verdict === 'grabbed' ? 'good' : ''),checks);
+      if (o.match || o.verified) card.append(element('small','Matches · ' + (o.match || 'Provider ID')));
+      if (o.decision) checks.append(action('View scoring details',async button => {
+        const trace = await api('titles/'+o.title+'/decisions?decision='+o.decision);
+        checks.replaceChildren(element('summary',d.reason));
+        explainDecision(checks,trace);
+      }));
       const reason = field('Override reason','text');
+      reason.input.maxLength = 250;
       if (sent.has(o.id)) card.append(element('p',sent.get(o.id)));
       else if (o.allowed) {
         if (d.verdict !== 'grabbed') card.append(reason.label);
@@ -107,13 +114,17 @@ function releaseOffers(container,offers) {
           if (sent.has(o.id)) return;
           if (d.verdict !== 'grabbed' && !reason.input.value.trim()) throw new Error('Give a reason to override this decision.');
           if (!confirm('Send '+o.name+' to your download client?')) return;
+          $('notice').textContent = '';
           sent.set(o.id,'Sending…');
+          button.textContent = 'Sending…';
+          filter.input.disabled = accepted.input.disabled = true;
           try {
             const data = await api('searches',{action:'take',offer:o.id,reason:reason.input.value.trim()});
             sent.set(o.id,data.message || 'Submitted. Check Downloads for progress.');
           } catch (e) {
             sent.set(o.id,e.message+' Check Downloads before retrying.');
           }
+          filter.input.disabled = accepted.input.disabled = false;
           button.replaceWith(element('p',sent.get(o.id)));
           reason.label.remove();
         }));
@@ -127,7 +138,7 @@ function releaseOffers(container,offers) {
     visible = offers.filter(o => (!accepted.input.checked || o.result.verdict === 'grabbed') &&
       [o.name,o.quality,o.indexer].join(' ').toLowerCase().includes(term));
     shown = 0;
-    total.textContent = visible.length + ' releases';
+    total.textContent = visible.length + (visible.length === 1 ? ' release' : ' releases');
     list.replaceChildren();
     append();
   }

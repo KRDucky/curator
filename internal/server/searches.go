@@ -1,0 +1,149 @@
+package server
+
+import (
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/KRDucky/curator/internal/decision"
+	"github.com/KRDucky/curator/internal/library"
+	"github.com/KRDucky/curator/internal/search"
+	"github.com/google/uuid"
+)
+
+// List only fields used by the browser. Indexer links and GUIDs can carry
+// credentials, including in the URL of an indexer's release page.
+func offerRow(o search.Offer) map[string]any {
+	d := o.Decision
+	allowed := true
+	for _, c := range d.Checks {
+		if (c.Outcome == decision.Failed || c.Outcome == decision.Undecided) && !c.Kind.Overridable() {
+			allowed = false
+		}
+	}
+	return map[string]any{"id": o.ID, "name": d.Release.Name, "quality": d.Release.Quality, "protocol": d.Release.Protocol,
+		"indexer": d.Release.Indexer, "size": d.Release.Size, "seeders": o.Seeders, "published": d.Release.Published,
+		"allowed": allowed, "match": d.Identity.Name, "verified": d.Identity.Verified,
+		"result":   map[string]any{"verdict": d.Verdict, "score": d.Score, "reason": d.Reason, "checks": d.Checks},
+		"decision": d.ID, "title": d.TitleID}
+}
+
+type downloadRow struct {
+	ID                                                           uuid.UUID
+	Title, ReleaseName, Protocol, Indexer, Client, State, Reason string
+	Size                                                         int64
+	UpdatedAt                                                    time.Time
+}
+
+func (a *Application) searches(w http.ResponseWriter, r *http.Request) error {
+	svc := a.Searches
+	ctx := r.Context()
+	w.Header().Set("Cache-Control", "no-store")
+	store := svc.Store()
+	fail := func(err error) error {
+		var refused *decision.Refused
+		switch {
+		case errors.As(err, &refused):
+			problem(w, 422, refused.Reason)
+		case errors.Is(err, search.ErrNotFound), errors.Is(err, decision.ErrNotFound), errors.Is(err, library.ErrNoTitle):
+			problem(w, 404, "No longer available. Refresh the title or search again.")
+		default:
+			return err
+		}
+		return nil
+	}
+	if r.Method != "POST" {
+		if raw := r.URL.Query().Get("id"); raw != "" {
+			id, err := uuid.Parse(raw)
+			if err != nil || id == uuid.Nil {
+				problem(w, 400, "Choose a search.")
+				return nil
+			}
+			run, err := store.Get(ctx, id)
+			if err != nil {
+				return fail(err)
+			}
+			var offers []map[string]any
+			if run.State == search.Done && run.Trigger == search.Choose {
+				rows, err := store.Offers(ctx, id)
+				if err != nil {
+					return fail(err)
+				}
+				for _, o := range rows {
+					offers = append(offers, offerRow(o))
+				}
+			}
+			writeJSON(w, 200, map[string]any{"search": run, "offers": offers})
+			return nil
+		}
+		var recent []struct {
+			ID, TitleID       uuid.UUID
+			Name, Kind, State string
+			CreatedAt         time.Time
+			Season            *int
+			Want              []uuid.UUID `bun:"want,type:jsonb"`
+		}
+		err := a.db.Bun.NewRaw(`SELECT s.id,s.title_id,t.name,t.kind,s.state,s.created_at,s.season,s.want FROM searches s JOIN titles t ON t.id=s.title_id ORDER BY s.id DESC LIMIT 40`).Scan(ctx, &recent)
+		if err != nil {
+			return err
+		}
+		on, err := store.Automatic(ctx)
+		if err != nil {
+			return err
+		}
+		downloads, err := store.Downloads(ctx, uuid.Nil, 200)
+		if err != nil {
+			return err
+		}
+		rows := make([]downloadRow, 0, len(downloads))
+		for _, d := range downloads {
+			rows = append(rows, downloadRow{d.ID, d.Title, d.ReleaseName, string(d.Protocol), d.Indexer, d.Client, string(d.State), d.Reason, d.Size, d.UpdatedAt})
+		}
+		writeJSON(w, 200, map[string]any{"recent": recent, "downloads": rows, "automatic": on})
+		return nil
+	}
+	var in struct {
+		Action, Reason         string
+		Title, Offer, Download uuid.UUID
+		Episodes               []uuid.UUID
+		Season                 *int
+		Enabled                *bool
+	}
+	if !input(w, r, &in) {
+		return nil
+	}
+	var err error
+	switch {
+	case in.Action == "choose" || in.Action == "download":
+		if in.Title == uuid.Nil || len(in.Episodes) > 100 || in.Season != nil && (*in.Season < 0 || *in.Season > 10000 || len(in.Episodes) > 0) {
+			problem(w, 400, "Choose a title, season or episode.")
+			return nil
+		}
+		id, err := svc.Start(ctx, search.Ask{Title: in.Title, Season: in.Season, Episodes: in.Episodes, Choose: in.Action == "choose"})
+		if err != nil {
+			return fail(err)
+		}
+		writeJSON(w, 202, map[string]any{"id": id})
+		return nil
+	case in.Action == "take" && in.Offer != uuid.Nil && len(in.Reason) <= 1024:
+		d, err := svc.Take(ctx, in.Offer, strings.TrimSpace(in.Reason))
+		if err != nil {
+			return fail(err)
+		}
+		writeJSON(w, 200, map[string]string{"message": string(d.State) + " · " + d.Client + " " + d.Reason})
+		return nil
+	case in.Action == "forget" && in.Download != uuid.Nil:
+		err = store.Forget(ctx, in.Download)
+	case in.Action == "automatic" && in.Enabled != nil:
+		err = store.SetAutomatic(ctx, *in.Enabled)
+	default:
+		problem(w, 400, "Check the requested action and its settings.")
+		return nil
+	}
+	if err != nil {
+		return fail(err)
+	}
+	writeJSON(w, 200, struct{}{})
+	return nil
+}
