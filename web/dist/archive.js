@@ -249,7 +249,7 @@ function seasonHistory(title,path,merges) {
     } else if (m.State === 'stopped') {
       row.append(element('p','Curator will check again in an hour.'));
     }
-    if (m.State === 'done' || (m.State === 'stopped' && m.Moves?.length)) {
+    if (m.Moves?.length && ['done','stopped'].includes(m.State)) {
       const undo = element('button','Undo merge');
       undo.onclick = async () => {
         if (!confirm('Move the files from this merge back to their original folders for '+title.Name+' season '+m.Season+'?')) return;

@@ -332,7 +332,7 @@ func (a *Application) edit(w http.ResponseWriter, r *http.Request) error {
 			return e
 		}
 		if !slices.ContainsFunc(merges, func(m importer.SeasonMerge) bool {
-			return m.ID == in.Merge && (m.State == importer.Merged || m.State == importer.MergeStopped && len(m.Moves) > 0)
+			return m.ID == in.Merge && len(m.Moves) > 0 && (m.State == importer.Merged || m.State == importer.MergeStopped)
 		}) {
 			problem(w, 409, "This merge is no longer available. Reopen the series to check its status.")
 			return nil
