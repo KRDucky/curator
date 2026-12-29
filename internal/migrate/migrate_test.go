@@ -335,3 +335,68 @@ func TestRootLibraries(t *testing.T) {
 		t.Fatal(entries[0])
 	}
 }
+
+func TestCatalogueIntegrity(t *testing.T) {
+	for _, data := range []string{"null", "{}", "[null]", "[{\"id\":1}", "[{\"id\":1}]{}", "[{\"id\":1},{\"id\":1}]", "[{\"id\":1},]"} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { io.WriteString(w, data) }))
+		rows, err := Inventory(t.Context(), Source{App: "radarr", URL: srv.URL}, "secret")
+		srv.Close()
+		if err == nil || rows != nil {
+			t.Fatalf("accepted %s: %v", data, rows)
+		}
+	}
+}
+
+func TestLargeCatalogue(t *testing.T) {
+	if testing.Short() {
+		t.Skip("streams over 128 MiB")
+	}
+	padding := strings.Repeat("a", 128<<10)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		io.WriteString(w, "[")
+		for i := 1; i <= 1025; i++ {
+			if i > 1 {
+				io.WriteString(w, ",")
+			}
+			fmt.Fprintf(w, `{"id":%d,"overview":"%s","title":"Film %d","hasFile":true}`, i, padding, i)
+		}
+		io.WriteString(w, "]")
+	}))
+	defer srv.Close()
+	rows, err := Inventory(t.Context(), Source{App: "radarr", URL: srv.URL}, "secret")
+	must(t, err)
+	if len(rows) != 1025 || rows[1024].Name != "Film 1025" || rows[0].ExpectedFiles != 1 {
+		t.Fatal("lost catalogue data")
+	}
+}
+
+func TestSingleTitlePreview(t *testing.T) {
+	root := t.TempDir()
+	for _, name := range []string{"One", "Two"} {
+		must(t, os.Mkdir(filepath.Join(root, name), 0755))
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		io.WriteString(w, `[{"id":1,"title":"One","tmdbId":10,"path":"/old/One"},{"id":2,"title":"Two","tmdbId":20,"path":"/old/Two"}]`)
+	}))
+	defer srv.Close()
+	s := Source{App: "radarr", URL: srv.URL, Roots: map[string]string{"/old": root}}
+	all, err := Prepare(t.Context(), s, "key")
+	must(t, err)
+	s.OnlyPath = "/old/Two"
+	one, err := Prepare(t.Context(), s, "key")
+	must(t, err)
+	if len(all.Entries) != 2 || len(one.Entries) != 1 || one.Entries[0].SourceID != 2 || one.Entries[0].Problem != "" {
+		t.Fatal(one.Entries)
+	}
+	a, err := all.Revision()
+	must(t, err)
+	b, err := one.Revision()
+	must(t, err)
+	if a == b {
+		t.Fatal("selection must require a new preview")
+	}
+	s.OnlyPath = "/old/Missing"
+	if _, err = Prepare(t.Context(), s, "key"); err == nil {
+		t.Fatal("lost selection expanded to full library")
+	}
+}

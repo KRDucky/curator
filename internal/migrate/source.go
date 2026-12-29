@@ -20,6 +20,7 @@ import (
 )
 
 type Source struct {
+	OnlyPath       string                      `json:",omitempty"`
 	RootLibraries  map[string]metadata.Library `json:",omitempty"`
 	IncludeWanted  bool                        `json:",omitempty"`
 	ImportProfiles bool
@@ -58,6 +59,19 @@ const maxResponse = 128 << 20
 // The source only receives GET requests and the fixed Scryer inventory query.
 // Redirects must never forward an API key, including to another LAN service.
 func (s Source) fetch(ctx context.Context, key, endpoint string, body []byte, out any) error {
+	return s.read(ctx, key, endpoint, body, func(r io.Reader) error {
+		data, err := io.ReadAll(io.LimitReader(r, maxResponse+1))
+		if err != nil || len(data) > maxResponse {
+			return errors.New("source response incomplete or over 128 MiB")
+		}
+		if bytes.Equal(bytes.TrimSpace(data), []byte("null")) || json.Unmarshal(data, out) != nil {
+			return errors.New("unexpected source response, check the API base path and version")
+		}
+		return nil
+	})
+}
+
+func (s Source) read(ctx context.Context, key, endpoint string, body []byte, consume func(io.Reader) error) error {
 	u, err := url.Parse(s.URL)
 	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "http" && u.Scheme != "https") {
 		return errors.New("use an HTTP or HTTPS base URL without credentials, query or fragment")
@@ -92,15 +106,46 @@ func (s Source) fetch(ctx context.Context, key, endpoint string, body []byte, ou
 	if resp.StatusCode != 200 {
 		return fmt.Errorf("source returned HTTP %d for %s", resp.StatusCode, endpoint)
 	}
-	data, err := io.ReadAll(io.LimitReader(resp.Body, maxResponse+1))
-	if err != nil || len(data) > maxResponse {
-		return errors.New("source response incomplete or over 128 MiB")
+	return consume(resp.Body)
+}
+
+// Sonarr and Radarr send the entire catalogue in one array. Limit both
+// the decompressed response and reads for any single record so a huge
+// unneeded field cannot exhaust memory before the decoder returns.
+func readCatalogue(r io.Reader, consume func(*json.Decoder) error) error {
+	total := &io.LimitedReader{R: r, N: 1<<30 + 1}
+	const window = 8 << 20
+	record := &io.LimitedReader{R: total, N: window}
+	d := json.NewDecoder(record)
+	invalid := errors.New("incomplete or invalid catalogue (limits are 1 GiB, 500000 titles and 8 MiB per record)")
+	if tok, err := d.Token(); err != nil || tok != json.Delim('[') {
+		return invalid
 	}
-	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) || json.Unmarshal(data, out) != nil {
-		return errors.New("unexpected source response, check the API base path and version")
+	for count := 0; ; count++ {
+		record.N = window
+		if !d.More() {
+			break
+		}
+		if count >= 500000 {
+			return invalid
+		}
+		start := d.InputOffset()
+		if err := consume(d); err != nil {
+			return err
+		}
+		if d.InputOffset()-start > window {
+			return invalid
+		}
+	}
+	if tok, err := d.Token(); err != nil || tok != json.Delim(']') {
+		return invalid
+	}
+	if _, err := d.Token(); err != io.EOF || total.N == 0 || record.N == 0 {
+		return invalid
 	}
 	return nil
 }
+
 func Inventory(ctx context.Context, s Source, key string) ([]Entry, error) {
 	var rows []Entry
 	switch s.App {
@@ -109,48 +154,54 @@ func Inventory(ctx context.Context, s Source, key string) ([]Entry, error) {
 		if s.App == "radarr" {
 			endpoint = "api/v3/movie"
 		}
-		var titles []struct {
-			HasFile                                    *bool
-			Statistics                                 struct{ EpisodeFileCount *int }
-			Title, Path, SeriesType, ImdbID            string
-			ID, Year, TmdbID, TvdbID, QualityProfileID int
-			Monitored                                  bool
-		}
-		if err := s.fetch(ctx, key, endpoint, nil, &titles); err != nil {
-			return nil, err
-		}
 		used := map[int]bool{}
-		for _, t := range titles {
-			if t.ID <= 0 || used[t.ID] {
-				return nil, errors.New("missing or repeated source title ID")
-			}
-			used[t.ID] = true
-			e := Entry{SourceID: t.ID, Name: t.Title, Year: t.Year, SourcePath: t.Path, Monitored: t.Monitored, Profile: strconv.Itoa(t.QualityProfileID), Library: metadata.LibraryTV}
-			if s.App == "radarr" {
-				e.Library = metadata.LibraryMovies
-				if t.HasFile != nil && *t.HasFile {
-					e.ExpectedFiles = 1
+		err := s.read(ctx, key, endpoint, nil, func(r io.Reader) error {
+			return readCatalogue(r, func(d *json.Decoder) error {
+				var t struct {
+					HasFile                                    *bool
+					Statistics                                 struct{ EpisodeFileCount *int }
+					Title, Path, SeriesType, ImdbID            string
+					ID, Year, TmdbID, TvdbID, QualityProfileID int
+					Monitored                                  bool
 				}
-				e.NoFiles = t.HasFile != nil && !*t.HasFile
-			} else {
-				if n := t.Statistics.EpisodeFileCount; n != nil && *n > 0 {
-					e.ExpectedFiles = *n
+				if err := d.Decode(&t); err != nil {
+					return errors.New("invalid or oversized source title")
 				}
-				e.NoFiles = t.Statistics.EpisodeFileCount != nil && *t.Statistics.EpisodeFileCount == 0
-			}
-			if s.App == "sonarr" && t.SeriesType == "anime" {
-				e.Library = metadata.LibraryAnime
-			}
-			if t.TvdbID > 0 {
-				e.IDs = append(e.IDs, metadata.ID{Provider: metadata.TVDB, Value: strconv.Itoa(t.TvdbID)})
-			}
-			if t.TmdbID > 0 {
-				e.IDs = append(e.IDs, metadata.ID{Provider: metadata.TMDB, Value: strconv.Itoa(t.TmdbID)})
-			}
-			if t.ImdbID != "" {
-				e.IDs = append(e.IDs, metadata.ID{Provider: metadata.IMDb, Value: t.ImdbID})
-			}
-			rows = append(rows, e)
+				if t.ID <= 0 || used[t.ID] {
+					return errors.New("missing or repeated source title ID")
+				}
+				used[t.ID] = true
+				e := Entry{SourceID: t.ID, Name: t.Title, Year: t.Year, SourcePath: t.Path, Monitored: t.Monitored, Profile: strconv.Itoa(t.QualityProfileID), Library: metadata.LibraryTV}
+				if s.App == "radarr" {
+					e.Library = metadata.LibraryMovies
+					if t.HasFile != nil && *t.HasFile {
+						e.ExpectedFiles = 1
+					}
+					e.NoFiles = t.HasFile != nil && !*t.HasFile
+				} else {
+					if n := t.Statistics.EpisodeFileCount; n != nil && *n > 0 {
+						e.ExpectedFiles = *n
+					}
+					e.NoFiles = t.Statistics.EpisodeFileCount != nil && *t.Statistics.EpisodeFileCount == 0
+				}
+				if s.App == "sonarr" && t.SeriesType == "anime" {
+					e.Library = metadata.LibraryAnime
+				}
+				if t.TvdbID > 0 {
+					e.IDs = append(e.IDs, metadata.ID{Provider: metadata.TVDB, Value: strconv.Itoa(t.TvdbID)})
+				}
+				if t.TmdbID > 0 {
+					e.IDs = append(e.IDs, metadata.ID{Provider: metadata.TMDB, Value: strconv.Itoa(t.TmdbID)})
+				}
+				if t.ImdbID != "" {
+					e.IDs = append(e.IDs, metadata.ID{Provider: metadata.IMDb, Value: t.ImdbID})
+				}
+				rows = append(rows, e)
+				return nil
+			})
+		})
+		if err != nil {
+			return nil, err
 		}
 	case "scryer":
 		seen := map[string]bool{}

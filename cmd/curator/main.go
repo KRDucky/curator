@@ -169,6 +169,7 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen fu
 	if err := setupIndexerJobs(ctx, d, keys, runner, log); err != nil {
 		return err
 	}
+	app.TrustedProxies = cfg.TrustedProxies
 	handler := server.Handler(server.Deps{App: app, Log: log, Health: health.NewChecker(d, m, Version()), UI: web.Handler()})
 
 	// Either part failing stops the other; both are joined before the
