@@ -151,3 +151,15 @@ func TestSecretOverrides(t *testing.T) {
 		t.Fatalf("empty override: %v", err)
 	}
 }
+
+func TestTrustedProxies(t *testing.T) {
+	for _, raw := range []string{"0.0.0.0/0", "fd00::1/64", "proxy", "10.1.0.1,", "fe80::1%eth0"} {
+		if _, err := LoadFrom(env(map[string]string{"DATABASE_URL": pgURL, "CURATOR_TRUSTED_PROXIES": raw})); err == nil {
+			t.Fatal(raw)
+		}
+	}
+	cfg, err := LoadFrom(env(map[string]string{"DATABASE_URL": pgURL, "CURATOR_TRUSTED_PROXIES": "10.1.0.1, fd00::/64"}))
+	if err != nil || len(cfg.TrustedProxies) != 2 || cfg.TrustedProxies[0].Bits() != 32 {
+		t.Fatal(cfg.TrustedProxies, err)
+	}
+}
