@@ -335,3 +335,37 @@ func TestRootLibraries(t *testing.T) {
 		t.Fatal(entries[0])
 	}
 }
+
+func TestCatalogueIntegrity(t *testing.T) {
+	for _, data := range []string{"null", "{}", "[null]", "[{\"id\":1}", "[{\"id\":1}]{}", "[{\"id\":1},{\"id\":1}]", "[{\"id\":1},]"} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { io.WriteString(w, data) }))
+		rows, err := Inventory(t.Context(), Source{App: "radarr", URL: srv.URL}, "secret")
+		srv.Close()
+		if err == nil || rows != nil {
+			t.Fatalf("accepted %s: %v", data, rows)
+		}
+	}
+}
+
+func TestLargeCatalogue(t *testing.T) {
+	if testing.Short() {
+		t.Skip("streams over 128 MiB")
+	}
+	padding := strings.Repeat("a", 128<<10)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		io.WriteString(w, "[")
+		for i := 1; i <= 1025; i++ {
+			if i > 1 {
+				io.WriteString(w, ",")
+			}
+			fmt.Fprintf(w, `{"id":%d,"overview":"%s","title":"Film %d","hasFile":true}`, i, padding, i)
+		}
+		io.WriteString(w, "]")
+	}))
+	defer srv.Close()
+	rows, err := Inventory(t.Context(), Source{App: "radarr", URL: srv.URL}, "secret")
+	must(t, err)
+	if len(rows) != 1025 || rows[1024].Name != "Film 1025" || rows[0].ExpectedFiles != 1 {
+		t.Fatal("lost catalogue data")
+	}
+}
