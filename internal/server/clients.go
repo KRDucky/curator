@@ -3,6 +3,7 @@ package server
 import (
 	"errors"
 	"github.com/KRDucky/curator/internal/library"
+	"github.com/KRDucky/curator/internal/migrate"
 	"net/http"
 	"os"
 
@@ -42,6 +43,8 @@ func (a *Application) clients(w http.ResponseWriter, r *http.Request) error {
 		dc.Connection
 		Settings      dc.Settings
 		ClearPassword bool
+		Source        migrate.Source
+		Key           string
 	}
 	if !input(w, r, &in) {
 		return nil
@@ -49,6 +52,15 @@ func (a *Application) clients(w http.ResponseWriter, r *http.Request) error {
 	var err error
 	var report *dc.Report
 	switch in.Action {
+	case "drafts":
+		drafts, err := in.Source.ClientDrafts(ctx, in.Key)
+		if err != nil {
+			problem(w, 422, "Could not read download clients. Check the source, address and API key.")
+			return nil
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, 200, map[string]any{"drafts": drafts})
+		return nil
 	case "test", "create":
 		var result dc.Report
 		result, err = svc.Test(ctx, in.Connection, in.Settings)

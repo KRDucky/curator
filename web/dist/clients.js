@@ -24,14 +24,14 @@ $('clients').onclick = async () => {
     $('notice').textContent = [msg,...(warnings || [])].join(' ');
     if (body.action !== 'test') await refresh();
   }
-  function editor(parent,kind,s,c) {
+  function editor(parent,kind,s,c,draft) {
     const qb = kind === 'qbittorrent';
     const name = field('Client name','text');
-    name.input.value = c?.Name || (qb ? 'qBittorrent' : 'SABnzbd');
+    name.input.value = c?.Name || draft?.Name || (qb ? 'qBittorrent' : 'SABnzbd');
     const url = field('Server URL','url',qb ? 'http://qbittorrent:8080' : 'http://sabnzbd:8080');
-    url.input.value = c?.URL || '';
+    url.input.value = c?.URL || draft?.URL || '';
     const user = field('Username','text');
-    user.input.value = c?.Username || '';
+    user.input.value = c?.Username || draft?.Username || '';
     const secret = field(qb ? 'Password' : 'API key','password',c ? 'Leave blank to keep current' : '');
     const clear = field('Remove saved password','checkbox');
     const priority = field('Priority (1–50)','number');
@@ -112,7 +112,37 @@ $('clients').onclick = async () => {
       editor(fields,kind.input.value,data.defaults[kind.input.value]);
     };
     kind.input.onchange();
-    page.append(kind.label,fields);
+    const lookup = element('details');
+    const source = select('Copy settings from',{sonarr:'Sonarr',radarr:'Radarr'},'sonarr');
+    const url = field('Manager URL','url');
+    const key = field('Manager API key','password');
+    const found = element('div',null,'stack');
+    const read = action('Find clients',async () => {
+      found.replaceChildren();
+      const request = {action:'drafts',source:{app:source.input.value,url:url.input.value.trim()},key:key.input.value};
+      key.input.value = '';
+      const {drafts} = await api('clients',request);
+      if (!drafts?.length) found.append(element('p','No supported clients found.'));
+      for (const draft of drafts || []) {
+        const duplicate = (data.clients || []).find(c => c.Kind === draft.Kind && c.URL === draft.URL);
+        const row = element('div',null,'line');
+        row.append(element('b',draft.Name+(draft.Enabled ? '' : ' · Disabled at source')),element('p',draft.URL),
+          element('p',libraries[draft.Library]+' · '+(draft.Category || 'Default category')));
+        if (duplicate) row.append(element('p','Already configured as '+duplicate.Name+'. Review its categories above.'));
+        else row.append(action('Fill new client',() => {
+          kind.input.value = draft.Kind;
+          const settings = structuredClone(data.defaults[draft.Kind]);
+          if (draft.Category) settings.categories[draft.Library] = draft.Category;
+          fields.replaceChildren(element('p','Verify the server address and categories before entering credentials. Pause the old manager before sharing a category.'));
+          editor(fields,draft.Kind,settings,null,draft);
+          fields.scrollIntoView({block:'start'});
+        }));
+        found.append(row);
+      }
+    });
+    source.input.onchange = url.input.oninput = () => { key.input.value = ''; found.replaceChildren(); };
+    lookup.append(element('summary','Copy client settings from Sonarr or Radarr'),element('p','Preview SABnzbd and qBittorrent settings. Enter client credentials separately. Nothing is saved until Test and add succeeds.'),source.label,url.label,key.label,read,found);
+    page.append(lookup,kind.label,fields);
   }
   try { await refresh(); } catch (e) { $('notice').textContent = e.message; }
 };
