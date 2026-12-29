@@ -20,6 +20,7 @@ import (
 )
 
 type Source struct {
+	OnlyPath       string                      `json:",omitempty"`
 	RootLibraries  map[string]metadata.Library `json:",omitempty"`
 	IncludeWanted  bool                        `json:",omitempty"`
 	ImportProfiles bool
