@@ -17,6 +17,8 @@ const (
 	Move     Method = "move"
 )
 
+// A nonempty Method means publication succeeded, even if Put returns a later
+// verification, sync or source removal error. Inspect before retrying.
 type Result struct {
 	Size       int64
 	ModifiedAt time.Time
@@ -24,8 +26,9 @@ type Result struct {
 }
 
 var (
-	ErrExists      = fs.ErrExist
-	ErrCrossDevice = errors.New("source and destination are on different mounts")
+	ErrExists              = fs.ErrExist
+	ErrCrossDevice         = errors.New("source and destination are on different mounts")
+	ErrHardlinkUnavailable = errors.New("cannot hardlink this file here")
 	// ErrSourceLeft means the destination was published. Do not retry the
 	// transfer or roll it back. Check the source separately.
 	ErrSourceLeft = errors.New("destination installed but source not removed")

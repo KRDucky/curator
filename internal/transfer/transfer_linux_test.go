@@ -204,3 +204,38 @@ func TestSourceLeft(t *testing.T) {
 	content(t, src)
 	content(t, filepath.Join(root, "file"))
 }
+
+func TestLinkErrors(t *testing.T) {
+	for _, e := range []error{unix.EXDEV, unix.EPERM, unix.EOPNOTSUPP, unix.ENOSYS, unix.EMLINK} {
+		if err := linkError(e); !errors.Is(err, ErrHardlinkUnavailable) || !errors.Is(err, e) {
+			t.Fatal(err)
+		}
+	}
+	for _, e := range []error{unix.EEXIST, unix.EIO, unix.ENOSPC, nil} {
+		if linkError(e) != e {
+			t.Fatal(e)
+		}
+	}
+}
+
+func TestSharedGroup(t *testing.T) {
+	source := os.Getenv("CURATOR_TEST_SHARED_FILE")
+	if source == "" {
+		t.Skip("requires disposable downloader-owned fixture")
+	}
+	root := filepath.Dir(source)
+	_, err := Put(t.Context(), source, root, "linked", Hardlink)
+	if !errors.Is(err, ErrHardlinkUnavailable) {
+		t.Fatal(err)
+	}
+	result, err := Put(t.Context(), source, root, "moved", Move)
+	must(t, err)
+	data, err := os.ReadFile(filepath.Join(root, "moved"))
+	must(t, err)
+	if string(data) != "sample" || result.Method != Move {
+		t.Fatal(result)
+	}
+	if _, err = os.Stat(source); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal(err)
+	}
+}

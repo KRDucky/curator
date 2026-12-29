@@ -91,7 +91,7 @@ func classify(err error) error {
 }
 
 // Put installs source at root/target. Move uses a hardlink when possible,
-// otherwise copies between mounts. It unlinks only after verifying the
+// otherwise copies when linking is unavailable. It unlinks only after verifying the
 // published file and syncing its directory. Copy never changes the source.
 func Put(ctx context.Context, source, root, target string, method Method) (Result, error) {
 	var result Result
@@ -124,7 +124,7 @@ func Put(ctx context.Context, source, root, target string, method Method) (Resul
 	installed := info
 	if method != Copy {
 		err = publish(file, dst, leaf)
-		if err != nil && (method != Move || !errors.Is(err, ErrCrossDevice)) {
+		if err != nil && (method != Move || !errors.Is(err, ErrHardlinkUnavailable)) {
 			return result, err
 		}
 	}
@@ -163,7 +163,15 @@ func publish(file, dst *os.File, name string) error {
 	err := unix.Linkat(unix.AT_FDCWD, proc(file), fd(dst), name, unix.AT_SYMLINK_FOLLOW)
 	runtime.KeepAlive(file)
 	runtime.KeepAlive(dst)
-	return classify(err)
+	return linkError(err)
+}
+
+func linkError(err error) error {
+	switch err {
+	case unix.EXDEV, unix.EPERM, unix.EOPNOTSUPP, unix.ENOSYS, unix.EMLINK:
+		return errors.Join(ErrHardlinkUnavailable, classify(err))
+	}
+	return err
 }
 
 type reader struct {
@@ -196,7 +204,11 @@ func copyInto(ctx context.Context, src *os.File, info fs.FileInfo, dst *os.File,
 	}
 	out := os.NewFile(uintptr(n), tmp)
 	defer out.Close()
-	defer unix.Unlinkat(fd(dst), tmp, 0)
+	defer func() {
+		if st, err := out.Stat(); err == nil && verify(dst, tmp, st) == nil {
+			unix.Unlinkat(fd(dst), tmp, 0)
+		}
+	}()
 	if err := unix.Flock(n, unix.LOCK_EX|unix.LOCK_NB); err != nil {
 		return nil, err
 	}
@@ -228,7 +240,15 @@ func copyInto(ctx context.Context, src *os.File, info fs.FileInfo, dst *os.File,
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if err := publish(out, dst, name); err != nil {
+	// Prefer an atomic rename on filesystems that cannot create links.
+	if err := verify(dst, tmp, st); err != nil {
+		return nil, err
+	}
+	err = unix.Renameat2(fd(dst), tmp, fd(dst), name, unix.RENAME_NOREPLACE)
+	if err == unix.EINVAL || err == unix.ENOSYS || err == unix.EOPNOTSUPP || err == unix.EPERM {
+		err = publish(out, dst, name)
+	}
+	if err != nil {
 		return nil, err
 	}
 	return st, nil
