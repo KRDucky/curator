@@ -10,6 +10,7 @@ import (
 
 	"github.com/KRDucky/curator/internal/db/dbtest"
 	"github.com/KRDucky/curator/internal/decision"
+	"github.com/KRDucky/curator/internal/importer"
 	"github.com/KRDucky/curator/internal/search"
 	"github.com/KRDucky/curator/internal/secrets"
 )
@@ -69,5 +70,52 @@ func TestSearchControls(t *testing.T) {
 	}
 	if !strings.Contains(call("", "", 200), "Example") {
 		t.Fatal("missing search history")
+	}
+
+	_, err = d.Bun.ExecContext(t.Context(), `INSERT INTO downloads(id,title_name,library,release_name,protocol,indexer,state,reason,item_id,hash)
+ SELECT gen_random_uuid(),'Example','movies','Release '||i,'usenet','Local','failed','Offline','hidden-id','hidden-hash' FROM generate_series(1,51) i`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := func(params string, want int, more bool) string {
+		t.Helper()
+		var data struct {
+			Downloads []downloadRow
+			More      bool
+		}
+		raw := call("", params, 200)
+		if strings.Contains(raw, "hidden-") || json.Unmarshal([]byte(raw), &data) != nil || len(data.Downloads) != want || data.More != more {
+			t.Fatalf("bad download page for %s", params)
+		}
+		if want == 0 {
+			return ""
+		}
+		return data.Downloads[want-1].ID.String()
+	}
+	cursor := page("?group=attention", 50, true)
+	page("?before="+cursor, 1, false)
+	page("?filter=ReLEase+51", 1, false)
+	page("?group=active", 0, false)
+	page("?filter=%25", 0, false)
+	call("", "?before=no", 400)
+	call("", "?group=bad", 400)
+
+	a.Importer = importer.NewService(importer.Config{DB: d, Downloads: a.Searches.Store()})
+	call(`{"action":"remove"}`, "", 400)
+	for state, op := range map[string]string{"blocked": "retry", "seeding": "importNow"} {
+		id := uuid.New()
+		_, err = d.Bun.ExecContext(t.Context(), `INSERT INTO downloads(id,title_name,library,release_name,protocol,indexer,state,reason,item_id,path)
+ VALUES(?,'Example','movies','Test','torrent','Local',?,'Wait','item','/private/download')`, id, state)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(call("", "?group=active", 200), "/private/download") {
+			t.Fatal("path disclosed")
+		}
+		call(`{"action":"remove","files":true,"download":"`+id.String()+`","confirmTitle":"Wrong"}`, "", 400)
+		body := `{"action":"` + op + `","download":"` + id.String() + `"}`
+		call(body, "", 200)
+		call(body, "", 404)
+		call(`{"action":"remove","download":"`+id.String()+`"}`, "", 404)
 	}
 }

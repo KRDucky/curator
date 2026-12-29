@@ -295,6 +295,17 @@ async function detail(t) {
     panel.append(element('h3','Release tester'),test,decisionHistory(path),element('h3','Files'));
     for (const file of data.files || []) panel.append(element('div', file.Path + (file.Missing ? ' · Missing' : ''),'line'));
     if (!data.files?.length) panel.append(element('p','No files recorded.'));
+    if (data.replaced?.length) {
+      const previous = element('details');
+      previous.append(element('summary','Replaced files'),element('p','The last 100 moves to the recycle folder are listed here. Check the mount before recovering a file.'));
+      for (const old of data.replaced) {
+        const row = element('div',null,'line');
+        row.append(element('b',old.Was),element('p',old.Root+'/'+old.Path),
+          element('small',releaseSize(old.Size)+' · '+new Date(old.CreatedAt).toLocaleString()));
+        previous.append(row);
+      }
+      panel.append(previous);
+    }
     if (data.history?.length) {
       panel.append(element('h3','Recent imported history'));
       for (const e of data.history) panel.append(element('div', new Date(e.OccurredAt).toLocaleDateString() + ' · ' + e.EventType + ' · ' + e.ReleaseName,'line'));

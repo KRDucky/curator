@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/KRDucky/curator/internal/decision"
+	"github.com/KRDucky/curator/internal/downloadclient"
+	"github.com/KRDucky/curator/internal/importer"
 	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/search"
 	"github.com/google/uuid"
@@ -30,6 +32,12 @@ func offerRow(o search.Offer) map[string]any {
 }
 
 type downloadRow struct {
+	CanRetry, InLibrary                                          bool
+	CanRemove                                                    bool
+	TitleID                                                      *uuid.UUID
+	ClientState, Note                                            string
+	Remaining                                                    int64
+	ImportNow                                                    bool
 	ID                                                           uuid.UUID
 	Title, ReleaseName, Protocol, Indexer, Client, State, Reason string
 	Size                                                         int64
@@ -43,7 +51,10 @@ func (a *Application) searches(w http.ResponseWriter, r *http.Request) error {
 	store := svc.Store()
 	fail := func(err error) error {
 		var refused *decision.Refused
+		var clientErr *downloadclient.Error
 		switch {
+		case errors.As(err, &clientErr):
+			problem(w, 422, clientErr.Reason)
 		case errors.As(err, &refused):
 			problem(w, 422, refused.Reason)
 		case errors.Is(err, search.ErrNotFound), errors.Is(err, decision.ErrNotFound), errors.Is(err, library.ErrNoTitle):
@@ -92,23 +103,49 @@ func (a *Application) searches(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		downloads, err := store.Downloads(ctx, uuid.Nil, 200)
-		if err != nil {
+		var rows []downloadRow
+		params := r.URL.Query()
+		q := a.db.Bun.NewSelect().Table("downloads").ColumnExpr("id, title_id, (client_id IS NOT NULL AND item_id <> '') AS can_remove, (path <> '' AND client_state <> 'blocked') AS can_retry, in_library, client_state, remaining, note, import_now, title_name AS title, release_name, protocol, indexer, client, state, reason, size, updated_at").Order("id DESC").Limit(51)
+		if raw := params.Get("before"); raw != "" {
+			cursor, err := uuid.Parse(raw)
+			if err != nil {
+				problem(w, 400, "Invalid download position.")
+				return nil
+			}
+			q = q.Where("id < ?", cursor)
+		}
+		switch params.Get("group") {
+		case "active":
+			q = q.Where("state NOT IN ('failed','removed','imported')")
+		case "attention":
+			q = q.Where("state IN ('failed','unclear','blocked')")
+		case "finished":
+			q = q.Where("state IN ('removed','imported')")
+		case "":
+		default:
+			problem(w, 400, "Choose a download status.")
+			return nil
+		}
+		if term := strings.TrimSpace(params.Get("filter")); term != "" {
+			if len(term) > 1024 {
+				problem(w, 400, "Use a shorter filter.")
+				return nil
+			}
+			q = q.Where("strpos(lower(concat_ws(' ',title_name,release_name,client,state,indexer)),lower(?)) > 0", term)
+		}
+		if err := q.Scan(ctx, &rows); err != nil {
 			return err
 		}
-		rows := make([]downloadRow, 0, len(downloads))
-		for _, d := range downloads {
-			rows = append(rows, downloadRow{d.ID, d.Title, d.ReleaseName, string(d.Protocol), d.Indexer, d.Client, string(d.State), d.Reason, d.Size, d.UpdatedAt})
-		}
-		writeJSON(w, 200, map[string]any{"recent": recent, "downloads": rows, "automatic": on})
+		writeJSON(w, 200, map[string]any{"recent": recent, "downloads": rows[:min(len(rows), 50)], "more": len(rows) > 50, "automatic": on})
 		return nil
 	}
 	var in struct {
-		Action, Reason         string
-		Title, Offer, Download uuid.UUID
-		Episodes               []uuid.UUID
-		Season                 *int
-		Enabled                *bool
+		Files, NeverAgain            bool
+		Action, Reason, ConfirmTitle string
+		Title, Offer, Download       uuid.UUID
+		Episodes                     []uuid.UUID
+		Season                       *int
+		Enabled                      *bool
 	}
 	if !input(w, r, &in) {
 		return nil
@@ -133,6 +170,22 @@ func (a *Application) searches(w http.ResponseWriter, r *http.Request) error {
 		}
 		writeJSON(w, 200, map[string]string{"message": string(d.State) + " · " + d.Client + " " + d.Reason})
 		return nil
+	case in.Action == "remove" && in.Download != uuid.Nil && a.Importer != nil:
+		if in.Files {
+			d, err := store.Download(ctx, in.Download)
+			if err != nil {
+				return fail(err)
+			}
+			if in.ConfirmTitle == "" || in.ConfirmTitle != d.Title {
+				problem(w, 400, "Type the title to confirm file deletion.")
+				return nil
+			}
+		}
+		err = a.Importer.Remove(ctx, in.Download, importer.RemoveOptions{Files: in.Files, NeverAgain: in.NeverAgain})
+	case in.Action == "retry" && in.Download != uuid.Nil && a.Importer != nil:
+		err = a.Importer.Retry(ctx, in.Download)
+	case in.Action == "importNow" && in.Download != uuid.Nil && a.Importer != nil:
+		err = a.Importer.ImportNow(ctx, in.Download)
 	case in.Action == "forget" && in.Download != uuid.Nil:
 		err = store.Forget(ctx, in.Download)
 	case in.Action == "automatic" && in.Enabled != nil:

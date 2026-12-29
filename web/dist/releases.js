@@ -157,34 +157,110 @@ $('downloads').onclick = () => {
   state.setAttribute('role','status');
   const controls = element('div',null,'tools');
   controls.append(action('Refresh downloads',() => refresh()),state);
-  panel.append(controls,automation,recent,filter.label,list);
+  const group = element('select');
+  group.setAttribute('aria-label','Download status');
+  for (const [name,id] of [['All downloads',''],['Active','active'],['Needs attention','attention'],['Imported or removed','finished']]) group.add(new Option(name,id));
+  const more = action('Show older downloads',() => refresh(true));
+  more.hidden = true;
+  panel.append(controls,automation,recent,filter.label,group,list,more);
   $('content').append(panel);
   let downloads = [], generation = 0;
   function render() {
-    const query = filter.input.value.trim().toLowerCase();
-    const items = downloads.filter(d => [d.Title,d.ReleaseName,d.Client,d.State,d.Indexer].join(' ').toLowerCase().includes(query));
     list.replaceChildren();
-    if (!items.length) list.append(element('p',query ? 'No matching downloads.' : 'No downloads yet. Open a title and choose Search releases.'));
-    for (const d of items) {
+    if (!downloads.length) list.append(element('p',filter.input.value || group.value ? 'No matching downloads.' : 'No downloads yet. Open a title and choose Search releases.'));
+    for (const d of downloads) {
       const card = element('section',null,'line stack');
       card.append(element('b',d.Title),element('p',d.ReleaseName),element('small',[d.Protocol,d.Indexer,d.Client,releaseSize(d.Size),new Date(d.UpdatedAt).toLocaleString()].filter(Boolean).join(' · ')),
-        element('p',d.State + (d.Reason ? ' · '+d.Reason : ''),['failed','unclear'].includes(d.State) ? 'bad' : ''));
-      if (d.State === 'unclear') card.append(element('p','Check the client before sending another copy. It may already have this release.'));
-      if (['downloading','unclear'].includes(d.State)) card.append(action('Stop following',async () => {
-        if (!confirm('Stop following '+d.ReleaseName+' in Curator? The client will continue downloading it. A new search could send another copy.')) return;
-        await api('searches',{action:'forget',download:d.ID});
+        element('p',d.State + (d.Reason ? ' · '+d.Reason : ''),['blocked','failed','unclear'].includes(d.State) ? 'bad' : ''));
+      if (d.State === 'downloading' && d.ClientState) {
+        const line = element('div',null,'tools');
+        if (d.Size > 0 && d.Remaining > 0 && d.Remaining <= d.Size) {
+          const meter = element('progress');
+          meter.max = d.Size;
+          meter.value = d.Size - d.Remaining;
+          meter.setAttribute('aria-label','Download progress for '+d.ReleaseName);
+          line.append(meter,element('small',Math.floor(100 * meter.value / meter.max)+'% · '+releaseSize(d.Remaining)+' left'));
+        }
+        if (d.ClientState !== d.State) line.append(element('small',d.ClientState));
+        card.append(line);
+      }
+      if (d.Note) card.append(element('p',d.Note));
+      if (d.TitleID) card.append(action('View title',() => detail({ID:d.TitleID,Name:d.Title})));
+      async function change(action,options = {}) {
+        await api('searches',{action,download:d.ID,...options});
         await refresh();
+      }
+      if (d.InLibrary) card.append(element('p','Recorded in the library.','good'));
+      if (d.State === 'blocked' && d.CanRetry) card.append(action('Retry import',() => change('retry')));
+      if (d.State === 'seeding' && !d.ImportNow) card.append(action(d.InLibrary ? 'Stop seeding' : 'Import now',async () => {
+        const effect = d.InLibrary ? '' : ' and move the files into the library';
+        if (confirm('Stop seeding '+d.ReleaseName+effect+' now? Check any tracker requirements first.')) await change('importNow');
+      }));
+      if (['downloading','seeding','blocked'].includes(d.State) && d.CanRemove) {
+        const remove = element('details');
+        const files = field('Delete the client’s downloaded files','checkbox');
+        const block = field('Never grab this release again','checkbox');
+        remove.append(element('summary','Remove from client'),files.label,block.label,
+          action('Remove download',async () => {
+            const options = {files:files.input.checked,neverAgain:block.input.checked};
+            const effect = options.files ? 'Delete its downloaded files. This cannot be undone.' : 'Keep its downloaded files.';
+            const question = 'Remove '+d.ReleaseName+' from '+d.Client+'? '+effect+(options.neverAgain ? ' Block future grabs of this release.' : '');
+            if (options.files) {
+              const typed = prompt(question+' Reported size · '+releaseSize(d.Size)+'. Type the title to confirm.\n'+d.Title);
+              if (typed === null) return;
+              if (!typed || typed !== d.Title) throw new Error('Title did not match. Nothing was removed.');
+              options.confirmTitle = typed;
+            } else if (!confirm(question)) return;
+            await change('remove',options);
+          }));
+        card.append(remove);
+      }
+      if (d.State === 'blocked' && !d.CanRetry) card.append(element('p','Check the client and folder mappings. Curator will check again automatically.'));
+      if (d.State === 'unclear') card.append(element('p','Check the client before sending another copy. It may already have this release.'));
+      if (['downloading','unclear','blocked','seeding'].includes(d.State)) card.append(action('Stop following',async () => {
+        if (!confirm('Stop following '+d.ReleaseName+' in Curator? This leaves the client and its files alone. A new search could send another copy.')) return;
+        await change('forget');
       }));
       list.append(card);
     }
   }
-  filter.input.oninput = render;
-  async function refresh() {
+  let timer, poll;
+  function watch() {
+    clearTimeout(poll);
+    poll = setTimeout(() => {
+      if (!panel.isConnected) return;
+      if (document.hidden || panel.querySelector('details[open],button:disabled') || list.contains(document.activeElement)) {
+        watch();
+        return;
+      }
+      refresh(false,true);
+    },15000);
+  }
+  dialog.addEventListener('close',() => { clearTimeout(timer); clearTimeout(poll); },{once:true});
+  filter.input.oninput = () => {
+    clearTimeout(timer);
+    clearTimeout(poll);
+    generation++;
+    more.hidden = true;
+    timer = setTimeout(() => refresh(),250);
+  };
+  group.onchange = () => refresh();
+  async function refresh(append = false,quiet = false) {
+    clearTimeout(poll);
+    clearTimeout(timer);
+    if (!panel.isConnected) return;
+    if (!quiet) more.hidden = true;
+    const params = new URLSearchParams({group:group.value,filter:filter.input.value.trim()});
+    if (append && downloads.length) params.set('before',downloads.at(-1).ID);
     const seq = ++generation;
-    state.textContent = 'Checking downloads…';
+    if (!quiet) state.textContent = 'Checking downloads…';
     try {
-      const data = await api('searches');
+      const data = await api('searches?' + params);
       if (!panel.isConnected || seq !== generation) return;
+      if (quiet && (panel.querySelector('details[open],button:disabled') || list.contains(document.activeElement))) {
+        watch();
+        return;
+      }
       const on = data.automatic;
       automation.replaceChildren(element('p',on ? 'Automatic searches enabled' : 'Automatic searches off'),
         action(on ? 'Disable automatic searches' : 'Enable automatic searches',async () => {
@@ -199,9 +275,11 @@ $('downloads').onclick = () => {
           () => releaseSearch({ID:run.TitleID,Name:run.Name,Kind:run.Kind},{id:run.ID,episodes:run.Want?.length ? run.Want : undefined,season:run.Season})));
       }
       if (!data.recent?.length) recent.append(element('p','No searches yet.'));
-      downloads = data.downloads || [];
-      state.textContent = downloads.length === 200 ? 'Latest 200 downloads' : downloads.length + (downloads.length === 1 ? ' download' : ' downloads');
+      downloads = (append ? downloads : []).concat(data.downloads || []);
+      more.hidden = !data.more;
+      state.textContent = downloads.length + (downloads.length === 1 ? ' download' : ' downloads') + (data.more ? ' shown' : '');
       render();
+      if (!append && downloads.some(d => ['sending','downloading','importing','seeding','blocked'].includes(d.State))) watch();
     } catch (e) {
       if (seq === generation) state.textContent = e.message;
     }

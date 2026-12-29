@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -253,7 +254,15 @@ func (a *Application) detail(w http.ResponseWriter, r *http.Request) error {
 	if err != nil && !errors.Is(err, profile.ErrNotFound) {
 		return err
 	}
-	writeJSON(w, 200, map[string]any{"title": t, "files": files, "history": history, "profiles": names, "profile": current.ID, "assigned": by})
+	var replaced []struct {
+		Root, Was, Path string
+		Size            int64
+		CreatedAt       time.Time
+	}
+	if err := a.db.Bun.NewSelect().Table("recycled_files").Column("root", "was", "path", "size", "created_at").Where("title_id=? AND moved", t.ID).Order("id DESC").Limit(100).Scan(ctx, &replaced); err != nil {
+		return err
+	}
+	writeJSON(w, 200, map[string]any{"title": t, "files": files, "replaced": replaced, "history": history, "profiles": names, "profile": current.ID, "assigned": by})
 	return nil
 }
 
