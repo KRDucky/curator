@@ -67,19 +67,34 @@ $('clients').onclick = async () => {
       const to = field('Curator folder','text','/data/downloads');
       from.input.value = m.remote || '';
       to.input.value = m.local || '';
-      row.append(from.label,to.label,action('Remove mapping',() => row.remove()));
+      const buttons = element('div',null,'stack');
+      buttons.append(action('Use same path',() => {
+        const path = from.input.value.trim();
+        if (!path.startsWith('/') || path === '/') {
+          from.input.focus();
+          throw new Error('Enter a dedicated absolute client folder such as /data/downloads.');
+        }
+        to.input.value = path;
+        to.input.focus();
+        $('notice').textContent = 'Check that Curator can see this download folder.';
+      }),action('Remove mapping',() => row.remove()));
+      row.append(from.label,to.label,buttons);
       maps.append(row);
     }
     for (const m of s.mappings || []) mapping(m);
-    parent.append(element('h3','Path mappings'),element('p','Only needed when the same folder has different paths in each container.'),maps,action('Add mapping',() => mapping()));
+    if (!maps.children.length) mapping();
+    parent.append(element('h3','Path mappings'),element('p','Map a dedicated download folder before sending releases. Use the same path if both apps see it there. Leave library folders outside this mapping.'),maps,action('Add mapping',() => mapping()));
     const send = op => {
       if (clear.input.checked && secret.input.value) throw new Error('Choose a new password or remove the old one.');
       const settings = {priority:Number(priority.input.value),import:method.input.value,
         categories:Object.fromEntries(categories.map(([key,input]) => [key,input.value])),
         mappings:[...maps.children].map(row => {
           const [remote,local] = [...row.querySelectorAll('input')].map(el => el.value.trim());
+          if (!remote && !local) return null;
+          if (!remote || !local) throw new Error('Complete both sides of each mapping or remove the row.');
           return {remote,local};
-        })};
+        }).filter(Boolean)};
+      if (op !== 'test' && !settings.mappings.length) throw new Error('Add a download folder mapping first. Use Test connection to check the client without saving.');
       if (qb) Object.assign(settings,{stop_when:stop.input.value,ratio:Number(ratio.input.value),seed_minutes:Number(minutes.input.value)});
       return submit({action:op,kind,id:c?.ID,name:name.input.value.trim(),url:url.input.value.trim(),
         username:user.input.value,password:secret.input.value,clearPassword:clear.input.checked,settings});
@@ -93,7 +108,7 @@ $('clients').onclick = async () => {
     for (const c of data.clients) {
       const box = element('details');
       const fields = element('div',null,'stack');
-      box.append(element('summary',c.Name + ' · ' + c.Status.replaceAll('_',' ')),fields);
+      box.append(element('summary',c.Name + ' · ' + c.Status.replaceAll('_',' ') + (c.Settings.mappings?.length ? '' : ' · Add a folder mapping')),fields);
       if (c.Reason) fields.append(element('p',c.Reason));
       const send = op => submit({action:op,id:c.ID});
       const paused = c.Status === 'paused';

@@ -38,7 +38,9 @@ func TestCutover(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = a.Clients.Store().Create(ctx, dc.New{Name: "Client", Kind: dc.SABnzbd, URL: "http://sab.invalid", Password: "secret-value", Settings: dc.DefaultSettings(dc.SABnzbd)})
+	mapped := dc.DefaultSettings(dc.SABnzbd)
+	mapped.Mappings = []dc.Mapping{{Remote: "/downloads", Local: "/downloads"}}
+	_, err = a.Clients.Store().Create(ctx, dc.New{Name: "Client", Kind: dc.SABnzbd, URL: "http://sab.invalid", Password: "secret-value", Settings: mapped})
 	if err != nil {
 		t.Fatal(err)
 	}

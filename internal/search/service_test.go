@@ -191,7 +191,9 @@ func newWorld(t *testing.T) *world {
 	w.ix, err = ixs.Create(w.ctx, indexer.New{Name: "Site", Protocol: profile.Usenet, URL: w.site.URL + "/api", Key: siteKey, Settings: indexer.DefaultSettings()})
 	w.must(err)
 	clients := downloadclient.NewStore(d, keys)
-	c, err := clients.Create(w.ctx, downloadclient.New{Kind: downloadclient.SABnzbd, Name: "Sab", URL: w.sab.URL, Password: sabKey, Settings: downloadclient.DefaultSettings(downloadclient.SABnzbd)})
+	mapped := downloadclient.DefaultSettings(downloadclient.SABnzbd)
+	mapped.Mappings = []downloadclient.Mapping{{Remote: "/downloads", Local: "/downloads"}}
+	c, err := clients.Create(w.ctx, downloadclient.New{Kind: downloadclient.SABnzbd, Name: "Sab", URL: w.sab.URL, Password: sabKey, Settings: mapped})
 	w.must(err)
 	w.sabID = c.ID
 

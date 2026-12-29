@@ -56,7 +56,7 @@ func (a *Application) cutover(w http.ResponseWriter, r *http.Request) error {
 			}
 			for _, feed := range feeds {
 				for _, client := range clients {
-					if client.Status == dc.Healthy && client.Kind.Protocol() == feed.Protocol && client.Settings.Categories[row.Library] != "" && !slices.Contains(*dst, feed.Protocol) {
+					if len(client.Settings.Mappings) > 0 && client.Status == dc.Healthy && client.Kind.Protocol() == feed.Protocol && client.Settings.Categories[row.Library] != "" && !slices.Contains(*dst, feed.Protocol) {
 						*dst = append(*dst, feed.Protocol)
 					}
 				}
