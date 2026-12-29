@@ -614,6 +614,9 @@ func (s *Service) fill(ctx context.Context, title uuid.UUID, cs []candidate, n n
 // shorter limits.
 const sendTime = 3 * time.Minute
 
+// clientRetry is how soon a release is tried again that no client could take.
+const clientRetry = 10 * time.Minute
+
 // grab takes one release: it fetches the file, claims the episodes, and sends
 // it. A download that failed comes back without an error, with its reason.
 func (s *Service) grab(ctx context.Context, c candidate) (Download, error) {
@@ -623,6 +626,12 @@ func (s *Service) grab(ctx context.Context, c candidate) (Download, error) {
 	}
 	if by := holds(on, c.episodes()); by != nil {
 		return Download{}, &Taken{*by} // before a grab is spent on it
+	}
+	var none *downloadclient.NoClient
+	if err := s.clients.Ready(ctx, c.Library, c.Release.Protocol); errors.As(err, &none) {
+		return Download{}, &later{"It can't be downloaded: " + none.Error(), s.store.now().Add(clientRetry)}
+	} else if err != nil {
+		return Download{}, err
 	}
 	f, err := s.indexers.Download(ctx, c.indexer, c.link)
 	if err != nil {
@@ -652,7 +661,6 @@ func (s *Service) grab(ctx context.Context, c candidate) (Download, error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sendTime)
 	defer cancel()
 	sent, err := s.clients.Add(ctx, c.Library, c.Release.Protocol, downloadclient.Release{Name: c.Release.Name, Data: f.Data, Magnet: f.Magnet})
-	var none *downloadclient.NoClient
 	var e *downloadclient.Error
 	var wait error
 	switch {
@@ -663,7 +671,7 @@ func (s *Service) grab(ctx context.Context, c candidate) (Download, error) {
 		}
 	case errors.As(err, &none):
 		d.State, d.Reason = DownloadFailed, none.Error()
-		wait = &later{none.Error(), s.store.now().Add(10 * time.Minute)}
+		wait = &later{none.Error(), s.store.now().Add(clientRetry)}
 	case errors.As(err, &e) && e.Kind == downloadclient.Rejected:
 		d.State, d.Reason, d.NeverAgain, d.Client = DownloadFailed, e.Error(), true, e.Client
 	case errors.As(err, &e):

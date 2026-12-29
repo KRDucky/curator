@@ -128,12 +128,44 @@ func (s *Service) Add(ctx context.Context, lib metadata.Library, p profile.Proto
 	if err := r.check(p); err != nil {
 		return Sent{}, &Error{Client: "Curator", Kind: Rejected, Reason: err.Error()}
 	}
+	var out Sent
+	skipped, err := s.first(ctx, lib, p, func(c Client, a api, category string) error {
+		added, err := a.add(ctx, r, category, c.Settings.Import != Copy)
+		if err != nil {
+			return s.note(ctx, c, err)
+		}
+		// It's on its way, whether or not that can be recorded.
+		if err := s.note(ctx, c, nil); err != nil {
+			s.log.Error("could not record that the download client is up", "client", c.Name, "error", err)
+		}
+		s.log.Info("release sent to download client", "client", c.Name, "release", clean(r.Name), "id", added.ID, "existed", added.Existed)
+		out = Sent{Client: c.ID, Name: c.Name, Added: added}
+		return nil
+	})
+	if err != nil {
+		return Sent{}, err
+	}
+	out.Skipped = skipped
+	return out, nil
+}
+
+// Ready checks that a client can take the library's releases now, before a
+// release is fetched for it. *NoClient if there is none.
+func (s *Service) Ready(ctx context.Context, lib metadata.Library, p profile.Protocol) error {
+	_, err := s.first(ctx, lib, p, func(Client, api, string) error { return nil })
+	return err
+}
+
+// first uses the first client of a protocol that is up and has the library's
+// category. The next one's turn comes only if use failed before anything was
+// sent. It returns the clients that were passed over, and why.
+func (s *Service) first(ctx context.Context, lib metadata.Library, p profile.Protocol, use func(c Client, a api, category string) error) ([]string, error) {
 	if !slices.Contains(metadata.Libraries, lib) {
-		return Sent{}, refuse("unknown library %q", clean(string(lib)))
+		return nil, refuse("unknown library %q", clean(string(lib)))
 	}
 	all, err := s.store.List(ctx)
 	if err != nil {
-		return Sent{}, err
+		return nil, err
 	}
 	var skipped []string
 	for _, l := range all {
@@ -160,24 +192,17 @@ func (s *Service) Add(ctx context.Context, lib metadata.Library, p profile.Proto
 			continue
 		}
 		if err != nil {
-			return Sent{}, err
+			return nil, err
 		}
-		added, err := a.add(ctx, r, category, c.Settings.Import != Copy)
-		if err == nil {
-			// It's on its way, whether or not that can be recorded.
-			if err := s.note(ctx, c, nil); err != nil {
-				s.log.Error("could not record that the download client is up", "client", c.Name, "error", err)
-			}
-		} else if err = s.note(ctx, c, err); errors.As(err, &e) && e.before {
+		if err := use(c, a, category); errors.As(err, &e) && e.before {
 			skipped = append(skipped, e.Error())
 			continue
 		} else if err != nil {
-			return Sent{}, err
+			return nil, err
 		}
-		s.log.Info("release sent to download client", "client", c.Name, "release", clean(r.Name), "id", added.ID, "existed", added.Existed)
-		return Sent{Client: c.ID, Name: c.Name, Added: added, Skipped: skipped}, nil
+		return skipped, nil
 	}
-	return Sent{}, &NoClient{Protocol: p, Reasons: skipped}
+	return nil, &NoClient{Protocol: p, Reasons: skipped}
 }
 
 // Items returns those of the downloads that the client has, by ID. One that
