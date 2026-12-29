@@ -123,6 +123,16 @@ $('addTitle').onclick = async () => {
   };
 };
 
+// Providers without airtimes use midnight UTC. Preserve that calendar day
+// even west of UTC. The stored value cannot distinguish exact midnight.
+function airingDate(value) {
+  const stamp = new Date(value);
+  const dateOnly = stamp.toISOString().endsWith('T00:00:00.000Z');
+  const day = dateOnly ? new Date(stamp.getUTCFullYear(),stamp.getUTCMonth(),stamp.getUTCDate()) : stamp;
+  const clock = dateOnly ? '' : day.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}) + ' · ';
+  return {day,clock};
+}
+
 function titleActions(panel,title,path) {
   const group = element('div',null,'bar');
   const episodes = element('section');
@@ -144,7 +154,7 @@ function titleActions(panel,title,path) {
       const line = element('div',null,'line bar');
       line.append(element('span',ep.Number + ' · ' + (ep.Name || 'Episode')));
       if (!data.linked?.[ep.ID]) {
-        const date = ep.Aired && !ep.Aired.startsWith('0001-') ? new Date(ep.Aired) : null;
+        const date = ep.Aired && !ep.Aired.startsWith('0001-') ? airingDate(ep.Aired).day : null;
         line.append(element('small',(date ? date.toLocaleDateString() + ' · ' : '') +
           (data.present[ep.ID] ? 'On disk' : date && date > new Date() ? 'Upcoming' : 'No file')));
       }
@@ -320,15 +330,16 @@ $('agenda').onclick = () => {
         list.append(nav);
       }
       let last;
-      for (const row of rows) {
-        const when = new Date(row.Aired);
+      const dates = rows.map(row => ({row,...airingDate(row.Aired)}));
+      const direction = view.value === 'upcoming' ? 1 : -1;
+      dates.sort((a,b) => direction * (a.day - b.day));
+      for (const {row,day:when,clock} of dates) {
         const day = when.toLocaleDateString(undefined,{dateStyle:'full'});
         if (last !== day) list.append(element('h3',day));
         last = day;
         const entry = element('div',null,'line');
-        const clock = when.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
         const code = 'S'+String(row.Season).padStart(2,'0')+'E'+String(row.Number).padStart(2,'0');
-        entry.append(element('small',clock+' · '+libraries[row.Library]+' · '+(row.Present ? 'On disk' : 'No file')),
+        entry.append(element('small',clock+libraries[row.Library]+' · '+(row.Present ? 'On disk' : 'No file')),
           action(row.Name,() => detail(row)),element('p',code+' '+row.Episode));
         list.append(entry);
       }
