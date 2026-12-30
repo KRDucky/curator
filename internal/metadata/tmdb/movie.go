@@ -9,6 +9,8 @@ import (
 )
 
 type movieAnswer struct {
+	Credits             credits  `json:"credits"`
+	Rating              float64  `json:"vote_average"`
 	ID                  int64    `json:"id"`
 	IMDbID              string   `json:"imdb_id"`
 	Title               string   `json:"title"`
@@ -138,5 +140,6 @@ func (c *Client) Movie(ctx context.Context, id string) (*metadata.Title, error) 
 			t.Certifications = append(t.Certifications, *cert)
 		}
 	}
+	a.Credits.apply(&t, a.Rating)
 	return &t, nil
 }
