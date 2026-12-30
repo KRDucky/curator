@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/decision"
@@ -43,6 +44,8 @@ type Config struct {
 	Library   *library.Store
 	// Imported is told of each title that got files; may be nil.
 	Imported func(ctx context.Context, title uuid.UUID)
+	// Notify queues targeted media refreshes and webhooks for a recorded download.
+	Notify func(ctx context.Context, tx bun.Tx, title, download uuid.UUID) error
 	// Failed is told once of each download that failed; may be nil.
 	Failed func(ctx context.Context, d search.Download) error
 	Now    func() time.Time
@@ -57,6 +60,7 @@ type Service struct {
 	decisions *decision.Service
 	library   *library.Store
 	imported  func(ctx context.Context, title uuid.UUID)
+	notify    func(ctx context.Context, tx bun.Tx, title, download uuid.UUID) error
 	failed    func(ctx context.Context, d search.Download) error
 	now       func() time.Time
 	log       *slog.Logger
@@ -64,7 +68,7 @@ type Service struct {
 
 // NewService returns a Service.
 func NewService(c Config) *Service {
-	s := &Service{db: c.DB, downloads: c.Downloads, clients: c.Clients, decisions: c.Decisions, library: c.Library, imported: c.Imported, failed: c.Failed, now: c.Now, log: c.Log}
+	s := &Service{db: c.DB, downloads: c.Downloads, clients: c.Clients, decisions: c.Decisions, library: c.Library, imported: c.Imported, notify: c.Notify, failed: c.Failed, now: c.Now, log: c.Log}
 	if s.now == nil {
 		s.now = time.Now
 	}

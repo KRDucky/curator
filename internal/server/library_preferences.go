@@ -42,6 +42,9 @@ func (a *Application) libraryPreferences(w http.ResponseWriter, r *http.Request)
 			if err := m.SetPriority(ctx, pr); err != nil {
 				return err
 			}
+		case in.NFO == nil:
+			problem(w, 422, "Choose a provider priority or NFO settings.")
+			return nil
 		default:
 			problem(w, 422, "Send either provider priority or NFO settings in one request, never both.")
 			return nil
