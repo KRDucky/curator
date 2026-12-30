@@ -297,6 +297,11 @@ function mediaFileRow(file) {
       ])
     )
   );
+  if (!file.Missing && file.ProbeError) {
+    const retry = file.ProbeNeeded ? 'Curator will retry automatically.' : 'Curator will retry when the file changes.';
+    row.append(element('p', file.ProbeError + ' · ' + retry));
+    return row;
+  }
   if (file.Missing || file.ProbeNeeded || !file.Probe) return row;
   const { container, duration, video, audio, subtitles } = file.Probe;
   const tracks = element('details');

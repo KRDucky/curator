@@ -1,0 +1,39 @@
+# Beta integration contracts
+
+## Deployment
+
+Apply the migration inventory changes (00023) before service access (00024) and the NZBGet client constraint (00025) after it. The working checkouts are separate. Never point an isolated candidate with a missing migration at a production database. Preserve the existing configuration directory and its encryption key across upgrades. Back up the database and configuration together.
+
+The picker lists only container paths below `CURATOR_BROWSE_ROOTS`. The default is `/data`. Use a colon-separated list of absolute mount paths, for example `/media/tv:/media/movies:/incoming`. An explicitly empty value disables listing. Recreate the container after changing mounts or environment. Limit the list to media mounts. Never expose secrets under those mounts. The picker performs no move, copy, directory creation or delete. The actual operations enforce their own policies.
+
+## Service access
+
+In **Settings → API access**, issue one key per service. Record the one-time value immediately. Rotation and revocation invalidate the previous key. Service keys do not authorize browser sessions or administrative endpoints. The audit view shows the last 100 events from seven days. Cleanup is incremental.
+
+| Consumer | Configuration | Tested boundary |
+| --- | --- | --- |
+| Bazarr | Host and port reachable from Bazarr, base path `/sonarr` or `/radarr`, appropriate read-only key | Connection and parsing of synthetic TV, episode and movie files. No subtitle mutation |
+| Seerr | Same paths, request permission enabled, configured root, immediate search off, no tags | Real client status, roots, profiles, tags, existing titles, new monitored movie and one selected TV season with cached provider responses |
+| Jellyseerr and Overseerr | Use the corresponding app paths and request settings above | Compatibility target only. The individual legacy builds have not been run |
+| Prowlarr | Existing dedicated Indexers integration | Separate credential and authorization path |
+| Notifiarr | Use a private webhook URL from the service for the corresponding library | Import payload contract tested locally. No hosted delivery or monitoring guarantee |
+
+Send `X-Api-Key` over HTTPS or a trusted private network. Seerr 3.5.2 uses the `apikey` query parameter, accepted only on request-enabled keys. Avoid recording full query strings at proxies and in client diagnostics. Do not pass both forms. The stored digest cannot be used to reveal the original value.
+
+The v3 bases are `/sonarr/api/v3` and `/radarr/api/v3`. Status reports a protocol version. The response identifies Curator.
+
+- Both accept GET for `system/status`, `rootfolder`, `qualityprofile` and `tag` (empty until tags exist).
+- TV supports GET `series`, optional `tvdbId`, `episode?seriesId=` and `episodefile?seriesId=`. Movies support GET `movie`, optional `tmdbId`, and `moviefile?movieId=`. Numeric IDs after a slash select individual records.
+- Request-enabled keys support GET `series/lookup?term=tvdb:123` and `movie/lookup?term=tmdb:123` plus POST to the relevant collection with the provider ID and an existing `rootFolderPath`. The server derives the folder. A nonzero `qualityProfileId` must belong to the app. Optional season selections control tracking.
+- Unsupported operations include existing-title updates, tags on requests, immediate searches, command execution, queue and history APIs. The title, profile and episode selection commit together. Newly discovered episodes respect the requested seasons until the user changes the track-new setting. After a network failure check the shelf before retrying.
+
+## Outbound connections
+
+Connections store credentials and URLs encrypted with the configuration key. The list contains health and display fields only. Redirects are refused. A connection maps one local root and one corresponding server folder. Use separate entries for distinct library mappings. Test before enabling. Media tests query server identity or section availability. Notification tests send a message.
+
+- Jellyfin and Emby receive a mapped title path via [Library/Media/Updated](https://dev.emby.media/reference/RestAPI/LibraryService/postLibraryMediaUpdated.html). Jellyfin 10.11.5 accepted the test and update. The collection test separately verified membership with two synthetic video files in a disposable library.
+- [Plex](https://developer.plex.tv/pms/) uses a section ID and a path-limited refresh. [Kodi](https://kodi.wiki/view/JSON-RPC_API/v13.5) uses JSON-RPC Ping and VideoLibrary.Scan with a directory. Local HTTP tests cover request shape only.
+- Jellyfin movie details can add one movie to an existing collection. The [Jellyfin 10.11.5 items controller](https://github.com/jellyfin/jellyfin/blob/v10.11.5/Jellyfin.Api/Controllers/ItemsController.cs) does not provide the requested provider-ID filter. Curator reads movie and box-set pages in batches of 200 for this explicit action. Large libraries may take longer. Both TMDB IDs must match uniquely and the mapped movie directory must agree. Confirmation rechecks the targets. Curator never creates, renames or removes a collection through this action. Automatic collection synchronization and Plex collection writes remain pending.
+- Discord uses an HTTPS webhook with mentions disabled. ntfy uses a topic URL. Generic webhooks accept an optional bearer token and a URL without query parameters. Treat webhook paths as secrets. For Notifiarr, consult its [Sonarr](https://notifiarr.wiki/pages/integrations/sonarr/) and [Radarr](https://notifiarr.wiki/pages/integrations/radarr/) integration guides. Curator currently emits a subset for tests, recorded downloads and source-change renames. It does not emit grab, failure or health events.
+
+Import and replacement notifications are queued after the import is recorded. A folder change through the source picker queues a rename notification. Each job allows four attempts, skips disabled or removed connections and never falls back to a full scan. The import marker and delivery jobs now commit together. Unreadable stored credentials, missing video records and out-of-scope roots appear in connection health and do not block imports. A lost HTTP response can cause a duplicate. The M7, manual import and deletion backends still need corresponding post-success hooks.

@@ -15,9 +15,13 @@ module.exports = async function pendingContracts(p) {
         subtitles: [{ language: 'eng', forced: true }]
       }
     };
-    return [mediaFileRow(file).textContent, mediaFileRow({ ...file, ProbeNeeded: true }).textContent];
+    return [mediaFileRow(file).textContent, mediaFileRow({ ...file, ProbeNeeded: true }).textContent,
+      mediaFileRow({ ...file, ProbeError: 'Damaged' }).textContent,
+      mediaFileRow({ ...file, ProbeError: 'Busy', ProbeNeeded: true }).textContent];
   });
   assert.match(probeChecks[0], /hevc.*3840 × 2160.*DV HDR10.*1 min 31 s.*jpn.*eac3.*5.1.*eng.*Forced/);
+  assert.match(probeChecks[2], /Damaged.*when the file changes/);
+  assert.match(probeChecks[3], /Busy.*automatically/);
   assert(!probeChecks[1].includes('hevc'));
   await p.route('**/api/v1/features', (r) => r.fulfill({ json: { naming: true, 'manual-import': true } }));
   let applied;
