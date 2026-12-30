@@ -71,11 +71,12 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 	// Refresh the selected ID's mapping, including anime lists that may have
 	// arrived after adoption. Never search by name or use a different item.
 	item, _, err := s.meta.Get(ctx, t.Kind, t.Source())
-	if err != nil && ctx.Err() == nil && s.items != nil {
-		item, err = s.items.Get(ctx, t.ItemID)
-	}
 	if err != nil {
-		return out, err
+		if ctx.Err() != nil {
+			return out, ctx.Err()
+		}
+		out.Notes = append(out.Notes, "Could not refresh the title’s provider links. Check access to "+t.SourceProvider.Name()+" and try again.")
+		return out, nil
 	}
 	if item.ID != t.ItemID || !item.Has(t.Source()) {
 		return out, refuse("The provider links changed. Reopen the title and check its metadata source.")
@@ -93,6 +94,8 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 			continue
 		}
 		id := metadata.ID{Provider: provider, Value: value}
+		// PreviewSource resolves the alternative ID, checks the same item and
+		// corroborates one-to-one providers again before exposing a plan.
 		plan, err := s.PreviewSource(ctx, t.ID, id, "")
 		if err != nil {
 			if ctx.Err() != nil {
@@ -105,6 +108,6 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 		out.Count = len(plan.incoming)
 		return out, nil
 	}
-	out.Notes = append(out.Notes, "No usable linked episode listing. Check TVDB or TMDB access, library provider order and the title’s verified IDs.")
+	out.Notes = append(out.Notes, "No usable linked episode listing. Check TVDB or TMDB access, library provider order and the title’s linked IDs.")
 	return out, nil
 }
