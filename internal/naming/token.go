@@ -203,6 +203,7 @@ var tokens = func() (all []known) {
 	add(inMovies, "{Movie CollectionThe}", "The collection with the article at the end")
 	add(inMovies, "{Movie CleanCollectionThe}", "The same without punctuation")
 	add(inMovies, "{Release Year}", "The year it came out")
+	add(inTitles, "{Source Id}", "The ID at the provider its metadata comes from, such as tvdbid-123456")
 	add(inTitles, "{TvdbId}", "The TVDB ID")
 	add(inTitles, "{TmdbId}", "The TMDB ID")
 	add(inTitles, "{ImdbId}", "The IMDb ID")

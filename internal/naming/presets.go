@@ -18,7 +18,12 @@ var (
 // Preset is a set of formats to start from. Movies have no season folders.
 type Preset struct{ Name, Folder, Season, Specials, File string }
 
-// Presets lists the presets for a library, the guide's first.
+// sourceTag is the tag of the provider that a title's metadata comes from:
+// [tvdbid-123456].
+const sourceTag = " {[Source Id]}"
+
+// Presets lists the presets for a library. The first is the default: the
+// guide's, with tagged folders (Ian, 2026-12-30).
 func Presets(lib metadata.Library) (out []Preset) {
 	type choice struct{ name, folder, file string }
 	if lib.Kind() == metadata.Movie {
@@ -28,6 +33,7 @@ func Presets(lib metadata.Library) (out []Preset) {
 		if lib.Anime() {
 			anime = "anime-"
 		}
+		out = append(out, Preset{Name: "TRaSH with tagged folders", Folder: g.Folder["default"] + sourceTag, File: g.File["standard"]})
 		for _, c := range []choice{
 			{"TRaSH", "default", "standard"},
 			{"TRaSH for Plex", "plex-tmdb", "plex-" + anime + "tmdb"},
@@ -53,6 +59,7 @@ func Presets(lib metadata.Library) (out []Preset) {
 		file = g.Episodes["anime"]["default"]
 	}
 	season := g.Season["default"]
+	out = append(out, Preset{"TRaSH with tagged folders", g.Series["default"] + sourceTag, season, season, file})
 	for _, c := range []choice{
 		{"TRaSH", "default", file},
 		{"TRaSH for Plex", "plex-tvdb", file},

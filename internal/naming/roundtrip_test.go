@@ -25,7 +25,7 @@ func TestPresetsReadBack(t *testing.T) {
 				continue // the name isn't Curator's
 			}
 			for _, group := range []string{"Group", ""} {
-				f := naming.File{Title: naming.Title{Name: "Frieren: Beyond Journey's End", Year: 2023, Movie: movie, Anime: lib.Anime(), IDs: ids}, Quality: "WEBDL-1080p", Version: 1, Group: group, Release: "x", Media: media, Ext: ".mkv"}
+				f := naming.File{Title: naming.Title{Name: "Frieren: Beyond Journey's End", Year: 2023, Movie: movie, Anime: lib.Anime(), IDs: ids, Source: metadata.TMDB}, Quality: "WEBDL-1080p", Version: 1, Group: group, Release: "x", Media: media, Ext: ".mkv"}
 				if !movie {
 					f.Episodes = []naming.Episode{{Season: 1, Number: 2, Absolute: 2, Name: "It Didn't Have to Be Magic..."}, {Season: 1, Number: 3, Absolute: 3, Name: "Killing Magic"}}
 				}
@@ -42,7 +42,7 @@ func TestPresetsReadBack(t *testing.T) {
 				if err != nil {
 					t.Error(where, err)
 				}
-				if strings.Contains(p.Folder, "Id}") && len(found) != 1 {
+				if (strings.Contains(p.Folder, "Id}") || strings.Contains(p.Folder, "Source Id")) && len(found) != 1 {
 					t.Errorf("%s: %+v", where, found)
 				}
 				for _, id := range found {

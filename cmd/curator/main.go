@@ -34,6 +34,7 @@ import (
 	"github.com/KRDucky/curator/internal/metadata/mappings"
 	"github.com/KRDucky/curator/internal/metadata/tmdb"
 	"github.com/KRDucky/curator/internal/metadata/tvdb"
+	"github.com/KRDucky/curator/internal/rename"
 	"github.com/KRDucky/curator/internal/search"
 	"github.com/KRDucky/curator/internal/secrets"
 	"github.com/KRDucky/curator/internal/server"
@@ -353,6 +354,10 @@ func metadataServices(ctx context.Context, d *db.DB, keys *secrets.Store, log *s
 	}
 	lib, err := library.NewService(library.ServiceConfig{
 		Store: libStore, Metadata: svc, Items: metaStore, Anime: maps, Log: log,
+		FolderFormat: func(ctx context.Context, l metadata.Library) (string, error) {
+			f, err := rename.ReadSettings(ctx, d, l)
+			return f.Folder, err
+		},
 	})
 	if err != nil {
 		return nil, nil, nil, err

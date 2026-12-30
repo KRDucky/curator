@@ -21,6 +21,7 @@ type Title struct {
 	Name          string
 	Year          int                          // 0 is unknown
 	IDs           map[metadata.Provider]string // the ones it's known by
+	Source        metadata.Provider            // where its metadata comes from
 	Original      string                       // its name in its own language
 	Translations  map[string]string            // by ISO 639-1 code
 	Certification string
@@ -410,6 +411,11 @@ func (b *builder) raw(t *token) string {
 		return text(f.Title.IDs[p])
 	}
 	switch t.key {
+	case "sourceid":
+		if id := text(f.Title.IDs[f.Title.Source]); id != "" {
+			return string(f.Title.Source) + "id-" + id
+		}
+		return ""
 	case "seriestitle", "movietitle":
 		return title
 	case "seriescleantitle", "moviecleantitle":

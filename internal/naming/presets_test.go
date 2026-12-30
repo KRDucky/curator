@@ -89,3 +89,27 @@ func TestPresets(t *testing.T) {
 		}
 	}
 }
+
+// Ian, 2026-12-30: folders are tagged by default. The tag names the provider
+// the title gets its metadata from, because a tag is what chooses it.
+func TestDefaultFolderHasTheSourcesTag(t *testing.T) {
+	ids := map[metadata.Provider]string{metadata.TVDB: "424536", metadata.TMDB: "129", metadata.AniList: "33"}
+	for _, c := range []struct {
+		lib    metadata.Library
+		source metadata.Provider
+		want   string
+	}{
+		{metadata.LibraryTV, metadata.TVDB, "Some Title (2023) [tvdbid-424536]"},
+		{metadata.LibraryTV, metadata.TMDB, "Some Title (2023) [tmdbid-129]"},
+		{metadata.LibraryAnime, metadata.TVDB, "Some Title (2023) [tvdbid-424536]"},
+		{metadata.LibraryMovies, metadata.TMDB, "Some Title (2023) [tmdbid-129]"},
+		{metadata.LibraryAnimeMovies, metadata.AniList, "Some Title (2023) [anilistid-33]"},
+		{metadata.LibraryMovies, "", "Some Title (2023)"},            // not known
+		{metadata.LibraryMovies, metadata.IMDb, "Some Title (2023)"}, // no such ID
+	} {
+		got, err := FolderName(Presets(c.lib)[0].Folder, Title{Name: "Some Title", Year: 2023, Movie: c.lib.Kind() == metadata.Movie, IDs: ids, Source: c.source}, Options{})
+		if err != nil || got != c.want {
+			t.Errorf("%s from %s: %q (%v); want %q", c.lib, c.source, got, err, c.want)
+		}
+	}
+}

@@ -116,6 +116,9 @@ ffprobe says what a file really is; its name only says what someone claimed.
   - An episode without an absolute number or air date gets `S01E02` in its place. A file with episodes of two seasons names each with its own season.
   - When a value is empty, the brackets and separators around it go too, but the dash of `-Group` stays.
   - A file that hasn't been read yet has no media tokens, so it isn't renamed by a format that needs them.
+- **Tagged folders are the default** (Ian, 2026-12-30): `Show Name (2024) [tvdbid-000000]`. The tag is that of the provider the title gets its metadata from, because the tag is what chooses it; Curator's own token `{Source Id}` writes it. The formats that always name one provider (TRaSH's for Plex, Jellyfin and Emby) are there as presets.
+  - A title added without a folder gets its name from the library's format. If a folder `Show Name (2024)` is there and no other title's, that one is used, untagged as it is.
+  - Folders already in the library keep their names until the user has them renamed.
 - **Differences from Sonarr and Radarr, on purpose:** names never start with a dot (it hides the file); commentary tracks don't count as the file's sound; provider tags work for every provider Curator knows; a missing group isn't replaced by the word "Sonarr"; lengths count characters.
 - **Reverse parsing on import:** understands any naming scheme (Sonarr, Medusa, Plex `{tvdb-}` folders, scene, fansub). Validated provider IDs from local NFO metadata and path tags take precedence over title matching. Conflicting IDs require review, not a guess.
 - Normalised comparison (Unicode folding, case, punctuation, "The", year) so differently named folders resolve to the same title. Match existing folders anywhere in the root folders before creating one.

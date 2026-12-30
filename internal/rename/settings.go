@@ -126,6 +126,9 @@ func (s Settings) Sample(lib metadata.Library) ([]string, error) {
 		IDs:           map[metadata.Provider]string{metadata.TVDB: "123456", metadata.TMDB: "234567", metadata.IMDb: "tt1234567", metadata.AniDB: "12345", metadata.AniList: "123456"},
 		Certification: "PG", Collection: "Sample Collection", Network: "Sample Network",
 	}
+	if title.Source = metadata.TVDB; title.Movie {
+		title.Source = metadata.TMDB
+	}
 	file := naming.File{
 		Title: title, Quality: "WEBDL-1080p", Group: "Group", Release: "Sample.Title.2024.1080p.WEB-DL.x265-Group", Current: "sample", Ext: ".mkv",
 		Media: &probe.Info{

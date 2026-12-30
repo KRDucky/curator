@@ -83,6 +83,10 @@ func TestSample(t *testing.T) {
 			t.Fatalf("%s: %v, then %v", lib, one, two)
 		}
 		series := lib.Kind() == metadata.Series
+		tag := map[bool]string{true: "[tvdbid-", false: "[tmdbid-"}[series]
+		if !strings.Contains(strings.Split(one[0], "/")[0], tag) {
+			t.Errorf("%s: the folder of %q isn't tagged", lib, one[0])
+		}
 		if got := strings.Count(one[0], "/"); series && got != 2 || !series && got != 1 {
 			t.Errorf("%s: %q hasn't the folders it should have", lib, one[0])
 		}
