@@ -2,6 +2,8 @@ package downloadclient
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -121,6 +123,13 @@ func (e *NoClient) Error() string {
 	return "no " + what + " client can take it now: " + strings.Join(e.Reasons, "; ")
 }
 
+// sending is the key that is held while a client is sent a release: the look
+// whether it's there and the sending have to be one step.
+func sending(client uuid.UUID, r Release) string {
+	sum := sha256.Sum256(append([]byte(r.Magnet+"\n"), r.Data...))
+	return "curator send " + client.String() + " " + hex.EncodeToString(sum[:])
+}
+
 // Add gives a release to the first client of its protocol that is up. Once a
 // client was sent the release no other one is, whatever it answers, so that
 // nothing is downloaded twice.
@@ -130,7 +139,11 @@ func (s *Service) Add(ctx context.Context, lib metadata.Library, p profile.Proto
 	}
 	var out Sent
 	skipped, err := s.first(ctx, lib, p, func(c Client, a api, category string) error {
-		added, err := a.add(ctx, r, category, c.Settings.Import != Copy)
+		var added Added
+		err := s.store.hold(ctx, sending(c.ID, r), true, func(ctx context.Context) (err error) {
+			added, err = a.add(ctx, r, category, c.Settings.Import != Copy)
+			return err
+		})
 		if err != nil {
 			return s.note(ctx, c, err)
 		}
