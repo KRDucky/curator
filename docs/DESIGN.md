@@ -309,6 +309,14 @@ Importers for Sonarr, Radarr (API), Medusa (`main.db`), Scryer: titles, provider
 - **The user chooses a library for every mapped root.** "Use source library" is one of the choices, never a silent default.
 - **Titles in the source that share a provider ID or a folder all need review.** None of them is imported by itself.
 
+### Staging (Ian, 2026-12-30; not built yet)
+An imported library is staged first: a virtual library the user can look through and correct before Curator changes a single file.
+- **A staged root folder is read-only to Curator.** Its titles, files, identification and media details are recorded in the database, and nothing on disk is changed: no rename, import, upgrade, recycle, season merge or NFO. Automatic searches and downloads for its titles wait too. This is checked where paths are confined, so no feature can forget it, and a refusal says that the library is staged.
+- **It shows the library as it will be:** each title with the ID it was matched by, and each file's present and new path. What needs the user comes first: unmatched files, conflicts, names that collide or can't be made, and files that haven't been read yet. Corrections and format changes update the staged result.
+- **Apply does what was shown.** It has the revision of what the user looked at and is refused if files, titles or formats have changed since. The user can apply the new names, or keep the names as they are and only make the library live. Titles that still need the user stay staged; the rest don't wait for them.
+- **Apply first checks that every folder can be written to.** Curator can't change how a folder is mounted. If the container has it read-only, nothing begins, and the message names the compose lines to change (`read_only: true` or `:ro`). The staged library is in the database, so it's still there after the container is recreated.
+- **Progress is a job in the database:** a bar with the titles and files done, the one in hand, what was skipped and why. It can be stopped between titles, continues after a restart, and can be undone like any rename. A title goes live when its own files are done.
+
 ## UI notes
 - **Identity: "Archive"** (chosen 2026-12-14): a warm, collector's-shelf dark theme, so Curator doesn't look like another cool-grey dev dashboard.
   - Warm greys (hue about 38°) everywhere: ground `#16130E`, cards `#1E1A14` with `#2C271E` borders, row dividers `#27221A`, body text `#EEEAE3`.
