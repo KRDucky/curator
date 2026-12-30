@@ -11,6 +11,10 @@ import (
 	"github.com/uptrace/bun"
 )
 
+// ErrFilmLinksPending means creation committed but supplemental links need a refresh.
+// The caller must return the created title with a warning, never retry creation.
+var ErrFilmLinksPending = errors.New("title added, but film links need a metadata refresh")
+
 var ErrRequestEpisodes = errors.New("requested series episode list unavailable")
 
 // AddRequested fetches the provider data before opening a transaction.
@@ -66,6 +70,7 @@ func (s *Service) AddRequested(ctx context.Context, root RootFolder, id metadata
 				reason = "request timed out"
 			}
 			s.log.Warn("film links pending refresh", "title", t.ID, "reason", reason)
+			return t, ErrFilmLinksPending
 		}
 	}
 	return t, err

@@ -145,6 +145,14 @@ func (s Store) Add(ctx context.Context, app string, raw []byte, lib *library.Ser
 		}
 		return tx.Tx.QueryRowContext(ctx, titles, kind, number, 0).Scan(&row)
 	})
+	if errors.Is(err, library.ErrFilmLinksPending) {
+		var created map[string]json.RawMessage
+		if json.Unmarshal(row, &created) == nil && created != nil {
+			created["curatorWarning"], _ = json.Marshal(library.ErrFilmLinksPending.Error())
+			return created, 201
+		}
+		return row, 201
+	}
 	if err != nil {
 		if _, ok := library.IsRefused(err); ok {
 			return nil, 409

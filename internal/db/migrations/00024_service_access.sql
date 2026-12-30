@@ -7,9 +7,10 @@ CREATE TABLE service_keys (
  changed_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE service_log (
- seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, key_id uuid REFERENCES service_keys(id),
+ seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, key_id uuid REFERENCES service_keys(id) ON DELETE SET NULL,
  event text NOT NULL, status int NOT NULL, at timestamptz NOT NULL DEFAULT now(),
  attempts bigint NOT NULL DEFAULT 1, failure_minute timestamptz,
+ CHECK ((status = 401) = (failure_minute IS NOT NULL)),
  UNIQUE(event,failure_minute)
 );
 CREATE INDEX service_log_at ON service_log(at);
