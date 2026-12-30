@@ -202,7 +202,7 @@ async function showMetadata(box, title, path) {
     box.append(info, facts);
   }
   render();
-  return data;
+  return { get Seasons() { return data.Seasons; } };
 }
 
 function episodeExtras(season, ep, line) {
@@ -293,7 +293,7 @@ function mediaFileRow(file) {
       join([
         releaseSize(file.Size),
         file.Quality && 'Filename · ' + file.Quality,
-        file.Missing ? 'Missing' : file.ProbeNeeded && 'Media details pending'
+        file.Missing ? 'Missing' : file.ProbeNeeded && 'Probe' in file && !file.ProbeError && 'Media details pending'
       ])
     )
   );

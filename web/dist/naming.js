@@ -13,13 +13,27 @@ async function namingPage() {
     busy = false;
   async function edit(lib) {
     if (busy || (dirty && !confirm('Discard unsaved naming changes?'))) return;
+    busy = true;
+    const endpoint = 'naming?library=' + encodeURIComponent(lib);
+    const loading = element('p', 'Loading formats…');
+    loading.setAttribute('role', 'status');
+    tabs.after(loading);
+    editor.inert = true;
+    let schema;
+    try {
+      schema = await api(endpoint);
+    } catch (e) {
+      if (editor.isConnected) $('notice').textContent = 'Could not load formats. ' + e.message;
+      return;
+    } finally {
+      loading.remove();
+      editor.inert = false;
+      busy = false;
+    }
+    if (!editor.isConnected) return;
     dirty = false;
     const page = ++version;
-    const endpoint = 'naming?library=' + encodeURIComponent(lib);
     for (const button of tabs.children) button.setAttribute('aria-pressed', String(button.value === lib));
-    editor.replaceChildren(element('p', 'Loading formats…'));
-    const schema = await api(endpoint);
-    if (page !== version || !editor.isConnected) return;
     editor.replaceChildren();
     const controls = new Map();
     const output = element('section', null, 'stack');

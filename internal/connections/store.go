@@ -128,6 +128,16 @@ func (s Store) Register(r *jobs.Runner) {
 	})
 }
 
+// Renamed refreshes both locations, but sends just one user notification.
+func (s Store) Renamed(ctx context.Context, old, updated library.Title) error {
+	return s.DB.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if err := s.changed(ctx, tx, old, "Removed", uuid.Nil); err != nil {
+			return err
+		}
+		return s.changed(ctx, tx, updated, "Renamed", uuid.Nil)
+	})
+}
+
 // Changed is called only after the corresponding library operation succeeds.
 // Capture the original path even if the title is relocated before dispatch.
 func (s Store) Changed(ctx context.Context, t library.Title, change string) error {
@@ -160,6 +170,9 @@ func (s Store) changed(ctx context.Context, tx bun.Tx, t library.Title, change s
 		}
 		if err != nil {
 			return err
+		}
+		if change == "Removed" && !d.media() {
+			continue
 		}
 		if _, ok := d.mapped(t.Path); d.media() && !ok {
 			if err = skipped(row.ID, "Skipped the last title outside this connection’s local mapping. Check the library root."); err != nil {

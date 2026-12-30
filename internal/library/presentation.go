@@ -32,18 +32,7 @@ func (s *Store) Display(ctx context.Context, t Title, p metadata.Presentation) (
 			if (t.Kind == metadata.Movie && r.Kind != nfo.Movie) || (t.Kind == metadata.Series && r.Kind != nfo.Show) {
 				continue
 			}
-			valid := len(r.IDs) > 0
-			for _, id := range r.IDs {
-				found := false
-				for _, known := range p.IDs {
-					if string(known.Provider) == id.Provider && known.Value == id.Value {
-						found = true
-						break
-					}
-				}
-				valid = valid && found
-			}
-			if valid {
+			if matchesLocal(r.IDs, p.IDs) {
 				out.Local = append(out.Local, r)
 			}
 		}
@@ -63,4 +52,25 @@ func artKey(t Title, kind string) string { return "art." + t.ID.String() + "." +
 func (s *Store) SelectArt(ctx context.Context, t Title, kind, url string) error {
 	_, err := s.db.ExecContext(ctx, "INSERT INTO settings(key,value) VALUES (?,to_jsonb(?::text)) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=now()", artKey(t, kind), url)
 	return err
+}
+
+func matchesLocal(ids []nfo.ProviderID, knownIDs []metadata.ID) bool {
+	// Require a verified match. Unknown providers add no evidence,
+	// but a disagreement with a linked provider vetoes the record.
+	valid := false
+	for _, id := range ids {
+		linked, matched := false, false
+		for _, known := range knownIDs {
+			if string(known.Provider) == id.Provider {
+				linked = true
+				matched = matched || known.Value == id.Value
+			}
+		}
+		if linked && !matched {
+			valid = false
+			break
+		}
+		valid = valid || matched
+	}
+	return valid
 }

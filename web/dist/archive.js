@@ -36,10 +36,10 @@ async function start() {
     $('status').textContent = '';
     if (state.username) {
       $('login').hidden = true;
-      $('account').hidden = $('library').hidden = false;
+      await loadDisplay();
       $('username').textContent = state.username;
       document.title = 'Library · Curator';
-      await loadDisplay();
+      $('account').hidden = $('library').hidden = false;
       await load();
       watchImport();
     } else {

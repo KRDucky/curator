@@ -89,12 +89,17 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 		if err == nil {
 			updated, e := a.lib.Store().Title(ctx, t.ID)
 			if e != nil {
-				return e
+				slog.Error("source changed but reload failed", "title", t.ID, "error", e)
+				writeJSON(w, 200, struct {
+					library.Title
+					NotificationWarning string
+				}{t, "Source changed. Reload the title and refresh the media server manually."})
+				return nil
 			}
 			result = updated
 			if updated.Path != t.Path && a.Keys != nil {
 				s := connections.Store{DB: a.db, Keys: a.Keys}
-				if e = s.Changed(ctx, updated, "Renamed"); e != nil {
+				if e = s.Renamed(ctx, t, updated); e != nil {
 					slog.Error("rename refresh could not be queued", "title", updated.ID, "error", e)
 					result = struct {
 						library.Title
