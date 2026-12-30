@@ -269,3 +269,55 @@ func TestLibraryPreferencesSeparateNFOAndPriority(t *testing.T) {
 		}
 	}
 }
+
+// TestAnonymousAuditCountsEveryAttempt verifies that a burst of invalid keys
+// does not discard attempts or mix them with authenticated denials.
+func TestAnonymousAuditCountsEveryAttempt(t *testing.T) {
+	d := dbtest.Migrated(t)
+	ctx := t.Context()
+	store := serviceapi.Store{DB: d}
+	token, err := store.Change(ctx, serviceapi.Change{Action: "create", Scope: "sonarr", Name: "Read TV"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _, status := store.Authorize(ctx, token, "radarr")
+	if status != 403 {
+		t.Fatal(status)
+	}
+	if err = store.Audit(ctx, id, "radarr movie", status); err != nil {
+		t.Fatal(err)
+	}
+	unknown, _, status := store.Authorize(ctx, "cur_invalid", "radarr")
+	if status != 401 {
+		t.Fatal(status)
+	}
+	const count = 12
+	done := make(chan error, count)
+	for range count {
+		go func() { done <- store.Audit(ctx, unknown, "radarr movie", 401) }()
+	}
+	for range count {
+		if err = <-done; err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, events, err := store.List(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var anonymous, denied int64
+	for _, event := range events {
+		if event.Event != "radarr movie" {
+			continue
+		}
+		if event.Name == "Unknown key" && event.Status == 401 {
+			anonymous += event.Attempts
+		}
+		if event.Name == "Read TV" && event.Status == 403 {
+			denied += event.Attempts
+		}
+	}
+	if anonymous != count || denied != 1 {
+		t.Fatalf("got %d anonymous attempts and %d authenticated denials", anonymous, denied)
+	}
+}
