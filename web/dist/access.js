@@ -22,11 +22,11 @@ async function apiAccess() {
     warning.hidden = !requests.input.checked;
   };
   const reveal = element('section');
-  const list = element('section');
+  const list = element('fieldset');
   const log = element('details');
   async function refresh() {
     const { keys, events } = await api('access');
-    list.replaceChildren(element('h3', 'Service keys'));
+    list.replaceChildren(element('legend', 'Service keys'));
     for (const key of keys) {
       const row = element('div', null, 'bar line');
       row.append(
@@ -55,7 +55,7 @@ async function apiAccess() {
     log.replaceChildren(element('summary', 'Access log · Latest 100 events in 7 days'));
     for (const event of events) {
       const parts = [displayDate(event.At, true), event.Name, event.Event, event.Status];
-      if (event.Status === 401) parts.push(event.Attempts + (event.Attempts === 1 ? ' attempt' : ' attempts') + ' this minute');
+      if (event.Status === 401) parts.push(event.Attempts + (event.Attempts === 1 ? ' attempt' : ' attempts') + ' during the displayed minute');
       log.append(element('p', parts.join(' · '), 'line'));
     }
   }
@@ -63,8 +63,7 @@ async function apiAccess() {
   async function change(body) {
     if (saving) throw new Error('A key change is in progress. Wait for it to finish and try again.');
     saving = true;
-    const controls = [create, ...list.querySelectorAll('button')];
-    for (const control of controls) control.disabled = true;
+    create.disabled = list.disabled = true;
     box.setAttribute('aria-busy', 'true');
     try {
       const { key } = await api('access', body);
@@ -90,9 +89,21 @@ async function apiAccess() {
         requests.input.checked = false;
         warning.hidden = true;
       }
-      await refresh();
+      try {
+        await refresh();
+      } catch {
+        $('notice').textContent = 'Key change saved. The list could not reload. Do not repeat the change.';
+        list.replaceChildren(action('Reload service keys', async () => {
+          create.disabled = true;
+          try {
+            await refresh();
+          } finally {
+            create.disabled = false;
+          }
+        }));
+      }
     } finally {
-      for (const control of controls) control.disabled = false;
+      create.disabled = list.disabled = false;
       box.removeAttribute('aria-busy');
       saving = false;
     }
@@ -131,5 +142,10 @@ async function apiAccess() {
     list,
     log
   );
-  await refresh();
+  create.disabled = true;
+  try {
+    await refresh();
+  } finally {
+    create.disabled = false;
+  }
 }

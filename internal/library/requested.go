@@ -57,28 +57,29 @@ func (s *Service) AddRequested(ctx context.Context, root RootFolder, id metadata
 		}
 		return finish(ctx, tx, t)
 	})
-	if err == nil && t.Kind == metadata.Series {
-		notes, e := s.findFilms(ctx, t, seasons)
-		if e == nil && len(notes) > 0 {
-			// Individual resolution failures can contain provider URLs. Surface
-			// the count without leaking those details to logs or service clients.
-			s.log.Warn("could not resolve film identifiers", "title", t.ID, "unresolved", len(notes))
-			return t, ErrFilmLinksPending
-		}
-		if e != nil {
-			reason := "failed to read or persist episode links"
-			var pg *pgconn.PgError
-			switch {
-			case errors.As(e, &pg):
-				reason = "database SQLSTATE " + pg.Code + " (" + pg.ConstraintName + ")"
-			case errors.Is(e, context.Canceled):
-				reason = "request cancelled"
-			case errors.Is(e, context.DeadlineExceeded):
-				reason = "request timed out"
-			}
-			s.log.Warn("film links pending refresh", "title", t.ID, "reason", reason)
-			return t, ErrFilmLinksPending
-		}
+	if err != nil || t.Kind != metadata.Series {
+		return t, err
 	}
-	return t, err
+	notes, e := s.findFilms(ctx, t, seasons)
+	if e == nil && len(notes) > 0 {
+		// Individual resolution failures can contain provider URLs. Surface
+		// the count without leaking those details to logs or service clients.
+		s.log.Warn("could not resolve film identifiers", "title", t.ID, "unresolved", len(notes))
+		return t, ErrFilmLinksPending
+	}
+	if e != nil {
+		reason := "failed to read or persist episode links"
+		var pg *pgconn.PgError
+		switch {
+		case errors.As(e, &pg):
+			reason = "database SQLSTATE " + pg.Code + " " + pg.Routine + " " + pg.ConstraintName
+		case errors.Is(e, context.Canceled):
+			reason = "request cancelled"
+		case errors.Is(e, context.DeadlineExceeded):
+			reason = "request timed out"
+		}
+		s.log.Warn("film links pending refresh", "title", t.ID, "reason", reason)
+		return t, ErrFilmLinksPending
+	}
+	return t, nil
 }
