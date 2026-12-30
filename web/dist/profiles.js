@@ -236,7 +236,17 @@ function profileWizard(host, data, path, libraryID, existing, cancel, saved) {
     const origin = guide.select.value;
     const fields = [];
     if (origin === 'local') {
-      fields.push(...Object.values(local).map(x => x.label),
+      const hint = element('small');
+      hint.setAttribute('role', 'status');
+      const source = local.source.select;
+      local.resolution.select.onchange = () => {
+        const supported = data.choices.includes('remux-' + local.resolution.select.value);
+        source.querySelector('option[value=remux]').disabled = !supported;
+        if (!supported && source.value === 'remux') source.selectedIndex = -1;
+        hint.textContent = supported ? '' : 'Remux is unavailable at this resolution. Choose WEB or Blu-ray.';
+      };
+      local.resolution.select.onchange();
+      fields.push(...Object.values(local).map(x => x.label), hint,
         element('p', 'Only the chosen resolution will be allowed. You can add more qualities and custom format scores after creation.'));
     } else {
       questions = data.questions.filter(q => !q.libraries || q.libraries.includes(libraryID));
@@ -259,6 +269,7 @@ function profileWizard(host, data, path, libraryID, existing, cancel, saved) {
       const chosen = {};
       if (origin === 'local') {
         for (const [key,control] of Object.entries(local)) chosen[key] = control.select.value;
+        if (!chosen.source) throw new Error('Choose an allowed source for this resolution.');
         const sources = {web:['webdl','webrip'],bluray:['bluray','webdl','webrip'],remux:['remux','bluray','webdl','webrip']}[chosen.source];
         const keys = sources.map(s => s + '-' + chosen.resolution).filter(key => data.choices.includes(key));
         if (!keys.length) throw new Error('No matching quality. Choose another source or resolution.');
