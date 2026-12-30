@@ -104,6 +104,22 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 		})
 	}
 	route("GET /api/v1/session", true, a.session)
+	route("GET /api/v1/features", false, func(w http.ResponseWriter, r *http.Request) error {
+		// Only advertise complete route pairs. Older binaries have neither.
+		features := map[string]bool{}
+		for _, feature := range []string{"manual-import", "naming"} {
+			path := "/api/v1/" + feature
+			ready := true
+			for _, method := range []string{"GET", "POST"} {
+				check, _ := http.NewRequest(method, path, nil)
+				_, pattern := mux.Handler(check)
+				ready = ready && pattern == method+" "+path
+			}
+			features[feature] = ready
+		}
+		writeJSON(w, 200, features)
+		return nil
+	})
 	for _, action := range []string{"setup", "login", "logout"} {
 		route("POST /api/v1/"+action, action != "logout", func(w http.ResponseWriter, r *http.Request) error {
 			peer, err := netip.ParseAddrPort(r.RemoteAddr)
@@ -157,6 +173,11 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 	route("GET /api/v1/clients", false, a.clients)
 	route("POST /api/v1/clients", false, a.clients)
 	route("POST /api/v1/mount-check", false, a.mountCheck)
+	route("POST /api/v1/browse", false, browsePaths)
+	route("GET /api/v1/preferences", false, a.preferences)
+	route("GET /api/v1/library-preferences", false, a.libraryPreferences)
+	route("POST /api/v1/library-preferences", false, a.libraryPreferences)
+	route("POST /api/v1/preferences", false, a.preferences)
 	route("GET /api/v1/indexers", false, a.indexers)
 	route("POST /api/v1/indexers", false, a.indexers)
 	route("POST /api/v1/migration", false, a.migration)
