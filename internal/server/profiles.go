@@ -9,15 +9,19 @@ import (
 	"github.com/google/uuid"
 
 	cf "github.com/KRDucky/curator/internal/customformat"
+	"github.com/KRDucky/curator/internal/guide"
 	"github.com/KRDucky/curator/internal/metadata"
+	"github.com/KRDucky/curator/internal/parser/language"
 	"github.com/KRDucky/curator/internal/parser/quality"
 	"github.com/KRDucky/curator/internal/profile"
+	"github.com/KRDucky/curator/internal/profile/recommend"
 )
 
 type qualityRow struct {
 	ID       uuid.UUID
 	Name     string
 	Local    bool
+	Origin   cf.Origin
 	Revision int64
 	Settings profile.Settings
 	Scores   map[uuid.UUID]int
@@ -50,7 +54,7 @@ func (a *Application) qualityProfiles(w http.ResponseWriter, r *http.Request) er
 			for _, v := range p.Scores {
 				values[v.FormatID] = v.Value()
 			}
-			rows = append(rows, qualityRow{p.ID, p.EffectiveName(), p.Origin == cf.User, p.Revision, p.Effective(), values})
+			rows = append(rows, qualityRow{p.ID, p.EffectiveName(), p.Origin == cf.User, p.Origin, p.Revision, p.Effective(), values})
 		}
 		defaults, err := a.profiles.LibraryDefaults(ctx)
 		if err != nil {
@@ -63,11 +67,16 @@ func (a *Application) qualityProfiles(w http.ResponseWriter, r *http.Request) er
 			}
 			choices = append(choices, q.Key)
 		}
-		writeJSON(w, 200, map[string]any{"formats": labels, "profiles": rows, "default": defaults[lib], "choices": choices})
+		preferred, _, err := guide.NewStore(a.db).Default(ctx)
+		if err != nil {
+			return err
+		}
+		writeJSON(w, 200, map[string]any{"questions": recommend.Questions(), "guide": preferred, "languages": language.All(), "formats": labels, "profiles": rows, "default": defaults[lib], "choices": choices})
 		return nil
 	}
 	var in struct {
 		Action, Name string
+		Wizard       wizardRequest
 		ID           *uuid.UUID
 		Revision     int64
 		Settings     profile.Settings
@@ -75,6 +84,9 @@ func (a *Application) qualityProfiles(w http.ResponseWriter, r *http.Request) er
 	}
 	if !limitedInput(w, r, &in, 256<<10) {
 		return nil
+	}
+	if in.Action == "preview-wizard" || in.Action == "save-wizard" {
+		return a.profileWizard(w, r, lib, formats, in.Wizard, in.Action == "save-wizard")
 	}
 	for id, v := range in.Scores {
 		if _, ok := labels[id]; !ok || v != nil && (*v < -2147483648 || *v > 2147483647) {
