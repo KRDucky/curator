@@ -459,3 +459,25 @@ func TestRenamedTxRollsBackAndRefreshesUnchangedFolderOnce(t *testing.T) {
 		t.Fatalf("file-only rename queued %d jobs for %d distinct destinations: %v", total, destinations, err)
 	}
 }
+
+func TestQueuedRenameWebhookBuildsBodyAfterJSONRoundTrip(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var event struct {
+			EventType, PreviousPath string
+			Movie                   struct{ Path string }
+		}
+		if err := json.NewDecoder(r.Body).Decode(&event); err != nil || event.EventType != "Rename" || event.PreviousPath != "/movies/Old" || event.Movie.Path != "/movies/New" {
+			t.Errorf("rename webhook = %+v, decode error = %v", event, err)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+	d := Destination{Kind: "webhook", Name: "Movies", Library: "movies", URL: server.URL}
+	var queued Event
+	if err := json.Unmarshal([]byte(`{"Change":"Renamed","Path":"/movies/New","OldPath":"/movies/Old","Payload":null}`), &queued); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.send(t.Context(), queued, false); err != nil {
+		t.Fatal(err)
+	}
+}
