@@ -122,8 +122,10 @@ function row(t) {
   const name = element('b', t.Name);
   const sort = $('titleSort').value;
   if (sort.startsWith('episode')) {
-    if (t.SortDate) name.append(element('small', 'Last aired ' + displayDate(t.SortDate)));
-    else if (['tv','anime'].includes(t.Library)) name.append(element('small','No known air date'));
+    if (t.SortDate) {
+      const {day, clock} = airingDate(t.SortDate);
+      name.append(element('small', 'Last aired ' + displayDate(day, false, clock ? display.Zone : '')));
+    } else if (['tv','anime'].includes(t.Library)) name.append(element('small','No known air date'));
   } else if (t.SortDate || t.Year) name.append(element('small', t.SortDate || t.Year));
   button.append(name, element('span', libraries[t.Library]),
     element('span', t.Files + (t.Files === 1 ? ' file' : ' files') + (t.Missing ? ' · ' + t.Missing + ' missing' : ''), t.Missing ? 'bad' : ''),

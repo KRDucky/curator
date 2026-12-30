@@ -55,7 +55,10 @@ async function showMetadata(box, title, path) {
     return {};
   }
   if (!box.isConnected) return {};
+  let source, facts;
   function render() {
+    const sourceOpen = source?.open;
+    const factsOpen = facts?.open;
     const sources = data.Sources || [];
     const local = data.Local || [];
     const info = element('section', null, 'synopsis');
@@ -73,7 +76,8 @@ async function showMetadata(box, title, path) {
     if (tags.length) info.append(element('small', tags.join(' · ')));
     const overview = first('Overview') || local[0]?.Plot;
     if (overview) info.append(element('p', overview));
-    const facts = element('details');
+    facts = element('details');
+    facts.open = !!factsOpen;
     facts.append(element('summary', 'Metadata & artwork'));
     function line(label, values) {
       const text = [...new Set(values.filter(Boolean))].join(' · ');
@@ -155,12 +159,16 @@ async function showMetadata(box, title, path) {
     const links = element('div', null, 'source-links');
     for (const id of data.IDs || []) links.append(providerLink(id, title.Kind));
     facts.append(links);
-    const source = element('details');
+    source = element('details');
+    source.open = !!sourceOpen;
     source.append(
       element('summary', 'Metadata source · ' + title.SourceProvider.toUpperCase()),
       sourceActions(title, data, path, async () => {
         data = await api(endpoint);
-        if (box.isConnected) render();
+        if (box.isConnected) {
+          render();
+          if (source.open) (source.querySelector('select') || source.querySelector('summary')).focus();
+        }
       })
     );
     const hero = element('div', null, 'title-art');
