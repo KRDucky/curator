@@ -130,6 +130,7 @@ func TestFailuresSayWhy(t *testing.T) {
 		{`for f; do :; done; echo "$f: Permission denied" >&2; exit 1`, "PUID", false},
 		{`for f; do :; done; echo "$f: No such file or directory" >&2; exit 1`, "isn't there", false},
 		{`for f; do :; done; echo "$f: Input/output error" >&2; exit 1`, "Input/output error", false},
+		{`echo "[dash @ 0x1] Format not on whitelist 'avi'" >&2; for f; do :; done; echo "$f: Invalid argument" >&2; exit 1`, "kind of file", true},
 		{`exit 1`, "without saying why", false},
 		{`kill -9 $$`, "stopped by the system", false},
 		{`echo nonsense`, "can't be read", false},
@@ -167,7 +168,7 @@ func TestArguments(t *testing.T) {
 	log := filepath.Join(t.TempDir(), "args")
 	_, _ = fake(t, `printf '%s\n' "$@" > `+log+`; echo '{}'`).File(t.Context(), "/data/-i $(x).mkv")
 	raw, _ := os.ReadFile(log)
-	if !strings.HasSuffix(string(raw), "\n--\nfile:/data/-i $(x).mkv\n") || !strings.Contains(string(raw), "-protocol_whitelist\nfile\n") {
+	if !strings.HasSuffix(string(raw), "\n--\nfile:/data/-i $(x).mkv\n") || !strings.Contains(string(raw), "-protocol_whitelist\nfile\n") || !strings.Contains(string(raw), "-format_whitelist\nmatroska,") {
 		t.Errorf("%s", raw)
 	}
 }
@@ -191,6 +192,51 @@ func TestLiveProbe(t *testing.T) {
 		var e *Error
 		if _, err := (Prober{}).File(t.Context(), filepath.Join(dir, name)); !errors.As(err, &e) || !e.Broken {
 			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// A playlist with a video's name mustn't lead ffprobe to another file. DASH
+// and concat are recognised by what is in the file.
+func TestLivePlaylistsOpenNothing(t *testing.T) {
+	media := os.Getenv("CURATOR_TEST_PROBE")
+	if media == "" {
+		t.Skip("CURATOR_TEST_PROBE isn't set")
+	}
+	outside, dir := filepath.Join(media, "h264.mkv"), t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(dir, "link.mkv")); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range map[string]string{
+		"dash.mkv":   `<?xml version="1.0"?><MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="static" mediaPresentationDuration="PT1S" minBufferTime="PT1S" profiles="urn:mpeg:dash:profile:isoff-on-demand:2011"><Period duration="PT1S"><AdaptationSet mimeType="video/mp4"><Representation id="1" bandwidth="1000" codecs="hvc1"><BaseURL>file:` + filepath.Join(media, "hlg.mp4") + `</BaseURL><SegmentBase/></Representation></AdaptationSet></Period></MPD>`,
+		"concat.mp4": "ffconcat version 1.0\nfile 'link.mkv'\n",
+		"hls.ts":     "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\nfile:" + outside + "\n#EXT-X-ENDLIST\n",
+	} {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		info, err := Prober{}.File(t.Context(), p)
+		var e *Error
+		if !errors.As(err, &e) || !e.Broken || info.Video != nil {
+			t.Errorf("%s: %+v %v", name, info, err)
+		}
+	}
+}
+
+// Every kind of file Curator takes for a video can be read.
+func TestLiveKindsOfFile(t *testing.T) {
+	dir := os.Getenv("CURATOR_TEST_PROBE")
+	if dir == "" {
+		t.Skip("CURATOR_TEST_PROBE isn't set")
+	}
+	kinds, err := filepath.Glob(filepath.Join(dir, "kinds", "*"))
+	if err != nil || len(kinds) == 0 {
+		t.Skip("no kinds folder")
+	}
+	for _, p := range kinds {
+		if info, err := (Prober{}).File(t.Context(), p); err != nil || info.Video == nil {
+			t.Errorf("%s: %+v %v", p, info, err)
 		}
 	}
 }

@@ -82,6 +82,10 @@ const (
 	defaultTimeout = time.Minute
 	maxOutput      = 8 << 20
 	maxText        = 200 // of a text taken from a file
+	// formats are ffprobe's names of what holds video. Nothing else is read,
+	// whatever a file's name says: a playlist (DASH, concat, HLS) leads to
+	// other files, anywhere on the system.
+	formats = "matroska,webm,mov,mp4,avi,asf,mpegts,mpeg,mpegvideo,h264,hevc,m4v,vc1,ogg,flv,rm,wtv,mxf,nut,dv"
 )
 
 // Error says why a file couldn't be read; any other error isn't about the
@@ -154,10 +158,10 @@ func (l *limited) Write(b []byte) (int, error) {
 	return l.buf.Write(b)
 }
 
-// run asks ffprobe about a file. It may open only files, so that one that is
-// really a playlist can't make it go to the network.
+// run asks ffprobe about a file. It may open only files, not the network, and
+// read only formats that don't lead to other files.
 func (p Prober) run(ctx context.Context, path string, args ...string) ([]byte, error) {
-	args = append([]string{"-v", "error", "-protocol_whitelist", "file", "-print_format", "json"}, args...)
+	args = append([]string{"-v", "error", "-protocol_whitelist", "file", "-format_whitelist", formats, "-print_format", "json"}, args...)
 	cmd := exec.CommandContext(ctx, cmp.Or(p.Command, "ffprobe"), append(args, "--", "file:"+path)...)
 	cmd.WaitDelay = 5 * time.Second
 	cmd.Env = []string{"LC_ALL=C.UTF-8"}
@@ -188,6 +192,8 @@ func refusal(said, path string) *Error {
 		}
 	}
 	switch {
+	case strings.Contains(said, "not on whitelist"):
+		return &Error{Reason: "it isn't a kind of file that holds video, whatever its name says; it may be a playlist or only sound", Broken: true}
 	case strings.Contains(why, "Invalid data"), strings.Contains(why, "End of file"):
 		return &Error{Reason: "ffprobe can't read it as a media file; it may be damaged, incomplete or something else", Broken: true}
 	case strings.Contains(why, "Permission denied"):

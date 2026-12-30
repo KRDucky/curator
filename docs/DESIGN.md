@@ -106,7 +106,7 @@ ffprobe says what a file really is; its name only says what someone claimed.
 - **Read in the background**, newest file first, once per file. A file is read again when a rescan sees another size or modified time. The result is in PostgreSQL (`media_files.probe`): container, duration, the main video (codec, profile, size, bit depth, HDR, Dolby Vision profile, interlacing, frame rate), and every audio and subtitle track.
 - **What ffprobe saw wins over the name** for codec and resolution when Curator compares a release with the file that's there. A result from before the file changed never counts.
 - **Failures have a reason.** A damaged file is left alone until it changes. Anything else (no permission, too slow, changing at that moment) is tried again after an hour. If ffprobe itself can't start, no file is blamed.
-- **Only files in the library are read**, never through a link that leads out of it. ffprobe gets the path as an argument after `--` and may only open that file: a playlist named `.mkv` can't make it open others.
+- **Only files in the library are read**, never through a link that leads out of it. ffprobe gets the path as an argument after `--`, can't use the network and reads only the formats that hold video. So a playlist (DASH, concat, HLS) named `.mkv` can't make it open other files.
 - **HDR names are those of Sonarr's token**, with one deliberate difference: a file marked as 10-bit BT.2020 (`bt2020-10`) isn't HDR here. Sonarr calls it HLG, but it's an SDR curve.
 
 ## Naming and import
