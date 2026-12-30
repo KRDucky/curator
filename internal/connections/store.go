@@ -141,7 +141,7 @@ func (s Store) Renamed(ctx context.Context, old, updated library.Title) error {
 // A file-only rename needs one refresh of the unchanged title folder.
 func (s Store) RenamedTx(ctx context.Context, tx bun.Tx, old, updated library.Title) error {
 	if old.Path == updated.Path {
-		return s.changed(ctx, tx, updated, "Renamed", uuid.Nil)
+		return s.queueChange(ctx, tx, updated, "Renamed", uuid.Nil, old.Path)
 	}
 	if err := s.changed(ctx, tx, old, "Removed", uuid.Nil); err != nil {
 		return err

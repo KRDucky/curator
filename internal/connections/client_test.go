@@ -453,7 +453,7 @@ func TestRenamedTxRollsBackAndRefreshesUnchangedFolderOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	err = d.SQL.QueryRowContext(ctx, `SELECT count(*), count(DISTINCT payload->>'Connection')
-		FILTER (WHERE payload->>'Change'='Renamed' AND payload->>'Path'='/tv/Old' AND COALESCE(payload->>'OldPath','')='')
+		FILTER (WHERE payload->>'Change'='Renamed' AND payload->>'Path'='/tv/Old' AND payload->>'OldPath'='/tv/Old')
 		FROM jobs WHERE kind=$1`, jobKind).Scan(&total, &destinations)
 	if err != nil || total != 2 || destinations != 2 {
 		t.Fatalf("file-only rename queued %d jobs for %d distinct destinations: %v", total, destinations, err)
@@ -461,7 +461,9 @@ func TestRenamedTxRollsBackAndRefreshesUnchangedFolderOnce(t *testing.T) {
 }
 
 func TestQueuedRenameWebhookBuildsBodyAfterJSONRoundTrip(t *testing.T) {
+	var calls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
 		var event struct {
 			EventType, PreviousPath string
 			Movie                   struct{ Path string }
@@ -479,5 +481,8 @@ func TestQueuedRenameWebhookBuildsBodyAfterJSONRoundTrip(t *testing.T) {
 	}
 	if err := d.send(t.Context(), queued, false); err != nil {
 		t.Fatal(err)
+	}
+	if calls.Load() != 1 {
+		t.Fatalf("got %d webhook requests, want one", calls.Load())
 	}
 }
