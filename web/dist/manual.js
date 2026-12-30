@@ -162,6 +162,7 @@ async function manualImport(title) {
         progress.append(action('Load more', () => update(offset + rows.length, job.revision)));
     }
     const checks = [];
+    let selectNewRows = true;
     const selected = new Set();
     const all = field('Select all', 'checkbox');
     const lines = element('div', null, 'stack');
@@ -199,6 +200,7 @@ async function manualImport(title) {
         (complete ? '' : ' · Review remaining files before importing.');
     }
     all.input.onchange = () => {
+      selectNewRows = all.input.checked;
       for (const c of checks) {
         c.input.checked = all.input.checked;
         if (c.input.checked) selected.add(c.file);
@@ -249,8 +251,8 @@ async function manualImport(title) {
               ? 'Different title. Review the match.'
               : '');
         checks.push({ file: row.file, input: pick.input, problem });
-        pick.input.checked = true;
-        selected.add(row.file);
+        pick.input.checked = selectNewRows;
+        if (selectNewRows) selected.add(row.file);
         pick.input.onchange = () => {
           if (pick.input.checked) selected.add(row.file);
           else selected.delete(row.file);

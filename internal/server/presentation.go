@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 
@@ -117,6 +118,11 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 		}
 	default:
 		problem(w, 400, "Choose a metadata action.")
+		return nil
+	}
+	var recovery *library.SourceRecovery
+	if errors.As(err, &recovery) {
+		problem(w, 409, recovery.Guidance)
 		return nil
 	}
 	if refusal, ok := library.IsRefused(err); ok {

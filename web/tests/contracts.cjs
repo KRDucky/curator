@@ -36,6 +36,9 @@ module.exports = async function pendingContracts(p) {
         { file: 'two.mkv', problem: 'Identity conflict' }
       ];
       if (!scans++) return r.fulfill({ json: { state: 'scanning', completed: 0, total: 2 } });
+      const offset = Number(new URL(r.request().url()).searchParams.get('offset'));
+      if (!applied && !offset) return r.fulfill({ json: { state: 'ready', revision: 'r1', more: true, rows: rows.slice(0, 1) } });
+      rows.shift();
       json = applied ? { state: 'done', completed: 1, total: 1 } : { state: 'ready', revision: 'r1', rows };
     }
     if (body?.action === 'preview') json = { id: 'test' };
@@ -85,7 +88,11 @@ module.exports = async function pendingContracts(p) {
   await button('Preview files').click();
   await p.getByText('scanning · 0 of 2').waitFor();
   assert(await button('Preview files').isDisabled());
+  await p.getByLabel('Select all', { exact: true }).uncheck();
+  await button('Load more').click();
   await p.getByText('Identity conflict').waitFor();
+  assert(!(await p.getByLabel('two.mkv').isChecked()));
+  await p.getByLabel('Select all', { exact: true }).check();
   assert(await button('Confirm import').isDisabled());
   await p.getByLabel('two.mkv').uncheck();
   assert(await button('Confirm import').isEnabled());
