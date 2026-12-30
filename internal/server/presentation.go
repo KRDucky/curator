@@ -52,7 +52,8 @@ func (a *Application) presentation(w http.ResponseWriter, r *http.Request) error
 
 // Episode order identifiers are scoped to the metadata provider.
 func sourceOrdering(t library.Title, to metadata.ID) string {
-	if t.SourceProvider == to.Provider {
+	// TMDB episode groups are also specific to an individual series.
+	if t.SourceProvider == to.Provider && (to.Provider != metadata.TMDB || t.SourceID == to.Value) {
 		return t.Ordering
 	}
 	return ""

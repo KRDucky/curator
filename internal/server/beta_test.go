@@ -283,6 +283,10 @@ func TestLibraryPreferencesSeparateNFOAndPriority(t *testing.T) {
 }
 
 func TestSourceOrderingIsProviderScoped(t *testing.T) {
+	movieDB := library.Title{SourceProvider: metadata.TMDB, SourceID: "12", Ordering: "group"}
+	if got := sourceOrdering(movieDB, metadata.ID{Provider: metadata.TMDB, Value: "13"}); got != "" {
+		t.Fatal(got)
+	}
 	title := library.Title{SourceProvider: metadata.TVDB, SourceID: "12", Ordering: "dvd"}
 	if got := sourceOrdering(title, metadata.ID{Provider: metadata.TVDB, Value: "99"}); got != "dvd" {
 		t.Fatal(got)

@@ -405,6 +405,9 @@ func TestDelayedRenameReconcilesOldPathWithoutDeletingReplacement(t *testing.T) 
 		t.Fatal(err)
 	}
 
+	if st, statErr := os.Stat(root + "/Old"); statErr != nil || !st.IsDir() {
+		t.Fatal("replacement folder did not survive delayed refresh", statErr)
+	}
 	if sent.Load() != 1 {
 		t.Fatal("existing old folder was not refreshed")
 	}
