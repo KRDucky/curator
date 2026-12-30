@@ -96,7 +96,12 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 			problem(w, 400, "Preview the change first.")
 			return nil
 		}
-		err = a.lib.ChangeSource(ctx, library.SourceChange{Title: t.ID, To: in.To, Ordering: ordering, Token: in.Token})
+		change := library.SourceChange{Title: t.ID, To: in.To, Ordering: ordering, Token: in.Token}
+		if a.Keys != nil {
+			store := connections.Store{DB: a.db, Keys: a.Keys}
+			change.Renamed = store.RenamedTx
+		}
+		err = a.lib.ChangeSource(ctx, change)
 		if err == nil {
 			updated, e := a.lib.Store().Title(ctx, t.ID)
 			if e != nil {
@@ -105,16 +110,7 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 				return nil
 			}
 			result = updated
-			if updated.Path != t.Path && a.Keys != nil {
-				s := connections.Store{DB: a.db, Keys: a.Keys}
-				if e = s.Renamed(ctx, t, updated); e != nil {
-					slog.Error("rename refresh could not be queued", "title", updated.ID, "error", e)
-					result = struct {
-						library.Title
-						NotificationWarning string
-					}{updated, "The folder changed but notifications could not be queued. Check the connection and refresh the media server."}
-				}
-			}
+
 		}
 	default:
 		problem(w, 400, "Choose a metadata action.")
