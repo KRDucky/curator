@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/KRDucky/curator/internal/config"
+	"github.com/KRDucky/curator/internal/connections"
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/decision"
 	"github.com/KRDucky/curator/internal/downloadclient"
@@ -231,8 +232,10 @@ func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *j
 	if err := app.Searches.ScheduleJobs(ctx); err != nil {
 		return nil, err
 	}
+	destinations := connections.Store{DB: d, Keys: keys}
+	destinations.Register(runner)
 	app.Importer = importer.NewService(importer.Config{DB: d, Downloads: searches, Clients: importer.ClientsOf(app.Clients), Decisions: decisions,
-		Library: library.NewStore(d), Imported: lib.FilesImported, Failed: app.Searches.AfterFailure, Log: log})
+		Library: library.NewStore(d), Imported: lib.FilesImported, Notify: destinations.AfterImport, Failed: app.Searches.AfterFailure, Log: log})
 	app.Importer.RegisterJobs(runner)
 	if err := app.Importer.ScheduleJobs(ctx); err != nil {
 		return nil, err

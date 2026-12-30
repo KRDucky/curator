@@ -169,13 +169,14 @@ func (s *Service) advance(ctx context.Context, d *search.Download) error {
 		if err := s.queueSeasons(ctx, *d, rows); err != nil {
 			return err
 		}
-		d.InLibrary = true
-		if _, err := s.downloads.Advance(ctx, *d, search.Importing); err != nil {
+		if err := s.downloads.RecordImport(ctx, *d, s.notify); err != nil {
 			return err
 		}
+		d.InLibrary = true
 		if s.imported != nil && d.TitleID != nil {
 			s.imported(ctx, *d.TitleID)
 		}
+
 		if slices.ContainsFunc(rows, func(f importFile) bool { return f.Method == library.ImportHardlink }) {
 			d.State = search.Seeding // until follow says that it's enough
 			_, err := s.downloads.Advance(ctx, *d, search.Importing)

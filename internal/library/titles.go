@@ -82,6 +82,10 @@ type NewTitle struct {
 // library's, since migrated titles may live elsewhere) but needn't exist
 // yet. It refuses a second title for the same metadata item or folder.
 func (s *Store) AddTitle(ctx context.Context, n NewTitle) (Title, error) {
+	return s.addTitle(ctx, n, nil)
+}
+
+func (s *Store) addTitle(ctx context.Context, n NewTitle, finish func(context.Context, bun.Tx, Title) error) (Title, error) {
 	if !validLibrary(n.Library) {
 		return Title{}, fmt.Errorf("unknown library %q", n.Library)
 	}
@@ -160,6 +164,9 @@ func (s *Store) AddTitle(ctx context.Context, n NewTitle) (Title, error) {
 		if db.IsUniqueViolation(err) {
 			// Added by someone else between the check and the insert.
 			return refuse(fmt.Sprintf("%s or its folder was added to the library meanwhile", t.Name))
+		}
+		if err == nil && finish != nil {
+			return finish(ctx, tx, t)
 		}
 		return err
 	})
@@ -243,7 +250,8 @@ func (s *Store) Titles(ctx context.Context, lib metadata.Library) ([]Title, erro
 
 // SetTrackNew controls monitoring on subsequent series refreshes.
 func (s *Store) SetTrackNew(ctx context.Context, id uuid.UUID, tracked bool) error {
-	res, err := s.db.NewUpdate().Model((*Title)(nil)).Set("track_new = ?, updated_at = now()", tracked).Where("id = ? AND kind = ?", id, metadata.Series).Exec(ctx)
+	res, err := s.db.ExecContext(ctx, `WITH cleared AS (DELETE FROM requested_seasons WHERE title_id=?)
+ UPDATE titles SET track_new=?,updated_at=now() WHERE id=? AND kind=?`, id, tracked, id, metadata.Series)
 	if err != nil {
 		return err
 	}
