@@ -120,9 +120,7 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 		problem(w, 400, "Choose a metadata action.")
 		return nil
 	}
-	var recovery *library.SourceRecovery
-	if errors.As(err, &recovery) {
-		problem(w, 409, recovery.Guidance)
+	if reportSourceRecovery(w, t, err) {
 		return nil
 	}
 	if refusal, ok := library.IsRefused(err); ok {
@@ -136,4 +134,14 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 	}
 	writeJSON(w, 200, result)
 	return nil
+}
+
+func reportSourceRecovery(w http.ResponseWriter, t library.Title, err error) bool {
+	var recovery *library.SourceRecovery
+	if !errors.As(err, &recovery) {
+		return false
+	}
+	slog.Error("source folder needs recovery", "title", t.ID, "error", recovery.Cause)
+	problem(w, 409, recovery.Guidance)
+	return true
 }

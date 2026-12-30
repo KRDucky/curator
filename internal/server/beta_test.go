@@ -283,8 +283,11 @@ func TestLibraryPreferencesSeparateNFOAndPriority(t *testing.T) {
 }
 
 func TestSourceOrderingIsProviderScoped(t *testing.T) {
-	movieDB := library.Title{SourceProvider: metadata.TMDB, SourceID: "12", Ordering: "group"}
-	if got := sourceOrdering(movieDB, metadata.ID{Provider: metadata.TMDB, Value: "13"}); got != "" {
+	tmdbSeries := library.Title{SourceProvider: metadata.TMDB, SourceID: "12", Ordering: "group"}
+	if got := sourceOrdering(tmdbSeries, tmdbSeries.Source()); got != "group" {
+		t.Fatal(got)
+	}
+	if got := sourceOrdering(tmdbSeries, metadata.ID{Provider: metadata.TMDB, Value: "13"}); got != "" {
 		t.Fatal(got)
 	}
 	title := library.Title{SourceProvider: metadata.TVDB, SourceID: "12", Ordering: "dvd"}
@@ -345,5 +348,13 @@ func TestAnonymousAuditCountsEveryAttempt(t *testing.T) {
 	}
 	if anonymous != count || denied != 1 {
 		t.Fatalf("got %d anonymous attempts and %d authenticated denials", anonymous, denied)
+	}
+}
+
+func TestSourceRecoverySeparatesCauseFromGuidance(t *testing.T) {
+	w := httptest.NewRecorder()
+	failure := &library.SourceRecovery{Cause: errors.New("internal storage failure"), Guidance: "Inspect /movies/old and /movies/new."}
+	if !reportSourceRecovery(w, library.Title{}, failure) || w.Code != 409 || !strings.Contains(w.Body.String(), failure.Guidance) || strings.Contains(w.Body.String(), failure.Cause.Error()) {
+		t.Fatal(w.Code, w.Body.String())
 	}
 }

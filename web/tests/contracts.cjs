@@ -48,8 +48,16 @@ module.exports = async function pendingContracts(p) {
     }
     return r.fulfill({ json });
   });
-  await p.route('**/api/v1/naming?*', (r) => {
+  let releasePreview, releaseLibrary;
+  const pendingPreview = new Promise(resolve => { releasePreview = resolve; });
+  const pendingLibrary = new Promise(resolve => { releaseLibrary = resolve; });
+  let delayed = false;
+  await p.route('**/api/v1/naming?*', async (r) => {
     const body = r.request().postDataJSON();
+    if (body?.formats?.file === 'Changed') {
+      delayed = true;
+      await pendingPreview;
+    } else if (delayed && !body) await pendingLibrary;
     if (r.request().url().includes('&id=') && !impacts++)
       return r.fulfill({ json: { state: 'running' } });
     const json = r.request().url().includes('&id=')
@@ -113,7 +121,23 @@ module.exports = async function pendingContracts(p) {
   await p.getByText('running', { exact: true }).waitFor();
   assert(await p.getByLabel('Find a token').isDisabled());
   await button('Rename files').waitFor();
+  const request = p.waitForRequest(r => r.url().includes('/naming?') && r.postDataJSON()?.formats?.file === 'Changed');
   await p.getByLabel('File format').fill('Changed');
+  await request;
   assert.equal(await button('Rename files').count(), 0);
+  const tabs = p.getByRole('group', { name: 'Library', exact: true });
+  const target = tabs.locator('button[aria-pressed=false]').first();
+  const value = await target.getAttribute('value');
+  p.once('dialog', d => d.accept());
+  await target.click();
+  await p.getByText('Loading formats…').waitFor();
+  releasePreview();
+  await p.getByText('Changed.mkv').waitFor();
+  p.once('dialog', d => d.accept());
+  await tabs.locator('button[aria-pressed=false]').nth(1).click();
+  assert.equal(await p.getByText('Loading formats…').count(), 1);
+  releaseLibrary();
+  await p.getByText('Base.mkv').waitFor();
+  assert.equal(await tabs.locator('button[aria-pressed=true]').getAttribute('value'), value);
   console.log('Fixture only: conflict, selection recheck, revision, token insertion and stale impact OK');
 };

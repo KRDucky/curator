@@ -111,7 +111,7 @@ async function manualImport(title) {
     });
     if (token === version) await follow(job.id);
   }
-  async function follow(id) {
+  async function follow(id, prior = null) {
     const token = ++version;
     review.replaceChildren();
     progress.replaceChildren();
@@ -136,7 +136,7 @@ async function manualImport(title) {
         return;
       }
       progress.replaceChildren();
-      if (offset && expected !== job.revision) return follow(id);
+      if (offset && expected !== job.revision) return follow(id, selections());
       const rows = job.rows || [];
       if (job.state === 'ready') renderReview(rows, job, offset);
       else {
@@ -162,7 +162,12 @@ async function manualImport(title) {
         progress.append(action('Load more', () => update(offset + rows.length, job.revision)));
     }
     const checks = [];
-    let selectNewRows = true;
+    let selectNewRows = prior === null;
+    function selections() {
+      const saved = new Map(prior);
+      for (const check of checks) saved.set(check.file, check.input.checked);
+      return saved;
+    }
     const selected = new Set();
     const all = field('Select all', 'checkbox');
     const lines = element('div', null, 'stack');
@@ -197,9 +202,11 @@ async function manualImport(title) {
         ' selected · ' +
         conflicts +
         ' unresolved in selection' +
+        (prior ? ' · Review updated matches. New files start unselected.' : '') +
         (complete ? '' : ' · Review remaining files before importing.');
     }
     all.input.onchange = () => {
+      prior = null;
       selectNewRows = all.input.checked;
       for (const c of checks) {
         c.input.checked = all.input.checked;
@@ -251,8 +258,8 @@ async function manualImport(title) {
               ? 'Different title. Review the match.'
               : '');
         checks.push({ file: row.file, input: pick.input, problem });
-        pick.input.checked = selectNewRows;
-        if (selectNewRows) selected.add(row.file);
+        pick.input.checked = prior?.get(row.file) ?? selectNewRows;
+        if (pick.input.checked) selected.add(row.file);
         pick.input.onchange = () => {
           if (pick.input.checked) selected.add(row.file);
           else selected.delete(row.file);
@@ -275,7 +282,7 @@ async function manualImport(title) {
             execute.disabled = true;
             revision = null;
             await api(endpoint, { action: 'correct', id, corrections: [{ ...fix, library: lib }] });
-            if (current()) await follow(id);
+            if (current()) await follow(id, selections());
           })
         );
         lines.append(line);

@@ -497,7 +497,7 @@ func (s *Service) undoMove(ctx context.Context, p SourcePlan, cause error) error
 	now, err := s.store.Title(ctx, p.Title)
 	switch {
 	case err != nil:
-		return &SourceRecovery{cause, fmt.Sprintf("The folder moved to %s. Reload the title to verify the saved source before retrying.", p.NewFolder)}
+		return &SourceRecovery{cause, fmt.Sprintf("The folder moved to %s. The save could not be verified. Keep this preview open and retry the same change before moving any files.", p.NewFolder)}
 	case now.Path == p.NewFolder:
 		return nil // it was saved after all
 	}
