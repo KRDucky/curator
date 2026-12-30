@@ -29,6 +29,7 @@ type Key struct {
 type Event struct {
 	Name, Event string
 	Status      int
+	Attempts    int64
 	At          time.Time
 }
 type Change struct {
@@ -45,7 +46,7 @@ func (s Store) List(ctx context.Context) ([]Key, []Event, error) {
 	if err := s.DB.Bun.NewRaw("SELECT id,name,scope,requests,digest IS NOT NULL AS active,changed_at FROM service_keys ORDER BY changed_at DESC").Scan(ctx, &keys); err != nil {
 		return nil, nil, err
 	}
-	err := s.DB.Bun.NewRaw("SELECT coalesce(k.name,'Unknown key') AS name,event,status,at FROM service_log l LEFT JOIN service_keys k ON k.id=l.key_id WHERE at>now()-interval '7 days' ORDER BY seq DESC LIMIT 100").Scan(ctx, &events)
+	err := s.DB.Bun.NewRaw("SELECT coalesce(k.name,'Unknown key') AS name,event,status,attempts,at FROM service_log l LEFT JOIN service_keys k ON k.id=l.key_id WHERE at>now()-interval '7 days' ORDER BY seq DESC LIMIT 100").Scan(ctx, &events)
 	return keys, events, err
 }
 
@@ -120,8 +121,8 @@ func (s Store) Audit(ctx context.Context, id uuid.UUID, event string, status int
 	}
 	_, err := s.DB.SQL.ExecContext(ctx, `WITH old AS (DELETE FROM service_log WHERE seq IN
  (SELECT seq FROM service_log WHERE at<now()-interval '7 days' LIMIT 500))
- INSERT INTO service_log(key_id,event,status) SELECT $1::uuid,$2::text,$3::int
- WHERE $3::int <> 401 OR NOT EXISTS (
- SELECT FROM service_log WHERE status=401 AND at>now()-interval '1 minute')`, key, event, status)
+ INSERT INTO service_log(key_id,event,status,failure_minute)
+ VALUES ($1,$2,$3,CASE WHEN $3::int=401 THEN date_trunc('minute',now()) END)
+ ON CONFLICT(event,failure_minute) DO UPDATE SET attempts=service_log.attempts+1,at=now()`, key, event, status)
 	return err
 }

@@ -60,7 +60,7 @@ func TestServiceAccessScopeRotateRevoke(t *testing.T) {
 	}
 	request(next, "GET", "/sonarr/api/v3/series", 401)
 	var failures int
-	if err := d.SQL.QueryRowContext(ctx, "SELECT count(*) FROM service_log WHERE status=401").Scan(&failures); err != nil || failures != 1 {
+	if err := d.SQL.QueryRowContext(ctx, "SELECT sum(attempts) FROM service_log WHERE status=401").Scan(&failures); err != nil || failures != 2 {
 		t.Fatal(failures, err)
 	}
 	w := httptest.NewRecorder()
