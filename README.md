@@ -37,7 +37,7 @@ Metadata provider keys: TMDB needs your own free API key or read-access token, T
 - Adopt files in place, review unmatched folders, search providers, and track titles or episodes.
 - Bring over Sonarr and Radarr profiles, monitoring choices and history. Scryer currently supplies title inventory only.
 - Review release decisions, edit local format scores, and check file counts and missing profiles before switching.
-- Configure Prowlarr indexer sync, Jackett, NZBHydra2, Newznab and Torznab feeds, SABnzbd and qBittorrent.
+- Configure Prowlarr indexer sync, Jackett, NZBHydra2, Newznab and Torznab feeds, SABnzbd, NZBGet, Weaver and qBittorrent.
 
 Keep your current automation available until you verify the entire download and import cycle. General Sonarr and Radarr API compatibility, additional clients, FileFlows and remote access are design goals. See [the design](docs/DESIGN.md) for the planned scope.
 
