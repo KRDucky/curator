@@ -14,6 +14,7 @@ async function namingPage() {
   async function edit(lib) {
     if (busy || (dirty && !confirm('Discard unsaved naming changes?'))) return;
     busy = true;
+    for (const tab of tabs.children) tab.disabled = true;
     const endpoint = 'naming?library=' + encodeURIComponent(lib);
     const loading = element('p', 'Loading formats…');
     loading.setAttribute('role', 'status');
@@ -28,6 +29,7 @@ async function namingPage() {
     } finally {
       loading.remove();
       editor.inert = false;
+      for (const tab of tabs.children) tab.disabled = false;
       busy = false;
     }
     if (!editor.isConnected) return;
@@ -68,8 +70,13 @@ async function namingPage() {
         if (page !== version || request !== revision || !editor.isConnected) return;
         output.replaceChildren();
         impact.replaceChildren();
-        valid = !data.errors?.length;
-        for (const error of data.errors || []) output.append(element('p', error, 'bad'));
+        const errors = Array.isArray(data.errors) ? data.errors :
+          Object.entries(data.errors || {}).flatMap(([key, messages]) => {
+            const field = schema.fields.find(f => f.id === key);
+            return [messages].flat().filter(Boolean).map(message => (field?.label || key) + ' — ' + message);
+          });
+        valid = !errors.length;
+        for (const error of errors) output.append(element('p', error, 'bad'));
         for (const path of data.preview || []) output.append(element('code', path));
         if (!valid) return;
         if (op === 'save') {
@@ -87,7 +94,7 @@ async function namingPage() {
         if (op !== 'preview' && page === version && request === revision) lock(false);
       }
     }
-    async function watch(id, op, request, offset = 0, expected = null, blocked = false) {
+    async function watch(id, op, request, offset = 0, expected = null, skipped = 0) {
       const current = () => editor.isConnected && page === version && request === revision;
       if (!current()) return;
       const job = await api(endpoint + '&' + new URLSearchParams({ id, offset }));
@@ -108,7 +115,7 @@ async function namingPage() {
         const line = element('div', null, 'line');
         line.append(element('code', row.from), element('code', row.to));
         if (row.problem) {
-          blocked = true;
+          skipped++;
           line.append(element('p', row.problem, 'bad'));
         }
         impact.append(line);
@@ -116,18 +123,22 @@ async function namingPage() {
       const count = offset + rows.length;
       if (job.more && rows.length) {
         const more = action('Load more', async () => {
-          await watch(id, op, request, count, job.revision, blocked);
+          await watch(id, op, request, count, job.revision, skipped);
           more.remove();
         });
         impact.append(more);
-      } else if (op === 'impact' && job.state === 'ready' && job.revision && count && !blocked && !job.more) {
+      } else if (op === 'impact' && job.state === 'ready' && job.revision && count && !job.more) {
+        const eligible = count - skipped;
+        const summary = eligible + ' ready to rename · ' + skipped + ' skipped';
+        impact.append(element('p', summary));
+        if (!eligible) return;
         impact.append(
           action('Rename files', async () => {
             if (
               !current() ||
               busy ||
               !confirm(
-                'Apply ' + count + ' reviewed changes in ' + libraries[lib] + '? This changes files on disk.'
+                summary + '. Apply these changes in ' + libraries[lib] + '? This changes files on disk.'
               )
             )
               return;

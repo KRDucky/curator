@@ -54,6 +54,7 @@ module.exports = async function pendingContracts(p) {
   let delayed = false;
   await p.route('**/api/v1/naming?*', async (r) => {
     const body = r.request().postDataJSON();
+    if (body?.formats?.file === 'Invalid') return r.fulfill({ json: { errors: { file: ['Missing episode number'] } } });
     if (body?.formats?.file === 'Changed') {
       delayed = true;
       await pendingPreview;
@@ -61,7 +62,7 @@ module.exports = async function pendingContracts(p) {
     if (r.request().url().includes('&id=') && !impacts++)
       return r.fulfill({ json: { state: 'running' } });
     const json = r.request().url().includes('&id=')
-      ? { state: 'ready', rows: [{ from: 'a.mkv', to: 'b.mkv' }], revision: 'r2' }
+      ? { state: 'ready', rows: [{ from: 'a.mkv', to: 'b.mkv' }, { from: 'c.mkv', problem: 'Probe required' }], revision: 'r2' }
       : body?.action === 'impact'
         ? { id: 'impact' }
         : body
@@ -121,6 +122,11 @@ module.exports = async function pendingContracts(p) {
   await p.getByText('running', { exact: true }).waitFor();
   assert(await p.getByLabel('Find a token').isDisabled());
   await button('Rename files').waitFor();
+  await p.getByText('1 ready to rename · 1 skipped').waitFor();
+  await p.getByText('Probe required').waitFor();
+  await p.getByLabel('File format').fill('Invalid');
+  await p.getByText('File format — Missing episode number').waitFor();
+  assert.equal(await button('Rename files').count(), 0);
   const request = p.waitForRequest(r => r.url().includes('/naming?') && r.postDataJSON()?.formats?.file === 'Changed');
   await p.getByLabel('File format').fill('Changed');
   await request;
@@ -133,8 +139,8 @@ module.exports = async function pendingContracts(p) {
   await p.getByText('Loading formats…').waitFor();
   releasePreview();
   await p.getByText('Changed.mkv').waitFor();
-  p.once('dialog', d => d.accept());
-  await tabs.locator('button[aria-pressed=false]').nth(1).click();
+  // Only the pending library load may unlock the other tabs.
+  assert(await tabs.locator('button[aria-pressed=false]').nth(1).isDisabled());
   assert.equal(await p.getByText('Loading formats…').count(), 1);
   releaseLibrary();
   await p.getByText('Base.mkv').waitFor();
