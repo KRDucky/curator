@@ -22,12 +22,13 @@ func TestChangedInventoryNeedsPreview(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(root, "Example"), 0755); err != nil {
 		t.Fatal(err)
 	}
+	titles := `[{"id":1,"title":"Example","tmdbId":11,"path":"/movies/Example"}]`
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, `[{"id":1,"title":"Example","tmdbId":11,"path":"/movies/Example"}]`)
+		fmt.Fprint(w, titles)
 	}))
 	defer server.Close()
-	a := new(Application)
-	source := migrate.Source{App: "radarr", URL: server.URL, Roots: map[string]string{"/movies": root}}
+	a := NewApplication(dbtest.Migrated(t), nil, nil)
+	source := migrate.Source{App: "radarr", Library: migrate.SourceLibrary, URL: server.URL, Roots: map[string]string{"/movies": root}}
 	send := func(revision string) *httptest.ResponseRecorder {
 		b, err := json.Marshal(map[string]any{"source": source, "key": "sensitive-token", "revision": revision})
 		if err != nil {
@@ -61,8 +62,15 @@ func TestChangedInventoryNeedsPreview(t *testing.T) {
 	if revision == "" {
 		t.Fatal("missing inventory revision")
 	}
+	titles = strings.Replace(titles, `"tmdbId":11`, `"tmdbId":12`, 1)
+	if w := send(revision); w.Code != 409 || !strings.Contains(w.Body.String(), "provider IDs changed: Example (tmdb:11 → tmdb:12)") {
+		t.Fatal(w.Code, w.Body)
+	}
 	source.ImportHistory = true
-	if w := send(revision); w.Code != 409 {
+	if w := send(revision); w.Code != 409 || !strings.Contains(w.Body.String(), "the option to copy history changed") {
+		t.Fatal(w.Code, w.Body)
+	}
+	if w := send("0123abcd"); w.Code != 409 || !strings.Contains(w.Body.String(), "earlier version of Curator") {
 		t.Fatal(w.Code, w.Body)
 	}
 }

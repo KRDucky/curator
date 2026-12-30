@@ -97,7 +97,7 @@ function releaseOffers(container,offers) {
       for (const check of d.checks || []) checks.append(element('p',check.kind.replaceAll('_',' ')+' · '+check.outcome+' · '+check.reason));
       const tags = [o.indexer,o.protocol,o.quality,releaseSize(o.size)];
       if (o.seeders != null) tags.push(o.seeders+' seeders');
-      if (o.published) tags.push(new Date(o.published).toLocaleString());
+      if (o.published) tags.push(displayDate(o.published,true));
       card.append(element('b',o.name),element('small',tags.filter(Boolean).join(' · ')),
         element('p',d.verdict === 'grabbed' ? 'Passes · Score '+d.score : d.verdict.replaceAll('_',' ')+' · Score '+d.score,d.verdict === 'grabbed' ? 'good' : ''),checks);
       if (o.match || o.verified) card.append(element('small','Matches · ' + (o.match || 'Provider ID')));
@@ -178,7 +178,7 @@ $('downloads').onclick = () => {
     if (!downloads.length) list.append(element('p',filter.input.value || group.value ? 'No matching downloads.' : 'No downloads yet. Open a title and choose Search releases.'));
     for (const d of downloads) {
       const card = element('section',null,'line stack');
-      card.append(element('b',d.Title),element('p',d.ReleaseName),element('small',[d.Protocol,d.Indexer,d.Client,releaseSize(d.Size),new Date(d.UpdatedAt).toLocaleString()].filter(Boolean).join(' · ')),
+      card.append(element('b',d.Title),element('p',d.ReleaseName),element('small',[d.Protocol,d.Indexer,d.Client,releaseSize(d.Size),displayDate(d.UpdatedAt,true)].filter(Boolean).join(' · ')),
         element('p',d.State + (d.Reason ? ' · '+d.Reason : ''),['blocked','failed','unclear'].includes(d.State) ? 'bad' : ''));
       if (d.State === 'downloading' && d.ClientState) {
         const line = element('div',null,'tools');
@@ -279,7 +279,7 @@ $('downloads').onclick = () => {
         }));
       recent.replaceChildren(element('summary','Recent searches'));
       for (const run of data.recent || []) {
-        recent.append(action(run.Name+' · '+run.State+' · '+new Date(run.CreatedAt).toLocaleString(),
+        recent.append(action(run.Name+' · '+run.State+' · '+displayDate(run.CreatedAt,true),
           () => releaseSearch({ID:run.TitleID,Name:run.Name,Kind:run.Kind},{id:run.ID,episodes:run.Want?.length ? run.Want : undefined,season:run.Season})));
       }
       if (!data.recent?.length) recent.append(element('p','No searches yet.'));

@@ -53,7 +53,7 @@ func TestInventories(t *testing.T) {
 				fmt.Fprint(w, `[{"id":1,"title":"Show","path":"/old/Show","tvdbId":11,"tmdbId":44,"seriesType":"anime","monitorNewItems":"none","monitored":true,"qualityProfileId":4}]`)
 			}))
 			defer server.Close()
-			s := Source{App: app, URL: server.URL + "/base/", Roots: map[string]string{"/old": root}}
+			s := Source{App: app, URL: server.URL + "/base/", Library: SourceLibrary, Roots: map[string]string{"/old": root}}
 			rows, err := Inventory(t.Context(), s, "test")
 			must(t, err)
 			must(t, Plan(s, rows))
@@ -99,7 +99,7 @@ func TestPlanRefusesUnsafeAndAmbiguousPaths(t *testing.T) {
 	for _, p := range []string{"/root/A", "/root/B", "/root2/A", "/root/../A", "/root/out", "/root/Bad {tmdb-2}", "/root/."} {
 		rows = append(rows, Entry{Name: "A", Library: metadata.LibraryMovies, SourcePath: p, IDs: []metadata.ID{{Provider: metadata.TMDB, Value: "1"}}})
 	}
-	must(t, Plan(Source{Roots: map[string]string{"/root": root}}, rows))
+	must(t, Plan(Source{Library: metadata.LibraryMovies, Roots: map[string]string{"/root": root}}, rows))
 	for _, e := range rows {
 		if e.Problem == "" {
 			t.Errorf("accepted %+v", e)
@@ -133,7 +133,7 @@ func TestApplyInPlace(t *testing.T) {
 	path := filepath.Join(folder, "Example.2022.1080p.WEB-DL.mkv")
 	must(t, os.WriteFile(path, []byte("unchanged"), 0644))
 	rows := []Entry{{Name: "Example", SourcePath: "/movies/Example (2022)", Library: metadata.LibraryMovies, IDs: []metadata.ID{{Provider: metadata.TMDB, Value: "42"}}}}
-	must(t, Plan(Source{Roots: map[string]string{"/movies": root}}, rows))
+	must(t, Plan(Source{Library: metadata.LibraryMovies, Roots: map[string]string{"/movies": root}}, rows))
 	rows[0].ExpectedFiles = 1
 	for _, want := range []string{"added", "existing"} {
 		out := Apply(ctx, lib, catalog, rows[0])
@@ -257,7 +257,7 @@ func TestMixedRoot(t *testing.T) {
 		must(t, os.Mkdir(filepath.Join(root, name), 0755))
 		rows = append(rows, Entry{Name: name, SourcePath: "/shows/" + name, Library: lib, IDs: []metadata.ID{{Provider: metadata.TVDB, Value: name}}})
 	}
-	must(t, Plan(Source{Roots: map[string]string{"/shows": root}}, rows))
+	must(t, Plan(Source{Library: SourceLibrary, Roots: map[string]string{"/shows": root}}, rows))
 	for _, e := range rows {
 		if e.RootLibrary != metadata.LibraryTV || !e.MixedRoot {
 			t.Fatal(rows)
@@ -272,7 +272,7 @@ func TestWantedTitleWithoutFolder(t *testing.T) {
 	lib, err := library.NewService(library.ServiceConfig{Store: library.NewStore(d), Metadata: catalog, Items: catalog.store})
 	must(t, err)
 	root := t.TempDir()
-	source := Source{App: "radarr", Roots: map[string]string{"/movies": root}}
+	source := Source{App: "radarr", Library: metadata.LibraryMovies, Roots: map[string]string{"/movies": root}}
 	entry := Entry{Name: "Example", Monitored: true, NoFiles: true, SourcePath: "/movies/Example", Library: metadata.LibraryMovies, IDs: []metadata.ID{{Provider: metadata.TMDB, Value: "42"}}}
 	plan := func(e Entry, want bool) Entry {
 		t.Helper()
@@ -332,7 +332,7 @@ func TestRootLibraries(t *testing.T) {
 	root := t.TempDir()
 	must(t, os.Mkdir(filepath.Join(root, "First"), 0755))
 	must(t, os.Mkdir(filepath.Join(root, "Second"), 0755))
-	source := Source{Roots: map[string]string{"/films": root, "/films/animation": root}, RootLibraries: map[string]metadata.Library{"/films/animation/": metadata.LibraryAnimeMovies}}
+	source := Source{Roots: map[string]string{"/films": root, "/films/animation": root}, RootLibraries: map[string]metadata.Library{"/films": SourceLibrary, "/films/animation/": metadata.LibraryAnimeMovies}}
 	entries := []Entry{
 		{Name: "First", SourcePath: "/films/First", Library: metadata.LibraryMovies, IDs: []metadata.ID{{Provider: metadata.TMDB, Value: "1"}}},
 		{Name: "Second", SourcePath: "/films/animation/Second", Library: metadata.LibraryMovies, IDs: []metadata.ID{{Provider: metadata.TMDB, Value: "2"}}},
@@ -391,7 +391,7 @@ func TestSingleTitlePreview(t *testing.T) {
 		io.WriteString(w, `[{"id":1,"title":"One","tmdbId":10,"path":"/old/One"},{"id":2,"title":"Two","tmdbId":20,"path":"/old/Two"}]`)
 	}))
 	defer srv.Close()
-	s := Source{App: "radarr", URL: srv.URL, Roots: map[string]string{"/old": root}}
+	s := Source{App: "radarr", URL: srv.URL, Library: SourceLibrary, Roots: map[string]string{"/old": root}}
 	all, err := Prepare(t.Context(), s, "key")
 	must(t, err)
 	s.OnlyPath = "/old/Two"

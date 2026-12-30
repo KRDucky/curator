@@ -20,7 +20,7 @@ $('providers').onclick = async () => {
     for (const [name, title] of Object.entries({'tmdb.api_key':'TMDB API key or token','tvdb.api_key':'TVDB API key','tvdb.pin':'TVDB PIN (optional)'})) {
       const {input,label} = field(title,'password',statuses[name] === 'not set' ? 'Not set' : 'Set · leave blank to keep');
       input.disabled = statuses[name] === 'environment';
-      if (input.disabled) input.placeholder = 'Set by environment';
+      if (input.disabled) input.placeholder = 'Set by '+({'tmdb.api_key':'CURATOR_TMDB_API_KEY','tvdb.api_key':'CURATOR_TVDB_API_KEY','tvdb.pin':'CURATOR_TVDB_PIN'})[name];
       fields[name] = input;
       form.append(label);
     }
@@ -145,7 +145,7 @@ $('guide').onclick = () => {
   function mapping(path = '', mountedPath = '', destinationID = '') {
     const row = element('div',null,'mapping');
     const from = field('Source root','text','/tv');
-    const to = field('Mounted in Curator','text','/data/tv');
+    const to = localPath(field('Mounted in Curator','text','/data/tv'));
     from.input.value = path;
     to.input.value = mountedPath;
     to.input.setAttribute('list',mounted.id);
@@ -154,7 +154,10 @@ $('guide').onclick = () => {
     remove.onclick = () => { row.remove(); invalidate(); };
     const destination = element('label','Destination library');
     const choice = element('select');
-    choice.add(new Option('Use source library',''));
+    const unset = new Option('Choose a library…','');
+    unset.disabled = true;
+    choice.add(unset);
+    choice.add(new Option('Use source library','source'));
     for (const [id,label] of Object.entries(libraries)) {
       if (!id || (source.value === 'radarr' && !id.includes('movies')) ||
           (source.value === 'sonarr' && id.includes('movies'))) continue;
@@ -250,7 +253,7 @@ $('guide').onclick = () => {
       for (const run of runs || []) {
         const s = run.Source;
         const item = element('section',null,'line');
-        item.append(element('b',s.App + ' · ' + new Date(run.CreatedAt).toLocaleString()),
+        item.append(element('b',s.App + ' · ' + displayDate(run.CreatedAt,true)),
           element('p',s.URL + ' · ' + run.Total + ' titles' + (run.Done ? '' : ' · Running')),
           action('View report',() => {
             follow(run.ID);
@@ -262,7 +265,7 @@ $('guide').onclick = () => {
             source.onchange();
             url.input.value = s.URL;
             roots.replaceChildren();
-            for (const [path,to] of Object.entries(s.Roots || {})) mapping(path,to,s.RootLibraries?.[path]);
+            for (const [path,to] of Object.entries(s.Roots || {})) mapping(path,to,s.RootLibraries?.[path] || s.Library);
             if (!roots.children.length) mapping();
             profiles.input.checked = !!s.ImportProfiles;
             history.input.checked = !!s.ImportHistory;
@@ -302,7 +305,11 @@ $('guide').onclick = () => {
       }
       mappings[from] = to;
       const destination = row.querySelector('select').value;
-      if (destination) rootLibraries[from] = destination;
+      if (!destination) {
+        $('notice').textContent = 'Choose a destination library for ' + from + '.';
+        return;
+      }
+      rootLibraries[from] = destination;
     }
     const request = {
       source:{app:source.value,url:url.input.value.trim(),roots:mappings,onlyPath:applying ? onlyPath : selected,

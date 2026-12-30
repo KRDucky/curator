@@ -36,6 +36,7 @@ type Entry struct {
 	NoFiles       bool `json:",omitempty"`
 	Wanted        bool `json:",omitempty"`
 	episodeError  string
+	sourceKey     string // the source's own ID, if it isn't a number
 	RootLibrary   metadata.Library
 	MixedRoot     bool
 	SourceID      int
@@ -248,6 +249,13 @@ func Inventory(ctx context.Context, s Source, key string) ([]Entry, error) {
 	default:
 		return nil, errors.New("source app must be sonarr, radarr or scryer")
 	}
+	// The order of a reply means nothing. Everything after this, including
+	// which title an interrupted import continues with, relies on one order.
+	for i := range rows {
+		slices.SortFunc(rows[i].IDs, byProvider)
+		rows[i].IDs = slices.Compact(rows[i].IDs)
+	}
+	slices.SortStableFunc(rows, byKey)
 	return rows, nil
 }
 
@@ -268,7 +276,7 @@ type scryerTitle struct {
 }
 
 func (t scryerTitle) entry() Entry {
-	e := Entry{Name: t.Name, Year: t.Year, Profile: t.QualityProfileID, Monitored: t.Monitored}
+	e := Entry{sourceKey: t.ID, Name: t.Name, Year: t.Year, Profile: t.QualityProfileID, Monitored: t.Monitored}
 	switch strings.ToLower(t.Facet) {
 	case "movie", "movies":
 		e.Library = metadata.LibraryMovies
@@ -293,6 +301,7 @@ func (t scryerTitle) entry() Entry {
 		}
 	}
 	root := strings.TrimRight(strings.ReplaceAll(t.RootFolderPath, "\\", "/"), "/")
+	slices.SortFunc(t.MediaFiles, func(a, b struct{ FilePath string }) int { return strings.Compare(a.FilePath, b.FilePath) })
 	for _, f := range t.MediaFiles {
 		p := strings.ReplaceAll(f.FilePath, "\\", "/")
 		rel, ok := strings.CutPrefix(p, root+"/")
@@ -350,6 +359,10 @@ func (s Source) DiscoverRoots(ctx context.Context, key string) ([]string, error)
 	}
 	slices.Sort(out)
 	return out, nil
+}
+
+func normalizeRoot(p string) string {
+	return rootKey(strings.TrimRight(strings.ReplaceAll(p, "\\", "/"), "/"))
 }
 
 // Drive-letter paths and Windows network shares are case insensitive.

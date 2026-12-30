@@ -295,6 +295,10 @@ Serve both API shapes (separate base paths) so Bazarr, Prowlarr, Jellyseerr, Rec
 
 ## Migration
 Importers for Sonarr, Radarr (API), Medusa (`main.db`), Scryer: titles, provider IDs, root folders, profiles, CFs (matched by `trash_id`), history. Files adopted in place. Movie specials found in Season 00 become linked films. Offered as a step in first-run setup.
+- **An import does what its preview showed.** A preview has a revision, and an import is refused if the source, folders, mapping or options have changed since, also when it continues after a restart. The refusal says what changed. The order of a source's reply is no change, and neither is one more file for a title that already had some.
+- **One order:** titles are sorted by the source's own ID before anything else looks at them, so that an interrupted import continues with the right title.
+- **The user chooses a library for every mapped root.** "Use source library" is one of the choices, never a silent default.
+- **Titles in the source that share a provider ID or a folder all need review.** None of them is imported by itself.
 
 ## UI notes
 - **Identity: "Archive"** (chosen 2026-12-14): a warm, collector's-shelf dark theme, so Curator doesn't look like another cool-grey dev dashboard.
