@@ -328,3 +328,39 @@ func TestNotificationSkipsUnmappedAndMissingVideo(t *testing.T) {
 		}
 	}
 }
+
+func TestRenameTargetsOldAndNewAndNotifiesOnce(t *testing.T) {
+	d := dbtest.Migrated(t)
+	ctx := t.Context()
+	keys, err := secrets.New(d.Bun, make([]byte, 32), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := Store{DB: d, Keys: keys}
+	for _, kind := range []string{"webhook", "jellyfin"} {
+		if _, err = s.Add(ctx, Destination{Name: kind, Kind: kind, URL: "https://example.invalid", Credential: "test", Local: "/tv", Remote: "/media", Library: "tv", Enabled: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	old := library.Title{ID: uuid.New(), Library: "tv", Path: "/tv/Old"}
+	updated := old
+	updated.Path = "/tv/New"
+	if err = s.Renamed(ctx, old, updated); err != nil {
+		t.Fatal(err)
+	}
+	var removed, renamed, total int
+	if err = d.SQL.QueryRowContext(ctx, `SELECT count(*) FILTER(WHERE payload->>'Change'='Removed' AND payload->>'Path'='/tv/Old'),count(*) FILTER(WHERE payload->>'Change'='Renamed' AND payload->>'Path'='/tv/New'),count(*) FROM jobs WHERE kind=$1`, jobKind).Scan(&removed, &renamed, &total); err != nil || removed != 1 || renamed != 2 || total != 3 {
+		t.Fatal(removed, renamed, total, err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		if !strings.Contains(string(body), `"UpdateType":"Deleted"`) || !strings.Contains(string(body), "/media/Old") {
+			t.Error(string(body))
+		}
+	}))
+	defer server.Close()
+	dest := Destination{Name: "test", Kind: "jellyfin", Library: "tv", URL: server.URL, Credential: "test", Local: "/tv", Remote: "/media"}
+	if err = dest.send(ctx, Event{Change: "Removed", Path: old.Path}, false); err != nil {
+		t.Fatal(err)
+	}
+}

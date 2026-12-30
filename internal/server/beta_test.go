@@ -159,6 +159,18 @@ func TestRequestManagerOnlyAddsByVerifiedID(t *testing.T) {
 			t.Fatal(got)
 		}
 		send("POST", path, payload, 409)
+		var titleID string
+		if err := d.SQL.QueryRowContext(ctx, "SELECT id FROM titles WHERE library=$1", tc.lib).Scan(&titleID); err != nil {
+			t.Fatal(err)
+		}
+		for body, status := range map[string]int{`{"action":"change"}`: 400, `{"action":"change","token":"stale","to":{"provider":"tmdb","value":"88888"}}`: 422} {
+			w := httptest.NewRecorder()
+			r := httptest.NewRequest("POST", "/source", strings.NewReader(body))
+			r.SetPathValue("id", titleID)
+			if err := a.sourceChoice(w, r); err != nil || w.Code != status {
+				t.Fatal(err, w.Code, w.Body.String())
+			}
+		}
 		filter := path + "?" + tc.provider + "Id="
 		send("GET", filter+"bad", "", 400)
 		if strings.TrimSpace(send("GET", filter+"13", "", 200)) != "[]" || !strings.Contains(send("GET", filter+"12", "", 200), root.Path) {
