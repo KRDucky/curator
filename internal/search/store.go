@@ -6,6 +6,7 @@ package search
 import (
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -690,7 +691,40 @@ func (s *Store) Following(ctx context.Context) ([]Download, error) {
 // state it was read in. False means that it isn't: the user may have stopped
 // following it meanwhile, and that stands.
 func (s *Store) Advance(ctx context.Context, d Download, was DownloadState) (bool, error) {
-	res, err := s.db.NewUpdate().Model(&d).
+	return s.advance(ctx, s.db, d, was)
+}
+
+// RecordImport makes the transition and its notification jobs durable together.
+// A stale worker must never enqueue another copy of a recorded import.
+func (s *Store) RecordImport(ctx context.Context, d Download, notify func(context.Context, bun.Tx, uuid.UUID, uuid.UUID) error) error {
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		var done bool
+		if err := tx.NewRaw("SELECT in_library FROM downloads WHERE id=? AND state=? FOR UPDATE", d.ID, Importing).Scan(ctx, &done); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return errors.New("the download is no longer importing. Refresh the queue")
+			}
+			return err
+		}
+		if done {
+			return nil
+		}
+		d.InLibrary = true
+		ok, err := s.advance(ctx, tx, d, Importing)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return sql.ErrNoRows
+		}
+		if notify != nil && d.TitleID != nil {
+			return notify(ctx, tx, *d.TitleID, d.ID)
+		}
+		return nil
+	})
+}
+
+func (s *Store) advance(ctx context.Context, db bun.IDB, d Download, was DownloadState) (bool, error) {
+	res, err := db.NewUpdate().Model(&d).
 		Column("state", "reason", "never_again", "size", "client_state", "remaining", "note", "path", "gone_since", "in_library", "no_link", "import_now").
 		Set("updated_at = ?", s.now()).WherePK().Where("state = ?", was).Exec(ctx)
 	if err != nil {
