@@ -112,7 +112,10 @@ function browsePath(target, files) {
       if (page.Truncated)
         status.textContent += ' · Limited to 10,000 matches. Filter by name to narrow this list.';
     } catch (e) {
-      if (request === revision) status.textContent = e.message;
+      if (request !== revision) return;
+      status.textContent = e.message;
+      filter.input.disabled = !path;
+      rows.append(action('Retry', () => show(path, offset)));
     }
   }
   entry.input.oninput = () => {

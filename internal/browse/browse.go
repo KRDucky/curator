@@ -48,6 +48,7 @@ func Roots() []string {
 	}
 	roots := []string{}
 	for _, p := range filepath.SplitList(raw) {
+		p = strings.TrimRight(p, "/")
 		if filepath.IsAbs(p) && p != "/" && p == filepath.Clean(p) && utf8.ValidString(p) && !protected(p, configPath()) {
 			roots = append(roots, p)
 		}
@@ -91,7 +92,11 @@ func directory(path string, config *unix.Stat_t) (*os.File, error) {
 			return nil, e
 		}
 		var st unix.Stat_t
-		if err := unix.Fstat(next, &st); err != nil || sameDirectory(&st, config) {
+		if err := unix.Fstat(next, &st); err != nil {
+			unix.Close(next)
+			return nil, err
+		}
+		if sameDirectory(&st, config) {
 			unix.Close(next)
 			return nil, ErrOutside
 		}
@@ -134,14 +139,23 @@ func List(ctx context.Context, path, filter string, offset int, files bool) (Pag
 	// Bound sorting cost even on a mount with millions of entries. The filter
 	// runs before the cap so users can always narrow the listing.
 	const limit = 10000
-scan:
+	compare := func(a, b Entry) int {
+		if a.Folder != b.Folder {
+			if a.Folder {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(a.Name, b.Name)
+	}
+
 	for {
 		if err := ctx.Err(); err != nil {
 			return Page{}, err
 		}
 		names, err := d.Readdirnames(128)
 		if err == io.EOF {
-			break scan
+			break
 		}
 		if err != nil {
 			return Page{}, err
@@ -165,22 +179,19 @@ scan:
 			if sameDirectory(&stat, &config) {
 				continue
 			}
-			if len(p.Entries) == limit {
+			if len(p.Entries) == 2*limit {
 				p.Truncated = true
-				break scan
+				slices.SortFunc(p.Entries, compare)
+				p.Entries = p.Entries[:limit]
 			}
 			p.Entries = append(p.Entries, Entry{name, typ == unix.S_IFDIR})
 		}
 	}
-	slices.SortFunc(p.Entries, func(a, b Entry) int {
-		if a.Folder != b.Folder {
-			if a.Folder {
-				return -1
-			}
-			return 1
-		}
-		return strings.Compare(a.Name, b.Name)
-	})
+	slices.SortFunc(p.Entries, compare)
+	if len(p.Entries) > limit {
+		p.Truncated = true
+		p.Entries = p.Entries[:limit]
+	}
 	p.Entries = p.Entries[min(offset, len(p.Entries)):]
 	p.More = len(p.Entries) > PageSize
 	p.Entries = p.Entries[:min(PageSize, len(p.Entries))]
