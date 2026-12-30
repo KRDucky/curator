@@ -111,6 +111,12 @@ ffprobe says what a file really is; its name only says what someone claimed.
 
 ## Naming and import
 - Token engine: superset of Sonarr's syntax (paste existing formats unchanged), plus MediaInfo tokens from ffprobe (codec, bit depth, HDR type, Dolby Vision profile, audio codec/channels/languages), IDs (`{tvdb-}`, `{tmdb-}`, `{imdb-}`, `{anidb-}`, `{anilist-}`), modifiers (case, padding, truncation, fallback `{X|default}`), segments that disappear when empty. TRaSH naming presets.
+- **Rules of the engine** (`internal/naming`). A file name says which episodes or film it holds, a folder name has the title, and a season folder has its number; other formats are refused when saved. So is an unknown token, with its name.
+  - A name has at most 255 bytes with its extension. The episode title is shortened first, then the longest other value. What still doesn't fit is an error, never a cut-off number.
+  - An episode without an absolute number or air date gets `S01E02` in its place. A file with episodes of two seasons names each with its own season.
+  - When a value is empty, the brackets and separators around it go too, but the dash of `-Group` stays.
+  - A file that hasn't been read yet has no media tokens, so it isn't renamed by a format that needs them.
+- **Differences from Sonarr and Radarr, on purpose:** names never start with a dot (it hides the file); commentary tracks don't count as the file's sound; provider tags work for every provider Curator knows; a missing group isn't replaced by the word "Sonarr"; lengths count characters.
 - **Reverse parsing on import:** understands any naming scheme (Sonarr, Medusa, Plex `{tvdb-}` folders, scene, fansub). Validated provider IDs from local NFO metadata and path tags take precedence over title matching. Conflicting IDs require review, not a guess.
 - Normalised comparison (Unicode folding, case, punctuation, "The", year) so differently named folders resolve to the same title. Match existing folders anywhere in the root folders before creating one.
 - **Adopt in place**: record files where they are, rename later in bulk. The one exception is duplicate season folders, which are merged (below).
