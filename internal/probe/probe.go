@@ -323,7 +323,9 @@ func seconds(s string) time.Duration {
 	return time.Duration(f * float64(time.Second)).Round(time.Millisecond)
 }
 
-var deepPixels = regexp.MustCompile(`(9|10|12|14|16)(le|be)$`)
+// deepPixels finds the bits in a pixel format's name: of one value, or 48 and
+// 64 of three and four.
+var deepPixels = regexp.MustCompile(`(48|64|9|10|12|14|16)(le|be)$`)
 
 // bits is the bit depth of a video's pictures.
 func (s stream) bits() int {
@@ -332,7 +334,7 @@ func (s stream) bits() int {
 	}
 	if m := deepPixels.FindStringSubmatch(s.PixFmt); m != nil {
 		n, _ := strconv.Atoi(m[1])
-		return n
+		return min(n, 16)
 	}
 	if s.PixFmt == "" {
 		return 0
@@ -375,7 +377,6 @@ func (v *Video) dynamics(s stream) {
 	case "arib-std-b67":
 		v.HDR = HLG
 	}
-	v.metadata(s.SideData)
 	for _, d := range s.SideData {
 		if d.DVProfile == 0 {
 			continue
@@ -392,6 +393,7 @@ func (v *Video) dynamics(s stream) {
 			v.HDR = DolbyVision
 		}
 	}
+	v.metadata(s.SideData)
 }
 
 // metadata makes PQ what its metadata says it is.

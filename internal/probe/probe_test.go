@@ -254,3 +254,22 @@ func TestTagsThatDifferOnlyInCase(t *testing.T) {
 		}
 	}
 }
+
+func TestBitsOfDeepColour(t *testing.T) {
+	for format, want := range map[string]int{"rgb48le": 16, "bgra64be": 16, "gbrp16le": 16, "yuv420p10le": 10, "p010le": 10, "yuv420p": 8, "": 0} {
+		if got := (stream{PixFmt: format}).bits(); got != want {
+			t.Errorf("%q: %d bits, want %d", format, got, want)
+		}
+	}
+}
+
+// Dolby Vision doesn't hide what the stream says about HDR10+.
+func TestStreamWithDolbyVisionAndHDR10Plus(t *testing.T) {
+	plus, vision := sideData{Type: "HDR Dynamic Metadata SMPTE2094-40 (HDR10+)"}, sideData{DVProfile: 8, Compatible: 1}
+	for _, all := range [][]sideData{{plus, vision}, {vision, plus}} {
+		var v Video
+		if v.dynamics(stream{Transfer: "smpte2084", SideData: all}); v.HDR != DVwithHDR10Plus {
+			t.Errorf("%+v is %q", all, v.HDR)
+		}
+	}
+}

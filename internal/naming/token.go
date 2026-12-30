@@ -124,6 +124,10 @@ func parse(format string, movie bool) ([]part, error) {
 			t := &token{name: m.Group("token"), sep: m.Group("sep"), filter: m.Group("filter"), fallback: strings.TrimSpace(m.Group("fallback")),
 				prefix: m.Group("tag") + m.Group("prefix"), suffix: m.Group("suffix"), raw: m.String()}
 			t.key = key(t.name)
+			if translated(t.key) && t.filter != "" && !length.MatchString(t.filter) && t.fallback != "" {
+				// Languages to try in turn, not a text for when there's none.
+				t.filter, t.fallback = t.filter+"|"+t.fallback, ""
+			}
 			parts = append(parts, part{token: t})
 			plain.WriteByte(1)
 		}
@@ -134,8 +138,10 @@ func parse(format string, movie bool) ([]part, error) {
 	if !movie {
 		left = seriesTag.ReplaceAllString(left, "")
 	}
-	if bad := braces.FindString(left); bad != "" && !strings.Contains(bad, "\x01") {
-		return nil, fmt.Errorf("%s isn't a token that Curator knows", bad)
+	for _, bad := range braces.FindAllString(left, -1) {
+		if !strings.Contains(bad, "\x01") {
+			return nil, fmt.Errorf("%s isn't a token that Curator knows", bad)
+		}
 	}
 	if strings.ContainsAny(left, "{}") {
 		return nil, errors.New("a brace is missing its other half; for a brace in the name write {{ or }}")

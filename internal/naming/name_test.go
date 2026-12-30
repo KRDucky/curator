@@ -660,3 +660,23 @@ func TestMainSoundAndDepth(t *testing.T) {
 	f.Media.Audio = f.Media.Audio[:1] // nothing but a commentary
 	check(t, "{MediaInfo AudioCodec}", f, Options{}, "AAC")
 }
+
+// Radarr tries the languages in turn.
+func TestTitleInTheFirstLanguageThereIs(t *testing.T) {
+	f := File{Title: Title{Name: "Name", Year: 2020, Movie: true, Translations: map[string]string{"en": "English", "fr": "French"}}}
+	for format, want := range map[string]string{
+		"{Movie Title:de|en}": "English", "{Movie Title:DE|FR|EN}": "French", "{Movie CleanTitle:de|es}": "Name", "{Movie Title:fr}": "French", "{Movie Title:30|x}": "Name",
+	} {
+		if got, err := FileName(format, f, Options{}); err != nil || got != want {
+			t.Errorf("%s: %q (%v); want %q", format, got, err, want)
+		}
+	}
+}
+
+// The message names the token, wherever it stands.
+func TestUnknownTokenIsNamed(t *testing.T) {
+	err := Validate(EpisodeFile, false, "{Series Title} {Bogus {Series Title}} S{season:00}E{episode:00} {what is this?}")
+	if err == nil || err.Error() != "{what is this?} isn't a token that Curator knows" {
+		t.Error(err)
+	}
+}
