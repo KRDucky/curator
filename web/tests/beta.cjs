@@ -51,6 +51,14 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await title.waitFor();
     await p.waitForFunction(() => document.querySelector('#list .row b')?.textContent.startsWith('The Glass Harbor'));
     assert.match(await firstTitle.innerText(), /2024/);
+    const release = await p.evaluate(() => {
+      const saved = display;
+      display = {Date:'day',Zone:'America/Los_Angeles'};
+      try {
+        return row({Name:'Example', Library:'movies', SortDate:'2024-06-03'}).querySelector('small').textContent;
+      } finally { display = saved; }
+    });
+    assert.equal(release, '03/06/2024');
     await sort.selectOption('episode');
     await p.getByText('No known air date').waitFor();
     const dates = await p.evaluate(() => {
