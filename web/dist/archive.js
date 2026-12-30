@@ -126,7 +126,9 @@ function row(t) {
       const {day, clock} = airingDate(t.SortDate);
       name.append(element('small', 'Last aired ' + displayDate(day, false, clock ? display.Zone : '')));
     } else if (['tv','anime'].includes(t.Library)) name.append(element('small','No known air date'));
-  } else if (t.SortDate || t.Year) name.append(element('small', t.SortDate || t.Year));
+  } else if (sort.startsWith('release') && t.SortDate?.length === 10) {
+    name.append(element('small', displayDate(t.SortDate, false, 'UTC')));
+  } else if (t.Year) name.append(element('small', t.Year));
   button.append(name, element('span', libraries[t.Library]),
     element('span', t.Files + (t.Files === 1 ? ' file' : ' files') + (t.Missing ? ' · ' + t.Missing + ' missing' : ''), t.Missing ? 'bad' : ''),
     element('span', t.Tracked ? 'Tracked' : 'Not tracked', t.Tracked ? 'good' : ''),

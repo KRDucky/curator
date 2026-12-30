@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -455,5 +456,32 @@ func TestTitleSortUsesPrimaryReleaseAndLastAired(t *testing.T) {
 	}
 	if _, err := f.lib.BrowseSorted(f.ctx, "tv", "", "", "", 0, "name;"); !errors.Is(err, ErrTitleSort) {
 		t.Fatal(err)
+	}
+}
+
+func TestTitleSortAcrossPages(t *testing.T) {
+	f := newFixture(t)
+	for i := range 61 {
+		ti := f.series(t, fmt.Sprintf("Series %02d", i), tvdb(fmt.Sprint(900+i)), TrackAll)
+		if i == 60 {
+			if _, err := f.db.Bun.ExecContext(f.ctx, "UPDATE titles SET year=2025 WHERE id=?", ti.ID); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for _, offset := range []int{0, 60} {
+		rows, err := f.lib.BrowseSorted(f.ctx, "tv", "Series", "true", "empty", offset, "release")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(rows) != min(60, 61-offset) || rows[0].Total != 61 {
+			t.Fatalf("page %d: %d results", offset, len(rows))
+		}
+		for i, r := range rows {
+			want := fmt.Sprintf("Series %02d", (offset+i+60)%61)
+			if r.Name != want {
+				t.Fatalf("position %d got %s want %s", offset+i, r.Name, want)
+			}
+		}
 	}
 }
