@@ -13,7 +13,7 @@ Owner: Claude. Branch `naming-rename`, on top of `naming` (#86). Review by Codex
 - **Undo** gives all old names back, as long as no later rename was done. Where something is in the way it says so, and can be tried again.
 - **What goes along:** subtitles, artwork and NFOs named after a video get its new name. A season's other files follow when all of its videos go to one folder. Everything else in the title's folder moves with that folder.
 - **What is left alone, with the reason:** a folder that holds another title or a root folder, a folder that is a link, a new name that's taken, two titles wanting the same folder, and a video whose format needs media details that haven't been read.
-- Imports, season merges and provider changes wait while a title is being renamed, and a rename waits for them.
+- Imports, season merges and provider changes wait while a title is being renamed, and a rename waits for them. Until it ends, the title can't be deleted either.
 - New imports and merged seasons name a season's folder by the library's format, no longer always `Season 01`.
 
 ## Only the capitals change

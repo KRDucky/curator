@@ -67,7 +67,7 @@ type Service struct {
 
 // NewService returns a Service.
 func NewService(c Config) *Service {
-	s := &Service{db: c.DB, downloads: c.Downloads, clients: c.Clients, decisions: c.Decisions, library: c.Library, imported: c.Imported, failed: c.Failed, now: c.Now, log: c.Log}
+	s := &Service{db: c.DB, downloads: c.Downloads, clients: c.Clients, decisions: c.Decisions, library: c.Library, season: c.SeasonFolder, imported: c.Imported, failed: c.Failed, now: c.Now, log: c.Log}
 	if s.now == nil {
 		s.now = time.Now
 	}

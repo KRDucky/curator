@@ -366,4 +366,18 @@ func TestAddNamesTheFolder(t *testing.T) {
 	if got := add(mine, tvdb("16"), "Mine"); got != "Mine" {
 		t.Errorf("the library's own format gave %q", got)
 	}
+	// What's there isn't a folder, or is another title's.
+	if err := os.WriteFile(filepath.Join(f.tv, "File"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for id, c := range map[string]struct{ name, reason string }{"17": {"File", "isn't a folder"}, "18": {"Mine", "is already the folder of Mine"}} {
+		meta.titles[tvdb(id)] = metadata.Title{Name: c.name, Year: 2021}
+		svc, err := NewService(ServiceConfig{Store: f.lib, Metadata: meta, FolderFormat: mine.FolderFormat})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := svc.Add(f.ctx, AddRequest{Library: metadata.LibraryTV, ID: tvdb(id), RootFolder: rfs[0].ID}); err == nil || !strings.Contains(err.Error(), c.reason) {
+			t.Errorf("%s: %v; want %q", c.name, err, c.reason)
+		}
+	}
 }

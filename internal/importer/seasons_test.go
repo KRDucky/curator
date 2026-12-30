@@ -1041,7 +1041,7 @@ func TestMergeFinishedByHand(t *testing.T) {
 // for the first import of a season.
 func TestSeasonFolderByFormat(t *testing.T) {
 	s := newShelf(t)
-	s.season = func(_ context.Context, t library.Title, n int) (string, error) {
+	s.seasonName = func(_ context.Context, t library.Title, n int) (string, error) {
 		return fmt.Sprintf("Season %d", n), nil
 	}
 	s.have(s.show, "Season 1/one.mkv", "", s.ep(1)...)
@@ -1050,12 +1050,12 @@ func TestSeasonFolderByFormat(t *testing.T) {
 	s.tree(s.tv, show+"Season 1/one.mkv", show+"Season 1/two.mkv")
 
 	s = newShelf(t)
-	s.season = func(context.Context, library.Title, int) (string, error) { return "S1", nil }
+	s.seasonName = func(context.Context, library.Title, int) (string, error) { return "S1", nil }
 	if p := s.plan(s.grab(s.show, rel("S01E01", "WEB-DL"), s.ep(1), rel("S01E01", "WEB-DL")+".mkv")); p.Problem != "" || !strings.Contains(p.Files[0].Target, "/S1/") {
 		t.Errorf("%+v", p)
 	}
 	for _, bad := range []string{"", "a/b", ".", ".."} {
-		s.season = func(context.Context, library.Title, int) (string, error) { return bad, nil }
+		s.seasonName = func(context.Context, library.Title, int) (string, error) { return bad, nil }
 		if got := s.seasonFolder(s.ctx, s.show, 1); got != "Season 01" {
 			t.Errorf("%q gives %q", bad, got)
 		}

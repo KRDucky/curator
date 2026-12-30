@@ -57,7 +57,8 @@ func (s *Service) move(ctx context.Context, r renameRow) error {
 		slices.Reverse(rows)
 	}
 	told := time.Time{}
-	var failed error
+	var failed error // the first
+	more := 0
 	for i := range rows {
 		if !slices.Contains(open, rows[i].State) {
 			continue
@@ -73,11 +74,19 @@ func (s *Service) move(ctx context.Context, r renameRow) error {
 				return ctx.Err()
 			}
 			s.log.Warn("a title's names couldn't be changed yet", "folder", rows[i].Folder, "error", err)
-			failed = fmt.Errorf("%s: %w", filepath.Base(rows[i].Folder), err)
+			if failed == nil {
+				failed = fmt.Errorf("%s: %w", filepath.Base(rows[i].Folder), err)
+			} else {
+				more++
+			}
 		}
 	}
 	if failed != nil {
-		if err := s.say(ctx, r.ID, "Curator tries again in a minute. "+failed.Error()); err != nil {
+		message := "Curator tries again in a minute. " + failed.Error()
+		if more > 0 {
+			message += fmt.Sprintf(", and %d more titles", more)
+		}
+		if err := s.say(ctx, r.ID, message); err != nil {
 			return err
 		}
 		return s.again(ctx, r.ID)
@@ -109,8 +118,14 @@ func (s *Service) finish(ctx context.Context, r renameRow) error {
 
 func (s *Service) setTitle(ctx context.Context, r *titleRow, state titleState, problem string) error {
 	r.State, r.Problem = state, problem
-	_, err := s.db.Bun.NewUpdate().Model(r).Column("state", "problem").WherePK().Exec(ctx)
-	return err
+	res, err := s.db.Bun.NewUpdate().Model(r).Column("state", "problem").WherePK().Exec(ctx)
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err == nil && n == 0 {
+		return library.ErrNoTitle // it was deleted, and its record with it
+	}
+	return nil
 }
 
 func (s *Service) moveTitle(ctx context.Context, r renameRow, row *titleRow) error {

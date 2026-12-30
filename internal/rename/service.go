@@ -214,7 +214,10 @@ func (s *Service) Preview(ctx context.Context, lib metadata.Library, formats Set
 		}
 		return jobs.EnqueueOnce(ctx, tx, Job, payload{r.ID})
 	})
-	return r.ID, err
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return r.ID, nil
 }
 
 // Apply gives the files the names of a preview that the user looked at, known
@@ -241,7 +244,10 @@ func (s *Service) Apply(ctx context.Context, lib metadata.Library, formats Setti
 		id = r.ID
 		return s.start(ctx, tx, r.ID, renaming)
 	})
-	return id, err
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return id, nil
 }
 
 // Undo gives the files their old names back. A *decision.Refused says why it

@@ -248,8 +248,11 @@ func (s *Service) newTitleFolder(ctx context.Context, root string, r AddRequest,
 		return plain, nil
 	}
 	folder := filepath.Join(root, name)
-	if _, err := os.Lstat(folder); err == nil {
-		return folder, nil
+	if st, err := os.Lstat(folder); err == nil {
+		if !st.IsDir() {
+			return "", refuse(fmt.Sprintf("%s is there already and isn't a folder", folder))
+		}
+		return folder, nil // AddTitle refuses it if it's another title's
 	}
 	if st, err := os.Lstat(plain); err == nil && st.IsDir() {
 		_, err := s.store.TitleByPath(ctx, plain)

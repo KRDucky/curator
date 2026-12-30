@@ -505,6 +505,69 @@ func TestRenameAfterACrashLooksAgain(t *testing.T) {
 	}
 }
 
+// A title can't go while its files have some new names and some old: what
+// happened to them would be forgotten.
+func TestDeleteTitleWaitsForRename(t *testing.T) {
+	h := newHouse(t)
+	h.chained()
+	id, r := h.preview(metadata.LibraryTV)
+	h.crash(4)
+	h.apply(metadata.LibraryTV, r)
+	if err := h.lib.DeleteTitle(h.ctx, h.show.ID); err == nil || !strings.Contains(err.Error(), "names of its files") {
+		t.Fatal("it was deleted halfway", err)
+	}
+	h.must(h.run(h.ctx, id))
+	if s := h.state(id); s.State != Done {
+		t.Fatalf("%+v", s)
+	}
+	h.must(h.lib.DeleteTitle(h.ctx, h.show.ID))
+	h.must(h.Undo(h.ctx, metadata.LibraryTV, id)) // nothing is left to undo
+	h.must(h.run(h.ctx, id))
+	if s := h.state(id); s.State != Undone {
+		t.Errorf("%+v", s)
+	}
+}
+
+// A title that was deleted after the rename read its row isn't touched.
+func TestRenameOfADeletedTitle(t *testing.T) {
+	h := newHouse(t)
+	h.chained()
+	id, _ := h.preview(metadata.LibraryTV)
+	var row titleRow
+	h.must(h.db.Bun.NewSelect().Model(&row).Where("rename_id = ?", id).Scan(h.ctx))
+	h.must(h.lib.DeleteTitle(h.ctx, h.show.ID))
+	if err := h.setTitle(h.ctx, &row, moving, ""); !errors.Is(err, library.ErrNoTitle) {
+		t.Error("it goes on without a record", err)
+	}
+}
+
+// All titles that have to wait are counted.
+func TestRenameTellsOfEveryFailure(t *testing.T) {
+	h := newHouse(t)
+	for i := range 3 {
+		h.put(h.title(metadata.LibraryTV, fmt.Sprintf("Show %d", i), fmt.Sprint(100+i), fmt.Sprintf("s%d", i)), "x")
+	}
+	id, r := h.preview(metadata.LibraryTV)
+	h.exec(`CREATE FUNCTION no() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'no'; END $$`)
+	h.exec("CREATE TRIGGER no BEFORE UPDATE ON rename_titles FOR EACH ROW EXECUTE FUNCTION no()")
+	h.apply(metadata.LibraryTV, r)
+	if s := h.state(id); !strings.Contains(s.Message, "s0: ") || !strings.Contains(s.Message, "and 2 more titles") {
+		t.Errorf("%q", s.Message)
+	}
+}
+
+func TestSeasonFolderName(t *testing.T) {
+	h := newHouse(t)
+	set := plainNames
+	set.Season, set.Specials = "S{season}", "Extras"
+	h.must(SaveSettings(h.ctx, h.db, metadata.LibraryTV, set))
+	for n, want := range map[int]string{0: "Extras", 1: "S1"} {
+		if got, err := SeasonFolder(h.ctx, h.db, h.decisions, h.show, n); err != nil || got != want {
+			t.Errorf("season %d: %q %v; want %q", n, got, err, want)
+		}
+	}
+}
+
 func (h *house) last() (id uuid.UUID) {
 	h.Helper()
 	h.must(h.db.Bun.NewRaw("SELECT id FROM renames ORDER BY id DESC LIMIT 1").Scan(h.ctx, &id))

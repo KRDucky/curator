@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -291,6 +292,14 @@ func (s *Store) TrackSelection(ctx context.Context, ids []uuid.UUID, tracked boo
 // disk aren't touched; the folder can be adopted again later.
 func (s *Store) DeleteTitle(ctx context.Context, id uuid.UUID) error {
 	return s.db.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
+		// A rename that begins now waits for this row, and then finds it gone.
+		var renames []string
+		if err := tx.NewRaw("SELECT state FROM rename_titles WHERE title_id = ? FOR UPDATE", id).Scan(ctx, &renames); err != nil {
+			return err
+		}
+		if slices.Contains(renames, "moving") || slices.Contains(renames, "undoing") {
+			return refuse("Curator is changing the names of its files; delete the title when that's done")
+		}
 		// Files first: an episode that a file still holds can't be deleted.
 		if _, err := tx.NewDelete().Model((*MediaFile)(nil)).Where("title_id = ?", id).Exec(ctx); err != nil {
 			return err
