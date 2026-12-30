@@ -396,7 +396,7 @@ Claude builds it, Codex reviews. One pull request per task.
 - Later: Prowlarr (needs the Sonarr and Radarr compatible API), Jackett's `all` feed and filters as choices, one entry per NZBHydra2 indexer, changing a manager's URL in place, tags with proxies, choosing a download client per indexer.
 
 ### Task 2: Download clients (M)
-- `internal/downloadclient`: SABnzbd and qBittorrent, categories per library, path mappings between containers.
+- `internal/downloadclient`: SABnzbd and qBittorrent (since beta 1 NZBGet and Weaver too, see `docs/BETA-2-HANDOFF.md`), categories per library, path mappings between containers.
 - Done, awaiting review: migration 00018, `internal/downloadclient` (`client.go`, `sabnzbd.go`, `qbittorrent.go`, `torrent.go`, `settings.go`, `store.go`, `service.go`). Nothing sends releases yet; see `docs/M6-2-HANDOFF.md`.
 - Later: NZBGet, Deluge, Transmission, rTorrent, debrid services, tags, a proxy per client.
 
