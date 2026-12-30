@@ -366,7 +366,31 @@ func TestAddNamesTheFolder(t *testing.T) {
 	if got := add(mine, tvdb("16"), "Mine"); got != "Mine" {
 		t.Errorf("the library's own format gave %q", got)
 	}
+	// A folder may be a link to one, also by its plain name.
+	mkdir("elsewhere")
+	mkdir("elsewhere2")
+	for link, to := range map[string]string{"Linked (2021)": "elsewhere", "Tied": "elsewhere2"} {
+		if err := os.Symlink(filepath.Join(f.tv, to), filepath.Join(f.tv, link)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := add(ServiceConfig{}, tvdb("19"), "Linked"); got != "Linked (2021)" {
+		t.Errorf("a second folder %q beside the link", got)
+	}
+	if got := add(mine, tvdb("20"), "Tied"); got != "Tied" {
+		t.Errorf("the linked folder gave %q", got)
+	}
 	// What's there isn't a folder, or is another title's.
+	if err := os.WriteFile(filepath.Join(f.tv, "Plain (2021)"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	broken := ServiceConfig{Store: f.lib, Metadata: meta, FolderFormat: func(context.Context, metadata.Library) (string, error) { return "{Nonsense}", nil }}
+	meta.titles[tvdb("21")] = metadata.Title{Name: "Plain", Year: 2021}
+	if svc, err := NewService(broken); err != nil {
+		t.Fatal(err)
+	} else if _, err := svc.Add(f.ctx, AddRequest{Library: metadata.LibraryTV, ID: tvdb("21"), RootFolder: rfs[0].ID}); err == nil || !strings.Contains(err.Error(), "isn't a folder") {
+		t.Errorf("without a name by the format: %v", err)
+	}
 	if err := os.WriteFile(filepath.Join(f.tv, "File"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}

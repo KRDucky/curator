@@ -221,8 +221,8 @@ func (s *Service) syncEpisodes(ctx context.Context, t Title, mode TrackMode) (Sy
 }
 
 // newTitleFolder is where a title without a folder goes: what the library's
-// format says, unless a folder with its plain name is there and no other
-// title's. A title never gets a second folder.
+// format says. If that isn't there, but a folder with its plain name is and
+// it's no other title's, it's that one. A title never gets a second folder.
 func (s *Service) newTitleFolder(ctx context.Context, root string, r AddRequest, item metadata.Item, m metadata.Title) (string, error) {
 	plain := filepath.Join(root, TitleFolder(m.Name, m.Year))
 	format, err := s.format(ctx, r.Library)
@@ -245,16 +245,16 @@ func (s *Service) newTitleFolder(ctx context.Context, root string, r AddRequest,
 	name, err := naming.FolderName(format, t, naming.Options{})
 	if err != nil {
 		s.log.Warn("the folder format can't name this title, so its folder has the plain name", "title", m.Name, "error", err)
-		return plain, nil
+		name = filepath.Base(plain)
 	}
 	folder := filepath.Join(root, name)
-	if st, err := os.Lstat(folder); err == nil {
-		if !st.IsDir() {
+	if _, err := os.Lstat(folder); err == nil {
+		if st, err := os.Stat(folder); err != nil || !st.IsDir() {
 			return "", refuse(fmt.Sprintf("%s is there already and isn't a folder", folder))
 		}
 		return folder, nil // AddTitle refuses it if it's another title's
 	}
-	if st, err := os.Lstat(plain); err == nil && st.IsDir() {
+	if st, err := os.Stat(plain); err == nil && st.IsDir() {
 		_, err := s.store.TitleByPath(ctx, plain)
 		if errors.Is(err, ErrNoTitle) {
 			return plain, nil
