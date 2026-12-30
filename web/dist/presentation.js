@@ -155,7 +155,9 @@ async function showMetadata(box, title, path) {
     const links = element('div', null, 'source-links');
     for (const id of data.IDs || []) links.append(providerLink(id, title.Kind));
     facts.append(links);
-    facts.append(
+    const source = element('details');
+    source.append(
+      element('summary', 'Metadata source · ' + title.SourceProvider.toUpperCase()),
       sourceActions(title, data, path, async () => {
         data = await api(endpoint);
         if (box.isConnected) render();
@@ -199,7 +201,7 @@ async function showMetadata(box, title, path) {
     box.classList.add('title-summary');
     box.replaceChildren();
     if (hero.children.length) box.append(hero);
-    box.append(info, facts);
+    box.append(info, source, facts);
   }
   render();
   return { get Seasons() { return data.Seasons; } };
@@ -218,6 +220,7 @@ function sourceActions(title, data, path, redraw) {
   const box = element('div', null, 'stack');
   const plan = element('div');
   box.append(
+    element('p', 'This title uses ' + title.SourceProvider.toUpperCase() + ' ' + title.SourceID + '.'),
     action('Check linked providers', async () => {
       const result = await api(path + '/source', { action: 'check' });
       if (!box.isConnected) return;
@@ -280,6 +283,9 @@ function sourceActions(title, data, path, redraw) {
       }),
       plan
     );
+  } else {
+    box.append(element('p', 'No other verified source is linked. Check linked providers to look for alternatives.' +
+      (title.Kind === 'series' ? ' Episodes require a TVDB or TMDB listing.' : '')));
   }
   return box;
 }

@@ -414,3 +414,46 @@ func TestImportFile(t *testing.T) {
 	}
 	paths("new.mkv", "other.mkv")
 }
+
+func TestTitleSortUsesPrimaryReleaseAndLastAired(t *testing.T) {
+	f := newFixture(t)
+	a := f.series(t, "Alpha", tvdb("101"), TrackAll)
+	b := f.series(t, "Bravo", tvdb("102"), TrackAll)
+	c := f.series(t, "Charlie", tvdb("103"), TrackAll)
+	exec := func(query string, args ...any) {
+		t.Helper()
+		if _, err := f.db.Bun.ExecContext(f.ctx, query, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec("UPDATE titles SET year=NULL WHERE id=?", c.ID)
+	exec(`INSERT INTO metadata_cache(provider,resource,key,payload,fetched_at,refresh_after,expires_at)
+ VALUES ('tvdb','series','101','{"Source":"tvdb","Kind":"series","SourceID":"101","FirstAired":"2020-02-02T00:00:00Z"}',now(),now()+interval '1 day',now()+interval '2 days'),
+ ('tvdb','series','102','{"Source":"tvdb","Kind":"series","SourceID":"102","FirstAired":"2020-09-11T00:00:00Z"}',now(),now()+interval '1 day',now()+interval '2 days')`)
+	for _, id := range []uuid.UUID{a.ID, b.ID, c.ID} {
+		f.episode(t, id, 1, 1)
+	}
+	exec("UPDATE episodes SET aired='2021-03-01' WHERE title_id=?", a.ID)
+	exec("UPDATE episodes SET aired='2022-05-01' WHERE title_id=?", b.ID)
+	exec("UPDATE episodes SET aired=now()+interval '1 day' WHERE title_id=?", c.ID)
+	for sort, want := range map[string]string{"name": "ABC", "name-desc": "CBA", "release": "BAC", "release-asc": "ABC", "episode": "BAC", "episode-asc": "ABC"} {
+		rows, err := f.lib.BrowseSorted(f.ctx, "tv", "", "", "", 0, sort)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got string
+		for _, r := range rows {
+			got += r.Name[:1]
+		}
+		if got != want {
+			t.Errorf("%s got %s want %s", sort, got, want)
+		}
+	}
+	rows, err := f.lib.BrowseSorted(f.ctx, "tv", "", "", "", 1, "release")
+	if err != nil || len(rows) != 2 || rows[0].ID != a.ID || rows[0].Total != 3 || rows[0].SortDate != "2020-02-02" {
+		t.Fatal(rows, err)
+	}
+	if _, err := f.lib.BrowseSorted(f.ctx, "tv", "", "", "", 0, "name;"); !errors.Is(err, ErrTitleSort) {
+		t.Fatal(err)
+	}
+}
