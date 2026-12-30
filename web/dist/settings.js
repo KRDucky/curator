@@ -6,7 +6,7 @@ async function loadDisplay() {
   try {
     const [prefs, available] = await Promise.all([api('preferences'), api('features')]);
     features = available;
-    $('manual').hidden = true;
+    $('manual').hidden = !features['manual-import'];
     display = prefs.display;
     library = display.Library;
   } catch (e) {
@@ -165,7 +165,7 @@ function settingsHome() {
       'Library',
       [
         ['Files & folders', preferencesPage],
-        ['Naming', false],
+        ['Naming', features.naming && namingPage],
         ['Categories & tags'],
         ['Metadata providers', preferencesPage]
       ]

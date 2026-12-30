@@ -325,6 +325,9 @@ async function detail(t) {
     select.onchange = () => save({action:'profile',profile:select.value || null},
       () => { previous = select.value; }, () => { select.value = previous; });
     const panel = $('content');
+    const hero = element('div');
+    panel.append(hero);
+    const presentation = showMetadata(hero,title,path);
     panel.append(element('p', [libraries[title.Library],title.Year || '',title.SourceProvider.toUpperCase() + ' ' + title.SourceID].filter(Boolean).join(' · ')),
       element('code',title.Path), track, label);
     if (title.Kind === 'series') {
@@ -336,7 +339,7 @@ async function detail(t) {
         () => { title.TrackNew = future.checked; }, () => { future.checked = title.TrackNew; });
       panel.append(option);
     }
-    titleActions(panel, title, path);
+    titleActions(panel, title, path, presentation);
     const test = element('form');
     const release = element('input');
     release.placeholder = 'Paste a release name';
@@ -359,7 +362,7 @@ async function detail(t) {
       finally { submit.disabled = false; }
     };
     panel.append(element('h3','Release tester'),test,decisionHistory(path),element('h3','Files'));
-    for (const file of data.files || []) panel.append(element('div', file.Path + (file.Missing ? ' · Missing' : ''),'line'));
+    for (const file of data.files || []) panel.append(mediaFileRow(file));
     if (!data.files?.length) panel.append(element('p','No files recorded.'));
     if (data.merges?.length) panel.append(seasonHistory(title,path,data.merges));
     if (data.replaced?.length) {

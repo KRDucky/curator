@@ -1,0 +1,99 @@
+// Pending naming, import and probe contracts are simulated. No disk operations.
+const assert = require('node:assert/strict');
+module.exports = async function pendingContracts(p) {
+  const button = (name) => p.getByRole('button', { name, exact: true });
+  const probeChecks = await p.evaluate(() => {
+    const file = {
+      Path: '/movies/Example.mkv',
+      Size: 1024,
+      Quality: 'WEB-1080p',
+      Probe: {
+        container: 'matroska',
+        duration: 91000000000,
+        video: { codec: 'hevc', width: 3840, height: 2160, hdr: 'DV HDR10', dvProfile: 8 },
+        audio: [{ codec: 'eac3', channels: '5.1', language: 'jpn' }],
+        subtitles: [{ language: 'eng', forced: true }]
+      }
+    };
+    return [mediaFileRow(file).textContent, mediaFileRow({ ...file, ProbeNeeded: true }).textContent];
+  });
+  assert.match(probeChecks[0], /hevc.*3840 × 2160.*DV HDR10.*1 min 31 s.*jpn.*eac3.*5.1.*eng.*Forced/);
+  assert(!probeChecks[1].includes('hevc'));
+  await p.route('**/api/v1/features', (r) => r.fulfill({ json: { naming: true, 'manual-import': true } }));
+  let applied;
+  await p.route('**/api/v1/manual-import*', (r) => {
+    const body = r.request().postDataJSON();
+    let json = { modes: ['adopt', 'copy', 'move', 'hardlink'] };
+    if (r.request().url().includes('?id=')) {
+      const rows = [
+        { file: 'one.mkv', name: 'One', title: 't1', destination: '/movies/One.mkv' },
+        { file: 'two.mkv', problem: 'Identity conflict' }
+      ];
+      json = applied ? { state: 'done', completed: 1, total: 1 } : { state: 'ready', revision: 'r1', rows };
+    }
+    if (body?.action === 'preview') json = { id: 'test' };
+    if (body?.action === 'apply') {
+      applied = body;
+      json = { id: 'test' };
+    }
+    return r.fulfill({ json });
+  });
+  await p.route('**/api/v1/naming?*', (r) => {
+    const body = r.request().postDataJSON();
+    const json = r.request().url().includes('&id=')
+      ? { state: 'ready', rows: [{ from: 'a.mkv', to: 'b.mkv' }], revision: 'r2' }
+      : body?.action === 'impact'
+        ? { id: 'impact' }
+        : body
+          ? {
+              preview: [body.formats.file + '.mkv'],
+              changes: [{ from: 'a.mkv', to: 'b.mkv' }],
+              revision: 'r2'
+            }
+          : {
+              fields: [{ id: 'file', label: 'File format', value: 'Base' }],
+              tokens: [{ token: '{Year}', description: 'Release year' }]
+            };
+    return r.fulfill({ json });
+  });
+  await p.reload();
+  await p.getByText('The Glass Harbor').first().waitFor();
+  await p.locator('#menu').click();
+  await p.locator('#manual').click();
+  await button('Add a file').click();
+  const mount = await p.locator('.picker-list button').first().innerText();
+  const containerPath = p.getByLabel('Open container path');
+  await containerPath.fill(mount + '/../outside');
+  await containerPath.press('Enter');
+  await p.getByText(/Choose a container path under/).waitFor();
+  await containerPath.fill(mount + '/Example2/Example.mkv');
+  await containerPath.press('Enter');
+  await p.locator('dialog.picker').waitFor({ state: 'detached' });
+  assert.equal(await p.getByLabel('Source file').inputValue(), mount + '/Example2/Example.mkv');
+  await button('Remove file').click();
+  await p.getByLabel('Source folder').fill('/data/incoming');
+  await p.locator('#content').getByRole('combobox', { name: 'Library', exact: true }).selectOption('movies');
+  await button('Preview files').click();
+  await p.getByText('Identity conflict').waitFor();
+  assert(await button('Confirm import').isDisabled());
+  await p.getByLabel('two.mkv').uncheck();
+  assert(await button('Confirm import').isEnabled());
+  p.once('dialog', (d) => d.accept());
+  await button('Confirm import').click();
+  await p.getByText('done · 1 of 1').waitFor();
+  assert.deepEqual(applied.selected, ['one.mkv']);
+  assert.equal(applied.revision, 'r1');
+  await p.locator('#close').click();
+  if (!(await p.locator('#settingsHome').isVisible())) await p.locator('#menu').click();
+  await p.locator('#settingsHome').click();
+  await p.locator('.settings-area button').filter({ hasText: 'Naming' }).click();
+  await p.getByText('Base.mkv').waitFor();
+  await p.getByLabel('Find a token').fill('year');
+  await p.getByRole('button', { name: /Release year/ }).click();
+  await p.getByText(/Year.*mkv/).waitFor();
+  await button('Preview existing files').click();
+  await button('Rename files').waitFor();
+  await p.getByLabel('File format').fill('Changed');
+  assert.equal(await button('Rename files').count(), 0);
+  console.log('Fixture only: conflict, selection recheck, revision, token insertion and stale impact OK');
+};

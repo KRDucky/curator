@@ -29,13 +29,15 @@ func (s *Store) Browse(ctx context.Context, lib, search, tracked, files string, 
 }
 
 type FileSummary struct {
-	Path    string
-	Size    int64
-	Missing bool
+	Quality     string
+	ProbeNeeded bool
+	Path        string
+	Size        int64
+	Missing     bool
 }
 
 func (s *Store) BrowseFiles(ctx context.Context, id uuid.UUID) ([]FileSummary, error) {
 	var rows []FileSummary
-	err := s.db.NewRaw("SELECT path,size,missing_since IS NOT NULL AS missing FROM media_files WHERE title_id=? ORDER BY path", id).Scan(ctx, &rows)
+	err := s.db.NewRaw("SELECT path,size,probe_needed,COALESCE(parsed->>'quality','') AS quality,missing_since IS NOT NULL AS missing FROM media_files WHERE title_id=? ORDER BY path", id).Scan(ctx, &rows)
 	return rows, err
 }

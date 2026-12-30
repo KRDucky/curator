@@ -4,6 +4,7 @@ A self-hosted media manager for **TV, Anime, Movies and Anime Movies**: one app 
 
 **In development.** You can [preview and import an existing library](docs/MIGRATE.md) from Sonarr, Radarr or Scryer in the browser or using the container command. The interim browser interface supports local admin setup, sign-in, library search, title tracking, profile selection, file and history inspection, and release testing. Curator can search indexers, send releases to SABnzbd or qBittorrent, follow downloads and import completed files. Automatic searching starts off. [Test one download before switching managers](docs/MIGRATE.md#switch-managers).
 
+- [Functional beta UI](docs/beta-ui/README.md) and [service access and mount configuration](docs/beta-ui/contracts.md)
 - `docs/DESIGN.md`: architecture and feature spec
 - `CLAUDE.md`: instructions for Claude Code
 - `design/prototype.html`: clickable UI prototype (open in a browser; sample data)
