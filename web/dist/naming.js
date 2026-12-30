@@ -84,7 +84,7 @@ async function namingPage() {
           impact.replaceChildren();
         }
       } finally {
-        if (page === version && request === revision) lock(false);
+        if (op !== 'preview' && page === version && request === revision) lock(false);
       }
     }
     async function watch(id, op, request, offset = 0, expected = null, blocked = false) {
