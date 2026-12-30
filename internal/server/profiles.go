@@ -71,7 +71,14 @@ func (a *Application) qualityProfiles(w http.ResponseWriter, r *http.Request) er
 		if err != nil {
 			return err
 		}
-		writeJSON(w, 200, map[string]any{"questions": recommend.Questions(), "guide": preferred, "languages": language.All(), "formats": labels, "profiles": rows, "default": defaults[lib], "choices": choices})
+		var available []cf.Origin
+		if err := a.db.Bun.NewSelect().Model((*guide.Accepted)(nil)).Column("guide").Distinct().Where("app=? AND item=?", app, guide.ItemProfile).Scan(ctx, &available); err != nil {
+			return err
+		}
+		writeJSON(w, 200, map[string]any{
+			"questions": recommend.Questions(), "guide": preferred, "acceptedGuides": available,
+			"languages": language.All(), "formats": labels, "profiles": rows, "default": defaults[lib], "choices": choices,
+		})
 		return nil
 	}
 	var in struct {
