@@ -59,12 +59,35 @@ async function apiAccess() {
       log.append(element('p', parts.join(' · '), 'line'));
     }
   }
+  const recovery = element('div');
+  recovery.setAttribute('role', 'status');
   let saving = false;
+  function lock(active) {
+    saving = active;
+    create.disabled = list.disabled = active;
+    box.setAttribute('aria-busy', String(active));
+  }
+  async function reload(saved = false) {
+    lock(true);
+    recovery.replaceChildren();
+    try {
+      await refresh();
+      lock(false);
+    } catch {
+      list.replaceChildren();
+      log.replaceChildren();
+      box.removeAttribute('aria-busy');
+      recovery.append(
+        element('p', saved
+          ? 'Key change saved. The list could not reload. Do not repeat the change.'
+          : 'Could not load service keys. Reload the list before creating a key.'),
+        action('Reload service keys', () => reload(saved))
+      );
+    }
+  }
   async function change(body) {
-    if (saving) throw new Error('A key change is in progress. Wait for it to finish and try again.');
-    saving = true;
-    create.disabled = list.disabled = true;
-    box.setAttribute('aria-busy', 'true');
+    if (saving) throw new Error('Wait for the service keys to reload.');
+    lock(true);
     try {
       const { key } = await api('access', body);
       reveal.replaceChildren();
@@ -89,24 +112,11 @@ async function apiAccess() {
         requests.input.checked = false;
         warning.hidden = true;
       }
-      try {
-        await refresh();
-      } catch {
-        $('notice').textContent = 'Key change saved. The list could not reload. Do not repeat the change.';
-        list.replaceChildren(action('Reload service keys', async () => {
-          create.disabled = true;
-          try {
-            await refresh();
-          } finally {
-            create.disabled = false;
-          }
-        }));
-      }
-    } finally {
-      create.disabled = list.disabled = false;
-      box.removeAttribute('aria-busy');
-      saving = false;
+    } catch (error) {
+      lock(false);
+      throw error;
     }
+    await reload(true);
   }
   const instructions = element('details');
   instructions.append(
@@ -123,14 +133,17 @@ async function apiAccess() {
     )
   );
   instructions.open = true;
-  const create = action('Create key', () =>
+  // The shared action helper unlocks its button when the callback returns.
+  // Keep creation locked after a failed load until a retry succeeds.
+  const create = element('button', 'Create key');
+  create.type = 'button';
+  create.onclick = () =>
       change({
         action: 'create',
         name: name.input.value,
         scope: scope.select.value,
         requests: requests.input.checked
-      })
-    );
+      }).catch(e => { $('notice').textContent = e.message; });
   box.append(
     instructions,
     name.label,
@@ -139,13 +152,9 @@ async function apiAccess() {
     warning,
     create,
     reveal,
+    recovery,
     list,
     log
   );
-  create.disabled = true;
-  try {
-    await refresh();
-  } finally {
-    create.disabled = false;
-  }
+  await reload();
 }
