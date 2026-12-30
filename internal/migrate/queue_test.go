@@ -28,7 +28,7 @@ func TestQueuedImport(t *testing.T) {
 		fmt.Fprint(w, `[{"id":1,"title":"Missing","path":"/movies/Missing","tmdbId":1},{"id":2,"title":"Unknown","path":"/movies/Unknown","tmdbId":2}]`)
 	}))
 	defer srv.Close()
-	b, err := Prepare(ctx, Source{App: "radarr", URL: srv.URL, Roots: map[string]string{"/movies": t.TempDir()}}, "migration-token")
+	b, err := Prepare(ctx, Source{App: "radarr", URL: srv.URL, Library: SourceLibrary, Roots: map[string]string{"/movies": t.TempDir()}}, "migration-token")
 	if err != nil {
 		t.Fatal(err)
 	}

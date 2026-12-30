@@ -2,11 +2,9 @@ package migrate
 
 import (
 	"context"
-	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -29,15 +27,10 @@ type Queue struct {
 	Meta    library.Metadata
 }
 
-func (b Batch) Revision() (string, error) {
-	raw, err := json.Marshal([]any{b.Source, b.Entries, b.Catalog.Revision})
-	return fmt.Sprintf("%x", sha256.Sum256(raw)), err
-}
-
 // Start saves the source separately from the encrypted key. The only job
 // parameter is its own ID, so inspection of the queue never reveals a key.
 func (q Queue) Start(ctx context.Context, b Batch, key string) (uuid.UUID, error) {
-	rev, err := b.Revision()
+	rev, shown, err := b.revision()
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -60,6 +53,9 @@ func (q Queue) Start(ctx context.Context, b Batch, key string) (uuid.UUID, error
 			return e
 		} else if n == 0 {
 			return ErrBusy
+		}
+		if e := savePreview(ctx, tx, rev, shown); e != nil {
+			return e
 		}
 		return q.Keys.With(tx).Set(ctx, secrets.MigrationKey(id), key)
 	})
@@ -117,12 +113,12 @@ func (q Queue) Handle(ctx context.Context, j *jobs.Job) error {
 		}
 		return q.finish(ctx, j.ID, Summary{}, "Cannot read the source. Check the connection and key.")
 	}
-	rev, err := b.Revision()
+	changed, err := q.Changed(ctx, run.Revision, b)
 	if err != nil {
 		return err
 	}
-	if rev != run.Revision {
-		return q.finish(ctx, j.ID, Summary{}, "The inventory changed. Preview again before importing.")
+	if changed != "" {
+		return q.finish(ctx, j.ID, Summary{}, changed)
 	}
 	var previous []struct{ Outcome Outcome }
 	if err := q.DB.Bun.NewRaw("SELECT outcome FROM library_import_rows WHERE run_id=? ORDER BY position", j.ID).Scan(ctx, &previous); err != nil {

@@ -411,6 +411,15 @@ Claude builds it, Codex reviews. One pull request per task.
 - Done, awaiting review.
 - Later: merging duplicate season folders with Undo, emptying the recycle folder, renaming on import (the naming engine), ffprobe checks before a file replaces another.
 
+## Functional beta (Ian, 2026-12-29)
+
+Ian is testing Curator with a real library. These come before the rest of the milestones. Claude does the backend, Codex the UI, settings and external integrations.
+1. **Migration inventory stability.** Migration 00023. Done, awaiting review; see `docs/BETA-1-HANDOFF.md`.
+2. NZBGet and Weaver download client: one adapter for both.
+3. M7: media probing and naming.
+4. Manual folder import, on the existing importer.
+5. Folder browsing API for the folder picker.
+
 ## TrueNAS SCALE 25 app (Ian, 2026-12-16)
 
 Second distribution target: the TrueNAS apps catalog, community train. Same image as the plain Docker one.
