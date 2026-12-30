@@ -118,14 +118,8 @@ func LoadFrom(lookup LookupFunc) (Config, error) {
 
 	if v, ok := get("CURATOR_TRUSTED_PROXIES"); ok {
 		for _, item := range strings.Split(v, ",") {
-			raw := strings.TrimSpace(item)
-			p, err := netip.ParsePrefix(raw)
-			if ip, e := netip.ParseAddr(raw); e == nil && ip.Zone() == "" {
-				ip = ip.Unmap()
-				p = netip.PrefixFrom(ip, ip.BitLen())
-				err = nil
-			}
-			if err != nil || p.Bits() == 0 || p.Addr().Is4In6() || p.Masked() != p {
+			p, ok := ParseProxy(item)
+			if !ok {
 				errs = append(errs, errors.New("CURATOR_TRUSTED_PROXIES needs comma-separated proxy IPs or network CIDRs"))
 				break
 			}
@@ -234,4 +228,16 @@ func redact(raw string) string {
 		}
 	}
 	return scheme + "://" + base + "?" + strings.Join(params, "&")
+}
+
+// ParseProxy reads the IP address or network of a reverse proxy. All addresses
+// at once, or a network with host bits, is refused.
+func ParseProxy(raw string) (netip.Prefix, bool) {
+	raw = strings.TrimSpace(raw)
+	if ip, err := netip.ParseAddr(raw); err == nil && ip.Zone() == "" {
+		ip = ip.Unmap()
+		return netip.PrefixFrom(ip, ip.BitLen()), true
+	}
+	p, err := netip.ParsePrefix(raw)
+	return p, err == nil && p.Bits() > 0 && !p.Addr().Is4In6() && p.Masked() == p
 }
