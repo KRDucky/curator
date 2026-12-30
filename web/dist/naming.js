@@ -99,13 +99,8 @@ async function namingPage() {
       const state = element('p', [job.state, job.message].filter(Boolean).join(' · '));
       if (!offset) impact.replaceChildren(state);
       if (['pending', 'queued', 'scanning', 'renaming', 'running'].includes(job.state)) {
-        setTimeout(
-          () =>
-            watch(id, op, request).catch((e) => {
-              if (current()) impact.textContent = e.message;
-            }),
-          1500
-        );
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        if (current()) await watch(id, op, request);
         return;
       }
       const rows = job.rows || [];

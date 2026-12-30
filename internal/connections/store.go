@@ -128,13 +128,14 @@ func (s Store) Register(r *jobs.Runner) {
 	})
 }
 
-// Renamed refreshes both locations, but sends just one user notification.
+// Renamed queues two targeted media server updates (remove old, refresh new).
+// Each webhook and messaging destination gets one rename event.
 func (s Store) Renamed(ctx context.Context, old, updated library.Title) error {
 	return s.DB.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		if err := s.changed(ctx, tx, old, "Removed", uuid.Nil); err != nil {
 			return err
 		}
-		return s.changed(ctx, tx, updated, "Renamed", uuid.Nil)
+		return s.queueChange(ctx, tx, updated, "Renamed", uuid.Nil, old.Path)
 	})
 }
 
@@ -144,6 +145,9 @@ func (s Store) Changed(ctx context.Context, t library.Title, change string) erro
 	return s.DB.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error { return s.changed(ctx, tx, t, change, uuid.Nil) })
 }
 func (s Store) changed(ctx context.Context, tx bun.Tx, t library.Title, change string, download uuid.UUID) error {
+	return s.queueChange(ctx, tx, t, change, download, "")
+}
+func (s Store) queueChange(ctx context.Context, tx bun.Tx, t library.Title, change string, download uuid.UUID, oldPath string) error {
 	list, err := list(ctx, tx)
 	if err != nil {
 		return err
@@ -180,7 +184,7 @@ func (s Store) changed(ctx context.Context, tx bun.Tx, t library.Title, change s
 			}
 			continue
 		}
-		event := Event{Connection: row.ID, Title: t.ID, Change: change, Name: t.Name, Path: t.Path}
+		event := Event{Connection: row.ID, Title: t.ID, Change: change, Name: t.Name, Path: t.Path, OldPath: oldPath}
 		if d.Kind == "webhook" && download != uuid.Nil {
 			event.Payload, err = webhook(ctx, tx.Tx, t, download)
 			if errors.Is(err, sql.ErrNoRows) {

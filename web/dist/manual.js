@@ -131,13 +131,8 @@ async function manualImport(title) {
         .join(' · ');
       if (['scanning', 'importing', 'queued', 'pending'].includes(job.state)) {
         progress.replaceChildren(stop);
-        setTimeout(
-          () =>
-            update().catch((e) => {
-              if (current()) status.textContent = e.message;
-            }),
-          1500
-        );
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        if (active()) await update();
         return;
       }
       progress.replaceChildren();
@@ -188,7 +183,7 @@ async function manualImport(title) {
       } catch (e) {
         if (current()) status.textContent = e.message + ' Check recent imports before retrying.';
       } finally {
-        settings.disabled = false;
+        if (current()) settings.disabled = false;
       }
     });
     function refresh() {
@@ -285,7 +280,14 @@ async function manualImport(title) {
       }
       refresh();
     }
-    await update();
+    settings.disabled = true;
+    try {
+      await update();
+    } catch (e) {
+      if (current()) status.textContent = e.message + ' Check recent imports before retrying.';
+    } finally {
+      if (current()) settings.disabled = false;
+    }
   }
   settings.append(action('Preview files', preview));
   page.append(settings, status, review, progress);

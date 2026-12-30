@@ -79,21 +79,18 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 		}
 		result = map[string]any{"notes": notes}
 	case "preview":
-		result, err = a.lib.PreviewSource(ctx, t.ID, in.To, "")
+		result, err = a.lib.PreviewSource(ctx, t.ID, in.To, t.Ordering)
 	case "change":
 		if in.Token == "" {
 			problem(w, 400, "Preview the change first.")
 			return nil
 		}
-		err = a.lib.ChangeSource(ctx, library.SourceChange{Title: t.ID, To: in.To, Token: in.Token})
+		err = a.lib.ChangeSource(ctx, library.SourceChange{Title: t.ID, To: in.To, Ordering: t.Ordering, Token: in.Token})
 		if err == nil {
 			updated, e := a.lib.Store().Title(ctx, t.ID)
 			if e != nil {
 				slog.Error("source changed but reload failed", "title", t.ID, "error", e)
-				writeJSON(w, 200, struct {
-					library.Title
-					NotificationWarning string
-				}{t, "Source changed. Reload the title and refresh the media server manually."})
+				writeJSON(w, 200, map[string]any{"ID": t.ID, "NotificationWarning": "Source changed. Reload the title and refresh the media server manually."})
 				return nil
 			}
 			result = updated

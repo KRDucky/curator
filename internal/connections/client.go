@@ -25,9 +25,9 @@ type Destination struct {
 	Enabled                                                                bool
 }
 type Event struct {
-	Connection, Title  uuid.UUID
-	Change, Name, Path string
-	Payload            json.RawMessage
+	Connection, Title           uuid.UUID
+	Change, Name, Path, OldPath string
+	Payload                     json.RawMessage
 }
 
 func (d Destination) media() bool {
@@ -158,7 +158,11 @@ func (d Destination) send(ctx context.Context, e Event, test bool) error {
 		if metadata.Library(d.Library).Kind() == metadata.Movie {
 			field = "movie"
 		}
-		body = map[string]any{"eventType": eventType, "instanceName": "Curator", "change": e.Change, field: map[string]string{"title": e.Name, "path": e.Path}}
+		payload := map[string]any{"eventType": eventType, "instanceName": "Curator", "change": e.Change, field: map[string]string{"title": e.Name, "path": e.Path}}
+		if e.OldPath != "" {
+			payload["previousPath"] = e.OldPath
+		}
+		body = payload
 	}
 	var data []byte
 	if body != nil {

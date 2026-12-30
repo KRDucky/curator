@@ -36,10 +36,13 @@ async function start() {
     $('status').textContent = '';
     if (state.username) {
       $('login').hidden = true;
-      await loadDisplay();
+      try {
+        await loadDisplay();
+      } finally {
+        $('account').hidden = $('library').hidden = false;
+      }
       $('username').textContent = state.username;
       document.title = 'Library · Curator';
-      $('account').hidden = $('library').hidden = false;
       await load();
       watchImport();
     } else {
@@ -225,7 +228,7 @@ function openPanel(name) {
   $('detailName').textContent = name;
   $('notice').textContent = '';
   $('content').replaceChildren();
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
 }
 $('close').onclick = () => dialog.close();
 dialog.onclose = () => { $('content').replaceChildren(); };

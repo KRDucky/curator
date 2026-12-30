@@ -354,6 +354,10 @@ func TestRenameTargetsOldAndNewAndNotifiesOnce(t *testing.T) {
 	if err = s.Renamed(ctx, old, updated); err != nil {
 		t.Fatal(err)
 	}
+	var notifications int
+	if err = d.SQL.QueryRowContext(ctx, `SELECT count(*) FROM jobs j JOIN media_connections c ON c.id::text=j.payload->>'Connection' WHERE j.kind=$1 AND c.kind='webhook' AND j.payload->>'OldPath'='/tv/Old' AND j.payload->>'Path'='/tv/New'`, jobKind).Scan(&notifications); err != nil || notifications != 1 {
+		t.Fatal(notifications, err)
+	}
 	var removed, renamed, total int
 	if err = d.SQL.QueryRowContext(ctx, `SELECT count(*) FILTER(WHERE payload->>'Change'='Removed' AND payload->>'Path'='/tv/Old'),count(*) FILTER(WHERE payload->>'Change'='Renamed' AND payload->>'Path'='/tv/New'),count(*) FROM jobs WHERE kind=$1`, jobKind).Scan(&removed, &renamed, &total); err != nil || removed != 1 || renamed != 2 || total != 3 {
 		t.Fatal(removed, renamed, total, err)

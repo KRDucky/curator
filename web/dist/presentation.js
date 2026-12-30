@@ -268,7 +268,8 @@ function sourceActions(title, data, path, redraw) {
               return;
             const next = await api(path + '/source', { action: 'change', to, token: preview.Token });
             if (box.isConnected) {
-              await detail(next);
+              if (next.Name) await detail(next);
+              else $('content').replaceChildren(action('Reload title', () => detail(title)));
               if (next.NotificationWarning) $('notice').textContent = next.NotificationWarning;
             }
             await load();
@@ -293,7 +294,8 @@ function mediaFileRow(file) {
       join([
         releaseSize(file.Size),
         file.Quality && 'Filename · ' + file.Quality,
-        file.Missing ? 'Missing' : file.ProbeNeeded && 'Probe' in file && !file.ProbeError && 'Media details pending'
+        file.Missing ? 'Missing' : file.ProbeNeeded && !file.ProbeError &&
+          ('Probe' in file ? 'Media details pending' : 'Media probing unavailable in this build')
       ])
     )
   );
