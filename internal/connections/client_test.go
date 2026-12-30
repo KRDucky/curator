@@ -365,7 +365,7 @@ func TestRenameTargetsOldAndNewAndNotifiesOnce(t *testing.T) {
 	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
-		if !strings.Contains(string(body), `"UpdateType":"Deleted"`) || !strings.Contains(string(body), "/media/Old") {
+		if !strings.Contains(string(body), `"UpdateType":"Modified"`) || !strings.Contains(string(body), "/media/Old") {
 			t.Error(string(body))
 		}
 	}))
@@ -376,7 +376,7 @@ func TestRenameTargetsOldAndNewAndNotifiesOnce(t *testing.T) {
 	}
 }
 
-func TestDelayedRemovalSkipsReusedFolder(t *testing.T) {
+func TestDelayedRenameReconcilesOldPathWithoutDeletingReplacement(t *testing.T) {
 	d := dbtest.Migrated(t)
 	ctx := t.Context()
 	keys, err := secrets.New(d.Bun, make([]byte, 32), nil)
@@ -385,7 +385,13 @@ func TestDelayedRemovalSkipsReusedFolder(t *testing.T) {
 	}
 	s := Store{DB: d, Keys: keys}
 	var sent atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { sent.Add(1) }))
+	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		if !strings.Contains(string(body), `"UpdateType":"Modified"`) || !strings.Contains(string(body), `"Path":"/media/`) {
+			t.Error(string(body))
+		}
+		sent.Add(1)
+	}))
 	defer server.Close()
 	root := t.TempDir()
 	if err = os.Mkdir(root+"/Old", 0700); err != nil {
@@ -399,20 +405,10 @@ func TestDelayedRemovalSkipsReusedFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if sent.Load() != 0 {
-		t.Fatal("sent stale removal")
+	if sent.Load() != 1 {
+		t.Fatal("existing old folder was not refreshed")
 	}
-	if err = s.Deliver(ctx, Event{Connection: id, Change: "Removed", Path: root + "/Absent"}, false); err != nil || sent.Load() != 1 {
+	if err = s.Deliver(ctx, Event{Connection: id, Change: "Removed", Path: root + "/Absent"}, false); err != nil || sent.Load() != 2 {
 		t.Fatal("missing targeted refresh", err)
-	}
-	if err = os.WriteFile(root+"/Block", nil, 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err = s.Deliver(ctx, Event{Connection: id, Change: "Removed", Path: root + "/Block/Child"}, false); err == nil || sent.Load() != 1 {
-		t.Fatal("could not verify absence", err)
-	}
-	rows, err := s.List(ctx)
-	if err != nil || len(rows) != 1 || !strings.Contains(rows[0].Health, "cannot verify") {
-		t.Fatal(rows, err)
 	}
 }

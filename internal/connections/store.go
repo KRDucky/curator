@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
-	"os"
 	"time"
 
 	"github.com/KRDucky/curator/internal/db"
@@ -105,22 +104,9 @@ func (s Store) Deliver(ctx context.Context, e Event, test bool) error {
 	if !test && !d.Enabled {
 		return nil
 	}
-	if !test && e.Change == "Removed" && d.media() {
-		// A delayed job may outlive another rename or import at this path.
-		var reused bool
-		if checkErr := s.DB.SQL.QueryRowContext(ctx, "SELECT EXISTS(SELECT FROM titles WHERE path=$1)", e.Path).Scan(&reused); checkErr != nil {
-			err = errors.New("cannot verify whether another title uses the old folder")
-		} else if reused {
-			return nil
-		} else if _, checkErr := os.Lstat(e.Path); checkErr == nil {
-			return nil
-		} else if !errors.Is(checkErr, os.ErrNotExist) {
-			err = errors.New("cannot verify the old folder is absent")
-		}
-	}
-	if err == nil {
-		err = d.send(ctx, e, test)
-	}
+	// Ask the server to reconcile the current contents at either path.
+	// A delayed job cannot establish that an old path is still empty.
+	err = d.send(ctx, e, test)
 	status := "Connected"
 	if err != nil {
 		status = err.Error()
@@ -144,7 +130,7 @@ func (s Store) Register(r *jobs.Runner) {
 	})
 }
 
-// Renamed queues two targeted media server updates (remove old, refresh new).
+// Renamed queues two targeted media server updates (refresh old and new).
 // Each webhook and messaging destination gets one rename event.
 func (s Store) Renamed(ctx context.Context, old, updated library.Title) error {
 	return s.DB.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {

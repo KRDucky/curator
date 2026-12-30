@@ -118,7 +118,16 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await p.locator('.settings-area button').filter({ hasText: 'API access' }).click();
     await p.getByLabel('Service name').fill('Archive reader');
     await p.getByLabel('Read access').selectOption('radarr');
+    let created = false;
+    await p.route('**/api/v1/access', r => {
+      if (r.request().method() === 'POST') created = true;
+      else if (created) return r.abort();
+      return r.continue();
+    });
     await button('Create key').click();
+    await p.getByText(/Key change saved/).waitFor();
+    await p.unroute('**/api/v1/access');
+    await button('Reload service keys').click();
     const key = await p.getByLabel(/Copy this key now/).inputValue();
     const read = () =>
       p.request.get('http://127.0.0.1:5598/radarr/api/v3/movie', { headers: { 'X-Api-Key': key } });

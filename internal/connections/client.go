@@ -117,11 +117,7 @@ func (d Destination) send(ctx context.Context, e Event, test bool) error {
 			endpoint += "/System/Info"
 		} else {
 			endpoint += "/Library/Media/Updated"
-			update := "Modified"
-			if e.Change == "Removed" {
-				update = "Deleted"
-			}
-			body = map[string]any{"Updates": []map[string]string{{"Path": folder, "UpdateType": update}}}
+			body = map[string]any{"Updates": []map[string]string{{"Path": folder, "UpdateType": "Modified"}}}
 		}
 	case "plex":
 		method = "GET"

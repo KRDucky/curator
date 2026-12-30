@@ -40,4 +40,4 @@ Import and replacement notifications are queued after the import is recorded. A 
 
 Kodi scans the mapped directories after a rename. A stale entry can remain until the next Kodi library clean. Curator never starts a whole-library clean.
 
-Rename webhooks contain the original container folder in `previousPath` and the new folder under the movie or series. Media servers receive separate targeted refresh jobs for both locations. A removal is skipped when the old folder is in use again.
+Rename webhooks contain the original container folder in `previousPath` and the new folder under the movie or series. Media servers receive separate targeted refresh jobs for both locations. Jellyfin and Emby receive Modified updates at both paths so a delayed rename cannot delete a replacement. A server may retain stale entries until its next scan.
