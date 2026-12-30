@@ -58,7 +58,7 @@ async function apiAccess() {
   }
   let saving = false;
   async function change(body) {
-    if (saving) return;
+    if (saving) throw new Error('A key change is in progress. Wait for it to finish and try again.');
     saving = true;
     try {
       const { key } = await api('access', body);
@@ -79,9 +79,11 @@ async function apiAccess() {
         );
         token.input.select();
       }
-      name.input.value = '';
-      requests.input.checked = false;
-      warning.hidden = true;
+      if (body.action === 'create' && name.input.value === body.name && requests.input.checked === body.requests) {
+        name.input.value = '';
+        requests.input.checked = false;
+        warning.hidden = true;
+      }
       await refresh();
     } finally {
       saving = false;

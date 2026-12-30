@@ -120,6 +120,8 @@ func (s Store) Audit(ctx context.Context, id uuid.UUID, event string, status int
 	}
 	_, err := s.DB.SQL.ExecContext(ctx, `WITH old AS (DELETE FROM service_log WHERE seq IN
  (SELECT seq FROM service_log WHERE at<now()-interval '7 days' LIMIT 500))
- INSERT INTO service_log(key_id,event,status) VALUES ($1,$2,$3)`, key, event, status)
+ INSERT INTO service_log(key_id,event,status) SELECT $1::uuid,$2::text,$3::int
+ WHERE $3::int <> 401 OR NOT EXISTS (
+ SELECT FROM service_log WHERE status=401 AND at>now()-interval '1 minute')`, key, event, status)
 	return err
 }

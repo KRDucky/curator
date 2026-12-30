@@ -118,6 +118,9 @@ func (s Store) Add(ctx context.Context, app string, raw []byte, lib *library.Ser
 	var pid uuid.UUID
 	if in.QualityProfileID != 0 {
 		if err := s.DB.SQL.QueryRowContext(ctx, "SELECT i.object_id FROM service_ids i JOIN quality_profiles p ON p.id=i.object_id WHERE i.kind='quality_profiles' AND i.number=$1 AND p.app=$2", in.QualityProfileID, app).Scan(&pid); err != nil {
+			if !errors.Is(err, sql.ErrNoRows) {
+				return nil, 500
+			}
 			return nil, 422
 		}
 	}

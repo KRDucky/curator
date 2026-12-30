@@ -85,6 +85,9 @@ func (a *Application) compatible(w http.ResponseWriter, r *http.Request) {
 	titlePath := app == "sonarr" && resource == "series" || app == "radarr" && resource == "movie"
 	lookup := titlePath && single && suffix == "lookup" && r.Method == "GET"
 	add := titlePath && !single && r.Method == "POST"
+	if status == 200 && lookup && !requests {
+		status = 403
+	}
 	if status == 200 && (lookup || add) && requests {
 		if lookup {
 			label += " lookup"
@@ -129,7 +132,7 @@ func (a *Application) compatible(w http.ResponseWriter, r *http.Request) {
 				providerID = n
 			}
 		}
-		if raw != "" || single && path != "system/status" {
+		if status == 200 && (raw != "" || single && path != "system/status") {
 			var err error
 			id, err = strconv.ParseInt(raw, 10, 32)
 			if err != nil || id < 1 {
@@ -139,7 +142,7 @@ func (a *Application) compatible(w http.ResponseWriter, r *http.Request) {
 		if status == 200 {
 			var err error
 			data, err = store.ReadFiltered(ctx, app, label, int(id), single && object, providerID)
-			if errors.Is(err, serviceapi.ErrUnsupported) {
+			if errors.Is(err, serviceapi.ErrUnsupported) || errors.Is(err, serviceapi.ErrNotFound) {
 				status = 404
 			} else if err != nil {
 				status = 500

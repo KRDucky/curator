@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"path/filepath"
 
 	"github.com/KRDucky/curator/internal/metadata"
@@ -54,7 +55,7 @@ func (s *Service) AddRequested(ctx context.Context, root RootFolder, id metadata
 	})
 	if err == nil && t.Kind == metadata.Series {
 		if _, e := s.findFilms(ctx, t, seasons); e != nil {
-			s.log.Warn("film links pending refresh", "title", t.ID)
+			s.log.Warn("film links pending refresh", "title", t.ID, "error_type", fmt.Sprintf("%T", e))
 		}
 	}
 	return t, err

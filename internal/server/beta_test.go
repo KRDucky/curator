@@ -47,6 +47,8 @@ func TestServiceAccessScopeRotateRevoke(t *testing.T) {
 	if err != nil || len(keys) != 1 || len(events) != 10 {
 		t.Fatal(keys, events, err)
 	}
+	request(token, "GET", "/sonarr/api/v3/tag/5", 404)
+	request(token, "GET", "/sonarr/api/v3/series/lookup?term=tvdb:12", 403)
 	next, err := s.Change(ctx, serviceapi.Change{Action: "rotate", ID: keys[0].ID})
 	if err != nil {
 		t.Fatal(err)
