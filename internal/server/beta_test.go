@@ -59,6 +59,10 @@ func TestServiceAccessScopeRotateRevoke(t *testing.T) {
 		t.Fatal(err)
 	}
 	request(next, "GET", "/sonarr/api/v3/series", 401)
+	var failures int
+	if err := d.SQL.QueryRowContext(ctx, "SELECT count(*) FROM service_log WHERE status=401").Scan(&failures); err != nil || failures != 1 {
+		t.Fatal(failures, err)
+	}
 	w := httptest.NewRecorder()
 	if err = a.access(w, httptest.NewRequest("GET", "/", nil)); err != nil || strings.Contains(w.Body.String(), token) || strings.Contains(w.Body.String(), next) || strings.Contains(w.Body.String(), "digest") {
 		t.Fatal("access list includes private fields", err)
@@ -238,6 +242,30 @@ func TestRequestAtomicAndTracksSelectedSeasonOnRefresh(t *testing.T) {
 	for _, ep := range got {
 		if ep.Tracked != (ep.Season == 1) {
 			t.Fatal(ep)
+		}
+	}
+}
+
+func TestLibraryPreferencesSeparateNFOAndPriority(t *testing.T) {
+	d := dbtest.Migrated(t)
+	provider := requestingProvider{fakeProvider{items: metadata.NewStore(d)}}
+	lib, err := library.NewService(library.ServiceConfig{Store: library.NewStore(d), Metadata: provider, Items: provider.items})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := NewApplication(d, lib, nil)
+	for _, tc := range []struct {
+		body   string
+		status int
+	}{
+		{`{"priority":["tmdb","tvdb"]}`, 200},
+		{`{"priority":[],"nfo":{"read":true,"detail":0}}`, 200},
+		{`{"priority":["tmdb"],"nfo":{"read":true,"detail":0}}`, 422},
+	} {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest("POST", "/library-preferences?library=tv", strings.NewReader(tc.body))
+		if err := a.libraryPreferences(w, r); err != nil || w.Code != tc.status {
+			t.Fatal(tc.body, err, w.Code, w.Body.String())
 		}
 	}
 }
