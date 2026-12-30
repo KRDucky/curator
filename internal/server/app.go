@@ -24,6 +24,7 @@ import (
 	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/migrate"
 	"github.com/KRDucky/curator/internal/profile"
+	"github.com/KRDucky/curator/internal/rename"
 	"github.com/KRDucky/curator/internal/search"
 	"github.com/KRDucky/curator/internal/secrets"
 )
@@ -33,6 +34,7 @@ type Application struct {
 	Clients   *downloadclient.Service
 	Searches  *search.Service
 	Importer  *importer.Service
+	Renames   *rename.Service
 	Meta      library.Metadata
 	Keys      *secrets.Store
 	db        *db.DB
@@ -178,6 +180,8 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 	route("GET /api/v1/library-preferences", false, a.libraryPreferences)
 	route("POST /api/v1/library-preferences", false, a.libraryPreferences)
 	route("POST /api/v1/preferences", false, a.preferences)
+	route("GET /api/v1/naming", false, a.naming)
+	route("POST /api/v1/naming", false, a.naming)
 	route("GET /api/v1/indexers", false, a.indexers)
 	route("POST /api/v1/indexers", false, a.indexers)
 	route("POST /api/v1/migration", false, a.migration)

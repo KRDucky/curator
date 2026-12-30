@@ -228,8 +228,9 @@ func (s *Service) planMerge(ctx context.Context, t library.Title, season int) (*
 	if _, err := library.NewConfiner(m.Root).Check(t.Path); err != nil {
 		return nil, nil
 	}
-	m.Folder = filepath.Join(inside, seasonFolder(season))
-	from := others(t.Path, season)
+	want := s.seasonFolder(ctx, t, season)
+	m.Folder = filepath.Join(inside, want)
+	from := others(t.Path, season, want)
 	if len(from) == 0 || len(from) == 1 && !isDir(filepath.Join(m.Root, m.Folder)) {
 		return nothing()
 	}
@@ -258,7 +259,7 @@ func (s *Service) planMerge(ctx context.Context, t library.Title, season int) (*
 	if reason != "" {
 		m.State, m.Reason, m.Moves = MergeStopped, reason, nil
 	} else if len(m.Moves) == 0 {
-		dropLeftovers(t, season)
+		dropLeftovers(t, season, want)
 		return nothing()
 	}
 	err = s.db.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
@@ -272,10 +273,10 @@ func (s *Service) planMerge(ctx context.Context, t library.Title, season int) (*
 }
 
 // others are the folders of a season besides the one that all goes into.
-func others(title string, season int) []string {
-	want, err := os.Stat(filepath.Join(title, seasonFolder(season)))
+func others(title string, season int, into string) []string {
+	want, err := os.Stat(filepath.Join(title, into))
 	return slices.DeleteFunc(seasonFolders(title, season), func(name string) bool {
-		if name == seasonFolder(season) {
+		if name == into {
 			return true
 		}
 		st, serr := os.Stat(filepath.Join(title, name)) // the same one if case is ignored
@@ -582,7 +583,7 @@ func (s *Service) moveSeason(ctx context.Context, t library.Title, m *SeasonMerg
 	}
 	if err == nil {
 		if !back {
-			dropLeftovers(t, m.Season)
+			dropLeftovers(t, m.Season, filepath.Base(m.Folder))
 		}
 		s.log.Info("season folders merged", "title", t.Name, "season", m.Season, "files", len(m.Moves), "undo", back)
 	}
@@ -768,13 +769,13 @@ func dropEmptyDirs(root, dir, title string) {
 
 // dropLeftovers removes the emptied folders of a season. What still has a file
 // in it stays.
-func dropLeftovers(t library.Title, season int) {
+func dropLeftovers(t library.Title, season int, into string) {
 	r, err := os.OpenRoot(t.Path)
 	if err != nil {
 		return
 	}
 	defer r.Close()
-	for _, name := range others(t.Path, season) {
+	for _, name := range others(t.Path, season, into) {
 		var dirs []string
 		_ = fs.WalkDir(r.FS(), name, func(p string, e fs.DirEntry, err error) error {
 			if err == nil && e.IsDir() {

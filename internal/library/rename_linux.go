@@ -24,7 +24,7 @@ func renameNoReplace(from, to string) error {
 	fd := int(dir.Fd())
 	err = unix.Renameat2(fd, filepath.Base(from), fd, filepath.Base(to), unix.RENAME_NOREPLACE)
 	if err == unix.EEXIST && transfer.OnlyCase(filepath.Dir(from), filepath.Base(from), filepath.Base(to)) {
-		err = unix.Renameat(fd, filepath.Base(from), fd, filepath.Base(to)) // it's in its own way
+		err = transfer.Recase(fd, filepath.Base(from), filepath.Base(to)) // it's in its own way
 	}
 	if err != nil {
 		return &os.LinkError{Op: "rename", Old: from, New: to, Err: err}

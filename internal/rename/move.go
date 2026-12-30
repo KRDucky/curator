@@ -116,6 +116,11 @@ func (s *Service) setTitle(ctx context.Context, r *titleRow, state titleState, p
 func (s *Service) moveTitle(ctx context.Context, r renameRow, row *titleRow) error {
 	touched := row.State != planned
 	err := s.titles.HoldTitle(ctx, row.TitleID, func(ctx context.Context, t library.Title) error {
+		if touched {
+			if err := transfer.Settle(filepath.Dir(t.Path), filepath.Base(t.Path)); err != nil {
+				return err
+			}
+		}
 		if err := s.db.Bun.NewSelect().Model(&row.Moves).Where("rename_title_id = ?", row.ID).Order("id").Scan(ctx); err != nil {
 			return err
 		}
@@ -278,6 +283,9 @@ func (s *Service) moveOne(ctx context.Context, t library.Title, m *moveRow, back
 	}
 	// Without the title's folder, no file in it was deleted.
 	if _, err := os.ReadDir(t.Path); err != nil {
+		return err
+	}
+	if err := transfer.Settle(t.Path, from); err != nil {
 		return err
 	}
 	old, err := at(t.Path, from, to)

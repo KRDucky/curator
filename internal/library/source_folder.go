@@ -131,6 +131,9 @@ func moveFolder(conf *Confiner, from, to string, files []MediaFile, was string) 
 			return false, refuse(fmt.Sprintf("%s holds the root folder %s, so it can't be renamed", from, r))
 		}
 	}
+	if err := transfer.Settle(parent, filepath.Base(from)); err != nil {
+		return false, err
+	}
 	at := from
 	if _, err := os.Lstat(from); errors.Is(err, fs.ErrNotExist) || transfer.OnlyCase(parent, filepath.Base(to), filepath.Base(from)) {
 		at = to

@@ -236,9 +236,16 @@ func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *j
 		return nil, err
 	}
 	app.Importer = importer.NewService(importer.Config{DB: d, Downloads: searches, Clients: importer.ClientsOf(app.Clients), Decisions: decisions,
-		Library: library.NewStore(d), Imported: lib.FilesImported, Failed: app.Searches.AfterFailure, Log: log})
+		Library: library.NewStore(d), SeasonFolder: func(ctx context.Context, t library.Title, season int) (string, error) {
+			return rename.SeasonFolder(ctx, d, decisions, t, season)
+		}, Imported: lib.FilesImported, Failed: app.Searches.AfterFailure, Log: log})
 	app.Importer.RegisterJobs(runner)
 	if err := app.Importer.ScheduleJobs(ctx); err != nil {
+		return nil, err
+	}
+	app.Renames = rename.NewService(rename.Config{DB: d, Decisions: decisions, Titles: app.Importer, Log: log})
+	app.Renames.RegisterJobs(runner)
+	if err := app.Renames.Resume(ctx); err != nil {
 		return nil, err
 	}
 	app.Meta = svc

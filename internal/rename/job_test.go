@@ -3,6 +3,8 @@ package rename
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -28,6 +30,7 @@ import (
 	"github.com/KRDucky/curator/internal/profile"
 	"github.com/KRDucky/curator/internal/search"
 	"github.com/KRDucky/curator/internal/secrets"
+	"github.com/KRDucky/curator/internal/transfer"
 )
 
 type noClients struct{}
@@ -733,5 +736,91 @@ func TestRenameResumed(t *testing.T) {
 	h.must(h.giveUp(h.ctx, id, errors.New("the disk is gone")))
 	if s := h.state(id); s.State != Failed || !strings.Contains(s.Message, "the disk is gone") {
 		t.Errorf("%+v", s)
+	}
+}
+
+// Names that only get other capitals. On most filesystems that's a rename like
+// any other; where case is ignored, a file is in its own way. BETA-4-HANDOFF.md
+// says how to run this on such a filesystem.
+func TestRenameOnlyCapitals(t *testing.T) {
+	h := newHouse(t)
+	h.must(os.WriteFile(filepath.Join(h.tv, "Probe"), nil, 0o644))
+	ignored := ignoresCase(filepath.Join(h.tv, "Probe"))
+	h.must(os.Remove(filepath.Join(h.tv, "Probe")))
+	if os.Getenv("CURATOR_TEST_IGNORES_CASE") != "" && !ignored {
+		t.Fatal("this filesystem doesn't ignore case")
+	}
+	h.exec("UPDATE titles SET path = ? WHERE id = ?", filepath.Join(h.tv, strings.ToLower(newShow)), h.show.ID)
+	var err error
+	h.show, err = h.lib.Title(h.ctx, h.show.ID)
+	h.must(err)
+	h.have(h.show, "season 01/dark matter - s01e01 - part a.mkv", "", "S01E01")
+	h.put(h.show, "season 01/dark matter - s01e01 - part a.en.srt")
+	season := "Season 01"
+	if ignored {
+		season = "season 01" // it's the same folder, so it stays
+	}
+	old := strings.ToLower(newShow)
+	disk, records := tree(t, h.tv), h.recorded()
+	for n := 0; ; n++ {
+		id, r := h.preview(metadata.LibraryTV)
+		same(t, "the preview", lines(r.Rows), old+"/season 01/dark matter - s01e01 - part a.mkv > "+newShow+"/"+season+"/Dark Matter - S01E01 - Part A.mkv\n"+
+			old+"/season 01/dark matter - s01e01 - part a.en.srt > "+newShow+"/"+season+"/Dark Matter - S01E01 - Part A.en.srt\n"+old+" > "+newShow)
+		h.crash(n)
+		h.apply(metadata.LibraryTV, r)
+		hit := n > 0 && h.crashed(n)
+		h.must(h.run(h.ctx, id))
+		if got := tree(t, h.tv); h.state(id).State != Done || !strings.Contains(got, newShow+"/"+season+"/Dark Matter - S01E01 - Part A.en.srt") || strings.Contains(got, "part a.mkv =") {
+			t.Fatalf("crash %d: %+v\n%s", n, h.state(id), got)
+		}
+		if now := h.recorded(); !strings.Contains(now, newShow+"/"+season+"/Dark Matter - S01E01 - Part A.mkv") {
+			t.Fatalf("crash %d: %s", n, now)
+		}
+		h.crash(n)
+		h.must(h.Undo(h.ctx, metadata.LibraryTV, id))
+		h.must(h.run(h.ctx, id))
+		h.must(h.run(h.ctx, id))
+		same(t, fmt.Sprintf("crash %d: the disk after undoing", n), tree(t, h.tv), disk)
+		same(t, fmt.Sprintf("crash %d: the records after undoing", n), h.recorded(), records)
+		if t.Failed() || n > 0 && !hit {
+			break
+		}
+	}
+
+	// A crash halfway through changing capitals leaves a third name.
+	between := func(name string) string {
+		sum := sha256.Sum256([]byte(strings.ToLower(name)))
+		return filepath.Join(filepath.Dir(name), ".curator-rename-"+hex.EncodeToString(sum[:16]))
+	}
+	for name, at := range map[string]struct {
+		write int
+		dir   string
+		found string
+	}{
+		"a file":     {2, filepath.Join(h.tv, old, "season 01"), "Dark Matter - S01E01 - Part A.mkv"},
+		"the folder": {5, h.tv, newShow},
+	} {
+		id, r := h.preview(metadata.LibraryTV)
+		h.crash(at.write)
+		h.apply(metadata.LibraryTV, r)
+		dir := at.dir
+		if !ignored && name == "a file" {
+			dir = filepath.Join(h.tv, old, "Season 01")
+		}
+		if !transfer.Listed(dir, at.found) || strings.Contains(h.recorded(), at.found) || h.state(id).State != renaming {
+			t.Fatalf("%s: that wasn't the write meant:\n%s", name, tree(t, h.tv))
+		}
+		h.must(os.Rename(filepath.Join(dir, at.found), filepath.Join(dir, filepath.Base(between(at.found)))))
+		if !ignored && name == "a file" { // there its old name is in another folder
+			h.must(os.Rename(filepath.Join(dir, filepath.Base(between(at.found))), filepath.Join(h.tv, old, "season 01", filepath.Base(between(at.found)))))
+		}
+		h.must(h.run(h.ctx, id))
+		if got := tree(t, h.tv); h.state(id).State != Done || !strings.Contains(got, newShow+"/"+season+"/Dark Matter - S01E01 - Part A.mkv") || strings.Contains(got, ".curator") {
+			t.Fatalf("%s: %+v\n%s", name, h.state(id), got)
+		}
+		h.crash(0)
+		h.must(h.Undo(h.ctx, metadata.LibraryTV, id))
+		h.must(h.run(h.ctx, id))
+		same(t, name+": the disk after undoing", tree(t, h.tv), disk)
 	}
 }

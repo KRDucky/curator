@@ -345,3 +345,16 @@ func capital(s string) string {
 	r, n := utf8.DecodeRuneInString(s)
 	return string(unicode.ToUpper(r)) + s[n:]
 }
+
+// SeasonFolder is what a season's folder is called by the library's formats.
+func SeasonFolder(ctx context.Context, d *db.DB, decisions *decision.Service, t library.Title, season int) (string, error) {
+	set, err := ReadSettings(ctx, d, t.Library)
+	if err != nil {
+		return "", err
+	}
+	known, err := decisions.Describe(ctx, t)
+	if err != nil {
+		return "", err
+	}
+	return set.season(titleOf(known), season)
+}

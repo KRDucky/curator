@@ -41,6 +41,8 @@ type Config struct {
 	Clients   Clients
 	Decisions *decision.Service
 	Library   *library.Store
+	// SeasonFolder names a season's folder; nil: "Season 01".
+	SeasonFolder func(ctx context.Context, t library.Title, season int) (string, error)
 	// Imported is told of each title that got files; may be nil.
 	Imported func(ctx context.Context, title uuid.UUID)
 	// Failed is told once of each download that failed; may be nil.
@@ -56,6 +58,7 @@ type Service struct {
 	clients   Clients
 	decisions *decision.Service
 	library   *library.Store
+	season    func(ctx context.Context, t library.Title, season int) (string, error)
 	imported  func(ctx context.Context, title uuid.UUID)
 	failed    func(ctx context.Context, d search.Download) error
 	now       func() time.Time
