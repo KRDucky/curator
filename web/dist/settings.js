@@ -3,15 +3,12 @@
 let display = {},
   features = {};
 async function loadDisplay() {
-  try {
-    const [prefs, available] = await Promise.all([api('preferences'), api('features')]);
-    features = available;
-    $('manual').hidden = true;
-    display = prefs.display;
-    library = display.Library;
-  } catch (e) {
-    error('Display preferences unavailable. ' + e.message);
-  }
+  const [prefs, available] = await Promise.allSettled([api('preferences'), api('features')]);
+  features = available.status === 'fulfilled' ? available.value : {};
+  $('manual').hidden = !features['manual-import'];
+  display = prefs.status === 'fulfilled' ? prefs.value.display : {};
+  library = display.Library || '';
+  return prefs.status === 'rejected' || available.status === 'rejected';
 }
 
 function browserZone(zone) {
@@ -173,7 +170,7 @@ function settingsHome() {
       'Library',
       [
         ['Files & folders', preferencesPage],
-        ['Naming', false],
+        ['Naming', features.naming && namingPage],
         ['Categories & tags'],
         ['Metadata providers', preferencesPage]
       ]

@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -37,6 +38,10 @@ const renumberOffset = 1_000_000
 // default. An episode the provider dropped is deleted, unless a file holds
 // it: then it's kept with a note.
 func (s *Store) SyncEpisodes(ctx context.Context, t Title, seasons []metadata.Season, mode TrackMode, now time.Time) (SyncResult, error) {
+	return syncEpisodes(ctx, s.db, t, seasons, mode, now)
+}
+
+func syncEpisodes(ctx context.Context, dbconn bun.IDB, t Title, seasons []metadata.Season, mode TrackMode, now time.Time) (SyncResult, error) {
 	var res SyncResult
 	if t.Kind != metadata.Series {
 		return res, fmt.Errorf("sync episodes: %s is a movie", t.Name)
@@ -46,7 +51,20 @@ func (s *Store) SyncEpisodes(ctx context.Context, t Title, seasons []metadata.Se
 	}
 	incoming := flatten(seasons)
 
-	err := s.db.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
+	err := dbconn.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
+		var selected map[int]bool
+		if mode == "" || mode == TrackAll {
+			var raw string
+			err := tx.NewRaw("SELECT seasons::text FROM requested_seasons WHERE title_id=?", t.ID).Scan(ctx, &raw)
+			if err != nil && !db.IsNoRows(err) {
+				return err
+			}
+			if err == nil {
+				if err = json.Unmarshal([]byte(raw), &selected); err != nil {
+					return err
+				}
+			}
+		}
 		var have []Episode
 		if err := tx.NewSelect().Model(&have).Where("title_id = ?", t.ID).For("UPDATE").Scan(ctx); err != nil {
 			return err
@@ -86,10 +104,14 @@ func (s *Store) SyncEpisodes(ctx context.Context, t Title, seasons []metadata.Se
 				matched[e.ID] = in
 				continue
 			}
+			tracked := trackNew(t, mode, in, now)
+			if selected != nil {
+				tracked = t.Tracked && t.TrackNew && selected[in.Season]
+			}
 			added = append(added, Episode{
 				ID: db.NewID(), TitleID: t.ID, Season: in.Season, Number: in.Number, Absolute: in.Absolute,
 				SourceID: in.SourceID, Name: in.Name, Aired: in.Aired, Runtime: in.Runtime,
-				Tracked: trackNew(t, mode, in, now),
+				Tracked: tracked,
 			})
 		}
 

@@ -2,6 +2,7 @@ package tmdb
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -358,7 +359,7 @@ func TestSeries(t *testing.T) {
 		t.Errorf("%d requests, want 1 (original language is covered)", n)
 	}
 	wantQuery(t, s.last(), map[string]string{
-		"append_to_response":     "external_ids,alternative_titles,translations,content_ratings,keywords,images,episode_groups",
+		"append_to_response":     "external_ids,alternative_titles,translations,content_ratings,keywords,images,episode_groups,credits",
 		"include_image_language": "en,null",
 		"language":               "en-US",
 	})
@@ -555,7 +556,7 @@ func TestMovie(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantQuery(t, s.last(), map[string]string{
-		"append_to_response":     "external_ids,alternative_titles,translations,release_dates,keywords,images",
+		"append_to_response":     "external_ids,alternative_titles,translations,release_dates,keywords,images,credits",
 		"include_image_language": "en,null",
 		"language":               "en-US",
 	})
@@ -708,3 +709,15 @@ func hasAlias(list []metadata.AltTitle, a metadata.AltTitle) bool {
 }
 
 func equal(a, b any) bool { return reflect.DeepEqual(a, b) }
+
+func TestDisplayCreditsAndRating(t *testing.T) {
+	var reply movieAnswer
+	if err := json.Unmarshal([]byte(`{"vote_average":8.2,"credits":{"cast":[{"name":"Actor","character":"Lead"}],"crew":[{"name":"Writer","job":"Screenplay"}]}}`), &reply); err != nil {
+		t.Fatal(err)
+	}
+	var title metadata.Title
+	reply.Credits.apply(&title, reply.Rating)
+	if title.Rating != 8.2 || len(title.Cast) != 1 || title.Cast[0].Role != "Lead" || len(title.Crew) != 1 || title.Crew[0].Role != "Screenplay" {
+		t.Fatal(title)
+	}
+}

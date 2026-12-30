@@ -176,13 +176,14 @@ func (s *Service) advance(ctx context.Context, d *search.Download) error {
 		if err := s.queueSeasons(ctx, *d, rows); err != nil {
 			return err
 		}
-		d.InLibrary = true
-		if _, err := s.downloads.Advance(ctx, *d, search.Importing); err != nil {
+		if err := s.downloads.RecordImport(ctx, *d, s.notify); err != nil {
 			return err
 		}
+		d.InLibrary = true
 		if s.imported != nil && d.TitleID != nil {
 			s.imported(ctx, *d.TitleID)
 		}
+
 		if slices.ContainsFunc(rows, func(f importFile) bool { return f.Method == library.ImportHardlink }) {
 			d.State = search.Seeding // until follow says that it's enough
 			_, err := s.downloads.Advance(ctx, *d, search.Importing)
@@ -494,6 +495,9 @@ func (s *Service) deletable(ctx context.Context, d search.Download, settings dow
 		}
 		return "", d.Client + " doesn't say where they are", nil
 	}
+	if it.Shared {
+		return "", "another download in " + d.Client + " has files in the same folder", nil
+	}
 	local, err := settings.Local(it.Path)
 	if err != nil {
 		return "", err.Error(), nil
@@ -543,20 +547,20 @@ func ownFiles(p string, names ...string) (own, why string) {
 }
 
 // isJob reports whether a folder has a job's name. SABnzbd adds a number if
-// there was one already.
+// there was one already, as in "Job.1"; Weaver's is "Job.#10009".
 func isJob(base string, names ...string) bool {
 	return slices.ContainsFunc(names, func(name string) bool {
 		rest, ok := strings.CutPrefix(base, name)
 		if !ok || name == "" || rest == "" {
 			return ok && name != ""
 		}
-		n, err := strconv.Atoi(rest[1:])
+		n, err := strconv.Atoi(strings.TrimPrefix(rest[1:], "#"))
 		return rest[0] == '.' && err == nil && n > 0
 	})
 }
 
-// deleteJob deletes the files of a finished job, which SABnzbd doesn't: it
-// only deletes those of jobs that aren't finished.
+// deleteJob deletes the files of a finished job, which SABnzbd and NZBGet
+// don't: they only delete those of jobs that aren't finished.
 func deleteJob(p string, names ...string) error {
 	root, err := os.OpenRoot(filepath.Dir(p)) // so that no link can lead out of it
 	if errors.Is(err, fs.ErrNotExist) {

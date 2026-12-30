@@ -63,8 +63,8 @@ const maxAppend = 20
 
 // What series and movie detail calls append, in one request each.
 var (
-	seriesAppend = []string{"external_ids", "alternative_titles", "translations", "content_ratings", "keywords", "images", "episode_groups"}
-	movieAppend  = []string{"external_ids", "alternative_titles", "translations", "release_dates", "keywords", "images"}
+	seriesAppend = []string{"external_ids", "alternative_titles", "translations", "content_ratings", "keywords", "images", "episode_groups", "credits"}
+	movieAppend  = []string{"external_ids", "alternative_titles", "translations", "release_dates", "keywords", "images", "credits"}
 )
 
 // Keys reads secrets; *secrets.Store satisfies it.

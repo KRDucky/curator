@@ -86,11 +86,12 @@ type Store struct {
 	db   *bun.DB
 	keys *secrets.Store
 	now  func() time.Time
+	hold func(ctx context.Context, key string, wait bool, do func(context.Context) error) error // db.Hold
 }
 
 // NewStore returns a Store on d. Passwords go to keys.
 func NewStore(d *db.DB, keys *secrets.Store) *Store {
-	return &Store{db: d.Bun, keys: keys, now: time.Now}
+	return &Store{db: d.Bun, keys: keys, now: time.Now, hold: d.Hold}
 }
 
 // List returns every client, those tried first at the front.

@@ -9,7 +9,9 @@ import "time"
 
 // Title is one series or movie as a provider describes it.
 type Title struct {
-	Kind Kind
+	Cast, Crew []Credit
+	Rating     float64
+	Kind       Kind
 	// Source is the provider this record came from; SourceID its ID there.
 	Source   Provider
 	SourceID string
@@ -235,3 +237,6 @@ type SearchResult struct {
 	// Rank is the provider's own order, 0 first.
 	Rank int
 }
+
+// Credit describes a performer or crew member in the provider's own order.
+type Credit struct{ Name, Role string }

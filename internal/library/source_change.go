@@ -486,6 +486,15 @@ func (s *Service) changeSource(ctx context.Context, c SourceChange) error {
 	return nil
 }
 
+// SourceRecovery carries safe operator guidance separately from the underlying storage error.
+type SourceRecovery struct {
+	Cause    error
+	Guidance string
+}
+
+func (e *SourceRecovery) Error() string { return e.Cause.Error() + ". " + e.Guidance }
+func (e *SourceRecovery) Unwrap() error { return e.Cause }
+
 // undoMove puts the folder back when saving failed after it was renamed. If
 // the database can't say which name it has, the folder stays, and the job's next
 // try finishes the change.
@@ -495,7 +504,7 @@ func (s *Service) undoMove(ctx context.Context, p SourcePlan, cause error) error
 	now, err := s.store.Title(ctx, p.Title)
 	switch {
 	case err != nil:
-		return fmt.Errorf("%w; the folder is now %s, and trying this change again finishes it", cause, p.NewFolder)
+		return &SourceRecovery{cause, fmt.Sprintf("The folder moved to %s. The save could not be verified. Keep this preview open and retry the same change before moving any files.", p.NewFolder)}
 	case now.Path == p.NewFolder:
 		return nil // it was saved after all
 	}
@@ -507,7 +516,7 @@ func (s *Service) undoMove(ctx context.Context, p SourcePlan, cause error) error
 		err = renameNoReplace(p.NewFolder, p.Folder)
 	}
 	if err != nil {
-		return fmt.Errorf("%w; the folder couldn't be renamed back from %s: %v", cause, p.NewFolder, err)
+		return &SourceRecovery{fmt.Errorf("%w (rollback: %v)", cause, err), fmt.Sprintf("The folder couldn't be renamed back from %s to %s. Inspect both paths before retrying.", p.NewFolder, p.Folder)}
 	}
 	return cause
 }
