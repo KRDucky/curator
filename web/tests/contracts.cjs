@@ -26,7 +26,7 @@ module.exports = async function pendingContracts(p) {
   assert.match(probeChecks[1], /Media details pending/);
   assert.match(await p.evaluate(() => mediaFileRow({ Path: '/movie.mkv', Size: 1, ProbeNeeded: true }).textContent), /probing unavailable/);
   await p.route('**/api/v1/features', (r) => r.fulfill({ json: { naming: true, 'manual-import': true } }));
-  let applied, scans = 0, impacts = 0;
+  let applied, correction, scans = 0, impacts = 0, importRevision = 'r1';
   await p.route('**/api/v1/manual-import*', (r) => {
     const body = r.request().postDataJSON();
     let json = { modes: ['adopt', 'copy', 'move', 'hardlink'] };
@@ -37,11 +37,16 @@ module.exports = async function pendingContracts(p) {
       ];
       if (!scans++) return r.fulfill({ json: { state: 'scanning', completed: 0, total: 2 } });
       const offset = Number(new URL(r.request().url()).searchParams.get('offset'));
-      if (!applied && !offset) return r.fulfill({ json: { state: 'ready', revision: 'r1', more: true, rows: rows.slice(0, 1) } });
+      if (correction && offset && importRevision === 'r2') importRevision = 'r3';
+      if (!applied && !offset) return r.fulfill({ json: { state: 'ready', revision: importRevision, more: true, rows: rows.slice(0, 1) } });
       rows.shift();
-      json = applied ? { state: 'done', completed: 1, total: 1 } : { state: 'ready', revision: 'r1', rows };
+      json = applied ? { state: 'done', completed: 1, total: 1 } : { state: 'ready', revision: importRevision, rows };
     }
     if (body?.action === 'preview') json = { id: 'test' };
+    if (body?.action === 'correct') {
+      correction = body.corrections[0];
+      importRevision = 'r2';
+    }
     if (body?.action === 'apply') {
       applied = body;
       json = { id: 'test' };
@@ -51,10 +56,17 @@ module.exports = async function pendingContracts(p) {
   let releasePreview, releaseLibrary;
   const pendingPreview = new Promise(resolve => { releasePreview = resolve; });
   const pendingLibrary = new Promise(resolve => { releaseLibrary = resolve; });
-  let delayed = false;
+  let delayed = false, renamed, confirmation;
   await p.route('**/api/v1/naming?*', async (r) => {
     const body = r.request().postDataJSON();
-    if (body?.formats?.file === 'Invalid') return r.fulfill({ json: { errors: { file: ['Missing episode number'] } } });
+    if (body?.formats?.file === 'Invalid') return r.fulfill({ json: { errors: { file: 'Missing episode number' } } });
+    if (body?.action === 'rename') {
+      renamed = body;
+      return r.fulfill({ json: { id: 'rename' } });
+    }
+    const query = new URL(r.request().url()).searchParams;
+    if (query.get('id') === 'rename') return r.fulfill({ json: { state: 'done' } });
+    if (renamed && query.has('id')) return r.fulfill({ json: { state: 'ready', revision: 'r3', rows: [{ from: 'x', problem: 'Conflict' }] } });
     if (body?.formats?.file === 'Changed') {
       delayed = true;
       await pendingPreview;
@@ -62,7 +74,9 @@ module.exports = async function pendingContracts(p) {
     if (r.request().url().includes('&id=') && !impacts++)
       return r.fulfill({ json: { state: 'running' } });
     const json = r.request().url().includes('&id=')
-      ? { state: 'ready', rows: [{ from: 'a.mkv', to: 'b.mkv' }, { from: 'c.mkv', problem: 'Probe required' }], revision: 'r2' }
+      ? Number(query.get('offset'))
+        ? { state: 'ready', revision: 'r2', rows: [{ from: 'd.mkv', problem: 'Occupied' }] }
+        : { state: 'ready', more: true, rows: [{ from: 'a.mkv', to: 'b.mkv' }, { from: 'c.mkv', problem: 'Probe required' }], revision: 'r2' }
       : body?.action === 'impact'
         ? { id: 'impact' }
         : body
@@ -105,11 +119,24 @@ module.exports = async function pendingContracts(p) {
   assert(await button('Confirm import').isDisabled());
   await p.getByLabel('two.mkv').uncheck();
   assert(await button('Confirm import').isEnabled());
+  await p.getByText('Review title and episodes').first().click();
+  await p.getByLabel('Find a library title').first().fill('Glass Harbor');
+  await button('Find titles').click();
+  await p.getByRole('button', { name: /^The Glass Harbor ·/ }).click();
+  await button('Use this match').click();
+  await p.getByText(/Review updated matches/).waitFor();
+  assert.equal(correction.file, 'one.mkv');
+  await button('Load more').click();
+  await p.waitForFunction(() => document.querySelector('#content')?.textContent.includes('Review remaining files'));
+  await button('Load more').click();
+  await p.getByText('Identity conflict').waitFor();
+  assert(!(await p.getByLabel('two.mkv').isChecked()));
+  assert(await p.getByLabel('one.mkv').isChecked());
   p.once('dialog', (d) => d.accept());
   await button('Confirm import').click();
   await p.getByText('done · 1 of 1').waitFor();
   assert.deepEqual(applied.selected, ['one.mkv']);
-  assert.equal(applied.revision, 'r1');
+  assert.equal(applied.revision, 'r3');
   await p.locator('#close').click();
   if (!(await p.locator('#settingsHome').isVisible())) await p.locator('#menu').click();
   await p.locator('#settingsHome').click();
@@ -121,11 +148,22 @@ module.exports = async function pendingContracts(p) {
   await button('Preview existing files').click();
   await p.getByText('running', { exact: true }).waitFor();
   assert(await p.getByLabel('Find a token').isDisabled());
-  await button('Rename files').waitFor();
-  await p.getByText('1 ready to rename · 1 skipped').waitFor();
   await p.getByText('Probe required').waitFor();
+  assert.equal(await button('Rename files').count(), 0);
+  await button('Load more').click();
+  await p.getByText('1 ready to rename · 2 skipped').waitFor();
+  p.once('dialog', d => { confirmation = d.message(); return d.accept(); });
+  await button('Rename files').click();
+  await button('Undo rename').waitFor();
+  assert.match(confirmation, /1 ready to rename · 2 skipped/);
+  assert.equal(renamed.revision, 'r2');
+  assert.equal(renamed.titles, 'all');
+  await button('Preview existing files').click();
+  await p.getByText('0 ready to rename · 1 skipped').waitFor();
+  assert.equal(await button('Rename files').count(), 0);
   await p.getByLabel('File format').fill('Invalid');
-  await p.getByText('File format — Missing episode number').waitFor();
+  await p.getByText('Missing episode number').waitFor();
+  assert.equal(await p.getByLabel('File format').getAttribute('aria-invalid'), 'true');
   assert.equal(await button('Rename files').count(), 0);
   const request = p.waitForRequest(r => r.url().includes('/naming?') && r.postDataJSON()?.formats?.file === 'Changed');
   await p.getByLabel('File format').fill('Changed');

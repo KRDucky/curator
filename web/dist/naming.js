@@ -38,6 +38,13 @@ async function namingPage() {
     for (const button of tabs.children) button.setAttribute('aria-pressed', String(button.value === lib));
     editor.replaceChildren();
     const controls = new Map();
+    const feedback = new Map();
+    function clearErrors() {
+      for (const [key, message] of feedback) {
+        message.textContent = '';
+        controls.get(key).removeAttribute('aria-invalid');
+      }
+    }
     const output = element('section', null, 'stack');
     output.setAttribute('aria-live', 'polite');
     const impact = element('section');
@@ -70,13 +77,16 @@ async function namingPage() {
         if (page !== version || request !== revision || !editor.isConnected) return;
         output.replaceChildren();
         impact.replaceChildren();
-        const errors = Array.isArray(data.errors) ? data.errors :
-          Object.entries(data.errors || {}).flatMap(([key, messages]) => {
-            const field = schema.fields.find(f => f.id === key);
-            return [messages].flat().filter(Boolean).map(message => (field?.label || key) + ' — ' + message);
-          });
-        valid = !errors.length;
-        for (const error of errors) output.append(element('p', error, 'bad'));
+        clearErrors();
+        const errors = Object.entries(data.errors || {});
+        valid = errors.length === 0;
+        for (const [key, value] of errors) {
+          const text = [value].flat().filter(Boolean).join(' · ') || 'Invalid naming format.';
+          if (feedback.has(key)) {
+            controls.get(key).setAttribute('aria-invalid', 'true');
+            feedback.get(key).textContent = text;
+          } else output.append(element('p', text, 'bad'));
+        }
         for (const path of data.preview || []) output.append(element('code', path));
         if (!valid) return;
         if (op === 'save') {
@@ -154,6 +164,7 @@ async function namingPage() {
       }
     }
     function changed() {
+      clearErrors();
       dirty = true;
       valid = false;
       revision++;
@@ -182,7 +193,12 @@ async function namingPage() {
       f.input.oninput = changed;
       active ||= f.input;
       controls.set(spec.id, f.input);
-      editor.append(f.label);
+      const message = element('small', '', 'bad');
+      message.id = 'naming-error-' + controls.size;
+      message.setAttribute('role', 'status');
+      feedback.set(spec.id, message);
+      f.input.setAttribute('aria-describedby', message.id);
+      editor.append(f.label, message);
     }
     function reference() {
       tokens.replaceChildren();

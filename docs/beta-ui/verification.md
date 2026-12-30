@@ -96,7 +96,7 @@ docker --context default run --rm --label curator-test=1 --network none \
     exec setpriv --reuid 1000 --regid 1500 --clear-groups /check -test.run "^Test(DifferentMount|FullMount|SharedGroup)$" -test.v'
 ```
 
-## PR handoff
+## Historical patch packaging
 
 Six sequential patches are available locally in `/mnt/tank/claude-vms/scratch/curator-m58/review-series.v5wT`. They are based on 0d3b83b. Apply only in a clean, separate checkout. Do not apply on top of the already modified worktree. The integration branch must include Claude’s 00023 first and 00025 after 00024. Resolve any overlapping routes, importer and migration UI edits there.
 
@@ -111,4 +111,23 @@ Six sequential patches are available locally in `/mnt/tank/claude-vms/scratch/cu
 
 The first five trees passed `go test -run '^$' ./cmd/curator ./internal/server ./web` and JS syntax checks. Replaying all six patches using `git apply --check` and `git apply` reproduced the final tree exactly. Include these handoff files with the documentation review. The patches are local review material only. Rerun combined checks on the actual PR heads.
 
-Claude reviewed the picker and 8cf172d, then rechecked the server delta on 7666cac6. The review identified an import blockage when credentials cannot be read. Claude confirmed his regression passes on 7e3048c and reported no further blockers after reading the UI and server changes and running connections, server and search with the race detector on PostgreSQL 18. The UI-only 21ab6ce follow-up was sent for separate review. Codex reviewed the inventory tree and the NZBGet tree, including overlapping download folders, failure classification and concurrent append behavior. Require independent review of each eventual PR before merging. Wait for Ian's explicit approval before any commit, push or merge.
+Claude reviewed the picker and 8cf172d, then rechecked the server delta on 7666cac6. The review identified an import blockage when credentials cannot be read. Claude confirmed his regression passes on 7e3048c and reported no further blockers after reading the UI and server changes and running connections, server and search with the race detector on PostgreSQL 18. The UI-only 21ab6ce follow-up was sent for separate review. Codex reviewed the inventory tree and the NZBGet tree, including overlapping download folders, failure classification and concurrent append behavior. The later PRs supersede these patches.
+
+## Integration run on December 30, 2026
+
+Use the PR branches for review. Do not apply the historical patches. Settings and browsing (#81, b2894c550ad63b3c83996346692d2dbd1ea004eb) merged at d54e8a7fda3be6ecf61b5dd7938d91c6d51ac384. The remaining service and UI packages require independent clearance from Claude and Graphify. Migration order is #82 (00024), #84 (00025), then #85 (00026).
+
+The disposable integration tree eafe0ed9e797e94f22c8978eb0cfd11f5ca96bfc used these exact inputs.
+
+| PR | Revision |
+| --- | --- |
+| #82 | 33a775db8585cafff324992a5faa34f2dd6a8656 |
+| #83 | 97dcfeb81b816d45133771b8ab66917ce2145dfa |
+| #84 | f15468463eada67c2a4af6059714dd982d225631 |
+| #85 | c5297e004e28f7e91e879c282574dc5305520acf |
+
+Combined #83 and #84 using git merge-tree and applied the #85 diff from d54e8a7 with a separate index. In internal/library/browse.go retain both the parsed quality and the probe fields in FileSummary and the SELECT. This test tree is local. It does not claim these PRs have merged.
+
+- Used the fixture environment above and separate disposable databases. Ran `go test -race -timeout=20m -count=1 -p 3 -json ./...` including TestRealGuides. Both PostgreSQL 15 and 18 recorded 5,832 passed, 20 skipped and zero failed tests including subtests. Local logs are all-prs-final-pg15.log and all-prs-final-pg18.log under the scratch directory. Skips include optional external fixtures, helper processes, filesystem and parser cases.
+- Passed `CURATOR_TEST_UI_NZB=1 CURATOR_AXE=1 bash web/tests/beta.sh`, `bash web/tests/mounts.sh`, `bash web/tests/jellyfin.sh`, `bash web/tests/bazarr.sh`, `go vet ./...` and `go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./...`. Used actual disposable NZBGet, Weaver, Jellyfin, Bazarr and Seerr instances. These checks remain limited to the operations in those scripts.
+- Later naming UI changes use a simulated contract. Test field-level errors, skipped rows across pages, the confirmation and submitted revision, all-skipped behavior and loading locks with `CURATOR_AXE=1 bash web/tests/beta.sh`. Manual import also uses a simulated contract for corrections and revision changes. Neither fixture authorizes real file changes. Verify both with the eventual backend before enabling them.
