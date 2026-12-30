@@ -17,27 +17,29 @@ $('clients').onclick = async () => {
     if (!page.isConnected) return;
     let msg = body.action === 'delete' ? 'Client removed.' : 'Saved.';
     if (report) {
-      msg = (body.action === 'create' ? 'Client added. ' : '') + 'Connected to version ' + report.Version + '.';
+      msg = (body.action === 'create' ? 'Client added. ' : '') + (/^(NZBGet|Weaver) /.test(report.Version) ? 'Connected to ' : 'Connected to version ') + report.Version + '.';
       if (report.Folder) msg += ' Completed folder ' + report.Folder + '.';
-      if (report.Missing?.length) msg += ' Add these categories in SABnzbd before downloading: ' + report.Missing.join(', ') + '.';
+      if (report.Missing?.length) msg += ' Add these categories in the client before downloading: ' + report.Missing.join(', ') + '.';
     }
     $('notice').textContent = [msg,...(warnings || [])].join(' ');
     if (body.action !== 'test') await refresh();
   }
   function editor(parent,kind,s,c,draft) {
     const qb = kind === 'qbittorrent';
+    const nzb = kind === 'nzbget';
     const name = field('Client name','text');
-    name.input.value = c?.Name || draft?.Name || (qb ? 'qBittorrent' : 'SABnzbd');
-    const url = field('Server URL','url',qb ? 'http://qbittorrent:8080' : 'http://sabnzbd:8080');
+    name.input.value = c?.Name || draft?.Name || (qb ? 'qBittorrent' : nzb ? 'NZBGet' : 'SABnzbd');
+    const url = field('Server URL','url',qb ? 'http://qbittorrent:8080' : nzb ? 'http://nzbget:6789' : 'http://sabnzbd:8080');
     url.input.value = c?.URL || draft?.URL || '';
     const user = field('Username','text');
     user.input.value = c?.Username || draft?.Username || '';
-    const secret = field(qb ? 'Password' : 'API key','password',c ? 'Leave blank to keep current' : '');
+    const secret = field(qb ? 'Password' : nzb ? 'Password or Weaver API key' : 'API key','password',c ? 'Leave blank to keep current' : '');
     const clear = field('Remove saved password','checkbox');
     const priority = field('Priority (1–50)','number');
     priority.input.value = s.priority;
     parent.append(name.label,url.label);
-    if (qb) parent.append(user.label);
+    if (nzb) parent.append(element('p','NZBGet usually listens at http://nzbget:6789. For Weaver, leave the username empty and use an API key with “Control the queue” permission.'));
+    if (qb || nzb) parent.append(user.label);
     parent.append(secret.label);
     if (qb && c) parent.append(clear.label);
     parent.append(priority.label,element('h3','Categories'));
@@ -64,7 +66,7 @@ $('clients').onclick = async () => {
     function mapping(m = {}) {
       const row = element('div',null,'mapping');
       const from = field('Client folder','text','/downloads');
-      const to = field('Curator folder','text','/data/downloads');
+      const to = localPath(field('Curator folder','text','/data/downloads'));
       from.input.value = m.remote || '';
       to.input.value = m.local || '';
       const buttons = element('div',null,'stack');
@@ -120,7 +122,9 @@ $('clients').onclick = async () => {
       }));
       page.append(box);
     }
-    const kind = select('New client',{sabnzbd:'SABnzbd',qbittorrent:'qBittorrent'},'sabnzbd');
+    const kinds = {sabnzbd:'SABnzbd',qbittorrent:'qBittorrent'};
+    if (data.defaults.nzbget) kinds.nzbget = 'NZBGet or Weaver';
+    const kind = select('New client',kinds,'sabnzbd');
     const fields = element('div',null,'stack');
     kind.input.onchange = () => {
       fields.replaceChildren();
@@ -166,7 +170,7 @@ $('clients').onclick = async () => {
     });
     source.input.onchange = url.input.oninput = () => { revision++; key.input.value = ''; found.replaceChildren(); };
     key.input.oninput = () => { revision++; found.replaceChildren(); };
-    lookup.append(element('summary','Copy client settings from Sonarr or Radarr'),element('p','Preview SABnzbd and qBittorrent settings. Enter client credentials separately. Nothing is saved until Test and add succeeds.'),source.label,url.label,key.label,read,found);
+    lookup.append(element('summary','Copy client settings from Sonarr or Radarr'),element('p','Preview supported client settings. Enter client credentials separately. Nothing is saved until Test and add succeeds.'),source.label,url.label,key.label,read,found);
     page.append(lookup,kind.label,fields);
   }
   try { await refresh(); } catch (e) { $('notice').textContent = e.message; }
