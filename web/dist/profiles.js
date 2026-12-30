@@ -30,7 +30,17 @@ $('profiles').onclick = () => {
       edit.value = selected || defaults.value;
       editLabel.append(edit);
       const panel = element('div',null,'stack');
-      page.append(editLabel,panel);
+      page.append(action('Profile wizard', () => wizard(null)), editLabel, panel);
+      function wizard(existing) {
+        const host = element('section', null, 'stack');
+        page.replaceChildren(host);
+        const back = () => refresh(existing?.ID);
+        profileWizard(host, data, path, picker.select.value, existing, back, async id => {
+          if (token !== generation || !host.isConnected) return;
+          $('notice').textContent = 'Profile saved.';
+          await refresh(id);
+        });
+      }
       edit.onchange = () => {
         const row = data.profiles.find(p => p.ID === edit.value);
         const name = field('Profile name','text','My 1080p profile');
@@ -77,6 +87,8 @@ $('profiles').onclick = () => {
           filter();
         }
         if (row && !row.Local) {
+          if (['trash','dictionarry'].includes(row.Origin))
+            panel.prepend(action('Rerun wizard', () => wizard(row)));
           for (const group of settings.qualities) panel.append(element('p',group.name + (group.allowed ? ' · Allowed' : ' · Blocked')));
           return;
         }
@@ -128,9 +140,8 @@ $('profiles').onclick = () => {
           panel.append(f.label);
           return [key,f.input];
         });
-        const language = field('Language key','text','original');
-        language.input.value = settings.language;
-        panel.append(language.label,element('p','Use original, any or a language key. Updating a profile affects all titles using it.'),action(row ? 'Save profile' : 'Create profile',async () => {
+        const language = profileLanguage(data.languages, settings.language);
+        panel.append(language.label,element('p','Updating a profile affects all titles using it.'),action(row ? 'Save profile' : 'Create profile',async () => {
           const invalid = panel.querySelector('input:invalid');
           if (invalid) {
             const box = invalid.closest('details');
@@ -143,7 +154,7 @@ $('profiles').onclick = () => {
             if (!el.reportValidity()) return;
             settings[key] = Number(el.value);
           }
-          settings.language = language.input.value.trim();
+          settings.language = language.select.value;
           settings.upgrades_allowed = upgrades.input.checked;
           settings.upgrade_until = cutoff.value;
           const result = await api(path,{action:row ? 'update' : 'create',name:name.input.value,settings,scores:changed,id:row?.ID,revision:row?.Revision});
@@ -158,3 +169,140 @@ $('profiles').onclick = () => {
   picker.select.onchange = () => { $('notice').textContent = ''; refresh(); };
   refresh();
 };
+
+function profileLanguage(languages, selected) {
+  const options = { original: 'Original language', any: 'Any language' };
+  for (const item of [...languages].sort((a,b) => a.Name.localeCompare(b.Name))) {
+    if (item.Key in options || (item.Key === 'unknown' && selected !== item.Key)) continue;
+    const codes = [item.ISO6391, item.ISO6392].filter(Boolean).join(' / ');
+    options[item.Key] = item.Name + (codes ? ' · ' + codes : '');
+  }
+  return choice('Spoken language', options, selected);
+}
+
+// The local path needs no guide. Guide-backed recommendations and scores are
+// generated on the server, including when rerunning an existing profile.
+function profileWizard(host, data, path, libraryID, existing, cancel, saved) {
+  const name = field('Profile name', 'text');
+  name.input.value = existing?.Name || '';
+  name.input.required = true;
+  name.input.readOnly = !!existing;
+  const guides = { local: 'Local profile', trash: 'TRaSH-Guides', dictionarry: 'Dictionarry' };
+  const guide = choice('Start from', guides, existing?.Origin || data.guide);
+  guide.select.disabled = !!existing;
+  const heading = element('h3');
+  heading.tabIndex = -1;
+  const body = element('div', null, 'stack');
+  const nav = element('div', null, 'bar');
+  host.append(heading, body, nav);
+  let questions = [], answers = {}, local, preview;
+  function step(number, title, children, buttons) {
+    heading.textContent = number + ' of 3 · ' + title;
+    body.replaceChildren(...children);
+    nav.replaceChildren(...buttons, action('Cancel wizard', cancel));
+    heading.focus();
+  }
+  function start() {
+    step(1, 'Profile for ' + libraries[libraryID], [name.label, guide.label,
+      element('p', 'Guide profiles use accepted templates and stay in sync. Choose Local profile to start without a guide.')],
+    [action('Continue', () => {
+      if (!name.input.value.trim()) { name.input.value = ''; name.input.reportValidity(); return; }
+      if (guide.select.value === 'local') {
+        local ||= {
+          resolution: choice('Resolution', {'720p':'HD · 720p','1080p':'Full HD · 1080p','2160p':'4K · 2160p'}, '1080p'),
+          source: choice('Allowed sources', {web:'WEB only',bluray:'Blu-ray and WEB',remux:'Remux, Blu-ray and WEB'}, 'bluray'),
+          language: profileLanguage(data.languages, 'original'),
+          upgrades: choice('Upgrades', {best:'Upgrade to the best allowed quality',off:'Keep the first acceptable file'}, 'best')
+        };
+      }
+      ask();
+    })]);
+  }
+  guide.select.onchange = () => { answers = {}; };
+  function ask() {
+    const origin = guide.select.value;
+    const fields = [];
+    if (origin === 'local') {
+      fields.push(...Object.values(local).map(x => x.label),
+        element('p', 'Only the chosen resolution will be allowed. You can add more qualities and custom format scores after creation.'));
+    } else {
+      questions = data.questions.filter(q => !q.libraries || q.libraries.includes(libraryID));
+      for (const q of questions) {
+        const choices = q.choices.filter(c => !c.unavailable_in?.includes(origin));
+        if (!choices.length) continue;
+        const select = choice(q.text, {'':existing ? 'Keep current setting' : 'Use guide setting',
+          ...Object.fromEntries(choices.map(c => [c.id,c.text]))}, answers[q.id]?.[0] || '');
+        const hint = element('small');
+        select.select.onchange = () => {
+          const id = select.select.value;
+          if (id) answers[q.id] = [id]; else delete answers[q.id];
+          hint.textContent = choices.find(c => c.id === id)?.help || q.help || '';
+        };
+        select.select.onchange();
+        fields.push(select.label, hint);
+      }
+    }
+    step(2, 'Choose preferences', fields, [action('Back', start), action('Preview profile', async () => {
+      const chosen = {};
+      if (origin === 'local') {
+        for (const [key,control] of Object.entries(local)) chosen[key] = control.select.value;
+        const sources = {web:['webdl','webrip'],bluray:['bluray','webdl','webrip'],remux:['remux','bluray','webdl','webrip']}[chosen.source];
+        const keys = sources.map(s => s + '-' + chosen.resolution).filter(key => data.choices.includes(key));
+        if (!keys.length) throw new Error('No matching quality. Choose another source or resolution.');
+        preview = {name:name.input.value.trim(), settings:{
+          qualities:keys.map(key => ({name:key, qualities:[key], allowed:true})),
+          language:chosen.language, upgrades_allowed:chosen.upgrades === 'best', upgrade_until:keys[0],
+          min_score:0, upgrade_until_score:10000, min_upgrade_score:1
+        }};
+      } else {
+        const wizard = {guide:origin, name:name.input.value.trim(), answers, id:existing?.ID};
+        const controls = host.querySelectorAll('button,select');
+        controls.forEach(c => c.disabled = true);
+        try {
+          preview = await api(path, {action:'preview-wizard',wizard});
+          if (!host.isConnected) return;
+          preview.wizard = {...wizard, preview:preview.preview};
+        } finally { controls.forEach(c => c.disabled = false); }
+      }
+      review();
+    })]);
+  }
+  function review() {
+    const fields = [element('h4',name.input.value.trim() + ' · ' + guides[guide.select.value])];
+    const actions = [action('Back', ask)];
+    if (preview.conflicts?.length) {
+      for (const conflict of preview.conflicts) fields.push(element('p',conflict.text,'bad'));
+    } else {
+      const s = preview.settings;
+      if (preview.template) fields.push(element('p','Template · ' + preview.template));
+      fields.push(element('p','Best first · ' + s.qualities.filter(q => q.allowed).map(q => q.name).join(' › ')),
+        element('p','Spoken language · ' + s.language),
+        element('p',s.upgrades_allowed ? 'Upgrade until ' + s.upgrade_until : 'No upgrades'),
+        element('p','Minimum score ' + s.min_score + ' · Upgrade until score ' + s.upgrade_until_score + ' · Minimum gain ' + s.min_upgrade_score));
+      function details(label, items) {
+        if (!items.length) return;
+        const box = element('details');
+        box.append(element('summary', label + ' · ' + items.length));
+        for (const item of items) box.append(element('p',item));
+        fields.push(box);
+      }
+      const subject = x => x.setting || data.formats[x.format_id] || x.format_id || 'Profile';
+      details('Changes', (preview.changes || []).map(x => subject(x) + ' · ' + (x.from || '—') + ' → ' + (x.to || '—')));
+      details('Format scores', Object.entries(preview.scores || {}).map(([id,value]) => (data.formats[id] || id) + ' · ' + value));
+      details('Reasons', (preview.reasons || []).map(x => subject(x) + ' · ' + x.text));
+      if (existing) fields.push(element('p','This updates every title using this profile.'));
+      actions.push(action(existing ? 'Apply profile changes' : 'Create profile', async () => {
+        const buttons = nav.querySelectorAll('button');
+        buttons.forEach(b => b.disabled = true);
+        try {
+          const result = await api(path,preview.wizard ? {action:'save-wizard',wizard:preview.wizard}
+            : {action:'create',name:preview.name,settings:s});
+          if (result.conflicts?.length) {preview = result; review(); return;}
+          await saved(result.id);
+        } finally { buttons.forEach(b => b.disabled = false); }
+      }));
+    }
+    step(3, 'Review profile', fields, actions);
+  }
+  start();
+}
