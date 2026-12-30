@@ -58,6 +58,7 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 				return EpisodeRecovery{}, err
 			}
 			out.Count = len(flatten(seasons))
+			s.queueAutomaticNFO(ctx, t, &out.Notes)
 			more, filmErr := s.findFilms(ctx, t, seasons)
 			out.Notes = append(out.Notes, more...)
 			if filmErr != nil {

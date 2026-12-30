@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/KRDucky/curator/internal/library/nfo"
 	"github.com/KRDucky/curator/internal/metadata"
 )
 
@@ -60,11 +61,19 @@ func TestEpisodeRecoveryRetriesSelectedListingOnlyWhenEmpty(t *testing.T) {
 	delete(f.meta.episodes, id)
 	ti := f.splitTitle(t, "Season 01/a - S01E01.mkv")
 	f.meta.episodes[id] = listed
+	cfg := NFOSettings{Read: true, AutoWrite: true, Detail: nfo.IdentificationOnly}
+	if err := f.lib.SetNFOSettings(f.ctx, ti.Library, cfg); err != nil {
+		t.Fatal(err)
+	}
 	report, err := f.svc.RecoverEpisodes(f.ctx, ti)
 	if err != nil || report.Preview != nil || report.Count != 7 {
 		t.Fatal(report, err)
 	}
 	if _, err = f.svc.RecoverEpisodes(f.ctx, ti); err == nil {
 		t.Fatal("overwrote populated listing")
+	}
+	var queued int
+	if err := f.db.Bun.NewRaw("SELECT count(*) FROM jobs WHERE kind=?", JobNFOExport).Scan(f.ctx, &queued); err != nil || queued != 1 {
+		t.Fatal(queued, err)
 	}
 }
