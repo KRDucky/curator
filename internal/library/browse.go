@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"encoding/json"
+
 	"github.com/google/uuid"
 )
 
@@ -30,10 +31,10 @@ func (s *Store) Browse(ctx context.Context, lib, search, tracked, files string, 
 }
 
 type FileSummary struct {
-	Quality     string
 	Path        string
 	Size        int64
 	Missing     bool
+	Quality     string
 	ProbeNeeded bool
 	Probe       json.RawMessage // probe.Info; null while there is none for the file as it is
 	ProbeError  string
@@ -41,6 +42,6 @@ type FileSummary struct {
 
 func (s *Store) BrowseFiles(ctx context.Context, id uuid.UUID) ([]FileSummary, error) {
 	var rows []FileSummary
-	err := s.db.NewRaw("SELECT path,size,missing_since IS NOT NULL AS missing,probe_needed,CASE WHEN NOT probe_needed THEN probe END AS probe,probe_error,COALESCE(parsed->>'quality','') AS quality FROM media_files WHERE title_id=? ORDER BY path", id).Scan(ctx, &rows)
+	err := s.db.NewRaw("SELECT path,size,missing_since IS NOT NULL AS missing,COALESCE(parsed->>'quality','') AS quality,probe_needed,CASE WHEN NOT probe_needed THEN probe END AS probe,probe_error FROM media_files WHERE title_id=? ORDER BY path", id).Scan(ctx, &rows)
 	return rows, err
 }
