@@ -87,7 +87,7 @@ type group struct {
 	lead    string
 	moves   []move
 	problem string
-	other   bool // not a video's: it stays without a word if it can't go
+	other   bool // not a video's; these go last
 }
 
 func (g *group) goes() bool { return g.problem == "" && g.moves[0].Was != g.moves[0].Path }
@@ -120,8 +120,11 @@ func (p *planner) follow(rest, files []file) (any bool) {
 			if !ok {
 				continue
 			}
-			if new != "" && new != dir && !f.Special {
+			if new != "" && new != dir {
 				g := &group{lead: f.Path, other: true, moves: []move{{Was: f.Path, Path: path.Join(new, strings.TrimPrefix(f.Path, dir+"/"))}}}
+				if f.Special {
+					g.problem = "it's a link or another special file, which Curator doesn't rename"
+				}
 				p.groups, p.group[f.Path], any = append(p.groups, g), g, true
 			}
 			break
@@ -287,7 +290,7 @@ func (p *planner) ordered() (out []move) {
 		}
 		done[g] = true
 		if !g.goes() {
-			if g.problem != "" && !g.other {
+			if g.problem != "" {
 				out = append(out, move{Was: g.lead, Path: g.moves[0].Path, Problem: g.problem})
 			}
 			return
