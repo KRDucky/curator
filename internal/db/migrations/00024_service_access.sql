@@ -10,9 +10,13 @@ CREATE TABLE service_log (
  seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, key_id uuid REFERENCES service_keys(id) ON DELETE SET NULL,
  event text NOT NULL, status int NOT NULL, at timestamptz NOT NULL DEFAULT now(),
  attempts bigint NOT NULL DEFAULT 1, failure_minute timestamptz,
+ -- A 401 has no matching key. Known keys get an individual audit row
+ -- even when access is refused (403). Never store invalid credentials.
  CHECK ((status = 401) = (failure_minute IS NOT NULL)),
- UNIQUE(event,failure_minute)
+ CHECK (status <> 401 OR key_id IS NULL)
 );
+CREATE UNIQUE INDEX service_log_anonymous_minute ON service_log(event,failure_minute) WHERE status=401;
+CREATE INDEX service_log_by_key ON service_log(key_id);
 CREATE INDEX service_log_at ON service_log(at);
 
 -- Stable positive v3 IDs, including across backups and deletion. Never

@@ -123,6 +123,6 @@ func (s Store) Audit(ctx context.Context, id uuid.UUID, event string, status int
  (SELECT seq FROM service_log WHERE at<now()-interval '7 days' LIMIT 500))
  INSERT INTO service_log(key_id,event,status,failure_minute)
  VALUES ($1,$2,$3,CASE WHEN $3::int=401 THEN date_trunc('minute',now()) END)
- ON CONFLICT(event,failure_minute) DO UPDATE SET attempts=service_log.attempts+1,at=now()`, key, event, status)
+ ON CONFLICT(event,failure_minute) WHERE status=401 DO UPDATE SET attempts=service_log.attempts+1,at=now()`, key, event, status)
 	return err
 }
