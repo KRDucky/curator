@@ -633,6 +633,9 @@ func TestRenameWaitsForDetails(t *testing.T) {
 	h.have(h.film, "a.mkv", "webdl-1080p")
 	h.must(SaveSettings(h.ctx, h.db, metadata.LibraryMovies, Settings{Folder: "{Movie Title} ({Release Year})", File: "{Movie Title} ({Release Year}) {MediaInfo VideoCodec}"}))
 	_, r := h.preview(metadata.LibraryMovies)
+	if r.Changes != 1 || r.Problems != 1 {
+		t.Errorf("%d changes, %d problems", r.Changes, r.Problems)
+	}
 	same(t, "unread", lines(r.Rows), "Some Movie/a.mkv ! Curator hasn't read what is in this file yet, and the name says so\nSome Movie > Some Movie (2015)")
 	h.exec(`UPDATE media_files SET probe_needed = false, probe = '{"video":{"codec":"av1","width":1920,"height":1080}}'`)
 	_, r = h.preview(metadata.LibraryMovies)
@@ -715,6 +718,9 @@ func TestRenameReportPages(t *testing.T) {
 	id, r := h.preview(metadata.LibraryTV)
 	next, err := h.Report(h.ctx, metadata.LibraryTV, id, len(r.Rows))
 	h.must(err)
+	if r.Changes != 150 || r.Problems != 0 || next.Changes != 150 {
+		t.Errorf("%d changes and %d problems, then %d", r.Changes, r.Problems, next.Changes)
+	}
 	if len(r.Rows) != pageSize || !r.More || len(next.Rows) != 50 || next.More || next.Revision != r.Revision || next.Rows[0].From != "s100" {
 		t.Errorf("%d %v, then %d %v", len(r.Rows), r.More, len(next.Rows), next.More)
 	}

@@ -288,8 +288,12 @@ type Report struct {
 	State    State  `json:"state"`
 	Message  string `json:"message"`
 	Revision string `json:"revision"`
-	Rows     []Row  `json:"rows"`
-	More     bool   `json:"more"`
+	// Changes and Problems count the rows of all pages, without and with a
+	// problem, so that nobody has to load them all to know.
+	Changes  int   `json:"changes"`
+	Problems int   `json:"problems"`
+	Rows     []Row `json:"rows"`
+	More     bool  `json:"more"`
 }
 
 const pageSize = 100
@@ -318,12 +322,16 @@ func (s *Service) Report(ctx context.Context, lib metadata.Library, id uuid.UUID
 		Root, Folder, NewFolder, Was, Path, Problem string
 	}
 	// Files come first and then their folder, which is the order it's done in.
-	err = s.db.Bun.NewRaw(`SELECT root, folder, new_folder, was, path, problem FROM (SELECT t.root, t.folder, CASE WHEN t.problem = '' THEN t.new_folder ELSE t.folder END AS new_folder, m.was, m.path,
+	const all = `(SELECT t.root, t.folder, CASE WHEN t.problem = '' THEN t.new_folder ELSE t.folder END AS new_folder, m.was, m.path,
 			CASE WHEN m.problem = '' AND NOT m.moved AND t.state IN ('skipped', 'undone', 'stopped') THEN t.problem ELSE m.problem END AS problem, t.id AS a, m.id AS b
 		FROM rename_titles t JOIN rename_moves m ON m.rename_title_id = t.id WHERE t.rename_id = ?0
 		UNION ALL SELECT t.root, t.folder, t.new_folder, '', '', t.problem, t.id, NULL
-		FROM rename_titles t WHERE t.rename_id = ?0 AND (t.new_folder <> t.folder OR t.problem <> '')) x
-		ORDER BY a, b NULLS LAST OFFSET ?1 LIMIT ?2`, id, offset, pageSize+1).Scan(ctx, &rows)
+		FROM rename_titles t WHERE t.rename_id = ?0 AND (t.new_folder <> t.folder OR t.problem <> '')) x`
+	err = s.db.Bun.NewRaw("SELECT count(*) FILTER (WHERE problem = ''), count(*) FILTER (WHERE problem <> '') FROM "+all, id).Scan(ctx, &out.Changes, &out.Problems)
+	if err != nil {
+		return Report{}, err
+	}
+	err = s.db.Bun.NewRaw("SELECT root, folder, new_folder, was, path, problem FROM "+all+" ORDER BY a, b NULLS LAST OFFSET ?1 LIMIT ?2", id, offset, pageSize+1).Scan(ctx, &rows)
 	if err != nil {
 		return Report{}, err
 	}

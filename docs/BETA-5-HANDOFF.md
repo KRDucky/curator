@@ -29,7 +29,7 @@ On a filesystem that ignores case (a Windows or Mac share, a casefolded dataset)
 - `POST {action:"impact", formats}` → 202 `{id}`; 409 if the formats aren't saved or another rename is busy.
 - `POST {action:"rename", formats, revision, titles:"all"}` → 202 `{id}`; 409 if the preview is out of date.
 - `POST {action:"undo", id}` → 202 `{id}`; 404 if there is nothing to undo, 409 if a later rename is in the way.
-- `GET …&id=&offset=` → `{state, message, revision, rows:[{from,to,problem}], more}`, 100 rows a page. States: `queued`, `scanning`, `ready`, `renaming`, `done`, `failed`. While undoing the state is `renaming`, afterwards `done`.
+- `GET …&id=&offset=` → `{state, message, revision, changes, problems, rows:[{from,to,problem}], more}`, 100 rows a page. `changes` and `problems` count the rows of all pages, so a rename can be offered without loading them all. States: `queued`, `scanning`, `ready`, `renaming`, `done`, `failed`. While undoing the state is `renaming`, afterwards `done`.
 - Every row without a `problem` is a real change.
 
 ## Tested
