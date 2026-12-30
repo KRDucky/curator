@@ -34,7 +34,7 @@ func (a *Application) clients(w http.ResponseWriter, r *http.Request) error {
 		for _, c := range all {
 			rows = append(rows, clientRow{c.ID, c.Kind, c.Name, c.URL, c.Username, c.Reason, c.Settings, c.Status})
 		}
-		writeJSON(w, 200, map[string]any{"clients": rows, "defaults": map[dc.Kind]dc.Settings{dc.SABnzbd: dc.DefaultSettings(dc.SABnzbd), dc.QBittorrent: dc.DefaultSettings(dc.QBittorrent)}})
+		writeJSON(w, 200, map[string]any{"clients": rows, "defaults": map[dc.Kind]dc.Settings{dc.SABnzbd: dc.DefaultSettings(dc.SABnzbd), dc.NZBGet: dc.DefaultSettings(dc.NZBGet), dc.QBittorrent: dc.DefaultSettings(dc.QBittorrent)}})
 		return nil
 	}
 	var in struct {
