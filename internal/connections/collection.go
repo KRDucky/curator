@@ -125,6 +125,9 @@ func (d Destination) membership(ctx context.Context, movie, collection, folder s
 			return Membership{}, errors.New("unexpected Jellyfin identity")
 		}
 		if kind == "Movie" {
+			if !path.IsAbs(item.Path) {
+				return Membership{}, errors.New("Jellyfin must expose absolute POSIX movie paths for collection sync. Windows drive and UNC paths are unsupported")
+			}
 			if path.Dir(item.Path) != folder || path.Clean(item.Path) != item.Path {
 				return Membership{}, errors.New("movie path in Jellyfin differs from the configured mapping")
 			}
