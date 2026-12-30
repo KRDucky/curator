@@ -38,9 +38,11 @@ module.exports = async function pendingContracts(p) {
       if (!scans++) return r.fulfill({ json: { state: 'scanning', completed: 0, total: 2 } });
       const offset = Number(new URL(r.request().url()).searchParams.get('offset'));
       if (correction && offset && importRevision === 'r2') importRevision = 'r3';
-      if (!applied && !offset) return r.fulfill({ json: { state: 'ready', revision: importRevision, more: true, rows: rows.slice(0, 1) } });
-      rows.shift();
-      json = applied ? { state: 'done', completed: 1, total: 1 } : { state: 'ready', revision: importRevision, rows };
+      if (importRevision === 'r3') rows.push({ file: 'new.mkv', title: 't3', name: 'New' });
+      const end = offset === 0 ? 1 : rows.length;
+      json = applied
+        ? { state: 'done', completed: 1, total: 1 }
+        : { state: 'ready', revision: importRevision, more: end < rows.length, rows: rows.slice(offset, end) };
     }
     if (body?.action === 'preview') json = { id: 'test' };
     if (body?.action === 'correct') {
@@ -126,12 +128,17 @@ module.exports = async function pendingContracts(p) {
   await button('Use this match').click();
   await p.getByText(/Review updated matches/).waitFor();
   assert.equal(correction.file, 'one.mkv');
+  const restarted = p.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname.endsWith('/manual-import') && url.searchParams.get('offset') === '0';
+  });
   await button('Load more').click();
-  await p.waitForFunction(() => document.querySelector('#content')?.textContent.includes('Review remaining files'));
+  await restarted;
   await button('Load more').click();
   await p.getByText('Identity conflict').waitFor();
   assert(!(await p.getByLabel('two.mkv').isChecked()));
   assert(await p.getByLabel('one.mkv').isChecked());
+  assert(!(await p.getByLabel('new.mkv').isChecked()));
   p.once('dialog', (d) => d.accept());
   await button('Confirm import').click();
   await p.getByText('done · 1 of 1').waitFor();
