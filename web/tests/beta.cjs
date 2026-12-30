@@ -53,6 +53,15 @@ if (out) fs.mkdirSync(out, { recursive: true });
     assert.match(await firstTitle.innerText(), /2024/);
     await sort.selectOption('episode');
     await p.getByText('No known air date').waitFor();
+    const dates = await p.evaluate(() => {
+      const saved = display;
+      display = {Date:'iso',Zone:'America/Los_Angeles'};
+      try {
+        return ['2024-06-03T00:00:00Z','2024-06-03T03:00:00Z'].map(SortDate =>
+          row({Name:'Example', Library:'tv', SortDate}).querySelector('small').textContent);
+      } finally { display = saved; }
+    });
+    assert.deepEqual(dates, ['Last aired 2024-06-03','Last aired 2024-06-02']);
     await sort.selectOption('name');
     await button('Library settings').click();
     await button('Metadata providers').click();
@@ -161,6 +170,13 @@ if (out) fs.mkdirSync(out, { recursive: true });
       await p.getByText('Metadata source · TMDB').click();
       await p.getByText(/No other verified source/).waitFor();
       await button('Check linked providers').waitFor();
+      if (width === 1440) {
+        // Only the external provider lookup is simulated. Reload the real presentation.
+        await p.route('**/titles/*/source', r => r.fulfill({json:{notes:['Test lookup complete']}}), {times:1});
+        await button('Check linked providers').click();
+        await p.getByText('Test lookup complete').waitFor();
+        assert(await button('Check linked providers').isVisible());
+      }
       await p.getByText('Metadata source · TMDB').click();
       await p.getByText('Metadata & artwork').click();
       await p.getByText(/Maria Shore/).waitFor();
