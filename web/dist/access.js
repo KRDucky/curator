@@ -54,7 +54,7 @@ async function apiAccess() {
     if (!keys.length) list.append(element('p', 'No service keys yet.'));
     log.replaceChildren(element('summary', 'Access log · Latest 100 events in 7 days'));
     for (const e of events)
-      log.append(element('p', [displayDate(e.At, true), e.Name, e.Event, e.Status, e.Attempts > 1 ? e.Attempts + " attempts" : ""].join(' · '), 'line'));
+      log.append(element('p', [displayDate(e.At, true), e.Name, e.Event, e.Status, e.Attempts > 1 ? e.Attempts + ' attempts' : ''].filter(Boolean).join(' · '), 'line'));
   }
   let saving = false;
   async function change(body) {

@@ -46,7 +46,7 @@ func (s Store) List(ctx context.Context) ([]Key, []Event, error) {
 	if err := s.DB.Bun.NewRaw("SELECT id,name,scope,requests,digest IS NOT NULL AS active,changed_at FROM service_keys ORDER BY changed_at DESC").Scan(ctx, &keys); err != nil {
 		return nil, nil, err
 	}
-	err := s.DB.Bun.NewRaw("SELECT coalesce(k.name,'Unknown key') AS name,event,status,attempts,at FROM service_log l LEFT JOIN service_keys k ON k.id=l.key_id WHERE at>now()-interval '7 days' ORDER BY seq DESC LIMIT 100").Scan(ctx, &events)
+	err := s.DB.Bun.NewRaw("SELECT coalesce(k.name,'Unknown key') AS name,event,status,attempts,at FROM service_log l LEFT JOIN service_keys k ON k.id=l.key_id WHERE at>now()-interval '7 days' ORDER BY at DESC,seq DESC LIMIT 100").Scan(ctx, &events)
 	return keys, events, err
 }
 
