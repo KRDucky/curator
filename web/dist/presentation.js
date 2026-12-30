@@ -212,7 +212,12 @@ async function showMetadata(box, title, path) {
     box.append(info, source, facts);
   }
   render();
-  return { get Seasons() { return data.Seasons; } };
+  return {
+    get Seasons() { return data.Seasons; },
+    get episodeCount() {
+      return data.Sources?.find(s => s.Source === title.SourceProvider && s.SourceID === title.SourceID)?.EpisodeCount;
+    }
+  };
 }
 
 function episodeExtras(season, ep, line) {
@@ -256,38 +261,7 @@ function sourceActions(title, data, path, redraw) {
         const to = alternatives[select.select.value];
         const preview = await api(path + '/source', { action: 'preview', to });
         if (to !== alternatives[select.select.value]) return;
-        plan.append(element('h3', preview.Name), element('code', preview.Folder));
-        if (title.Ordering && !preview.Ordering)
-          plan.append(element('p', 'The new provider will use its default episode order. Check the episode mapping before applying.', 'warning'));
-        if (preview.Folder !== preview.NewFolder)
-          plan.append(element('p', 'Folder will move to'), element('code', preview.NewFolder));
-        for (const note of preview.Notes || []) plan.append(element('p', note));
-        for (const row of [...(preview.Files || []), ...(preview.Films || [])]) {
-          plan.append(
-            element(
-              'p',
-              [row.Path, row.From, row.To, row.Outcome, row.Reason].filter(Boolean).join(' · '),
-              row.Outcome === 'needs_you' ? 'bad' : 'line'
-            )
-          );
-        }
-        plan.append(
-          action('Apply source change', async () => {
-            if (
-              !confirm(
-                'Apply these metadata and folder changes? Files marked needs_you will require manual review.'
-              )
-            )
-              return;
-            const next = await api(path + '/source', { action: 'change', to, token: preview.Token });
-            if (box.isConnected) {
-              if (next.Name) await detail(next);
-              else $('content').replaceChildren(action('Reload title', () => detail(title)));
-              if (next.NotificationWarning) $('notice').textContent = next.NotificationWarning;
-            }
-            await load();
-          })
-        );
+        sourcePreview(plan, title, path, preview);
       }),
       plan
     );
@@ -295,6 +269,75 @@ function sourceActions(title, data, path, redraw) {
     box.append(element('p', 'No other verified source is linked. Check linked providers to look for alternatives.' +
       (title.Kind === 'series' ? ' Episodes require a TVDB or TMDB listing.' : '')));
   }
+  return box;
+}
+
+function sourcePreview(plan, title, path, preview) {
+  const to = preview.To;
+  plan.append(element('h3', preview.Name), element('code', preview.Folder));
+  if (title.Ordering && !preview.Ordering)
+    plan.append(element('p', 'The new provider will use its default episode order. Check the episode mapping before applying.', 'warning'));
+  if (preview.Folder !== preview.NewFolder)
+    plan.append(element('p', 'Folder will move to'), element('code', preview.NewFolder));
+  for (const note of preview.Notes || []) plan.append(element('p', note));
+  for (const row of [...(preview.Files || []), ...(preview.Films || [])]) {
+    plan.append(
+      element(
+        'p',
+        [row.Path, row.From, row.To, row.Outcome, row.Reason].filter(Boolean).join(' · '),
+        row.Outcome === 'needs_you' ? 'bad' : 'line'
+      )
+    );
+  }
+  plan.append(
+    action('Apply source change', async () => {
+      if (
+        !confirm(
+          'Apply these metadata and folder changes? Files marked needs_you will require manual review.'
+        )
+      )
+        return;
+      const next = await api(path + '/source', { action: 'change', to, token: preview.Token });
+      if (plan.isConnected) {
+        if (next.Name) await detail(next);
+        else $('content').replaceChildren(action('Reload title', () => detail(title)));
+        if (next.NotificationWarning) $('notice').textContent = next.NotificationWarning;
+      }
+      await load();
+    })
+  );
+}
+
+function missingEpisodeList(title, path, count) {
+  const box = element('div', null, 'stack');
+  const result = element('div', null, 'stack');
+  result.setAttribute('role','status');
+  const source = title.SourceProvider === 'anilist' ? 'AniList' : title.SourceProvider.toUpperCase();
+  if (count > 0) box.append(element('p', source + ' reports ' + count + (count === 1 ? ' episode.' : ' episodes.')));
+  box.append(element('p', title.SourceProvider === 'anilist'
+    ? 'Curator uses AniList for title details. Episode names, numbers and air dates need a linked TVDB or TMDB listing.'
+    : 'The episode list is unavailable. This does not tell us how many episodes aired.'),
+    action('Find episode listing', async () => {
+      result.replaceChildren(element('p','Checking episode providers…'));
+      try {
+        const report = await api(path + '/source', {action:'recover-episodes'});
+        if (!box.isConnected) return;
+        result.replaceChildren();
+        for (const note of report.Notes || []) result.append(element('p', note));
+        if (report.Preview) {
+          const preview = report.Preview;
+          result.append(element('p', preview.To.Provider.toUpperCase() + ' lists ' + report.Count +
+            ' episodes including specials. Review this source change before applying it.'));
+          sourcePreview(result, title, path, preview);
+        } else if (report.Count > 0) {
+          await detail(title);
+          $('notice').textContent = ['Episode list restored. Open Episodes to review it.', ...(report.Notes || [])].join(' ');
+          await load();
+        } else {
+          result.append(action('Metadata providers', () => preferencesPage('Metadata providers')));
+        }
+      } catch (e) { result.replaceChildren(element('p',e.message,'bad')); }
+    }),result);
   return box;
 }
 

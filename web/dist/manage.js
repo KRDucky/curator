@@ -176,7 +176,10 @@ function titleActions(panel,title,path,presentation) {
       episodeExtras(extras.get(ep.Season),ep,line);
       seasons.get(ep.Season).append(line);
     }
-    if (!seasons.size) episodes.append(element('p','No episodes recorded.'));
+    if (!(data.episodes || []).some(ep => !ep.Pending)) {
+      episodes.prepend(missingEpisodeList(title, path, (await presentation)?.episodeCount));
+      if (seasons.size) episodes.prepend(element('p','The entries below are pending identification from local files.'));
+    }
     button.textContent = 'Hide episodes';
   }));
   group.append(action("Search releases",() => releaseSearch(title)));

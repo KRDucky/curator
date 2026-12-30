@@ -142,6 +142,11 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 		if mode == "" {
 			mode = TrackAll
 		}
+		if !listsEpisodes(t.SourceProvider) {
+			s.log.Warn("episode listing unavailable for new title", "title", t.Name, "provider", t.SourceProvider)
+			out.Notes = append(out.Notes, t.SourceProvider.Name()+" does not provide an episode list. Open Episodes to check linked TVDB or TMDB listings.")
+			return out, nil
+		}
 		res, notes, err := s.syncEpisodes(ctx, t, mode)
 		out.Episodes, out.Notes = res, append(out.Notes, notes...)
 		if err != nil {
