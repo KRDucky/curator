@@ -101,8 +101,16 @@ type planner struct {
 // follow has the other files of a folder go where all its videos go.
 func (p *planner) follow(rest, files []file) (any bool) {
 	to := map[string]string{} // of a folder; "" is nowhere
+	// A folder with only videos that aren't the library's, such as extras,
+	// goes along with the one it is in.
+	ours := map[string]bool{}
 	for _, f := range files {
-		if !library.IsVideo(f.Path) {
+		if library.IsVideo(f.Path) && p.group[f.Path] != nil {
+			ours[path.Dir(f.Path)] = true
+		}
+	}
+	for _, f := range files {
+		if !library.IsVideo(f.Path) || !ours[path.Dir(f.Path)] {
 			continue
 		}
 		dir, new := path.Dir(f.Path), ""

@@ -7,9 +7,9 @@ import (
 	"testing"
 )
 
-// planned writes a plan as "was > path" lines in the order they're done, and
+// outcome writes a plan as "was > path" lines in the order they're done, and
 // "was ! reason" for what stays with a problem.
-func planned(have []string, want map[string]string) string {
+func outcome(have []string, want map[string]string) string {
 	var files []file
 	for _, h := range have {
 		name, link := strings.CutSuffix(h, " @")
@@ -86,6 +86,12 @@ func TestPlanFiles(t *testing.T) {
 		{"a name that is a folder now", []string{"a.mkv", "x.mkv/c.txt"}, map[string]string{"a.mkv": "x.mkv"}, "a.mkv ! x.mkv is a folder"},
 		{"or a folder until its files have gone",
 			[]string{"a.mkv", "x.mkv/b.mkv"}, map[string]string{"a.mkv": "x.mkv", "x.mkv/b.mkv": "b.mkv"}, "a.mkv ! x.mkv is a folder\nx.mkv/b.mkv > b.mkv"},
+		{"extras go along with their season",
+			[]string{"Season 1/a.mkv", "Season 1/extras/x.mkv", "Season 1/extras/x.srt"}, map[string]string{"Season 1/a.mkv": "Season 01/a.mkv"},
+			"Season 1/a.mkv > Season 01/a.mkv\nSeason 1/extras/x.mkv > Season 01/extras/x.mkv\nSeason 1/extras/x.srt > Season 01/extras/x.srt"},
+		{"but not when an unknown video is among the episodes",
+			[]string{"Season 1/a.mkv", "Season 1/b.mkv", "Season 1/extras/x.txt"}, map[string]string{"Season 1/a.mkv": "Season 01/a.mkv"},
+			"Season 1/a.mkv > Season 01/a.mkv"},
 		{"companions in each other's way",
 			[]string{"a.mkv", "a-b.srt", "a-b-b.srt"}, map[string]string{"a.mkv": "a-b.mkv"}, "a.mkv ! its files would trade names among themselves; rename one of them by hand first"},
 		{"one name in two ways of writing it",
@@ -93,7 +99,7 @@ func TestPlanFiles(t *testing.T) {
 		{"a companion's name that gets too long",
 			[]string{"a.mkv", "a.en.srt"}, map[string]string{"a.mkv": strings.Repeat("x", 251) + ".mkv"}, "a.mkv ! the new name of a.en.srt would be too long"},
 	} {
-		if got := planned(c.have, c.want); got != c.plan {
+		if got := outcome(c.have, c.want); got != c.plan {
 			t.Errorf("%s:\n got %q\nwant %q", c.name, got, c.plan)
 		}
 	}
@@ -122,10 +128,10 @@ func FuzzPlanFiles(f *testing.F) {
 				want[from] = to
 			}
 		}
-		plan := planned(have, want)
+		plan := outcome(have, want)
 		if n := len(have); n > 0 {
 			k := int(turn) % n
-			if other := planned(append(slices.Clone(have[k:]), have[:k]...), want); other != plan {
+			if other := outcome(append(slices.Clone(have[k:]), have[:k]...), want); other != plan {
 				t.Fatalf("the order matters:\n%s\n--\n%s", plan, other)
 			}
 		}

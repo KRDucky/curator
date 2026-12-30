@@ -86,16 +86,30 @@ func (s Settings) Check(lib metadata.Library) map[string]string {
 
 // path is where a file goes below its root folder.
 func (s Settings) path(f naming.File) (string, error) {
-	folder, err := naming.FolderName(s.Folder, f.Title, naming.Options{})
+	folder, err := s.title(f.Title)
+	if err != nil {
+		return "", err
+	}
+	in, err := s.inside(f)
+	return filepath.Join(folder, in), err
+}
+
+func (s Settings) title(t naming.Title) (string, error) {
+	folder, err := naming.FolderName(s.Folder, t, naming.Options{})
 	if err != nil {
 		return "", fmt.Errorf("folder: %w", err)
 	}
+	return folder, nil
+}
+
+// inside is where a file goes in its title's folder.
+func (s Settings) inside(f naming.File) (string, error) {
 	file, err := naming.FileName(s.File, f, naming.Options{})
 	if err != nil {
 		return "", err
 	}
 	if f.Title.Movie {
-		return filepath.Join(folder, file), nil
+		return file, nil
 	}
 	if len(f.Episodes) == 0 {
 		return "", errors.New("it isn't known which episode this is")
@@ -104,7 +118,7 @@ func (s Settings) path(f naming.File) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(folder, season, file), nil
+	return filepath.Join(season, file), nil
 }
 
 func (s Settings) season(t naming.Title, n int) (string, error) {

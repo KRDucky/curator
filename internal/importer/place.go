@@ -93,6 +93,13 @@ func (s *Service) bring(ctx context.Context, id uuid.UUID) error {
 		if d, err = s.downloads.Download(ctx, id); err != nil || d.State != search.Importing {
 			return err
 		}
+		if d.TitleID != nil {
+			// With the title's folder half renamed, a new one could be made
+			// beside it. The import is queued again soon.
+			if open, err := s.renaming(ctx, *d.TitleID); open || err != nil {
+				return err
+			}
+		}
 		err := s.advance(ctx, &d)
 		var b blocked
 		if errors.As(err, &b) {

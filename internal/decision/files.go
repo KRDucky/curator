@@ -74,39 +74,9 @@ func worst(cs []Check, none string) Check {
 // an AV1 file isn't valued lower for its codec: see keepAV1. A file made by
 // local processing is worth what it was made from.
 func (e *Engine) value(f File, in Input, r reading, release profile.ScoreResult) (FileTrace, profile.ScoreResult, error) {
-	v := FileTrace{ID: f.ID, Path: f.Path, Size: f.Size, ValuedAs: f.Release, Probe: f.Probe, Processed: f.Processed}
-	key, size := f.Quality, f.Size
-	if f.Processed != nil {
-		v.ValuedAs, key, size = f.Processed.Release, f.Processed.Quality, 0
-		v.Notes = append(v.Notes, fmt.Sprintf("%s made this file, so it counts as what it was made from", f.Processed.By))
-	}
-	if v.ValuedAs == "" {
-		v.ValuedAs = strings.TrimSuffix(filepath.Base(f.Path), filepath.Ext(f.Path))
-	}
-	q := quality.Unknown()
-	if key != "" {
-		var ok bool
-		if q, ok = quality.ByKey(key); !ok {
-			return v, profile.ScoreResult{}, fmt.Errorf("file %s has the unknown quality %q", f.ID, key)
-		}
-	}
-	if f.Processed == nil && f.Probe != nil {
-		if real := probed(q, *f.Probe); real != q {
-			v.Notes = append(v.Notes, fmt.Sprintf("Recorded as %s, but the video is %d×%d, so it counts as %s", q.Name(), f.Probe.Width, f.Probe.Height, real.Name()))
-			q = real
-		}
-	}
-	v.Quality = q.Key
-	// Formats go by the same quality as the comparison does, and by the codec
-	// the video has, whatever the name says. What a processed file was made
-	// from had its own codec.
-	codec := ""
-	if f.Processed == nil && f.Probe != nil {
-		codec = f.Probe.Codec
-	}
-	file, renamed := seen(readName(v.ValuedAs, size, nil, nil, in).release, in.Title, q, codec)
-	if renamed {
-		v.Notes = append(v.Notes, fmt.Sprintf("The name gives another codec, but the video is %s, so it counts as that", codec))
+	file, v, err := fileRelease(f, in)
+	if err != nil {
+		return v, profile.ScoreResult{}, err
 	}
 	s, err := e.score(file)
 	if err != nil {
@@ -127,6 +97,45 @@ func (e *Engine) value(f File, in Input, r reading, release profile.ScoreResult)
 		}
 	}
 	return v, s, nil
+}
+
+// fileRelease is a file as a release, for formats to match.
+func fileRelease(f File, in Input) (customformat.Release, FileTrace, error) {
+	v := FileTrace{ID: f.ID, Path: f.Path, Size: f.Size, ValuedAs: f.Release, Probe: f.Probe, Processed: f.Processed}
+	key, size := f.Quality, f.Size
+	if f.Processed != nil {
+		v.ValuedAs, key, size = f.Processed.Release, f.Processed.Quality, 0
+		v.Notes = append(v.Notes, fmt.Sprintf("%s made this file, so it counts as what it was made from", f.Processed.By))
+	}
+	if v.ValuedAs == "" {
+		v.ValuedAs = strings.TrimSuffix(filepath.Base(f.Path), filepath.Ext(f.Path))
+	}
+	q := quality.Unknown()
+	if key != "" {
+		var ok bool
+		if q, ok = quality.ByKey(key); !ok {
+			return customformat.Release{}, v, fmt.Errorf("file %s has the unknown quality %q", f.ID, key)
+		}
+	}
+	if f.Processed == nil && f.Probe != nil {
+		if real := probed(q, *f.Probe); real != q {
+			v.Notes = append(v.Notes, fmt.Sprintf("Recorded as %s, but the video is %d×%d, so it counts as %s", q.Name(), f.Probe.Width, f.Probe.Height, real.Name()))
+			q = real
+		}
+	}
+	v.Quality = q.Key
+	// Formats go by the same quality as the comparison does, and by the codec
+	// the video has, whatever the name says. What a processed file was made
+	// from had its own codec.
+	codec := ""
+	if f.Processed == nil && f.Probe != nil {
+		codec = f.Probe.Codec
+	}
+	file, renamed := seen(readName(v.ValuedAs, size, nil, nil, in).release, in.Title, q, codec)
+	if renamed {
+		v.Notes = append(v.Notes, fmt.Sprintf("The name gives another codec, but the video is %s, so it counts as that", codec))
+	}
+	return file, v, nil
 }
 
 // probed corrects a quality's resolution by the video itself.

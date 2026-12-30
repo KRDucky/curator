@@ -284,7 +284,11 @@ func Rename(ctx context.Context, root, from, to string) error {
 	if err := verify(src, filepath.Base(from), info); err != nil {
 		return err
 	}
-	return classify(unix.Renameat2(fd(src), filepath.Base(from), fd(dst), filepath.Base(to), unix.RENAME_NOREPLACE))
+	err = unix.Renameat2(fd(src), filepath.Base(from), fd(dst), filepath.Base(to), unix.RENAME_NOREPLACE)
+	if err == unix.EEXIST && filepath.Dir(from) == filepath.Dir(to) && OnlyCase(proc(src), filepath.Base(from), filepath.Base(to)) {
+		err = unix.Renameat(fd(src), filepath.Base(from), fd(dst), filepath.Base(to))
+	}
+	return classify(err)
 }
 
 // Cleanup removes only unlocked transfer scratch files directly in folder.

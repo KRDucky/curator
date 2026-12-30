@@ -145,6 +145,11 @@ func (s *Service) mergeSeasons(ctx context.Context, title uuid.UUID, seasons []i
 			if err != nil {
 				return err
 			}
+			if open, err := s.renaming(ctx, title); err != nil {
+				return err
+			} else if open {
+				return errors.New("its files are being renamed")
+			}
 			all, err := s.Merges(ctx, title)
 			if err != nil {
 				return err
@@ -300,6 +305,9 @@ func (s *Service) inTheWay(ctx context.Context, t library.Title, names []string,
 	}
 	for _, name := range append(slices.Clone(names), into) {
 		dir := filepath.Join(t.Path, name)
+		if name == "." {
+			name = filepath.Base(t.Path)
+		}
 		for _, d := range following { // files that stay may be in use
 			if name != into && d.Path != "" && (under(d.Path, dir) || under(dir, d.Path)) {
 				return fmt.Sprintf("%s is still used by the download %s", name, d.ReleaseName), nil
@@ -314,6 +322,40 @@ func (s *Service) inTheWay(ctx context.Context, t library.Title, names []string,
 		}
 	}
 	return "", nil
+}
+
+// renaming reports whether a rename of a title's files isn't finished.
+func (s *Service) renaming(ctx context.Context, title uuid.UUID) (bool, error) {
+	return s.db.Bun.NewSelect().Table("rename_titles").Where("title_id = ? AND state IN ('moving', 'undoing')", title).Exists(ctx)
+}
+
+// HoldTitle does something with a title's folder while nobody imports into it
+// or moves what is in it. A *decision.Refused says why it has to stay as it is
+// for now.
+func (s *Service) HoldTitle(ctx context.Context, title uuid.UUID, do func(context.Context, library.Title) error) error {
+	return s.exclusive(ctx, search.Download{TitleID: &title, Title: "this title"}, false, func(ctx context.Context) error {
+		return s.library.HoldFiles(ctx, title, func(ctx context.Context) error {
+			t, err := s.library.Title(ctx, title)
+			if err != nil {
+				return err
+			}
+			open, err := s.db.Bun.NewSelect().Table("season_merges").Where("title_id = ? AND state IN ('moving', 'undoing')", title).Exists(ctx)
+			if err != nil {
+				return err
+			}
+			if open {
+				return &decision.Refused{Reason: "Curator is still merging or restoring season folders of this title"}
+			}
+			why, err := s.inTheWay(ctx, t, []string{"."}, "")
+			if err != nil {
+				return err
+			}
+			if why != "" {
+				return &decision.Refused{Reason: why}
+			}
+			return do(ctx, t)
+		})
+	})
 }
 
 // merger plans the moves of a SeasonMerge.

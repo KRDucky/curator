@@ -19,6 +19,53 @@ func (s *Store) HoldFiles(ctx context.Context, title uuid.UUID, do func(context.
 	return s.pool.Hold(ctx, "curator files "+title.String(), true, do)
 }
 
+// FolderIdentity says which folder a title's is, for MoveFolder. It has to be
+// written down first, so that a move that was cut short can be finished.
+func (s *Store) FolderIdentity(ctx context.Context, t Title) (string, error) {
+	files, err := s.Files(ctx, t.ID)
+	if err != nil {
+		return "", err
+	}
+	id, _, err := folderIdentity(t.Path, t.Path, files)
+	return id, err
+}
+
+// MoveFolder renames a title's folder, and everything recorded in it follows.
+// was is its FolderIdentity. After an error that isn't a refusal, doing it
+// again finishes it.
+func (s *Store) MoveFolder(ctx context.Context, t Title, to, was string) error {
+	files, err := s.Files(ctx, t.ID)
+	if err != nil {
+		return err
+	}
+	conf, err := s.Confiner(ctx)
+	if err != nil {
+		return err
+	}
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		var now Title
+		if err := tx.NewSelect().Model(&now).Where("id = ?", t.ID).For("UPDATE").Scan(ctx); err != nil {
+			return err
+		}
+		if now.Path != t.Path {
+			return refuse("the folder of " + t.Name + " has changed since")
+		}
+		other, err := tx.NewSelect().Model((*Title)(nil)).Where("path = ? AND id <> ?", to, t.ID).Exists(ctx)
+		if err != nil {
+			return err
+		}
+		if other {
+			return refuse(to + " is another title's folder")
+		}
+		if err := recordMove(ctx, tx, t.Path, to); err != nil {
+			return err
+		}
+		// The disk comes last: whatever fails before leaves it alone.
+		_, err = moveFolder(conf, t.Path, to, files, was)
+		return err
+	})
+}
+
 // FileMoved has the records of a file follow it to another path. Its ID, its
 // episodes and whether Curator wrote it stay. What a scan recorded at the new
 // path meanwhile is the same file, and goes.
