@@ -7,10 +7,10 @@ Sonarr and Radarr previews read the catalogue one title at a time. The source mu
 ## Use the library screen
 
 1. Mount your media in the Curator container. Sign in as the local administrator and open **Provider keys**. Save the TVDB and TMDB credentials needed for your titles. Environment overrides stay in effect.
-2. Open **Migrate**. Choose Sonarr or Radarr, enter the reachable server URL and its API key, and choose **Find source folders**. Confirm each destination in Curator, or enter the mappings manually. Only exact matches to already configured Curator roots are prefilled. Include profiles and history if wanted. Scryer supports title inventory only.
+2. Open **Migrate**. Choose Sonarr or Radarr, enter the reachable server URL and its API key, and choose **Find source folders**. Confirm each destination in Curator and choose its library, or enter the mappings manually. **Use source library** keeps the library the source gives each title. Only exact matches to already configured Curator roots are prefilled. Include profiles and history if wanted. Scryer supports title inventory only.
 3. Choose **Preview library**. You can preview without root mappings to see the original paths. Review unresolved titles first. Search by title, folder or issue, filter to titles needing review, or page through 100 rows at a time. Download the complete report for larger libraries.
    To try one title first, select **Preview only this title** on a ready row, check the new report and import it. Profile import still copies the whole source profile catalogue if enabled. Choose **Preview library** again for the full list.
-4. [Back up the Curator database and config](RECOVERY.md). Choose **Import ready titles**. If the inventory or conversion settings changed, preview again. Reopen Migrate to follow the latest job and download its report. Open **Previous imports and mappings** to revisit older reports or reuse the server, folder mappings and options. Enter the API key again and preview before retrying. Curator resumes from the last recorded title after a restart if the inventory still matches. If interrupted, rerun the preview and check existing-title warnings. Preview does not store the source key. The job encrypts it in Curator and deletes it at completion or final failure. Backups made during a job may retain the encrypted value.
+4. [Back up the Curator database and config](RECOVERY.md). Choose **Import ready titles**. If the inventory or conversion settings changed since the preview, Curator refuses the import and says what changed. Preview again. New episode files for a title that already had some don't count as a change. Reopen Migrate to follow the latest job and download its report. Open **Previous imports and mappings** to revisit older reports or reuse the server, folder mappings and options. Enter the API key again and preview before retrying. Curator resumes from the last recorded title after a restart if the inventory still matches. If interrupted, rerun the preview and check existing-title warnings. Preview does not store the source key. The job encrypts it in Curator and deletes it at completion or final failure. Backups made during a job may retain the encrypted value.
 5. Repeat for the other manager. Open **Migration checks** to compare counts, review missing files and profiles, and check for compatible indexers and clients per library. Compare with the source and test connections separately. Open each imported title to check its files, quality profile and recent source history. The report flags fewer recorded files than the Sonarr file count or a missing Radarr movie file. This count includes previously indexed files. It cannot verify that every episode matches. You can test a release without downloading it.
 
 ## Switch managers
@@ -39,6 +39,7 @@ From the deploy directory, create `config/sonarr.json` with your server URL, inc
   "app": "sonarr",
   "url": "http://sonarr:8989",
   "roots": {"/tv": "/data/tv", "/anime": "/data/anime"},
+  "rootLibraries": {"/tv": "source", "/anime": "anime"},
   "importProfiles": true,
   "importHistory": true
 }
@@ -51,12 +52,13 @@ For `config/radarr.json` use your Radarr URL and movie folders.
   "app": "radarr",
   "url": "http://radarr:7878",
   "roots": {"/movies": "/data/movies"},
+  "rootLibraries": {"/movies": "movies"},
   "importProfiles": true,
   "importHistory": true
 }
 ```
 
-Use **Destination library** on each mapping to split one Radarr inventory into Movies and Anime Movies, or one Sonarr inventory into TV and Anime. The most specific mapped root wins. The CLI equivalent is `"rootLibraries": {"/films/animation": "anime_movies"}` with the same source key in `roots`. Leave the selection at **Use source library** to keep the source classification.
+Use **Destination library** on each mapping to split one Radarr inventory into Movies and Anime Movies, or one Sonarr inventory into TV and Anime. The most specific mapped root wins. The CLI equivalent is `"rootLibraries": {"/films/animation": "anime_movies"}` with the same source key in `roots`. Every mapped root needs a choice. **Use source library** (`"source"`) keeps the source classification. Without a choice its titles need review. A CLI config can set one `"library"` for all roots instead.
 
 For a wish list, enable **Include monitored titles with no files or folder** or add `"includeWanted": true` to the Sonarr or Radarr configuration. Curator requires an explicit zero episode file count or a movie with `hasFile: false`, a monitored title and a mounted parent folder. It records the title without creating a folder or scanning files. Unknown file counts stay in review.
 
@@ -87,7 +89,7 @@ Repeat with the Radarr API key, config and separate output files. Protect these 
 
 ## What carries over
 
-- A title needs a supported provider ID and an existing folder. Missing folders and conflicting or duplicate IDs require review. Sonarr episode monitoring follows TVDB episode IDs when available. Curator also copies Sonarr’s choice to monitor all or none of the newly discovered episodes. Change that choice on the series page without changing existing episodes. Linked specials remain subject to Curator's linked-film rules.
+- A title needs a supported provider ID and an existing folder. Missing folders and conflicting IDs require review. So do all titles that share a provider ID or a folder with another title in the source, even if the other one is outside the mapped roots. Sonarr episode monitoring follows TVDB episode IDs when available. Curator also copies Sonarr’s choice to monitor all or none of the newly discovered episodes. Change that choice on the series page without changing existing episodes. Linked specials remain subject to Curator's linked-film rules.
 - Optional profile import copies quality groups, ordering, cutoffs, format scores, language and custom format definitions. Copies are local and do not follow future guide changes. A conflicting local format or profile stops the copy transaction. You can turn off importProfiles to migrate titles independently. Source size limits, delay rules, tags and download clients are separate.
 - Optional history import retains event type, time, release name and source identifiers for associated titles. It discards arbitrary event data and URLs. Repeating a run with the same source URL skips stored events. Keep the URL stable. The imported history is separate from Curator's decision traces.
 - Scryer uses the [GraphQL inventory API](https://www.scryer.media/scryer/docs/guides/graphql/). Set app to scryer, use the base URL without /graphql and omit both import options. A key with library management visibility is needed for paths. The importer uses the first directory under the source root shared by the title's visible files. Check that each such directory belongs to exactly one title. Scryer profiles, episode flags and history are outside this importer.

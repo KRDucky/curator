@@ -26,7 +26,7 @@ func TestPreviewWithoutDatabase(t *testing.T) {
 	}))
 	defer server.Close()
 	file := filepath.Join(dir, "source.json")
-	if err := os.WriteFile(file, fmt.Appendf(nil, `{"app":"radarr","url":%q,"roots":{"/old":%q}}`, server.URL, dir), 0600); err != nil {
+	if err := os.WriteFile(file, fmt.Appendf(nil, `{"app":"radarr","library":"movies","url":%q,"roots":{"/old":%q}}`, server.URL, dir), 0600); err != nil {
 		t.Fatal(err)
 	}
 	var out, log bytes.Buffer
