@@ -466,12 +466,12 @@ func (s *Store) overdue(ctx context.Context, limit int) ([]uuid.UUID, error) {
 		SELECT ef.episode_id FROM episode_files ef JOIN media_files f ON f.id = ef.file_id WHERE f.missing_since IS NULL
 	), lacking AS (
 		SELECT t.id, max(e.aired) > ? AS new FROM titles t JOIN episodes e ON e.title_id = t.id
-		WHERE t.tracked AND e.tracked AND NOT e.pending AND e.aired <= ?
+		WHERE t.tracked AND NOT t.staged AND e.tracked AND NOT e.pending AND e.aired <= ?
 			AND NOT EXISTS (SELECT 1 FROM there WHERE episode_id = e.id)
 			AND NOT EXISTS (SELECT 1 FROM linked_films l WHERE l.episode_id = e.id AND l.linked)
 		GROUP BY t.id
 		UNION ALL
-		SELECT t.id, t.added_at > ? FROM titles t WHERE t.tracked AND t.kind = 'movie'
+		SELECT t.id, t.added_at > ? FROM titles t WHERE t.tracked AND NOT t.staged AND t.kind = 'movie'
 			AND NOT EXISTS (SELECT 1 FROM media_files f WHERE f.title_id = t.id AND f.missing_since IS NULL)
 	), last AS (SELECT title_id, max(created_at) AS at FROM searches WHERE trigger = 'missing' GROUP BY title_id)
 	SELECT l.id FROM lacking l LEFT JOIN last ON last.title_id = l.id
@@ -580,6 +580,13 @@ func (s *Store) unwanted(ctx context.Context, title uuid.UUID) (string, error) {
 	}
 	if !on {
 		return "Automatic searching was turned off", nil
+	}
+	err = library.Live(ctx, s.db, title)
+	if library.IsStaged(err) {
+		return err.Error(), nil
+	}
+	if err != nil {
+		return "", err
 	}
 	var t struct {
 		Name    string

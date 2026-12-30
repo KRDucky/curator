@@ -156,7 +156,7 @@ func (a *Application) compatible(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if status != 200 && status != 201 {
-		reason := map[int]string{400: "Check the request body, provider ID and root folder path.", 401: "Missing, revoked or invalid service key.", 403: "Service key lacks permission for this app or authentication method.", 404: "Record not found or endpoint unsupported.", 405: "This operation is unavailable with the supplied permissions.", 409: "The title or folder is already in use. Review the library before retrying.", 422: "Choose an existing root and compatible profile. Disable tags and immediate searches.", 500: "Could not save or load the request. Check Curator logs.", 502: "Provider metadata or episodes unavailable. Check provider access and retry.", 503: "Service temporarily unavailable. Check configuration and audit storage."}[status]
+		reason := map[int]string{400: "Check the request body, provider ID and root folder path.", 401: "Missing, revoked or invalid service key.", 403: "Service key lacks permission for this app or authentication method.", 404: "Record not found or endpoint unsupported.", 405: "This operation is unavailable with the supplied permissions.", 409: "The title or folder is already in use, or the root folder is still staged. Review the library before retrying.", 422: "Choose an existing root and compatible profile. Disable tags and immediate searches.", 500: "Could not save or load the request. Check Curator logs.", 502: "Provider metadata or episodes unavailable. Check provider access and retry.", 503: "Service temporarily unavailable. Check configuration and audit storage."}[status]
 		if reason == "" {
 			reason = http.StatusText(status)
 		}

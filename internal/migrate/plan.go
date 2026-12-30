@@ -334,7 +334,7 @@ func Apply(ctx context.Context, lib *library.Service, meta library.Metadata, e E
 			return fail(err)
 		}
 		if !slices.ContainsFunc(roots, func(r library.RootFolder) bool { return r.Path == e.Root || strings.HasPrefix(e.Root, r.Path+"/") }) {
-			if _, err := store.AddRootFolder(ctx, e.RootLibrary, e.Root, false); err != nil {
+			if _, err := store.AddStagedRootFolder(ctx, e.RootLibrary, e.Root); err != nil {
 				return fail(err)
 			}
 		}

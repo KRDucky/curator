@@ -246,7 +246,7 @@ func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *j
 	if err := app.Importer.ScheduleJobs(ctx); err != nil {
 		return nil, err
 	}
-	app.Renames = rename.NewService(rename.Config{DB: d, Decisions: decisions, Titles: app.Importer, Log: log})
+	app.Renames = rename.NewService(rename.Config{DB: d, Decisions: decisions, Titles: app.Importer, Renamed: destinations.RenamedTx, Log: log})
 	app.Renames.RegisterJobs(runner)
 	if err := app.Renames.Resume(ctx); err != nil {
 		return nil, err

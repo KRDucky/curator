@@ -48,7 +48,7 @@ WHERE $1='series' AND (CASE WHEN $3::boolean THEN i.number ELSE s.number END)=$2
 const files = `SELECT ` + fileResource + fileTables + ` WHERE t.kind=$1 AND (CASE WHEN $3::boolean THEN m.number ELSE s.number END)=$2 AND f.missing_since IS NULL ORDER BY m.number`
 const roots = `SELECT jsonb_build_object('id',i.number,'path',r.path) FROM root_folders r
  JOIN service_ids i ON i.kind='root_folders' AND i.object_id=r.id WHERE
- (r.library IN ('tv','anime'))=($1='series') AND $2::int=0 ORDER BY i.number`
+ NOT r.staged AND (r.library IN ('tv','anime'))=($1='series') AND $2::int=0 ORDER BY i.number`
 const profiles = `SELECT jsonb_build_object('id',i.number,'name',p.name) FROM quality_profiles p JOIN service_ids i ON i.kind='quality_profiles' AND i.object_id=p.id
  WHERE (p.app='sonarr')=($1='series') AND $2::int=0 ORDER BY i.number`
 

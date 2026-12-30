@@ -161,6 +161,11 @@ func (s *Service) moveTitle(ctx context.Context, r renameRow, row *titleRow) err
 		if err := s.db.Bun.NewSelect().Model(&row.Moves).Where("rename_title_id = ?", row.ID).Order("id").Scan(ctx); err != nil {
 			return err
 		}
+		if row.State == planned || row.State == titleDone {
+			if err := t.Live(); err != nil {
+				return err
+			}
+		}
 		if row.State == planned {
 			same, err := s.asPlanned(ctx, t, r.Formats, row)
 			if err != nil {

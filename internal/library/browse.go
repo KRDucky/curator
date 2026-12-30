@@ -12,11 +12,13 @@ type TitleSummary struct {
 	Year, Files, Missing int
 	Tracked              bool
 	Total                int
+	Staged               bool
+	Root                 uuid.UUID // its root folder
 }
 
 func (s *Store) Browse(ctx context.Context, lib, search, tracked, files string, offset int) ([]TitleSummary, error) {
 	var rows []TitleSummary
-	err := s.db.NewRaw(`SELECT t.id,t.name,COALESCE(t.year,0) AS year,t.library,t.tracked,
+	err := s.db.NewRaw(`SELECT t.id,t.name,COALESCE(t.year,0) AS year,t.library,t.tracked,t.staged,t.root_folder_id AS root,
  count(*) OVER () AS total,
  (SELECT count(*) FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NULL) AS files,
  (SELECT count(*) FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NOT NULL) AS missing

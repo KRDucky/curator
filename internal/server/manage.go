@@ -19,7 +19,7 @@ func (a *Application) manage(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	store := a.lib.Store()
 	if r.Method == "GET" || r.Method == "HEAD" {
-		roots, err := store.RootFolders(ctx)
+		roots, err := store.RootSummaries(ctx)
 		if err != nil {
 			return err
 		}
@@ -77,6 +77,9 @@ func (a *Application) manage(w http.ResponseWriter, r *http.Request) error {
 		}
 	default:
 		problem(w, 400, "Unknown library action.")
+		return nil
+	}
+	if staged(w, err) {
 		return nil
 	}
 	if refusal, ok := library.IsRefused(err); ok {

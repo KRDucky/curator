@@ -304,11 +304,38 @@ func TestWantedTitleWithoutFolder(t *testing.T) {
 	if !title.Tracked {
 		t.Fatal("wanted title should be tracked")
 	}
+	roots, err := lib.Store().RootFolders(ctx)
+	must(t, err)
+	if len(roots) != 1 || !roots[0].Staged || !title.Staged {
+		t.Fatal("the import didn't stage what it brought", roots, title)
+	}
 	if _, err = os.Stat(planned.Folder); !os.IsNotExist(err) {
 		t.Fatal("folder created", err)
 	}
 	must(t, os.Symlink(filepath.Join(root, "missing"), planned.Folder))
 	plan(entry, false)
+}
+
+// A root folder that was there before stays as it is, and so do its titles.
+func TestImportIntoLiveRoot(t *testing.T) {
+	ctx := t.Context()
+	d := dbtest.Migrated(t)
+	catalog := movieCatalog{store: metadata.NewStore(d)}
+	lib, err := library.NewService(library.ServiceConfig{Store: library.NewStore(d), Metadata: catalog, Items: catalog.store})
+	must(t, err)
+	root := t.TempDir()
+	_, err = lib.Store().AddRootFolder(ctx, metadata.LibraryMovies, root, false)
+	must(t, err)
+	rows := []Entry{{Name: "Example", Monitored: true, NoFiles: true, SourcePath: "/movies/Example", Library: metadata.LibraryMovies, IDs: []metadata.ID{{Provider: metadata.TMDB, Value: "42"}}}}
+	must(t, Plan(Source{App: "radarr", Library: metadata.LibraryMovies, IncludeWanted: true, Roots: map[string]string{"/movies": root}}, rows))
+	if out := Apply(ctx, lib, catalog, rows[0]); !out.Added || out.Problem != "" {
+		t.Fatal(out)
+	}
+	title, err := lib.Store().TitleByPath(ctx, rows[0].Folder)
+	must(t, err)
+	if title.Staged {
+		t.Fatal("staged in a live root folder")
+	}
 }
 
 func TestDiscoverRoots(t *testing.T) {

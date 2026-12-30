@@ -54,6 +54,8 @@ func (s *Service) Start(ctx context.Context, a Ask) (uuid.UUID, error) {
 	q := Search{TitleID: a.Title, Trigger: ByUser, Season: a.Season, Want: a.Episodes}
 	if a.Choose {
 		q.Trigger = Choose
+	} else if err := library.Live(ctx, s.store.db, a.Title); err != nil {
+		return uuid.Nil, err
 	}
 	return s.store.start(ctx, q)
 }
@@ -583,7 +585,7 @@ func (s *Service) fill(ctx context.Context, title uuid.UUID, cs []candidate, n n
 			c.Decision = c.Postpone(wait.reason, wait.until)
 			rest, taken, n = append(rest, c), append(taken, c), n.without(c)
 			problem(c, wait.reason)
-		case errors.As(err, &by), errors.As(err, &gone):
+		case errors.As(err, &by), errors.As(err, &gone), library.IsStaged(err):
 			if gone != nil {
 				fails++
 			}
@@ -640,6 +642,9 @@ const clientRetry = 10 * time.Minute
 // grab takes one release: it fetches the file, claims the episodes, and sends
 // it. A download that failed comes back without an error, with its reason.
 func (s *Service) grab(ctx context.Context, c candidate) (Download, error) {
+	if err := library.Live(ctx, s.store.db, c.TitleID); err != nil {
+		return Download{}, err
+	}
 	on, err := s.store.active(ctx, s.store.db, c.TitleID)
 	if err != nil {
 		return Download{}, err

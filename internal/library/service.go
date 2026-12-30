@@ -156,6 +156,7 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 	t, err := s.store.AddTitle(ctx, NewTitle{
 		Library: r.Library, Item: item, Source: r.ID, Ordering: r.Ordering,
 		Name: m.Name, Year: m.Year, Path: folder, Track: r.Track, TrackNew: r.TrackNew, review: r.review,
+		Existing: r.Folder != "",
 	})
 	if err != nil {
 		return out, err

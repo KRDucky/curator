@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -404,6 +405,7 @@ func (s *Service) scan(ctx context.Context, r renameRow) error {
 		return err
 	}
 	told := time.Now()
+	titles = slices.DeleteFunc(titles, func(t library.Title) bool { return t.Staged })
 	for i, t := range titles {
 		row, err := s.planTitle(ctx, t, r.Formats)
 		if err != nil {

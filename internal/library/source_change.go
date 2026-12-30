@@ -157,6 +157,11 @@ func (s *Service) planSource(ctx context.Context, title uuid.UUID, to metadata.I
 	}
 	p.Name, p.Year = m.Name, m.Year
 	p.Folder, p.NewFolder = t.Path, newFolder(t, to)
+	if p.NewFolder != p.Folder {
+		if err := t.Live(); err != nil {
+			return p, err
+		}
+	}
 	if p.files, err = s.store.Files(ctx, title); err != nil {
 		return p, err
 	}
