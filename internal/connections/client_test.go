@@ -415,3 +415,47 @@ func TestDelayedRenameReconcilesOldPathWithoutDeletingReplacement(t *testing.T) 
 		t.Fatal("missing targeted refresh", err)
 	}
 }
+
+func TestRenamedTxRollsBackAndRefreshesUnchangedFolderOnce(t *testing.T) {
+	d := dbtest.Migrated(t)
+	ctx := t.Context()
+	keys, err := secrets.New(d.Bun, make([]byte, 32), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := Store{DB: d, Keys: keys}
+	for _, kind := range []string{"webhook", "jellyfin"} {
+		if _, err := s.Add(ctx, Destination{Name: kind, Kind: kind, URL: "https://example.invalid", Credential: "test", Local: "/tv", Remote: "/media", Library: "tv", Enabled: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before := library.Title{ID: uuid.New(), Library: "tv", Path: "/tv/Old"}
+	after := before
+	after.Path = "/tv/New"
+	abort := errors.New("title completion failed")
+	err = d.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if err := s.RenamedTx(ctx, tx, before, after); err != nil {
+			return err
+		}
+		return abort
+	})
+	if !errors.Is(err, abort) {
+		t.Fatal(err)
+	}
+	var total, destinations int
+	if err := d.SQL.QueryRowContext(ctx, "SELECT count(*) FROM jobs WHERE kind=$1", jobKind).Scan(&total); err != nil || total != 0 {
+		t.Fatalf("rolled back rename left %d jobs: %v", total, err)
+	}
+	err = d.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		return s.RenamedTx(ctx, tx, before, before)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = d.SQL.QueryRowContext(ctx, `SELECT count(*), count(DISTINCT payload->>'Connection')
+		FILTER (WHERE payload->>'Change'='Renamed' AND payload->>'Path'='/tv/Old' AND COALESCE(payload->>'OldPath','')='')
+		FROM jobs WHERE kind=$1`, jobKind).Scan(&total, &destinations)
+	if err != nil || total != 2 || destinations != 2 {
+		t.Fatalf("file-only rename queued %d jobs for %d distinct destinations: %v", total, destinations, err)
+	}
+}
