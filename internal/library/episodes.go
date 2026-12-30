@@ -52,6 +52,11 @@ func syncEpisodes(ctx context.Context, dbconn bun.IDB, t Title, seasons []metada
 	incoming := flatten(seasons)
 
 	err := dbconn.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
+		// Serialize refresh with recovery even when there are no episode rows to lock.
+		var locked uuid.UUID
+		if err := tx.NewRaw("SELECT id FROM titles WHERE id = ? FOR UPDATE", t.ID).Scan(ctx, &locked); err != nil {
+			return err
+		}
 		var selected map[int]bool
 		if mode == "" || mode == TrackAll {
 			var raw string
