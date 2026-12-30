@@ -20,7 +20,7 @@ $('providers').onclick = async () => {
     for (const [name, title] of Object.entries({'tmdb.api_key':'TMDB API key or token','tvdb.api_key':'TVDB API key','tvdb.pin':'TVDB PIN (optional)'})) {
       const {input,label} = field(title,'password',statuses[name] === 'not set' ? 'Not set' : 'Set · leave blank to keep');
       input.disabled = statuses[name] === 'environment';
-      if (input.disabled) input.placeholder = 'Set by environment';
+      if (input.disabled) input.placeholder = 'Set by '+({'tmdb.api_key':'CURATOR_TMDB_API_KEY','tvdb.api_key':'CURATOR_TVDB_API_KEY','tvdb.pin':'CURATOR_TVDB_PIN'})[name];
       fields[name] = input;
       form.append(label);
     }
@@ -145,7 +145,7 @@ $('guide').onclick = () => {
   function mapping(path = '', mountedPath = '', destinationID = '') {
     const row = element('div',null,'mapping');
     const from = field('Source root','text','/tv');
-    const to = field('Mounted in Curator','text','/data/tv');
+    const to = localPath(field('Mounted in Curator','text','/data/tv'));
     from.input.value = path;
     to.input.value = mountedPath;
     to.input.setAttribute('list',mounted.id);
@@ -253,7 +253,7 @@ $('guide').onclick = () => {
       for (const run of runs || []) {
         const s = run.Source;
         const item = element('section',null,'line');
-        item.append(element('b',s.App + ' · ' + new Date(run.CreatedAt).toLocaleString()),
+        item.append(element('b',s.App + ' · ' + displayDate(run.CreatedAt,true)),
           element('p',s.URL + ' · ' + run.Total + ' titles' + (run.Done ? '' : ' · Running')),
           action('View report',() => {
             follow(run.ID);

@@ -39,6 +39,7 @@ async function start() {
       $('account').hidden = $('library').hidden = false;
       $('username').textContent = state.username;
       document.title = 'Library · Curator';
+      await loadDisplay();
       await load();
       watchImport();
     } else {
@@ -236,7 +237,7 @@ function seasonHistory(title,path,merges) {
   for (const m of merges) {
     const row = element('div',null,'line');
     row.append(element('b','Season ' + m.Season + ' · ' + m.State),
-      element('p',new Date(m.UpdatedAt).toLocaleString()),element('code',m.Folder));
+      element('p',displayDate(m.UpdatedAt,true)),element('code',m.Folder));
     if (m.Reason) row.append(element('p',m.Reason));
     if (m.Moves?.length) {
       const paths = element('details');
@@ -367,14 +368,14 @@ async function detail(t) {
       for (const old of data.replaced) {
         const row = element('div',null,'line');
         row.append(element('b',old.Was),element('p',old.Root+'/'+old.Path),
-          element('small',releaseSize(old.Size)+' · '+new Date(old.CreatedAt).toLocaleString()));
+          element('small',releaseSize(old.Size)+' · '+displayDate(old.CreatedAt,true)));
         previous.append(row);
       }
       panel.append(previous);
     }
     if (data.history?.length) {
       panel.append(element('h3','Recent imported history'));
-      for (const e of data.history) panel.append(element('div', new Date(e.OccurredAt).toLocaleDateString() + ' · ' + e.EventType + ' · ' + e.ReleaseName,'line'));
+      for (const e of data.history) panel.append(element('div', displayDate(e.OccurredAt) + ' · ' + e.EventType + ' · ' + e.ReleaseName,'line'));
     }
   } catch (e) { $('notice').textContent = e.message; }
 }
@@ -415,7 +416,7 @@ function decisionHistory(path) {
       if (!data.rows?.length && !before) list.append(element('p','No saved decisions. Testing a release does not start a download or add to this log.'));
       for (const d of data.rows || []) {
         const item = element('section',null,'line stack');
-        item.append(element('b',d.ReleaseName),element('small',new Date(d.DecidedAt).toLocaleString()+' · '+d.Verdict.replaceAll('_',' ')+' · Score '+d.Score),
+        item.append(element('b',d.ReleaseName),element('small',displayDate(d.DecidedAt,true)+' · '+d.Verdict.replaceAll('_',' ')+' · Score '+d.Score),
           element('p',d.Reason),action('Why?',async button => {
             const detail = await api(path+'/decisions?decision='+d.ID);
             button.remove();

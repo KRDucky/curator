@@ -22,6 +22,9 @@ services:
       PUID: "1000"
       PGID: "1500"
       TZ: Etc/UTC
+      # Container paths, separated by colons. Set an empty value to disable
+      # the picker. This does not create or mount any directories.
+      CURATOR_BROWSE_ROOTS: "${CURATOR_BROWSE_ROOTS-/data}"
       # Metadata provider keys (your own; AniList needs none). Put the values
       # in .env and uncomment. Set here, they win over keys saved in Settings.
       # CURATOR_TMDB_API_KEY: ${CURATOR_TMDB_API_KEY}
