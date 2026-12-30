@@ -3,6 +3,7 @@ package library
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/KRDucky/curator/internal/library/nfo"
@@ -69,8 +70,17 @@ func TestEpisodeRecoveryRetriesSelectedListingOnlyWhenEmpty(t *testing.T) {
 	if err != nil || report.Preview != nil || report.Count != 7 {
 		t.Fatal(report, err)
 	}
-	if _, err = f.svc.RecoverEpisodes(f.ctx, ti); err == nil {
-		t.Fatal("overwrote populated listing")
+	before, err := f.lib.Episodes(f.ctx, ti.ID)
+	if err != nil || len(before) != 7 {
+		t.Fatal(len(before), err)
+	}
+	_, err = f.svc.RecoverEpisodes(f.ctx, ti)
+	if refusal, ok := IsRefused(err); !ok || refusal.Reason != "The episode list has changed. Reopen the title." {
+		t.Fatal(err)
+	}
+	after, err := f.lib.Episodes(f.ctx, ti.ID)
+	if err != nil || !reflect.DeepEqual(before, after) {
+		t.Fatal("populated listing changed", err)
 	}
 	var queued int
 	if err := f.db.Bun.NewRaw("SELECT count(*) FROM jobs WHERE kind=?", JobNFOExport).Scan(f.ctx, &queued); err != nil || queued != 1 {
