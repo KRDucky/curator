@@ -337,7 +337,11 @@ func (h *house) crash(n int) {
 	for _, table := range []string{"rename_moves", "rename_titles", "titles", "told"} {
 		h.exec("DROP TRIGGER IF EXISTS crash ON " + table)
 		// At the commit, so that all the rest was done.
-		h.exec("CREATE CONSTRAINT TRIGGER crash AFTER INSERT OR UPDATE ON " + table + " DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION crash()")
+		write := "UPDATE"
+		if table == "told" {
+			write = "INSERT"
+		}
+		h.exec("CREATE CONSTRAINT TRIGGER crash AFTER " + write + " ON " + table + " DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION crash()")
 	}
 }
 
