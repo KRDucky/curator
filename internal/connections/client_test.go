@@ -266,12 +266,14 @@ func TestImportWebhookUsesExactRecordedDownload(t *testing.T) {
 		t.Fatal(err)
 	}
 	var got struct {
-		IsUpgrade  bool
-		DownloadID string
-		Series     struct{ TVDBID int }
-		Episodes   []struct{ SeasonNumber, EpisodeNumber int }
+		Release     struct{ ReleaseTitle string }
+		EpisodeFile struct{ RelativePath string }
+		IsUpgrade   bool
+		DownloadID  string
+		Series      struct{ TVDBID int }
+		Episodes    []struct{ SeasonNumber, EpisodeNumber int }
 	}
-	if json.Unmarshal(data, &got) != nil || !got.IsUpgrade || got.DownloadID != "job1" || got.Series.TVDBID != 123 || len(got.Episodes) != 1 || got.Episodes[0].EpisodeNumber != 3 || strings.Contains(string(data), "private") {
+	if json.Unmarshal(data, &got) != nil || got.EpisodeFile.RelativePath != "file.mkv" || got.Release.ReleaseTitle != "Original" || !got.IsUpgrade || got.DownloadID != "job1" || got.Series.TVDBID != 123 || len(got.Episodes) != 1 || got.Episodes[0].EpisodeNumber != 3 || strings.Contains(string(data), "private") {
 		t.Fatal(string(data))
 	}
 	if _, err = webhook(ctx, s.DB.SQL, title, uuid.New()); err == nil {

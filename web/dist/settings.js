@@ -14,10 +14,18 @@ async function loadDisplay() {
   }
 }
 
+function browserZone(zone) {
+  if (!zone) return undefined;
+  try {
+    return new Intl.DateTimeFormat(undefined, { timeZone: zone }).resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+}
 function displayDate(value, withTime = false, zone = display.Zone, full = false) {
   const date = new Date(value);
   const locale = { iso: 'sv-SE', day: 'en-GB', month: 'en-US' }[display.Date];
-  const timeZone = zone || undefined;
+  const timeZone = browserZone(zone);
   const day = date.toLocaleDateString(undefined, { timeZone, dateStyle: full ? 'full' : 'short' });
   const numeric = locale
     ? date.toLocaleDateString(locale, { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -26,10 +34,10 @@ function displayDate(value, withTime = false, zone = display.Zone, full = false)
 }
 function displayClock(date, zone = display.Zone) {
   return date.toLocaleTimeString(undefined, {
-    timeZone: zone || undefined,
+    timeZone: browserZone(zone),
     hour: '2-digit',
     minute: '2-digit',
-    hourCycle: display.Clock24 ? 'h23' : undefined
+    hourCycle: display.Clock24 ? 'h23' : 'h12'
   });
 }
 function choice(name, options, current) {

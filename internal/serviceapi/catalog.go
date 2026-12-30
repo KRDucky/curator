@@ -6,6 +6,7 @@ import (
 	"errors"
 )
 
+var ErrNotFound = errors.New("record not found")
 var ErrUnsupported = errors.New("unsupported resource")
 
 // fileResource is shared by the file endpoints and nested movie/episode
@@ -104,7 +105,7 @@ func (s Store) ReadFiltered(ctx context.Context, app, path string, id int, singl
 	}
 	if single {
 		if len(out) == 0 {
-			return nil, ErrUnsupported
+			return nil, ErrNotFound
 		}
 		return out[0], nil
 	}

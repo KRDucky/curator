@@ -57,7 +57,7 @@ async function connectionsPage() {
     if (kind === 'plex') add('Section', field('Plex section ID', 'number'));
     if (media) {
       add('Local', localPath(field('Library root inside Curator', 'text', '/data/movies')));
-      add('Remote', field('Same folder on ' + types[kind], 'text', '/movies'));
+      add('Remote', field('Same folder on ' + types[kind] + ' (POSIX path)', 'text', '/movies'));
       dynamic.append(
         element(
           'p',
@@ -93,7 +93,11 @@ async function connectionsPage() {
           status.textContent = verb === 'test' ? 'Test succeeded.' : 'Saved.';
         } catch (e) {
           status.textContent = e.message;
-          show((await api('connections')).connections);
+          try {
+            show((await api('connections')).connections);
+          } catch (refreshError) {
+            status.textContent += ' Could not reload connections. ' + refreshError.message;
+          }
         }
       }
       buttons.append(

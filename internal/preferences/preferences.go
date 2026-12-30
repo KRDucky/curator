@@ -4,6 +4,7 @@ package preferences
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"time"
 	_ "time/tzdata"
@@ -49,6 +50,9 @@ func Read(ctx context.Context, d *db.DB) (Display, error) {
 		return p, err
 	}
 	err = json.Unmarshal(raw, &p)
+	if !p.Valid() {
+		return Display{}, err
+	}
 	return p, err
 }
 
@@ -78,6 +82,9 @@ func (p Patch) Valid() bool {
 	return d.Valid()
 }
 func (p Patch) Save(ctx context.Context, d *db.DB) error {
+	if !p.Valid() {
+		return errors.New("invalid display preferences")
+	}
 	raw, err := json.Marshal(p)
 	if err != nil {
 		return err

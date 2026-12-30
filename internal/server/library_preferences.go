@@ -25,7 +25,7 @@ func (a *Application) libraryPreferences(w http.ResponseWriter, r *http.Request)
 			return nil
 		}
 		switch {
-		case in.NFO != nil && in.Priority == nil:
+		case in.NFO != nil && len(in.Priority) == 0:
 			if err := a.lib.Store().SetNFOSettings(ctx, l, *in.NFO); err != nil {
 				if _, ok := library.IsRefused(err); ok {
 					problem(w, 422, "Choose an NFO detail level.")
@@ -43,7 +43,7 @@ func (a *Application) libraryPreferences(w http.ResponseWriter, r *http.Request)
 				return err
 			}
 		default:
-			problem(w, 422, "Choose a provider or NFO settings.")
+			problem(w, 422, "Send either provider priority or NFO settings in one request, never both.")
 			return nil
 		}
 	}

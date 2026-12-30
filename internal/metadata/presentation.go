@@ -77,7 +77,7 @@ func (s *Store) Presentation(ctx context.Context, itemID uuid.UUID, primary ID, 
 			return p, err
 		}
 		var seasons []Season
-		if len(raw) > 0 && json.Unmarshal([]byte(raw[0]), &seasons) == nil {
+		if len(raw) > 0 && json.Unmarshal([]byte(raw[0]), &seasons) == nil && len(seasons) > 0 {
 			for i := range seasons {
 				for _, base := range p.Seasons {
 					if base.Number == seasons[i].Number && len(seasons[i].Artwork) == 0 {

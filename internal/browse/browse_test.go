@@ -10,7 +10,7 @@ import (
 func TestBrowseConfined(t *testing.T) {
 	base := t.TempDir()
 	root := filepath.Join(base, "media")
-	t.Setenv("CURATOR_BROWSE_ROOTS", root)
+	t.Setenv("CURATOR_BROWSE_ROOTS", root+"/")
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
