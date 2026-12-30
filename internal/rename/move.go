@@ -183,8 +183,11 @@ func (s *Service) moveTitle(ctx context.Context, r renameRow, row *titleRow) err
 		if row.State == moving {
 			err := s.forward(ctx, t, row)
 			if err == nil {
+				if err := s.tell(ctx, t, row, titleDone); err != nil {
+					return err
+				}
 				s.log.Info("renamed", "title", t.Name, "files", len(row.Moves), "folder", row.NewFolder)
-				return s.tell(ctx, t, row, titleDone)
+				return nil
 			}
 			reason, ok := why(err)
 			if !ok {
@@ -198,7 +201,7 @@ func (s *Service) moveTitle(ctx context.Context, r renameRow, row *titleRow) err
 				return err
 			}
 		}
-		err := s.back(ctx, t, row)
+		err := s.back(ctx, t, row, r.State != undoing)
 		if reason, ok := why(err); ok {
 			if row.Problem != "" && row.Problem != reason {
 				reason = row.Problem + ". It can't get its old names back either: " + reason
@@ -272,8 +275,9 @@ func (s *Service) forward(ctx context.Context, t library.Title, row *titleRow) e
 	return s.moveFolder(ctx, t, row, row.NewFolder)
 }
 
-// back gives a title its old names again, in reverse.
-func (s *Service) back(ctx context.Context, t library.Title, row *titleRow) error {
+// back gives a title its old names again, in reverse. After a rollback, the
+// record doesn't say any more that the folder ever had another name.
+func (s *Service) back(ctx context.Context, t library.Title, row *titleRow, rollback bool) error {
 	if t.Path != row.Folder {
 		if t.Path != row.NewFolder {
 			return block("The folder of %s has changed since", t.Name)
@@ -282,6 +286,12 @@ func (s *Service) back(ctx context.Context, t library.Title, row *titleRow) erro
 			return err
 		}
 		t.Path = row.Folder
+	}
+	if rollback && row.Identity != "" {
+		row.Identity = ""
+		if _, err := s.db.Bun.NewUpdate().Model(row).Column("identity").WherePK().Exec(ctx); err != nil {
+			return err
+		}
 	}
 	slices.SortFunc(row.Moves, func(a, b moveRow) int { return bytes.Compare(b.ID[:], a.ID[:]) })
 	for i := range row.Moves {

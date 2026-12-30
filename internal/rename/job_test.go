@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -54,6 +55,7 @@ type house struct {
 	show, film library.Title
 	eps        []library.Episode
 	deaf       error // for who is told
+	log        bytes.Buffer
 }
 
 func (h *house) Stored(_ context.Context, k metadata.Kind, _ metadata.ID) (metadata.Title, bool, error) {
@@ -105,7 +107,7 @@ func newHouse(t *testing.T) *house {
 	ds, err := decision.NewService(decision.ServiceConfig{DB: d, Metadata: h})
 	h.must(err)
 	im := importer.NewService(importer.Config{DB: d, Downloads: search.NewStore(d, keys), Clients: noClients{}, Decisions: ds, Library: h.lib})
-	h.Service = NewService(Config{DB: d, Decisions: ds, Titles: im, Renamed: func(ctx context.Context, tx bun.Tx, before, after library.Title) error {
+	h.Service = NewService(Config{DB: d, Decisions: ds, Titles: im, Log: slog.New(slog.NewTextHandler(&h.log, nil)), Renamed: func(ctx context.Context, tx bun.Tx, before, after library.Title) error {
 		if before.ID != after.ID || before.Name == "" || before.Library != after.Library {
 			t.Errorf("told of %+v and %+v", before, after)
 		}
@@ -658,12 +660,46 @@ func TestRenameKeepsANotice(t *testing.T) {
 		t.Errorf("%+v", s)
 	}
 	same(t, "told too early", h.told(), "")
+	if strings.Contains(h.log.String(), "msg=renamed") {
+		t.Error("logged too early")
+	}
 	h.deaf = nil
 	h.must(h.run(h.ctx, id))
 	if s := h.state(id); s.State != Done {
 		t.Errorf("%+v", s)
 	}
 	same(t, "told", h.told(), "Dark Matter > "+newShow)
+}
+
+// Undoing what was stopped halfway doesn't tell of a folder that never was.
+func TestUndoOfAStoppedRollback(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root may write anywhere")
+	}
+	h := newHouse(t)
+	h.have(h.show, "a.mkv", "", "S01E01")
+	id, r := h.preview(metadata.LibraryTV)
+	h.crash(3) // the file has its new name, and the folder doesn't
+	h.apply(metadata.LibraryTV, r)
+	h.crash(0)
+	h.put(h.show, "a.mkv") // somebody made it again
+	h.must(os.Chmod(h.tv, 0o555))
+	defer os.Chmod(h.tv, 0o755)
+	h.must(h.run(h.ctx, id))
+	var row titleRow
+	h.must(h.db.Bun.NewSelect().Model(&row).Where("rename_id = ?", id).Scan(h.ctx))
+	if row.State != stopped {
+		t.Fatalf("%+v", row)
+	}
+	same(t, "told", h.told(), "")
+	h.must(os.Chmod(h.tv, 0o755))
+	h.must(os.Remove(filepath.Join(h.show.Path, "a.mkv")))
+	h.must(h.Undo(h.ctx, metadata.LibraryTV, id))
+	h.must(h.run(h.ctx, id))
+	if s := h.state(id); s.State != Undone {
+		t.Errorf("%+v", s)
+	}
+	same(t, "told of undoing", h.told(), "Dark Matter > Dark Matter")
 }
 
 func TestEpisodesInOrder(t *testing.T) {
