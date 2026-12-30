@@ -104,6 +104,8 @@ func (s Store) Deliver(ctx context.Context, e Event, test bool) error {
 	if !test && !d.Enabled {
 		return nil
 	}
+	// Ask the server to reconcile the current contents at either path.
+	// A delayed job cannot establish that an old path is still empty.
 	err = d.send(ctx, e, test)
 	status := "Connected"
 	if err != nil {
@@ -128,12 +130,26 @@ func (s Store) Register(r *jobs.Runner) {
 	})
 }
 
+// Renamed queues two targeted media server updates (refresh old and new).
+// Each webhook and messaging destination gets one rename event.
+func (s Store) Renamed(ctx context.Context, old, updated library.Title) error {
+	return s.DB.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if err := s.changed(ctx, tx, old, "Removed", uuid.Nil); err != nil {
+			return err
+		}
+		return s.queueChange(ctx, tx, updated, "Renamed", uuid.Nil, old.Path)
+	})
+}
+
 // Changed is called only after the corresponding library operation succeeds.
 // Capture the original path even if the title is relocated before dispatch.
 func (s Store) Changed(ctx context.Context, t library.Title, change string) error {
 	return s.DB.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error { return s.changed(ctx, tx, t, change, uuid.Nil) })
 }
 func (s Store) changed(ctx context.Context, tx bun.Tx, t library.Title, change string, download uuid.UUID) error {
+	return s.queueChange(ctx, tx, t, change, download, "")
+}
+func (s Store) queueChange(ctx context.Context, tx bun.Tx, t library.Title, change string, download uuid.UUID, oldPath string) error {
 	list, err := list(ctx, tx)
 	if err != nil {
 		return err
@@ -161,13 +177,16 @@ func (s Store) changed(ctx context.Context, tx bun.Tx, t library.Title, change s
 		if err != nil {
 			return err
 		}
+		if change == "Removed" && !d.media() {
+			continue
+		}
 		if _, ok := d.mapped(t.Path); d.media() && !ok {
 			if err = skipped(row.ID, "Skipped the last title outside this connection’s local mapping. Check the library root."); err != nil {
 				return err
 			}
 			continue
 		}
-		event := Event{Connection: row.ID, Title: t.ID, Change: change, Name: t.Name, Path: t.Path}
+		event := Event{Connection: row.ID, Title: t.ID, Change: change, Name: t.Name, Path: t.Path, OldPath: oldPath}
 		if d.Kind == "webhook" && download != uuid.Nil {
 			event.Payload, err = webhook(ctx, tx.Tx, t, download)
 			if errors.Is(err, sql.ErrNoRows) {

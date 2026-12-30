@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/KRDucky/curator/internal/db/dbtest"
@@ -332,5 +333,85 @@ func TestNotificationSkipsUnmappedAndMissingVideo(t *testing.T) {
 		if !strings.Contains(strings.ToLower(row.Health), "skipped") {
 			t.Fatalf("missing reason for %s", row.Kind)
 		}
+	}
+}
+
+func TestRenameTargetsOldAndNewAndNotifiesOnce(t *testing.T) {
+	d := dbtest.Migrated(t)
+	ctx := t.Context()
+	keys, err := secrets.New(d.Bun, make([]byte, 32), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := Store{DB: d, Keys: keys}
+	for _, kind := range []string{"webhook", "jellyfin"} {
+		if _, err = s.Add(ctx, Destination{Name: kind, Kind: kind, URL: "https://example.invalid", Credential: "test", Local: "/tv", Remote: "/media", Library: "tv", Enabled: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	old := library.Title{ID: uuid.New(), Library: "tv", Path: "/tv/Old"}
+	updated := old
+	updated.Path = "/tv/New"
+	if err = s.Renamed(ctx, old, updated); err != nil {
+		t.Fatal(err)
+	}
+	var notifications int
+	if err = d.SQL.QueryRowContext(ctx, `SELECT count(*) FROM jobs j JOIN media_connections c ON c.id::text=j.payload->>'Connection' WHERE j.kind=$1 AND c.kind='webhook' AND j.payload->>'OldPath'='/tv/Old' AND j.payload->>'Path'='/tv/New'`, jobKind).Scan(&notifications); err != nil || notifications != 1 {
+		t.Fatal(notifications, err)
+	}
+	var removed, renamed, total int
+	if err = d.SQL.QueryRowContext(ctx, `SELECT count(*) FILTER(WHERE payload->>'Change'='Removed' AND payload->>'Path'='/tv/Old'),count(*) FILTER(WHERE payload->>'Change'='Renamed' AND payload->>'Path'='/tv/New'),count(*) FROM jobs WHERE kind=$1`, jobKind).Scan(&removed, &renamed, &total); err != nil || removed != 1 || renamed != 2 || total != 3 {
+		t.Fatal(removed, renamed, total, err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		if !strings.Contains(string(body), `"UpdateType":"Modified"`) || !strings.Contains(string(body), "/media/Old") {
+			t.Error(string(body))
+		}
+	}))
+	defer server.Close()
+	dest := Destination{Name: "test", Kind: "jellyfin", Library: "tv", URL: server.URL, Credential: "test", Local: "/tv", Remote: "/media"}
+	if err = dest.send(ctx, Event{Change: "Removed", Path: old.Path}, false); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDelayedRenameReconcilesOldPathWithoutDeletingReplacement(t *testing.T) {
+	d := dbtest.Migrated(t)
+	ctx := t.Context()
+	keys, err := secrets.New(d.Bun, make([]byte, 32), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := Store{DB: d, Keys: keys}
+	var sent atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		if !strings.Contains(string(body), `"UpdateType":"Modified"`) || !strings.Contains(string(body), `"Path":"/media/`) {
+			t.Error(string(body))
+		}
+		sent.Add(1)
+	}))
+	defer server.Close()
+	root := t.TempDir()
+	if err = os.Mkdir(root+"/Old", 0700); err != nil {
+		t.Fatal(err)
+	}
+	id, err := s.Add(ctx, Destination{Name: "Test", Kind: "jellyfin", URL: server.URL, Credential: "test", Local: root, Remote: "/media", Library: "tv", Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Deliver(ctx, Event{Connection: id, Change: "Removed", Path: root + "/Old"}, false); err != nil {
+		t.Fatal(err)
+	}
+
+	if st, statErr := os.Stat(root + "/Old"); statErr != nil || !st.IsDir() {
+		t.Fatal("replacement folder did not survive delayed refresh", statErr)
+	}
+	if sent.Load() != 1 {
+		t.Fatal("existing old folder was not refreshed")
+	}
+	if err = s.Deliver(ctx, Event{Connection: id, Change: "Removed", Path: root + "/Absent"}, false); err != nil || sent.Load() != 2 {
+		t.Fatal("missing targeted refresh", err)
 	}
 }
