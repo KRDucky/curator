@@ -281,3 +281,13 @@ func TestLibraryPreferencesSeparateNFOAndPriority(t *testing.T) {
 		}
 	}
 }
+
+func TestSourceOrderingIsProviderScoped(t *testing.T) {
+	title := library.Title{SourceProvider: metadata.TVDB, SourceID: "12", Ordering: "dvd"}
+	if got := sourceOrdering(title, metadata.ID{Provider: metadata.TVDB, Value: "99"}); got != "dvd" {
+		t.Fatal(got)
+	}
+	if got := sourceOrdering(title, metadata.ID{Provider: metadata.TMDB, Value: "99"}); got != "" {
+		t.Fatal(got)
+	}
+}

@@ -39,3 +39,5 @@ Connections store credentials and URLs encrypted with the configuration key. The
 Import and replacement notifications are queued after the import is recorded. A folder change through the source picker queues a rename notification. Each job allows four attempts, skips disabled or removed connections and never falls back to a full scan. The import marker and delivery jobs now commit together. Unreadable stored credentials, missing video records and out-of-scope roots appear in connection health and do not block imports. A lost HTTP response can cause a duplicate. The M7, manual import and deletion backends still need corresponding post-success hooks.
 
 Kodi scans the mapped directories after a rename. A stale entry can remain until the next Kodi library clean. Curator never starts a whole-library clean.
+
+Rename webhooks contain the original container folder in `previousPath` and the new folder under the movie or series. Media servers receive separate targeted refresh jobs for both locations. A removal is skipped when the old folder is in use again.

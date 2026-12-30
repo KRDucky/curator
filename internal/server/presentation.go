@@ -50,6 +50,14 @@ func (a *Application) presentation(w http.ResponseWriter, r *http.Request) error
 	return nil
 }
 
+// Episode order identifiers are scoped to the metadata provider.
+func sourceOrdering(t library.Title, to metadata.ID) string {
+	if t.SourceProvider == to.Provider {
+		return t.Ordering
+	}
+	return ""
+}
+
 func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error {
 	t, ok, err := a.title(w, r)
 	if !ok {
@@ -63,6 +71,7 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 	if !input(w, r, &in) {
 		return nil
 	}
+	ordering := sourceOrdering(t, in.To)
 	var result any
 	switch in.Action {
 	case "check":
@@ -79,13 +88,13 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 		}
 		result = map[string]any{"notes": notes}
 	case "preview":
-		result, err = a.lib.PreviewSource(ctx, t.ID, in.To, t.Ordering)
+		result, err = a.lib.PreviewSource(ctx, t.ID, in.To, ordering)
 	case "change":
 		if in.Token == "" {
 			problem(w, 400, "Preview the change first.")
 			return nil
 		}
-		err = a.lib.ChangeSource(ctx, library.SourceChange{Title: t.ID, To: in.To, Ordering: t.Ordering, Token: in.Token})
+		err = a.lib.ChangeSource(ctx, library.SourceChange{Title: t.ID, To: in.To, Ordering: ordering, Token: in.Token})
 		if err == nil {
 			updated, e := a.lib.Store().Title(ctx, t.ID)
 			if e != nil {

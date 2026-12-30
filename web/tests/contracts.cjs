@@ -24,7 +24,7 @@ module.exports = async function pendingContracts(p) {
   assert.match(probeChecks[3], /Busy.*automatically/);
   assert(!probeChecks[1].includes('hevc'));
   await p.route('**/api/v1/features', (r) => r.fulfill({ json: { naming: true, 'manual-import': true } }));
-  let applied;
+  let applied, scans = 0, impacts = 0;
   await p.route('**/api/v1/manual-import*', (r) => {
     const body = r.request().postDataJSON();
     let json = { modes: ['adopt', 'copy', 'move', 'hardlink'] };
@@ -33,6 +33,7 @@ module.exports = async function pendingContracts(p) {
         { file: 'one.mkv', name: 'One', title: 't1', destination: '/movies/One.mkv' },
         { file: 'two.mkv', problem: 'Identity conflict' }
       ];
+      if (!scans++) return r.fulfill({ json: { state: 'scanning', completed: 0, total: 2 } });
       json = applied ? { state: 'done', completed: 1, total: 1 } : { state: 'ready', revision: 'r1', rows };
     }
     if (body?.action === 'preview') json = { id: 'test' };
@@ -44,6 +45,8 @@ module.exports = async function pendingContracts(p) {
   });
   await p.route('**/api/v1/naming?*', (r) => {
     const body = r.request().postDataJSON();
+    if (r.request().url().includes('&id=') && !impacts++)
+      return r.fulfill({ json: { state: 'running' } });
     const json = r.request().url().includes('&id=')
       ? { state: 'ready', rows: [{ from: 'a.mkv', to: 'b.mkv' }], revision: 'r2' }
       : body?.action === 'impact'
@@ -78,6 +81,8 @@ module.exports = async function pendingContracts(p) {
   await p.getByLabel('Source folder').fill('/data/incoming');
   await p.locator('#content').getByRole('combobox', { name: 'Library', exact: true }).selectOption('movies');
   await button('Preview files').click();
+  await p.getByText('scanning · 0 of 2').waitFor();
+  assert(await button('Preview files').isDisabled());
   await p.getByText('Identity conflict').waitFor();
   assert(await button('Confirm import').isDisabled());
   await p.getByLabel('two.mkv').uncheck();
@@ -96,6 +101,8 @@ module.exports = async function pendingContracts(p) {
   await p.getByRole('button', { name: /Release year/ }).click();
   await p.getByText(/Year.*mkv/).waitFor();
   await button('Preview existing files').click();
+  await p.getByText('running', { exact: true }).waitFor();
+  assert(await p.getByLabel('Find a token').isDisabled());
   await button('Rename files').waitFor();
   await p.getByLabel('File format').fill('Changed');
   assert.equal(await button('Rename files').count(), 0);

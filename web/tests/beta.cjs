@@ -32,6 +32,16 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await p.locator('#submit').click();
     const title = p.getByText('The Glass Harbor').first();
     await title.waitFor();
+    for (const endpoint of ['preferences', 'features']) {
+      const url = '**/api/v1/' + endpoint;
+      await p.route(url, r => r.abort());
+      await p.reload();
+      await title.waitFor();
+      await p.locator('#error').filter({ hasText: 'Some settings are unavailable' }).waitFor();
+      await p.unroute(url);
+    }
+    await p.reload();
+    await title.waitFor();
     const button = (name) => p.getByRole('button', { name, exact: true });
     for (const [width, height] of [
       [1440, 960],

@@ -246,6 +246,8 @@ function sourceActions(title, data, path, redraw) {
         const preview = await api(path + '/source', { action: 'preview', to });
         if (to !== alternatives[select.select.value]) return;
         plan.append(element('h3', preview.Name), element('code', preview.Folder));
+        if (title.Ordering && !preview.Ordering)
+          plan.append(element('p', 'The new provider will use its default episode order. Check the episode mapping before applying.', 'warning'));
         if (preview.Folder !== preview.NewFolder)
           plan.append(element('p', 'Folder will move to'), element('code', preview.NewFolder));
         for (const note of preview.Notes || []) plan.append(element('p', note));
