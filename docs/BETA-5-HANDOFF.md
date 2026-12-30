@@ -55,4 +55,5 @@ On a filesystem that ignores case (a Windows or Mac share, a casefolded dataset)
 - New files keep their release's name on import. Renaming on import, and after FileFlows, isn't built.
 - Where case is ignored, a season folder's own capitals stay (`season 01`), since it's the same folder. The title folder and files do change.
 - A filesystem that can't rename without the risk of replacing a file is refused.
+- A title's folder can't be a link: a new title is refused there, with the reason. Adoption still offers a linked folder but reads no files in it, as it did before this branch.
 - Media servers aren't told about new names until #82's connections are merged: `rename.Config.Changed` is the place.

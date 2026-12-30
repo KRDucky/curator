@@ -366,23 +366,17 @@ func TestAddNamesTheFolder(t *testing.T) {
 	if got := add(mine, tvdb("16"), "Mine"); got != "Mine" {
 		t.Errorf("the library's own format gave %q", got)
 	}
-	// A folder may be a link to one, also by its plain name.
-	mkdir("elsewhere")
-	mkdir("elsewhere2")
-	for link, to := range map[string]string{"Linked (2021)": "elsewhere", "Tied": "elsewhere2"} {
-		if err := os.Symlink(filepath.Join(f.tv, to), filepath.Join(f.tv, link)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if got := add(ServiceConfig{}, tvdb("19"), "Linked"); got != "Linked (2021)" {
-		t.Errorf("a second folder %q beside the link", got)
-	}
-	if got := add(mine, tvdb("20"), "Tied"); got != "Tied" {
-		t.Errorf("the linked folder gave %q", got)
-	}
 	// What's there isn't a folder, or is another title's.
 	if err := os.WriteFile(filepath.Join(f.tv, "Plain (2021)"), nil, 0o644); err != nil {
 		t.Fatal(err)
+	}
+	// A link isn't read, and may lead to another title's folder or out of the
+	// library. Neither it nor a second folder beside it is taken.
+	mkdir("elsewhere")
+	for _, link := range []string{"Linked (2021)", "Tied"} {
+		if err := os.Symlink(filepath.Join(f.tv, "elsewhere"), filepath.Join(f.tv, link)); err != nil {
+			t.Fatal(err)
+		}
 	}
 	broken := ServiceConfig{Store: f.lib, Metadata: meta, FolderFormat: func(context.Context, metadata.Library) (string, error) { return "{Nonsense}", nil }}
 	meta.titles[tvdb("21")] = metadata.Title{Name: "Plain", Year: 2021}
@@ -394,7 +388,7 @@ func TestAddNamesTheFolder(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(f.tv, "File"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	for id, c := range map[string]struct{ name, reason string }{"17": {"File", "isn't a folder"}, "18": {"Mine", "is already the folder of Mine"}} {
+	for id, c := range map[string]struct{ name, reason string }{"17": {"File", "isn't a folder"}, "19": {"Linked", "Linked (2021) is a link"}, "20": {"Tied", "Tied is a link"}, "18": {"Mine", "is already the folder of Mine"}} {
 		meta.titles[tvdb(id)] = metadata.Title{Name: c.name, Year: 2021}
 		svc, err := NewService(ServiceConfig{Store: f.lib, Metadata: meta, FolderFormat: mine.FolderFormat})
 		if err != nil {

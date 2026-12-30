@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -248,22 +249,40 @@ func (s *Service) newTitleFolder(ctx context.Context, root string, r AddRequest,
 		name = filepath.Base(plain)
 	}
 	folder := filepath.Join(root, name)
-	if _, err := os.Lstat(folder); err == nil {
-		if st, err := os.Stat(folder); err != nil || !st.IsDir() {
-			return "", refuse(fmt.Sprintf("%s is there already and isn't a folder", folder))
-		}
-		return folder, nil // AddTitle refuses it if it's another title's
+	if there, err := realFolder(folder); err != nil || there {
+		return folder, err // AddTitle refuses it if it's another title's
 	}
-	if st, err := os.Stat(plain); err == nil && st.IsDir() {
-		_, err := s.store.TitleByPath(ctx, plain)
-		if errors.Is(err, ErrNoTitle) {
-			return plain, nil
-		}
-		if err != nil {
-			return "", err
+	_, err = s.store.TitleByPath(ctx, plain)
+	if err == nil {
+		return folder, nil
+	}
+	if !errors.Is(err, ErrNoTitle) {
+		return "", err
+	}
+	if st, err := os.Lstat(plain); err == nil && !st.Mode().IsRegular() {
+		there, err := realFolder(plain)
+		if err != nil || there {
+			return plain, err
 		}
 	}
 	return folder, nil
+}
+
+// realFolder reports whether a folder is there. A file is refused, and so is
+// a link: a scan doesn't go into it, and it may lead to another title's folder.
+func realFolder(p string) (bool, error) {
+	st, err := os.Lstat(p)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return false, nil
+	case err != nil:
+		return false, err
+	case st.Mode()&fs.ModeSymlink != 0:
+		return false, refuse(fmt.Sprintf("%s is a link, and a title needs a real folder; put the folder itself there", p))
+	case !st.IsDir():
+		return false, refuse(fmt.Sprintf("%s is there already and isn't a folder", p))
+	}
+	return true, nil
 }
 
 // TitleFolder is a title's plain folder name, "Name (Year)", made safe
