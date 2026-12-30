@@ -21,7 +21,8 @@ import (
 // list, and a download's ID is the number and the mark: "12:0f3a…".
 type nzbget struct {
 	*wire
-	weaver atomic.Bool   // as of the last look at the version
+	asked  atomic.Bool   // whether the version is known
+	weaver atomic.Bool   // as of the last look at it
 	settle time.Duration // between looks for what it was told to do
 }
 
@@ -106,6 +107,7 @@ func (n *nzbget) version(ctx context.Context) (string, error) {
 	}
 	if api, ok := strings.CutSuffix(v, "-weaver"); ok {
 		n.weaver.Store(true)
+		n.asked.Store(true)
 		return "Weaver (NZBGet API " + clean(api) + ")", nil
 	}
 	n.weaver.Store(false)
@@ -117,6 +119,7 @@ func (n *nzbget) version(ctx context.Context) (string, error) {
 	if number < 18 { // editqueue took other parameters
 		return "", n.fail(Misconfigured, "NZBGet %s is too old; Curator needs version 18 or newer", clean(v))
 	}
+	n.asked.Store(true)
 	return "NZBGet " + clean(v), nil
 }
 
@@ -277,11 +280,11 @@ func (n *nzbget) add(ctx context.Context, r Release, category string, _ bool) (A
 func (n *nzbget) look(ctx context.Context, mark, category, why string) (Added, error) {
 	for range looks {
 		id, err := n.find(ctx, mark, category)
-		if ctx.Err() != nil {
-			return Added{}, ctx.Err()
-		}
 		if id != "" {
 			return Added{ID: id}, nil
+		}
+		if ctx.Err() != nil {
+			return Added{}, ctx.Err()
 		}
 		if err != nil {
 			break
@@ -306,6 +309,11 @@ func (n *nzbget) items(ctx context.Context, ids []string) (map[string]Item, erro
 	out := map[string]Item{}
 	if len(ids) == 0 {
 		return out, nil
+	}
+	if !n.asked.Load() { // the two name their folders differently
+		if _, err := n.version(ctx); err != nil {
+			return nil, err
+		}
 	}
 	var all struct{ DownloadPaused, PostPaused bool }
 	if err := n.call(ctx, "status", &all); err != nil {
@@ -471,8 +479,9 @@ func (n *nzbget) remove(ctx context.Context, id string, files bool) error {
 			if state == "" { // parked, or removed there
 				return nil
 			}
+			// GOOD and MARK are the user's word for a job that may have failed.
 			if state != Completed || slices.Contains([]string{"SUCCESS/GOOD", "SUCCESS/MARK"}, all[at].Status) {
-				return n.fail(Misconfigured, "%s deletes the files of an unsuccessful download along with its entry; remove it there once you have them, or let Curator delete the files too", n.program())
+				return n.fail(Rejected, "%s deletes the files of an unsuccessful download along with its entry; remove it there once you have them, or let Curator delete the files too", n.program())
 			}
 		}
 		// Weaver says yes even to an ID it doesn't have, so only the lists

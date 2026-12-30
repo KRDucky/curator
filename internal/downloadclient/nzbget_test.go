@@ -1,6 +1,7 @@
 package downloadclient
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -11,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -481,7 +483,7 @@ func TestNzbgetRemove(t *testing.T) {
 				t.Errorf("%s: %v %v, want %q", c.name, edits, err, c.want)
 			}
 			if c.want == "" {
-				wantError(t, err, Misconfigured, "deletes the files")
+				wantError(t, err, Rejected, "deletes the files")
 			} else if err != nil {
 				t.Errorf("%s: %v", c.name, err)
 			}
@@ -593,4 +595,65 @@ func TestNzbgetReport(t *testing.T) {
 		}
 		f.add(t, NZBGet, "N", n.URL+"/base", 1) // the database takes it
 	})
+}
+
+// After a restart Curator follows downloads before it has any reason to ask
+// which program it is.
+func TestWeaverIsKnownWhenFollowing(t *testing.T) {
+	both(t, func(t *testing.T, f *fakeNzb, a api) {
+		f.history = []map[string]any{{"NZBID": 5, "NZBName": "Same", "Kind": "NZB", "DupeKey": "curator:m", "Status": "SUCCESS/ALL", "DestDir": "/downloads/completed/Same"}}
+		f.queue = []map[string]any{{"NZBID": 6, "NZBName": "Same", "Kind": "NZB", "Status": "DOWNLOADING", "DestDir": "/downloads/completed/Same.#6"}}
+		for range 2 {
+			its, err := a.items(t.Context(), []string{"5:m"})
+			if err != nil || its["5:m"].State != Completed || its["5:m"].Shared == f.weaver {
+				t.Errorf("weaver %v: %+v %v", f.weaver, its, err)
+			}
+		}
+		asked := 0
+		for _, c := range f.calls {
+			if c == "version" {
+				asked++
+			}
+		}
+		if asked != 1 {
+			t.Errorf("asked for the version %d times", asked)
+		}
+	})
+}
+
+// Curator refuses this one to keep the files; the client is well.
+func TestNzbgetRefusedRemovalLeavesTheClientUp(t *testing.T) {
+	both(t, func(t *testing.T, f *fakeNzb, _ api) {
+		s := newFixture(t)
+		id := s.add(t, NZBGet, "N", f.URL+"/base", 1).ID
+		f.history = []map[string]any{{"NZBID": 5, "NZBName": "N", "Kind": "NZB", "DupeKey": "curator:m", "Status": "FAILURE/PAR", "DestDir": "/downloads/completed/N"}}
+		wantError(t, s.Remove(t.Context(), id, "5:m", false), Rejected, "deletes the files")
+		if its, err := s.Items(t.Context(), id, []string{"5:m"}); err != nil || its["5:m"].State != Failed {
+			t.Errorf("the client isn't followed any more: %+v %v", its, err)
+		}
+	})
+}
+
+// endsAfter is a context whose time runs out once it was asked that often.
+type endsAfter struct {
+	context.Context
+	asked atomic.Int32
+	times int32
+}
+
+func (c *endsAfter) Err() error {
+	if c.asked.Add(1) > c.times {
+		return context.DeadlineExceeded
+	}
+	return nil
+}
+
+func TestNzbgetFoundDownloadIsKeptWhenTimeRunsOut(t *testing.T) {
+	f := newNzb(t, false)
+	a := openNzb(t, f).(*nzbget)
+	f.queue = []map[string]any{{"NZBID": 5, "NZBName": "N", "Kind": "NZB", "DupeKey": "curator:m", "Category": "tv", "Status": "QUEUED"}}
+	got, err := a.look(&endsAfter{Context: t.Context(), times: 2}, "m", "tv", "lost") // both lists were read
+	if err != nil || got.ID != "5:m" {
+		t.Errorf("%+v %v", got, err)
+	}
 }

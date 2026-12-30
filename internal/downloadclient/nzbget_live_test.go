@@ -174,7 +174,7 @@ func TestLiveNzbget(t *testing.T) {
 			if id := add("Plain", "Plain", true); id != plain {
 				t.Error("another ID for the same download")
 			}
-			wantError(t, a.remove(ctx, bad["password"], false), Misconfigured, "deletes the files")
+			wantError(t, a.remove(ctx, bad["password"], false), Rejected, "deletes the files")
 			if err := a.remove(ctx, bad["password"], true); err != nil {
 				t.Error(err)
 			}
