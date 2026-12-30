@@ -27,7 +27,7 @@ func webhook(ctx context.Context, q queryer, t library.Title, download uuid.UUID
  'tvdbId',coalesce((SELECT provider_id::bigint FROM metadata_ids WHERE item_id=t.item_id AND provider='tvdb' AND provider_id ~ '^[0-9]{1,10}$' ORDER BY provider_id LIMIT 1),0),
  'tmdbId',coalesce((SELECT provider_id::bigint FROM metadata_ids WHERE item_id=t.item_id AND provider='tmdb' AND provider_id ~ '^[0-9]{1,10}$' ORDER BY provider_id LIMIT 1),0),
  'imdbId',coalesce((SELECT provider_id FROM metadata_ids WHERE item_id=t.item_id AND provider='imdb' ORDER BY provider_id LIMIT 1),'')) AS title,t.kind
- FROM titles t JOIN service_ids n ON n.kind='titles' AND n.object_id=t.id WHERE t.id=$2)
+ FROM titles t LEFT JOIN service_ids n ON n.kind='titles' AND n.object_id=t.id WHERE t.id=$2)
  SELECT jsonb_build_object('eventType','Download','instanceName','Curator','downloadId',d.item_id,
  'release',jsonb_build_object('releaseTitle',d.release_name),'downloadClient',d.client,'releaseTitle',d.release_name,'isUpgrade',EXISTS(SELECT FROM files WHERE upgrade))
  || CASE WHEN info.kind='movie' THEN jsonb_build_object('movie',info.title,'movieFile',(SELECT detail FROM files ORDER BY id LIMIT 1))

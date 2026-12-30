@@ -280,6 +280,12 @@ func TestImportWebhookUsesExactRecordedDownload(t *testing.T) {
 	if json.Unmarshal(data, &got) != nil || got.EpisodeFile.ID <= 0 || got.EpisodeFile.RelativePath != "file.mkv" || got.Release.ReleaseTitle != "Original" || !got.IsUpgrade || got.DownloadID != "job1" || got.Series.TVDBID != 123 || len(got.Episodes) != 1 || got.Episodes[0].EpisodeNumber != 3 || strings.Contains(string(data), "private") {
 		t.Fatal(string(data))
 	}
+	if _, err = d.SQL.ExecContext(ctx, "DELETE FROM service_ids WHERE kind='titles' AND object_id=$1", title.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = webhook(ctx, s.DB.SQL, title, download); err != nil {
+		t.Fatal("missing service ID suppressed notification", err)
+	}
 	if _, err = webhook(ctx, s.DB.SQL, title, uuid.New()); err == nil {
 		t.Fatal("wrong download accepted")
 	}

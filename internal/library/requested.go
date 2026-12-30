@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
+	"github.com/jackc/pgx/v5/pgconn"
 	"path/filepath"
 
 	"github.com/KRDucky/curator/internal/metadata"
@@ -55,7 +55,17 @@ func (s *Service) AddRequested(ctx context.Context, root RootFolder, id metadata
 	})
 	if err == nil && t.Kind == metadata.Series {
 		if _, e := s.findFilms(ctx, t, seasons); e != nil {
-			s.log.Warn("film links pending refresh", "title", t.ID, "error_type", fmt.Sprintf("%T", e))
+			reason := "failed to read or persist episode links"
+			var pg *pgconn.PgError
+			switch {
+			case errors.As(e, &pg):
+				reason = "database SQLSTATE " + pg.Code
+			case errors.Is(e, context.Canceled):
+				reason = "request cancelled"
+			case errors.Is(e, context.DeadlineExceeded):
+				reason = "request timed out"
+			}
+			s.log.Warn("film links pending refresh", "title", t.ID, "reason", reason)
 		}
 	}
 	return t, err
