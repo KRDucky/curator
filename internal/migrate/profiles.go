@@ -2,7 +2,6 @@ package migrate
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -97,14 +96,15 @@ func (x sourceProfile) convert(app cf.App, formats map[int]cf.Format) (profile.P
 }
 
 type Profiles struct {
-	Revision [32]byte
 	Formats  map[int]cf.Format
 	Profiles map[string]profile.Profile
+	// What the revision of a preview is made of, by source ID.
+	formatParts, profileParts map[string]snapshotPart
 }
 
 func ReadProfiles(ctx context.Context, s Source, key string) (Profiles, error) {
 	app := cf.App(s.App)
-	set := Profiles{Formats: map[int]cf.Format{}, Profiles: map[string]profile.Profile{}}
+	set := Profiles{Formats: map[int]cf.Format{}, Profiles: map[string]profile.Profile{}, formatParts: map[string]snapshotPart{}, profileParts: map[string]snapshotPart{}}
 	if !app.Valid() {
 		return set, errors.New("automatic profile conversion supports Sonarr and Radarr only")
 	}
@@ -127,17 +127,17 @@ func ReadProfiles(ctx context.Context, s Source, key string) (Profiles, error) {
 		if err := def.CheckPatterns(); err != nil {
 			return set, err
 		}
+		hash, err := hashJSON(def, "conditions")
+		if err != nil {
+			return set, err
+		}
+		set.formatParts[strconv.Itoa(ident.ID)] = snapshotPart{def.Name, hash}
 		set.Formats[ident.ID] = cf.Format{ID: db.NewID(), Origin: cf.User, App: app, Definition: def}
 	}
 	var profiles []sourceProfile
 	if err := s.fetch(ctx, key, "api/v3/qualityprofile", nil, &profiles); err != nil {
 		return set, err
 	}
-	contents, err := json.Marshal([]any{raw, profiles})
-	if err != nil {
-		return set, err
-	}
-	set.Revision = sha256.Sum256(contents)
 	for _, x := range profiles {
 		p, err := x.convert(app, set.Formats)
 		if err != nil {
@@ -148,6 +148,12 @@ func ReadProfiles(ctx context.Context, s Source, key string) (Profiles, error) {
 			return set, errors.New("repeated quality profile ID")
 		}
 		set.Profiles[k] = p
+		// The order of Items is the user's ranking, that of FormatItems isn't.
+		hash, err := hashJSON(x, "FormatItems")
+		if err != nil {
+			return set, err
+		}
+		set.profileParts[k] = snapshotPart{x.Name, hash}
 	}
 	return set, nil
 }

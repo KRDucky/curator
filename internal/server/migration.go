@@ -91,13 +91,13 @@ func (a *Application) migration(w http.ResponseWriter, r *http.Request) error {
 		problem(w, 422, strings.ReplaceAll(err.Error(), req.Key, "[redacted]"))
 		return nil
 	}
-	revision, err := batch.Revision()
-	if err != nil {
-		return err
-	}
 	if req.Revision != "" {
-		if req.Revision != revision {
-			problem(w, 409, "The inventory changed. Preview again before importing.")
+		changed, err := a.imports().Changed(r.Context(), req.Revision, batch)
+		if err != nil {
+			return err
+		}
+		if changed != "" {
+			problem(w, 409, strings.ReplaceAll(changed, req.Key, "[redacted]"))
 			return nil
 		}
 		id, err := a.imports().Start(r.Context(), batch, req.Key)
@@ -110,6 +110,10 @@ func (a *Application) migration(w http.ResponseWriter, r *http.Request) error {
 		}
 		writeJSON(w, 202, map[string]any{"id": id})
 		return nil
+	}
+	revision, err := a.imports().SavePreview(r.Context(), batch)
+	if err != nil {
+		return err
 	}
 	w.Header().Set("Content-Type", "application/x-ndjson")
 	w.Header().Set("Cache-Control", "no-store")

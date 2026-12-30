@@ -154,7 +154,10 @@ $('guide').onclick = () => {
     remove.onclick = () => { row.remove(); invalidate(); };
     const destination = element('label','Destination library');
     const choice = element('select');
-    choice.add(new Option('Use source library',''));
+    const unset = new Option('Choose a library…','');
+    unset.disabled = true;
+    choice.add(unset);
+    choice.add(new Option('Use source library','source'));
     for (const [id,label] of Object.entries(libraries)) {
       if (!id || (source.value === 'radarr' && !id.includes('movies')) ||
           (source.value === 'sonarr' && id.includes('movies'))) continue;
@@ -262,7 +265,7 @@ $('guide').onclick = () => {
             source.onchange();
             url.input.value = s.URL;
             roots.replaceChildren();
-            for (const [path,to] of Object.entries(s.Roots || {})) mapping(path,to,s.RootLibraries?.[path]);
+            for (const [path,to] of Object.entries(s.Roots || {})) mapping(path,to,s.RootLibraries?.[path] || s.Library);
             if (!roots.children.length) mapping();
             profiles.input.checked = !!s.ImportProfiles;
             history.input.checked = !!s.ImportHistory;
@@ -302,7 +305,11 @@ $('guide').onclick = () => {
       }
       mappings[from] = to;
       const destination = row.querySelector('select').value;
-      if (destination) rootLibraries[from] = destination;
+      if (!destination) {
+        $('notice').textContent = 'Choose a destination library for ' + from + '.';
+        return;
+      }
+      rootLibraries[from] = destination;
     }
     const request = {
       source:{app:source.value,url:url.input.value.trim(),roots:mappings,onlyPath:applying ? onlyPath : selected,

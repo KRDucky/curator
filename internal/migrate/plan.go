@@ -17,17 +17,24 @@ import (
 	"github.com/KRDucky/curator/internal/parser"
 )
 
+// SourceLibrary, chosen for a root, keeps the library the source gives each
+// title, such as Sonarr's anime series type.
+const SourceLibrary metadata.Library = "source"
+
+func destination(lib metadata.Library) bool {
+	return lib == SourceLibrary || slices.Contains(metadata.Libraries, lib)
+}
+
 // Plan resolves only explicitly mapped roots. A source cannot grant itself
 // access to a directory by returning an arbitrary absolute path.
 func Plan(s Source, rows []Entry) error {
-	if s.Library != "" && !slices.Contains(metadata.Libraries, s.Library) {
+	if s.Library != "" && !destination(s.Library) {
 		return errors.New("unknown destination library")
 	}
 	roots := map[string]string{}
 	destinations := map[string]metadata.Library{}
-	normalize := func(p string) string { return rootKey(strings.TrimRight(strings.ReplaceAll(p, "\\", "/"), "/")) }
 	for from, to := range s.Roots {
-		from = normalize(from)
+		from = normalizeRoot(from)
 		clean, err := library.CleanFolder(to)
 		if from == "" || roots[from] != "" || err != nil || clean == "/" {
 			return fmt.Errorf("invalid or repeated root mapping %q", from)
@@ -37,8 +44,8 @@ func Plan(s Source, rows []Entry) error {
 	}
 	assigned := map[string]bool{}
 	for from, lib := range s.RootLibraries {
-		key := normalize(from)
-		if roots[key] == "" || assigned[key] || !slices.Contains(metadata.Libraries, lib) {
+		key := normalizeRoot(from)
+		if roots[key] == "" || assigned[key] || !destination(lib) {
 			return fmt.Errorf("invalid or repeated destination library for root %q", from)
 		}
 		destinations[key] = lib
@@ -62,12 +69,16 @@ func Plan(s Source, rows []Entry) error {
 			e.Problem = "map this source root to its mounted Curator folder"
 			continue
 		}
-		if destination := destinations[longest]; destination != "" {
-			if destination.Kind() != e.Library.Kind() {
-				e.Problem = "library kind does not match"
-				continue
-			}
-			e.Library = destination
+		switch chosen := destinations[longest]; {
+		case chosen == "":
+			e.Problem = "choose a destination library for source root " + longest
+			continue
+		case chosen == SourceLibrary:
+		case chosen.Kind() != e.Library.Kind():
+			e.Problem = "library kind does not match"
+			continue
+		default:
+			e.Library = chosen
 		}
 		folder, err := library.CleanFolder(e.Root + p[len(longest):])
 		if err != nil || folder == e.Root {
@@ -89,22 +100,17 @@ func Plan(s Source, rows []Entry) error {
 			e.Problem = "title folder is missing or not mounted"
 			continue
 		}
-		keys := []string{"path:" + resolved}
-		for _, id := range e.IDs {
-			keys = append(keys, string(e.Library.Kind())+":"+id.String())
-		}
-		for _, k := range keys {
-			if j, ok := seen[k]; ok && j != i {
-				rows[j].Problem = "duplicate folder or identity: " + k
-				e.Problem = rows[j].Problem
-			} else {
-				seen[k] = i
-			}
+		if j, ok := seen[resolved]; ok {
+			rows[j].Problem = "more than one source title uses this folder: " + resolved
+			e.Problem = rows[j].Problem
+		} else {
+			seen[resolved] = i
 		}
 		if e.Problem == "" {
 			e.Problem = e.validate()
 		}
 	}
+	refuseSharedIDs(rows)
 	counts := map[string]map[metadata.Library]int{}
 	for _, e := range rows {
 		if e.Problem != "" {
@@ -126,6 +132,49 @@ func Plan(s Source, rows []Entry) error {
 		}
 	}
 	return nil
+}
+
+// refuseSharedIDs leaves every title for review whose provider ID another
+// source title claims too, even one that couldn't be imported itself: Curator
+// can't tell which of them is right.
+func refuseSharedIDs(rows []Entry) {
+	type claim struct {
+		kind metadata.Kind
+		id   metadata.ID
+	}
+	type claimants struct {
+		first []int // enough to name a few others
+		count int
+	}
+	claims := map[claim]*claimants{}
+	for i, e := range rows {
+		for _, id := range e.IDs {
+			c := claim{e.Library.Kind(), id}
+			if claims[c] == nil {
+				claims[c] = &claimants{}
+			}
+			claims[c].count++
+			if len(claims[c].first) <= fewNames {
+				claims[c].first = append(claims[c].first, i)
+			}
+		}
+	}
+	for i := range rows {
+		e := &rows[i]
+		for _, id := range e.IDs {
+			shared := claims[claim{e.Library.Kind(), id}]
+			if e.Problem != "" || shared.count < 2 {
+				continue
+			}
+			var others []string
+			for _, j := range shared.first {
+				if j != i && len(others) < fewNames {
+					others = append(others, fmt.Sprintf("%q", shorten(rows[j].Name)))
+				}
+			}
+			e.Problem = fmt.Sprintf("the source also gives %s to %s, correct it there and preview again", id, few(others, shared.count-1))
+		}
+	}
 }
 
 // Require an existing parent and a genuinely absent leaf, never a dangling
