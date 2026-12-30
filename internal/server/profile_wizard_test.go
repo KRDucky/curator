@@ -66,7 +66,10 @@ func TestProfileWizardPreviewCreateAndRerun(t *testing.T) {
 		}
 		if status == 200 {
 			must(json.Unmarshal(w.Body.Bytes(), &got))
-			if got.Preview == "" && got.ID == uuid.Nil {
+			if action == "preview-wizard" && got.Preview == "" {
+				t.Fatalf("no confirmation token: %s", w.Body.String())
+			}
+			if action == "save-wizard" && got.ID == uuid.Nil {
 				t.Fatal(w.Body.String())
 			}
 		}
@@ -77,6 +80,9 @@ func TestProfileWizardPreviewCreateAndRerun(t *testing.T) {
 		t.Fatal("upgrade preference ignored")
 	}
 	in.Preview = pv.Preview
+	in.Answers["resolution"] = []string{"2160p"}
+	call("save-wizard", 409) // no accepted 4K template
+	delete(in.Answers, "resolution")
 	in.Name = "Changed"
 	call("save-wizard", 409)
 	rows, err := app.profiles.List(ctx, cf.Sonarr)

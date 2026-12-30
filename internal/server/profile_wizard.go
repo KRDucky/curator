@@ -62,8 +62,15 @@ func (a *Application) profileWizard(w http.ResponseWriter, r *http.Request, lib 
 	if err != nil {
 		return err
 	}
+	conflicts := func(items []recommend.Conflict) {
+		if save {
+			writeJSON(w, http.StatusConflict, map[string]any{"error": items[0].Text + " Review the profile again before saving.", "conflicts": items})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"conflicts": items})
+	}
 	if len(sel.Conflicts) > 0 {
-		writeJSON(w, 200, map[string]any{"conflicts": sel.Conflicts})
+		conflicts(sel.Conflicts)
 		return nil
 	}
 	if input.Current == nil {
@@ -78,7 +85,7 @@ func (a *Application) profileWizard(w http.ResponseWriter, r *http.Request, lib 
 		return err
 	}
 	if len(result.Conflicts) > 0 {
-		writeJSON(w, 200, map[string]any{"conflicts": result.Conflicts})
+		conflicts(result.Conflicts)
 		return nil
 	}
 	p := result.Profile
