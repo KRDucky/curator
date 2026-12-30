@@ -1,0 +1,223 @@
+// Run against a new, disposable local Curator with the beta fixture only.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const out = process.env.CURATOR_SHOTS;
+if (out) fs.mkdirSync(out, { recursive: true });
+(async () => {
+  const browser = await chromium.launch({ channel: 'chromium' });
+  try {
+    const p = await browser.newPage();
+    p.setDefaultTimeout(15000);
+    const errors = [];
+    const violations = [];
+    if (process.env.CURATOR_AXE) await p.addInitScript({ path: require.resolve('axe-core/axe.min.js') });
+    p.on('pageerror', (e) => {
+      console.error(e.message);
+      errors.push(e.message);
+    });
+    await p.route('https://image.tmdb.org/**', (r) =>
+      r.request().url().endsWith('alternate')
+        ? r.fulfill({
+            contentType: 'image/svg+xml',
+            body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="#325456"/><circle cx="134" cy="78" r="36" fill="#ffce96"/><path d="M0 151L84 112L200 159V300H0" fill="#152d39"/><text x="14" y="245" fill="white" font-size="21">Glass Harbor</text></svg>'
+          })
+        : r.abort()
+    );
+    await p.goto('http://127.0.0.1:5598/');
+    await p.getByText('Create the admin account').waitFor();
+    await p.locator('[name=username]').fill('testadmin');
+    for (const name of ['password', 'confirm'])
+      await p.locator('[name=' + name + ']').fill('disposable test account');
+    await p.locator('#submit').click();
+    const title = p.getByText('The Glass Harbor').first();
+    await title.waitFor();
+    for (const endpoint of ['preferences', 'features']) {
+      const url = '**/api/v1/' + endpoint;
+      await p.route(url, r => r.abort());
+      await p.reload();
+      await title.waitFor();
+      await p.locator('#error').filter({ hasText: 'Some settings are unavailable' }).waitFor();
+      await p.unroute(url);
+    }
+    await p.reload();
+    await title.waitFor();
+    const button = (name) => p.getByRole('button', { name, exact: true });
+    for (const [width, height] of [
+      [1440, 960],
+      [800, 1024],
+      [390, 844]
+    ]) {
+      await p.setViewportSize({ width, height });
+      async function screen(name) {
+        const overflow = await p.evaluate(() =>
+          [...document.querySelectorAll('dialog[open],body')]
+            .filter((x) => x.scrollWidth > x.clientWidth + 2)
+            .map((x) => [x.tagName, x.scrollWidth, x.clientWidth])
+        );
+        assert.deepEqual(overflow, [], name + ' overflow ' + JSON.stringify(overflow));
+        if (process.env.CURATOR_AXE) {
+          const issues = await p.evaluate(async () => {
+            const result = await axe.run(document, {
+              runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }
+            });
+            return result.violations.map((v) => [v.id, v.nodes.map((n) => n.target).slice(0, 4)]);
+          });
+          if (issues.length) violations.push([width, name, issues]);
+        }
+        if (out) await p.screenshot({ path: out + '/' + name + '-' + width + '.png' });
+      }
+      async function settings() {
+        if (await p.locator('#menu').isVisible()) await p.locator('#menu').click();
+        await p.locator('#settingsHome').click();
+        await p.getByLabel('Find a setting').waitFor();
+      }
+      await settings();
+      await screen('settings');
+      await p.getByLabel('Find a setting').fill('general');
+      await p.keyboard.press('Tab');
+      assert.equal(await p.evaluate(() => document.activeElement.textContent.includes('General')), true);
+      await p.keyboard.press('Enter');
+      await p.getByLabel('Date format').selectOption('iso');
+      await p.locator('#notice').getByText(/Saved/).waitFor();
+      await screen('general');
+      await button('All settings').click();
+      await p.locator('.settings-area button').filter({ hasText: 'Files & folders' }).click();
+      await button('Root folders').click();
+      await button('Browse').click();
+      await p.locator('.picker-list button').first().click();
+      await p.locator('.picker').getByLabel('Filter this folder').fill('Example2');
+      await button('Example2/').click();
+      await p.getByText('No subfolders here.').waitFor();
+      await screen('picker');
+      await button('Use this folder').click();
+      assert.match(await p.locator('#content').getByLabel('Folder inside Curator').inputValue(), /Example2$/);
+      await p.keyboard.press('Escape');
+      await title.click();
+      await p.getByText('Verified movie overview.').waitFor();
+      await p.getByText('Metadata & artwork').click();
+      await p.getByText(/Maria Shore/).waitFor();
+      await p.waitForFunction(() => document.querySelector('.art-poster')?.naturalWidth === 200);
+      await screen('movie');
+      if (width === 1440) {
+        await p.getByText('Poster · 2').click();
+        await p.locator('.art-options button').nth(1).click();
+        await p.getByText('Poster saved.').waitFor();
+      }
+      await p.locator('#close').click();
+      await p.getByText('Northern Lights').first().click();
+      await button('Episodes').click();
+      await p.getByText('Season 1', { exact: true }).first().click();
+      await p.getByText('A winter expedition begins.').waitFor();
+      await screen('episodes');
+      await p.locator('#close').click();
+      console.log(width, 'settings, keyboard, folder navigation, metadata OK');
+    }
+    await p.locator('#menu').click();
+    await p.locator('#settingsHome').click();
+    await p.route('**/api/v1/access', r => r.abort(), { times: 1 });
+    await p.locator('.settings-area button').filter({ hasText: 'API access' }).click();
+    await p.getByText(/Could not load service keys/).waitFor();
+    assert(await button('Create key').isDisabled());
+    await button('Reload service keys').click();
+    await p.getByText('No service keys yet.').waitFor();
+    await p.getByLabel('Service name').fill('Archive reader');
+    await p.getByLabel('Read access').selectOption('radarr');
+    let created = false;
+    await p.route('**/api/v1/access', r => {
+      if (r.request().method() === 'POST') created = true;
+      else if (created) return r.abort();
+      return r.continue();
+    });
+    await button('Create key').click();
+    await p.getByText(/Key change saved/).waitFor();
+    assert(await button('Create key').isDisabled());
+    await p.unroute('**/api/v1/access');
+    await button('Reload service keys').click();
+    const key = await p.getByLabel(/Copy this key now/).inputValue();
+    const read = () =>
+      p.request.get('http://127.0.0.1:5598/radarr/api/v3/movie', { headers: { 'X-Api-Key': key } });
+    const movies = await (await read()).json();
+    assert.equal(movies[0].tmdbId, 123);
+    assert.equal(movies[0].movieFile.quality.quality.resolution, 1080);
+    await button('Hide key').click();
+    p.once('dialog', (d) => d.accept());
+    await button('Revoke').click();
+    await p.getByText(/radarr · Revoked/).waitFor();
+    assert.equal((await read()).status(), 401);
+    await button('All settings').click();
+    await p.locator('.settings-area button').filter({ hasText: 'Connections & notifications' }).click();
+    await p.getByText('Add connection', { exact: true }).click();
+    await p.getByLabel('Connection name').fill('Sample webhook');
+    await p.getByRole('combobox', { name: 'Service' }).selectOption('webhook');
+    await p.getByLabel('Webhook URL').fill('https://example.invalid/hidden-value');
+    await button('Save connection').click();
+    await button('Enable').click();
+    await button('Disable').click();
+    await button('Enable').waitFor();
+    assert(!(await p.locator('#content').innerText()).includes('hidden-value'));
+    p.once('dialog', (d) => d.accept());
+    await button('Remove').click();
+    await p.getByText('No connections yet.').waitFor();
+    if (process.env.CURATOR_UI_NZB) {
+      await button('All settings').click();
+      await p.locator('.settings-area button').filter({ hasText: 'Download clients' }).click();
+      await p.getByRole('combobox', { name: 'New client' }).selectOption('nzbget');
+      await p.getByLabel('Server URL').fill(process.env.CURATOR_UI_NZB);
+      await p.locator('#content').getByLabel('Username').fill('example');
+      await p.getByLabel('Password or Weaver API key').fill('disposable');
+      assert.equal(await button('Browse').count(), 1);
+      await button('Test connection').click();
+      await p
+        .locator('#notice')
+        .filter({ hasText: /Connected to NZBGet/ })
+        .waitFor();
+      console.log('NZBGet connection from browser OK');
+      const key = await require('./weaver.cjs')(browser);
+      await p.getByLabel('Server URL').fill(process.env.CURATOR_WEAVER_URL);
+      await p.locator('#content').getByLabel('Username').fill('');
+      await p.getByLabel('Password or Weaver API key').fill(key);
+      await button('Test connection').click();
+      await p
+        .locator('#notice')
+        .filter({ hasText: /Connected to Weaver/ })
+        .waitFor();
+      console.log('Weaver connection from browser OK');
+      await p.getByLabel('Client name').fill('Weaver trial');
+      await p.getByLabel('Client folder').fill('/downloads');
+      await p.getByLabel('Curator folder').fill(process.env.CURATOR_TEST_COMPLETED);
+      await p.getByLabel('Priority (1–50)').fill('7');
+      await p.locator('#content').getByLabel('TV', { exact: true }).fill('trial-series');
+      await p.getByRole('combobox', { name: 'Import method' }).selectOption('copy');
+      await button('Test and add').click();
+      const saved = p
+        .locator('details')
+        .filter({ has: p.locator('summary').filter({ hasText: 'Weaver trial' }) })
+        .first();
+      await saved.locator('summary').first().click();
+      assert.equal(await saved.getByLabel('Priority (1–50)').inputValue(), '7');
+      assert.equal(await saved.getByLabel('TV', { exact: true }).inputValue(), 'trial-series');
+      assert.equal(await saved.getByLabel('Curator folder').inputValue(), process.env.CURATOR_TEST_COMPLETED);
+      assert.equal(await saved.getByLabel('Client folder').inputValue(), '/downloads');
+      assert.equal(await saved.getByLabel('Password or Weaver API key').inputValue(), '');
+      assert.equal(await saved.getByRole('combobox', { name: 'Import method' }).inputValue(), 'copy');
+      const response = await p.request.get('http://127.0.0.1:5598/api/v1/clients');
+      assert(response.ok() && !(await response.text()).includes(key));
+      await button('Test saved connection').click();
+      await p
+        .locator('#notice')
+        .filter({ hasText: /^Connected to Weaver/ })
+        .waitFor();
+      console.log('Saved Weaver mapping, category, credential isolation, import and priority OK');
+    }
+    await require('./contracts.cjs')(p);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(violations, [], JSON.stringify(violations));
+    console.log('API key create, read and revoke OK');
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

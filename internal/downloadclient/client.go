@@ -1,7 +1,7 @@
-// Package downloadclient hands releases to SABnzbd and qBittorrent and reports
-// how they are doing (DESIGN.md "Download clients").
+// Package downloadclient hands releases to SABnzbd, NZBGet, Weaver and
+// qBittorrent and reports how they are doing (DESIGN.md "Download clients").
 //
-// The two programs sit behind api. Store keeps the user's clients and how they
+// The programs sit behind api. Store keeps the user's clients and how they
 // failed. Service picks the client for a release and puts the two together.
 //
 // What a client answers is untrusted: paths it reports are translated by
@@ -33,6 +33,7 @@ type Kind string
 
 const (
 	SABnzbd     Kind = "sabnzbd"
+	NZBGet      Kind = "nzbget" // and Weaver, which has the same API
 	QBittorrent Kind = "qbittorrent"
 )
 
@@ -41,6 +42,8 @@ func (k Kind) Name() string {
 	switch k {
 	case SABnzbd:
 		return "SABnzbd"
+	case NZBGet:
+		return "NZBGet or Weaver"
 	case QBittorrent:
 		return "qBittorrent"
 	}
@@ -50,7 +53,7 @@ func (k Kind) Name() string {
 // Protocol is what the program downloads; "" for an unknown one.
 func (k Kind) Protocol() profile.Protocol {
 	switch k {
-	case SABnzbd:
+	case SABnzbd, NZBGet:
 		return profile.Usenet
 	case QBittorrent:
 		return profile.Torrent
@@ -76,9 +79,10 @@ const (
 type Item struct {
 	ID, Name   string
 	State      State
-	Reason     string // why it's paused, failed or blocked
+	Reason     string // why it's paused, failed or blocked, or what is being done
 	Size, Left int64
 	Path       string // as the client sees it, a file or folder; "" is unknown
+	Shared     bool   // another of the client's downloads has files in Path
 	Ratio      float64
 	Seeded     time.Duration
 }
@@ -124,7 +128,7 @@ type Connection struct {
 	Kind     Kind
 	Name     string // for messages
 	URL      string // the program's address, with its URL base if it has one
-	Username string // qBittorrent; "" when it needs no sign-in
+	Username string // qBittorrent and NZBGet; "" when it needs none
 	Password string // or the API key
 }
 
@@ -159,6 +163,8 @@ func connect(c Connection, userAgent string) (api, error) {
 	switch c.Kind {
 	case SABnzbd:
 		return &sabnzbd{w}, nil
+	case NZBGet:
+		return newNzbget(w), nil
 	case QBittorrent:
 		return newQbittorrent(w), nil
 	}
@@ -184,6 +190,7 @@ type wire struct {
 	Connection
 	base, userAgent string
 	http            *http.Client
+	basic           bool // send the username and password with every call
 }
 
 func (w *wire) fail(k ErrorKind, format string, args ...any) *Error {
@@ -210,6 +217,9 @@ func (w *wire) send(ctx context.Context, path, contentType string, body io.Reade
 	}
 	if w.userAgent != "" {
 		r.Header.Set("User-Agent", w.userAgent)
+	}
+	if w.basic {
+		r.SetBasicAuth(w.Username, w.Password)
 	}
 	resp, err := w.http.Do(r)
 	if err != nil {

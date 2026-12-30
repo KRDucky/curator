@@ -713,12 +713,13 @@ func TestDeleteUsenetFiles(t *testing.T) {
 		path  string
 		left  []string
 	}{
-		"job folder":     {[]string{r + "/a.mkv", r + "/b.nfo"}, r, nil},
-		"one file":       {[]string{r + "/a.mkv"}, r + "/a.mkv", nil},
-		"one file, deep": {[]string{r + "/" + r + "/a.mkv"}, r + "/" + r + "/a.mkv", nil},
-		"second try":     {[]string{r + ".1/a.mkv", r + "/old.mkv"}, r + ".1/a.mkv", []string{r + "/old.mkv"}},
-		"no job folder":  {[]string{"a.mkv"}, "a.mkv", nil},
-		"shared folder":  {[]string{"a.mkv"}, "", []string{"a.mkv"}},
+		"job folder":          {[]string{r + "/a.mkv", r + "/b.nfo"}, r, nil},
+		"one file":            {[]string{r + "/a.mkv"}, r + "/a.mkv", nil},
+		"one file, deep":      {[]string{r + "/" + r + "/a.mkv"}, r + "/" + r + "/a.mkv", nil},
+		"second try":          {[]string{r + ".1/a.mkv", r + "/old.mkv"}, r + ".1/a.mkv", []string{r + "/old.mkv"}},
+		"Weaver's second try": {[]string{r + ".#10009/a.mkv", r + "/old.mkv"}, r + ".#10009/a.mkv", []string{r + "/old.mkv"}},
+		"no job folder":       {[]string{"a.mkv"}, "a.mkv", nil},
+		"shared folder":       {[]string{"a.mkv"}, "", []string{"a.mkv"}},
 		// A folder further up may have a job's name by chance.
 		"others around the file": {[]string{r + "/movies/a.mkv", r + "/movies/Else/b.mkv"}, r + "/movies/a.mkv", []string{r + "/movies/Else/b.mkv"}},
 		"others around":          {[]string{r + "/movies/a.mkv", r + "/movies/Else/b.mkv"}, r + "/movies", []string{r + "/movies/a.mkv", r + "/movies/Else/b.mkv"}},
@@ -751,6 +752,24 @@ func TestDeleteUsenetFiles(t *testing.T) {
 				t.Errorf("empty folders are left: %v", es)
 			}
 		})
+	}
+}
+
+// NZBGet puts jobs with one name into one folder.
+func TestUsenetFolderOfTwoJobs(t *testing.T) {
+	r := rel("S01E02", "WEB-DL")
+	s := newShelf(t)
+	d := s.grab(s.show, r, s.ep(2), r+".mkv")
+	write(t, d.Path, "sample.nfo")
+	s.client.items[r] = downloadclient.Item{ID: r, Name: r, State: downloadclient.Completed, Path: d.Path, Shared: true}
+	s.must(s.bring(s.ctx, d.ID))
+	s.is(d.ID, search.Imported, "")
+	s.removed()
+	if _, err := os.Stat(filepath.Join(d.Path, "sample.nfo")); err != nil {
+		t.Error("deleted what may be another job's:", err)
+	}
+	if note := s.get(d.ID).Note; !strings.Contains(note, "another download") {
+		t.Errorf("note %q", note)
 	}
 }
 

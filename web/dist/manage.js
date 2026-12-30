@@ -133,9 +133,10 @@ function airingDate(value) {
   return {day,clock};
 }
 
-function titleActions(panel,title,path) {
+function titleActions(panel,title,path,presentation) {
   const group = element('div',null,'bar');
   const episodes = element('section');
+  if (features['manual-import']) group.append(action('Manual import',()=>manualImport(title)));
   group.append(action('Rescan files',async () => {
     await api(path,{action:'rescan'});
     $('notice').textContent = 'Rescan queued. Open Adopt folder for progress.';
@@ -143,11 +144,15 @@ function titleActions(panel,title,path) {
   if (title.Kind === 'series') group.append(action('Episodes',async button => {
     if (episodes.children.length) { episodes.replaceChildren(); button.textContent = 'Episodes'; return; }
     const data = await api(path + '/episodes');
+    const extras = new Map(((await presentation)?.Seasons || []).map(s=>[s.Number,s]));
     const seasons = new Map();
     for (const ep of data.episodes || []) {
       if (!seasons.has(ep.Season)) {
         const section = element('details');
         section.append(element('summary',ep.Season ? 'Season ' + ep.Season : 'Specials'));
+        const season = extras.get(ep.Season);
+        if (season?.Artwork?.length) section.append(artwork(season.Artwork.map(a=>a.URL),'season-art'));
+        if (season?.Overview) section.append(element('p',season.Overview));
         seasons.set(ep.Season,section);
         episodes.append(section);
       }
@@ -168,6 +173,7 @@ function titleActions(panel,title,path) {
         toggle.textContent = ep.Tracked ? 'Stop tracking' : 'Track';
       }));
       if (!data.linked?.[ep.ID]) line.append(action("Find release",() => releaseSearch(title,{episodes:[ep.ID],description:"S"+ep.Season+"E"+ep.Number})));
+      episodeExtras(extras.get(ep.Season),ep,line);
       seasons.get(ep.Season).append(line);
     }
     if (!seasons.size) episodes.append(element('p','No episodes recorded.'));

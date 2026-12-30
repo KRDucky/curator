@@ -169,7 +169,7 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 	route("POST /api/v1/prowlarr", false, a.pairProwlarr)
 	for _, name := range []string{"sonarr", "radarr"} {
 		for _, method := range []string{"GET", "POST", "PUT", "DELETE"} {
-			mux.HandleFunc(method+" /"+name+"/api/v3/", a.prowlarr)
+			mux.HandleFunc(method+" /"+name+"/api/v3/", a.compatible)
 		}
 	}
 	route("GET /api/v1/clients", false, a.clients)
@@ -179,6 +179,10 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 	route("GET /api/v1/preferences", false, a.preferences)
 	route("GET /api/v1/library-preferences", false, a.libraryPreferences)
 	route("POST /api/v1/library-preferences", false, a.libraryPreferences)
+	route("GET /api/v1/access", false, a.access)
+	route("GET /api/v1/connections", false, a.connections)
+	route("POST /api/v1/connections", false, a.connections)
+	route("POST /api/v1/access", false, a.access)
 	route("POST /api/v1/preferences", false, a.preferences)
 	route("GET /api/v1/indexers", false, a.indexers)
 	route("POST /api/v1/indexers", false, a.indexers)
@@ -194,6 +198,9 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 	route("GET /api/v1/manage", false, a.manage)
 	route("POST /api/v1/manage", false, a.manage)
 	route("GET /api/v1/titles/{id}/episodes", false, a.episodeList)
+	route("GET /api/v1/titles/{id}/presentation", false, a.presentation)
+	route("POST /api/v1/titles/{id}/source", false, a.sourceChoice)
+	route("POST /api/v1/titles/{id}/presentation", false, a.presentation)
 	route("GET /api/v1/titles/{id}/decisions", false, a.decisionLog)
 	route("POST /api/v1/selection", false, a.selection)
 	route("GET /api/v1/searches", false, a.searches)

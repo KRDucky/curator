@@ -35,7 +35,7 @@ func (s Source) ClientDrafts(ctx context.Context, key string) ([]ClientDraft, er
 	var drafts []ClientDraft
 	for _, c := range clients {
 		kind := strings.ToLower(c.Implementation)
-		if kind != "sabnzbd" && kind != "qbittorrent" {
+		if kind != "sabnzbd" && kind != "nzbget" && kind != "qbittorrent" {
 			continue
 		}
 		fields := map[string]json.RawMessage{}
@@ -77,7 +77,7 @@ func (s Source) ClientDrafts(ctx context.Context, key string) ([]ClientDraft, er
 		}
 		u := url.URL{Scheme: scheme, Host: net.JoinHostPort(host, strconv.Itoa(port)), Path: base}
 		d := ClientDraft{Kind: kind, Name: c.Name, Enabled: c.Enable, URL: u.String(), Library: "tv", Category: str("tvCategory")}
-		if kind == "qbittorrent" {
+		if kind != "sabnzbd" {
 			d.Username = str("username")
 		}
 		if s.App == "radarr" {

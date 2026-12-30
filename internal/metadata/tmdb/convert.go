@@ -319,3 +319,30 @@ func clean(s string, max int) string {
 	}
 	return string(r)
 }
+
+type credits struct {
+	Cast []struct{ Name, Character string }
+	Crew []struct{ Name, Job string }
+}
+
+func (c credits) apply(t *metadata.Title, rating float64) {
+	if rating > 0 && rating <= 10 {
+		t.Rating = rating
+	}
+	for _, v := range c.Cast {
+		if strings.TrimSpace(v.Name) != "" {
+			t.Cast = append(t.Cast, metadata.Credit{Name: v.Name, Role: v.Character})
+		}
+		if len(t.Cast) == maxNames {
+			break
+		}
+	}
+	for _, v := range c.Crew {
+		if strings.TrimSpace(v.Name) != "" {
+			t.Crew = append(t.Crew, metadata.Credit{Name: v.Name, Role: v.Job})
+		}
+		if len(t.Crew) == maxNames {
+			break
+		}
+	}
+}
