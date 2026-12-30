@@ -109,6 +109,14 @@ if (out) fs.mkdirSync(out, { recursive: true });
     assert.match(await p.getByLabel('Spoken language').locator('option:checked').innerText(), /ja.*jpn/);
     await button('Preview profile').click();
     await p.getByText(/Best first · webdl-1080p/).waitFor();
+    await p.route('**/profiles?*', route => route.fulfill({status:409, json:{
+      error:'Preview again.', conflicts:[{text:'Guide changed during save.'}]
+    }}), {times:1});
+    await button('Create profile').click();
+    await p.getByText('Guide changed during save.').waitFor();
+    assert.equal(await button('Create profile').count(),0);
+    await button('Back').click();
+    await button('Preview profile').click();
     await button('Create profile').click();
     await p.getByText('Profile saved.').waitFor();
     await button('Save profile').waitFor();

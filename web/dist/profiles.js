@@ -323,6 +323,10 @@ function profileWizard(host, data, path, libraryID, existing, cancel, saved) {
             : {action:'create',name:preview.name,settings:s});
           if (result.conflicts?.length) {preview = result; review(); return;}
           await saved(result.id);
+        } catch (error) {
+          if (error.status !== 409) throw error;
+          preview = {conflicts:error.conflicts?.length ? error.conflicts : [{text:error.message}]};
+          if (host.isConnected) review();
         } finally { buttons.forEach(b => b.disabled = false); }
       }));
     }
