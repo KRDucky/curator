@@ -1,0 +1,147 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+
+	"github.com/KRDucky/curator/internal/connections"
+	"github.com/KRDucky/curator/internal/library"
+	"github.com/KRDucky/curator/internal/metadata"
+	"github.com/google/uuid"
+)
+
+func (a *Application) presentation(w http.ResponseWriter, r *http.Request) error {
+	t, ok, err := a.title(w, r)
+	if !ok {
+		return err
+	}
+	ctx := r.Context()
+	p, err := metadata.NewStore(a.db).Presentation(ctx, t.ItemID, t.Source(), t.Ordering, t.Library)
+	if err != nil {
+		return err
+	}
+	if r.Method == "POST" {
+		var in struct{ Kind, URL string }
+		if !input(w, r, &in) {
+			return nil
+		}
+		valid := in.URL == ""
+		for _, src := range p.Sources {
+			for _, art := range src.Artwork {
+				if string(art.Type) == in.Kind && art.URL == in.URL {
+					valid = true
+				}
+			}
+		}
+		if !valid || (in.Kind != "poster" && in.Kind != "background" && in.Kind != "logo") {
+			problem(w, 422, "Choose artwork from a linked source.")
+			return nil
+		}
+		if err := a.lib.Store().SelectArt(ctx, t, in.Kind, in.URL); err != nil {
+			return err
+		}
+	}
+	data, err := a.lib.Store().Display(ctx, t, p)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, 200, data)
+	return nil
+}
+
+// Episode order identifiers are scoped to the metadata provider.
+func sourceOrdering(t library.Title, to metadata.ID) string {
+	// TMDB episode groups are also specific to an individual series.
+	if t.SourceProvider == to.Provider && (to.Provider != metadata.TMDB || t.SourceID == to.Value) {
+		return t.Ordering
+	}
+	return ""
+}
+
+func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error {
+	t, ok, err := a.title(w, r)
+	if !ok {
+		return err
+	}
+	ctx := r.Context()
+	var in struct {
+		Action, Token string
+		To            metadata.ID
+	}
+	if !input(w, r, &in) {
+		return nil
+	}
+	ordering := sourceOrdering(t, in.To)
+	var result any
+	switch in.Action {
+	case "check":
+		checker, ok := a.Meta.(interface {
+			CheckLinked(context.Context, uuid.UUID, metadata.Library, metadata.ID) ([]string, error)
+		})
+		if !ok {
+			problem(w, 503, "Provider checks unavailable.")
+			return nil
+		}
+		notes, err := checker.CheckLinked(ctx, t.ItemID, t.Library, t.Source())
+		if err != nil {
+			return err
+		}
+		result = map[string]any{"notes": notes}
+	case "preview":
+		result, err = a.lib.PreviewSource(ctx, t.ID, in.To, ordering)
+	case "change":
+		if in.Token == "" {
+			problem(w, 400, "Preview the change first.")
+			return nil
+		}
+		err = a.lib.ChangeSource(ctx, library.SourceChange{Title: t.ID, To: in.To, Ordering: ordering, Token: in.Token})
+		if err == nil {
+			updated, e := a.lib.Store().Title(ctx, t.ID)
+			if e != nil {
+				slog.Error("source changed but reload failed", "title", t.ID, "error", e)
+				writeJSON(w, 200, map[string]any{"ID": t.ID, "NotificationWarning": "Source changed. Reload the title and refresh the media server manually."})
+				return nil
+			}
+			result = updated
+			if updated.Path != t.Path && a.Keys != nil {
+				s := connections.Store{DB: a.db, Keys: a.Keys}
+				if e = s.Renamed(ctx, t, updated); e != nil {
+					slog.Error("rename refresh could not be queued", "title", updated.ID, "error", e)
+					result = struct {
+						library.Title
+						NotificationWarning string
+					}{updated, "The folder changed but notifications could not be queued. Check the connection and refresh the media server."}
+				}
+			}
+		}
+	default:
+		problem(w, 400, "Choose a metadata action.")
+		return nil
+	}
+	if reportSourceRecovery(w, t, err) {
+		return nil
+	}
+	if refusal, ok := library.IsRefused(err); ok {
+		problem(w, 422, refusal.Reason)
+		return nil
+	}
+	if err != nil {
+		slog.Error("source change failed", "title", t.ID, "error", err)
+		problem(w, 422, "Unable to change metadata. Check provider access, episode order and folder permissions.")
+		return nil
+	}
+	writeJSON(w, 200, result)
+	return nil
+}
+
+func reportSourceRecovery(w http.ResponseWriter, t library.Title, err error) bool {
+	var recovery *library.SourceRecovery
+	if !errors.As(err, &recovery) {
+		return false
+	}
+	slog.Error("source folder needs recovery", "title", t.ID, "error", recovery.Cause)
+	problem(w, 409, recovery.Guidance)
+	return true
+}

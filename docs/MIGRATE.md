@@ -113,6 +113,6 @@ Replacing a key requires updating both applications. Revoking it stops incoming 
 
 ## Reuse download client settings
 
-In **Download clients**, open **Copy client settings from Sonarr or Radarr**. Enter the manager address and API key and choose **Find clients**. For SABnzbd or qBittorrent, choose **Fill new client**. Verify the proposed server URL before entering a password or API key. Curator copies the name, address, qBittorrent username and the source TV or movie category into an editable form. It discards the source credentials and leaves the client password or API key blank.
+In **Download clients**, open **Copy client settings from Sonarr or Radarr**. Enter the manager address and API key and choose **Find clients**. For SABnzbd, NZBGet or qBittorrent, choose **Fill new client**. Verify the proposed server URL before entering a password or API key. Curator copies the name, address, qBittorrent username and the source TV or movie category into an editable form. It discards the source credentials and leaves the client password or API key blank.
 
 Check all four categories, path mappings and import settings before **Test and add**. If the other manager uses the same client, edit the saved categories instead of adding the same server twice. Pause the old managers before Curator starts using their categories.

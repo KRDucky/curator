@@ -200,13 +200,19 @@ Three ways in, usable together; every indexer, however it arrived, can be limite
 - Two copies are one tracker when they come from different places, use the same protocol and have the same site, or the same name when a site isn't known. Two feeds you added by hand are never taken for copies.
 
 ## Download clients
-- Usenet: SABnzbd, NZBGet. Torrent: qBittorrent, ruTorrent/rTorrent, Deluge, Transmission. Debrid: Real-Debrid, AllDebrid, Premiumize, TorBox, plus rdt-client/Decypharr as qBittorrent stand-ins. XDCC: built in.
+- Usenet: SABnzbd, NZBGet (18 or newer), Weaver. Torrent: qBittorrent, ruTorrent/rTorrent, Deluge, Transmission. Debrid: Real-Debrid, AllDebrid, Premiumize, TorBox, plus rdt-client/Decypharr as qBittorrent stand-ins. XDCC: built in.
 - All clients: categories per library, priority, tags, remote path mappings.
-- A release goes to the first client of its protocol that is up, in priority order. Before sending, Curator checks that the client answers and has the library's category. Once a release was sent, no other client gets it, whatever the answer, so nothing is downloaded twice.
-- Curator creates missing categories in qBittorrent. SABnzbd puts an unknown category under its default without a word, so there Curator refuses and says which one to add.
+- A release goes to the first client of its protocol that is up, in priority order. Before sending, Curator checks that the client answers and has the library's category. Once a release was sent, no other client gets it, whatever the answer, so nothing is downloaded twice. One release goes to one client in one step at a time, also with two titles or two Curators asking at once.
+- Curator creates missing categories in qBittorrent. SABnzbd puts an unknown category under its default without a word, so there Curator refuses and says which one to add. NZBGet and Weaver make a folder for one they don't know.
+- **NZBGet and Weaver are one kind of client**, because Weaver answers NZBGet's API. Where they differ, Curator goes by the version it reports:
+  - Both count their jobs, and a new installation starts over. So Curator sends each NZB with a mark made from its content, and only takes a job for its own if the number and the mark fit.
+  - Before sending, and after a lost answer, it looks for that mark. So an NZB that is there already isn't sent twice, also after a restart. One that failed is.
+  - It never uses `HistoryDelete`: with it, Weaver deletes the files of a finished download and NZBGet doesn't. `HistoryFinalDelete` keeps them in both. For an unsuccessful download both delete what is left, so Curator refuses if you want to keep the files.
+  - NZBGet puts jobs with one name into one folder. Then Curator leaves the files, and says so.
 - A torrent the user added is never taken over: one that qBittorrent already has outside Curator's category is refused with the reason.
 - Curator decides when seeding ends. Except with **Copy**, it turns off qBittorrent's own limits for its torrents, because a "remove torrent and files" rule would delete them before the import. New clients start with ratio 1 or 72 hours, whichever comes first.
 - Failures wait 1, 5, 15, then 30 minutes; a refused sign-in waits an hour, because qBittorrent blocks an address after five. A paused client gets nothing new, but its downloads are still followed.
+- A client's URL may be `http://`, as is usual on a home network. Then its password or API key crosses that network readable, with every client. Use `https://` if others are on it.
 - Passwords and API keys are kept encrypted and never put in a URL. Moving a client to another server asks for its password again. Redirects aren't followed.
 - **Every client needs a path mapping for its download folder**, even if Curator sees that folder at the same path. Curator imports from and deletes in mapped folders only, whatever path a client reports. The longest mapping that holds the path applies.
 - **Default import method: move.** Torrents: **move after seeding** (ratio/time goal), while seeding the episode counts as downloaded so nothing else is grabbed. Options: hardlink now + clean up after seeding; stop and move now; copy.
@@ -219,7 +225,7 @@ Three ways in, usable together; every indexer, however it arrived, can be limite
 - What an import will do is stored before anything on disk changes, so one that was interrupted is finished afterwards. Nothing is ever overwritten.
 - **A replaced file moves to `.curator-recycle` in its root folder**, under the date. Nothing there is deleted automatically.
 - Hardlinks need one filesystem and one mount. If a link can't be made, the torrent moves after seeding instead, and says so.
-- Curator has a client delete files only when each video is recorded and on disk, nothing was left out, no other download needs them, and the client still has them where they were. SABnzbd doesn't delete the files of finished jobs, so Curator deletes what it reports itself: one file, or a folder with the job's name. Any other folder may be shared, and stays.
+- Curator has a client delete files only when each video is recorded and on disk, nothing was left out, no other download needs them, and the client still has them where they were. SABnzbd, NZBGet and Weaver don't delete the files of finished jobs, so Curator deletes what they report itself: one file, or a folder with the job's name. Any other folder may be shared, and stays.
 - A download folder must be outside every library folder. Curator doesn't follow links in it.
 
 ## Search and RSS
