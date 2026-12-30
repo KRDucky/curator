@@ -740,7 +740,7 @@ func TestRenameResumed(t *testing.T) {
 }
 
 // Names that only get other capitals. On most filesystems that's a rename like
-// any other; where case is ignored, a file is in its own way. BETA-4-HANDOFF.md
+// any other; where case is ignored, a file is in its own way. docs/BETA-5-HANDOFF.md
 // says how to run this on such a filesystem.
 func TestRenameOnlyCapitals(t *testing.T) {
 	h := newHouse(t)

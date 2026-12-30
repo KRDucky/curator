@@ -134,6 +134,7 @@ ffprobe says what a file really is; its name only says what someone claimed.
     - Files a download client is still seeding from there wait until seeding ends. If the folders can't be changed (read-only, no permission), the show is still adopted where it is, with the reason.
   - If the new name belongs to another title, or the folder holds more than one title, nothing is renamed and the reason is shown. A name that differs only in capitals is still a rename on file systems that ignore case.
   - An interrupted rename is finished or undone at the next start, from what the job recorded in the database, so disk and database never stay out of step. Undo restores the old names.
+  - **Nothing is renamed without a preview.** Saving formats changes no file. A rename does exactly what the preview showed: a title whose folder has changed since is skipped, and if one of a title's names can't be given, that title gets all its old names back.
 - Duplicate check by episode identity + quality/score, not filename.
 - Release parsing must be backed by a large test corpus of real release names.
 - **Parser origin** (Ian, 2026-12-16): ported from Sonarr and Radarr (GPL-3.0, credited in `NOTICE`), then improved where they misparse. The goal is the correct parse, not bug-for-bug parity: every deliberate difference is a corpus case recording what upstream returns and why Curator differs (`testdata/parser/README.md`).
