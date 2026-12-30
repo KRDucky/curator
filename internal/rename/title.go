@@ -262,7 +262,7 @@ func (s *Service) names(ctx context.Context, t decision.Title, name naming.Title
 		}
 		want[was] = was
 		if naming.NeedsMedia(set.File, name.Movie) && f.Probed() == nil {
-			problems[was] = "Curator hasn't read what is in this file yet, and the name says so"
+			problems[was] = unread
 			if f.ProbeError != "" {
 				problems[was] = "Curator can't read what is in this file: " + f.ProbeError
 			}
@@ -358,3 +358,6 @@ func SeasonFolder(ctx context.Context, d *db.DB, decisions *decision.Service, t 
 	}
 	return set.season(titleOf(known), season)
 }
+
+// unread is the problem of a file that only waits for Curator to read it.
+const unread = "Curator hasn't read what is in this file yet, and the name says so"

@@ -34,11 +34,13 @@ Different from the agreed contract: no `matchedBy` (Curator doesn't record it pe
 - `internal/rename/staging_test.go`: preview, apply, keep, parts, stop, undo, changes since the preview, interruption, folders without write access. `TestStagingOverHTTP`: the endpoint with the real job runner.
 - Each rule was removed once to see a test fail (26 in the lock, 39 in the rest). All were noticed, some only after a test was added.
 - The tests of the preview and apply part were written before the code but not run before it, so they were first seen failing in that check.
+- In the built image: a movie folder mounted `:ro` was previewed, applying it was refused with 422 and changed nothing, the staged library was still there after recreating the container with write access, and apply and undo then worked, with a subtitle beside the film. The staged records were written with SQL, not by an import from a real Radarr.
 - Counts of the full suite are in the pull request.
 
 ## Limits
 
 - Not tried on Ian's library.
 - Corrections don't update the preview by themselves; it has to be made again. Until then the corrected title is skipped with that reason.
+- Right after an import most titles are `needs` with the presets that name codecs, because Curator hasn't read the files yet. The row says so, and `counts.unread` counts down. The user (or the page, when it reaches 0) has to preview again then.
 - Undo is refused once a title that went live has a download under way, which automatic searches may start soon after.
 - Only library imports stage. Root folders added by hand are live from the start.

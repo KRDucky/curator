@@ -451,3 +451,20 @@ func TestStagingLiveAlready(t *testing.T) {
 		t.Error("a live title was renamed as a staged one")
 	}
 }
+
+// Right after an import most files haven't been read. That takes Curator time,
+// not the user, and the reason says so.
+func TestStagingWhileFilesAreRead(t *testing.T) {
+	h, _ := stagedHouse(t)
+	set := plainNames
+	set.File += " {MediaInfo VideoCodec}"
+	h.must(SaveSettings(h.ctx, h.db, metadata.LibraryTV, set))
+	r := rowOf(t, h.open(), "Dark Matter")
+	if r.State != "needs" || r.Problem != "Curator is still reading 1 file; preview again when that's done" {
+		t.Errorf("%+v", r)
+	}
+	h.exec("UPDATE media_files SET probe_needed = false")
+	if r = rowOf(t, h.open(), "Dark Matter"); r.State != "needs" || !strings.Contains(r.Problem, "can't get the new name") {
+		t.Errorf("a file that can't be read: %+v", r)
+	}
+}

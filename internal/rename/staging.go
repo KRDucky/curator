@@ -149,12 +149,14 @@ func needs(ctx context.Context, tx bun.Tx, preview uuid.UUID) error {
 	_, err := tx.ExecContext(ctx, `UPDATE rename_titles AS t SET needs = CASE
 			WHEN t.problem <> '' THEN t.problem
 			WHEN x.files > 0 THEN x.files || CASE WHEN x.files = 1 THEN ' file is' ELSE ' files are' END || ' not matched yet'
+			WHEN x.unread > 0 AND x.unread = x.names THEN 'Curator is still reading ' || x.unread || CASE WHEN x.unread = 1 THEN ' file' ELSE ' files' END || '; preview again when that''s done'
 			WHEN x.names > 0 THEN x.names || CASE WHEN x.names = 1 THEN ' file' ELSE ' files' END || ' can''t get the new name'
 			ELSE '' END
 		FROM (SELECT r.id, (SELECT count(*) FROM unmatched u WHERE u.kind = 'file' AND (u.title_id = r.title_id OR starts_with(u.path, r.folder || '/'))) AS files,
-				(SELECT count(*) FROM rename_moves m WHERE m.rename_title_id = r.id AND m.problem <> '') AS names
+				(SELECT count(*) FROM rename_moves m WHERE m.rename_title_id = r.id AND m.problem <> '') AS names,
+				(SELECT count(*) FROM rename_moves m JOIN media_files f ON f.path = r.folder || '/' || m.was WHERE m.rename_title_id = r.id AND m.problem = ?1 AND f.probe_needed) AS unread
 			FROM rename_titles r WHERE r.rename_id = ?0) x
-		WHERE x.id = t.id`, preview)
+		WHERE x.id = t.id`, preview, unread)
 	return err
 }
 
