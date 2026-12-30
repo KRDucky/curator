@@ -23,6 +23,8 @@ module.exports = async function pendingContracts(p) {
   assert.match(probeChecks[2], /Damaged.*when the file changes/);
   assert.match(probeChecks[3], /Busy.*automatically/);
   assert(!probeChecks[1].includes('hevc'));
+  assert.match(probeChecks[1], /Media details pending/);
+  assert.match(await p.evaluate(() => mediaFileRow({ Path: '/movie.mkv', Size: 1, ProbeNeeded: true }).textContent), /probing unavailable/);
   await p.route('**/api/v1/features', (r) => r.fulfill({ json: { naming: true, 'manual-import': true } }));
   let applied, scans = 0, impacts = 0;
   await p.route('**/api/v1/manual-import*', (r) => {

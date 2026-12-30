@@ -108,19 +108,19 @@ func (s Store) Deliver(ctx context.Context, e Event, test bool) error {
 	if !test && e.Change == "Removed" && d.media() {
 		// A delayed job may outlive another rename or import at this path.
 		var reused bool
-		if err := s.DB.SQL.QueryRowContext(ctx, "SELECT EXISTS(SELECT FROM titles WHERE path=$1)", e.Path).Scan(&reused); err != nil {
-			return err
-		}
-		if reused {
+		if checkErr := s.DB.SQL.QueryRowContext(ctx, "SELECT EXISTS(SELECT FROM titles WHERE path=$1)", e.Path).Scan(&reused); checkErr != nil {
+			err = errors.New("cannot verify whether another title uses the old folder")
+		} else if reused {
 			return nil
-		}
-		if _, err := os.Lstat(e.Path); err == nil {
+		} else if _, checkErr := os.Lstat(e.Path); checkErr == nil {
 			return nil
-		} else if !errors.Is(err, os.ErrNotExist) {
-			return errors.New("cannot verify the old folder is absent")
+		} else if !errors.Is(checkErr, os.ErrNotExist) {
+			err = errors.New("cannot verify the old folder is absent")
 		}
 	}
-	err = d.send(ctx, e, test)
+	if err == nil {
+		err = d.send(ctx, e, test)
+	}
 	status := "Connected"
 	if err != nil {
 		status = err.Error()

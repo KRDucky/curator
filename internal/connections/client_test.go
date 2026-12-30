@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/KRDucky/curator/internal/db/dbtest"
@@ -383,7 +384,8 @@ func TestDelayedRemovalSkipsReusedFolder(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := Store{DB: d, Keys: keys}
-	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("sent stale removal") }))
+	var sent atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { sent.Add(1) }))
 	defer server.Close()
 	root := t.TempDir()
 	if err = os.Mkdir(root+"/Old", 0700); err != nil {
@@ -395,5 +397,22 @@ func TestDelayedRemovalSkipsReusedFolder(t *testing.T) {
 	}
 	if err = s.Deliver(ctx, Event{Connection: id, Change: "Removed", Path: root + "/Old"}, false); err != nil {
 		t.Fatal(err)
+	}
+
+	if sent.Load() != 0 {
+		t.Fatal("sent stale removal")
+	}
+	if err = s.Deliver(ctx, Event{Connection: id, Change: "Removed", Path: root + "/Absent"}, false); err != nil || sent.Load() != 1 {
+		t.Fatal("missing targeted refresh", err)
+	}
+	if err = os.WriteFile(root+"/Block", nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Deliver(ctx, Event{Connection: id, Change: "Removed", Path: root + "/Block/Child"}, false); err == nil || sent.Load() != 1 {
+		t.Fatal("could not verify absence", err)
+	}
+	rows, err := s.List(ctx)
+	if err != nil || len(rows) != 1 || !strings.Contains(rows[0].Health, "cannot verify") {
+		t.Fatal(rows, err)
 	}
 }
