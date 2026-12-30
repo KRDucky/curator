@@ -36,14 +36,20 @@ async function start() {
     $('status').textContent = '';
     if (state.username) {
       $('login').hidden = true;
+      let degraded = false;
       try {
-        await loadDisplay();
-      } finally {
-        $('account').hidden = $('library').hidden = false;
+        degraded = await loadDisplay();
+      } catch {
+        display = {};
+        features = {};
+        library = '';
+        degraded = true;
       }
+      $('account').hidden = $('library').hidden = false;
       $('username').textContent = state.username;
       document.title = 'Library · Curator';
       await load();
+      if (degraded && $('error').hidden) error('Some settings are unavailable. Reload to retry.');
       watchImport();
     } else {
       setup = state.setup;

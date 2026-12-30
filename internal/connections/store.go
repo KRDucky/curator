@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"os"
 	"time"
 
 	"github.com/KRDucky/curator/internal/db"
@@ -103,6 +104,21 @@ func (s Store) Deliver(ctx context.Context, e Event, test bool) error {
 	}
 	if !test && !d.Enabled {
 		return nil
+	}
+	if !test && e.Change == "Removed" && d.media() {
+		// A delayed job may outlive another rename or import at this path.
+		var reused bool
+		if err := s.DB.SQL.QueryRowContext(ctx, "SELECT EXISTS(SELECT FROM titles WHERE path=$1)", e.Path).Scan(&reused); err != nil {
+			return err
+		}
+		if reused {
+			return nil
+		}
+		if _, err := os.Lstat(e.Path); err == nil {
+			return nil
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return errors.New("cannot verify the old folder is absent")
+		}
 	}
 	err = d.send(ctx, e, test)
 	status := "Connected"

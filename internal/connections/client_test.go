@@ -374,3 +374,26 @@ func TestRenameTargetsOldAndNewAndNotifiesOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestDelayedRemovalSkipsReusedFolder(t *testing.T) {
+	d := dbtest.Migrated(t)
+	ctx := t.Context()
+	keys, err := secrets.New(d.Bun, make([]byte, 32), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := Store{DB: d, Keys: keys}
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("sent stale removal") }))
+	defer server.Close()
+	root := t.TempDir()
+	if err = os.Mkdir(root+"/Old", 0700); err != nil {
+		t.Fatal(err)
+	}
+	id, err := s.Add(ctx, Destination{Name: "Test", Kind: "jellyfin", URL: server.URL, Credential: "test", Local: root, Remote: "/media", Library: "tv", Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.Deliver(ctx, Event{Connection: id, Change: "Removed", Path: root + "/Old"}, false); err != nil {
+		t.Fatal(err)
+	}
+}
