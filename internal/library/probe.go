@@ -32,8 +32,13 @@ func (f MediaFile) Probed() *probe.Info {
 }
 
 // probeFiles reads files that haven't been read as they are now, the newest
-// first, until there are none or the time is over.
+// first, until there are none or the time is over. A slow file can make a run
+// outlast the time to the next, which then leaves the work to it.
 func (s *Service) probeFiles(ctx context.Context, most time.Duration) error {
+	if !s.probing.TryLock() {
+		return nil
+	}
+	defer s.probing.Unlock()
 	conf, err := s.store.Confiner(ctx)
 	if err != nil {
 		return err

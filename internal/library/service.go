@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -33,6 +34,8 @@ type Service struct {
 	now    func() time.Time
 	log    *slog.Logger
 	prober Prober
+
+	probing sync.Mutex // held while files are read
 }
 
 // ServiceConfig builds a Service.

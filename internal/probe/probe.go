@@ -239,13 +239,18 @@ type stream struct {
 	SideData      []sideData `json:"side_data_list"`
 }
 
+// tag finds a tag in any capitals; name itself, in lower case, comes first.
 func (s stream) tag(name string) string {
-	for k, v := range s.Tags {
-		if strings.EqualFold(k, name) {
-			return text(v)
+	found := ""
+	for k := range s.Tags {
+		if strings.EqualFold(k, name) && (found == "" || k == name || found != name && k < found) {
+			found = k
 		}
 	}
-	return ""
+	if found == "" {
+		return ""
+	}
+	return text(s.Tags[found])
 }
 
 func (s stream) language() string {

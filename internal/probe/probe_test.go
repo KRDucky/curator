@@ -24,11 +24,11 @@ func sample(t *testing.T, name string) []byte {
 // The samples are answers of the image's ffprobe about synthetic files.
 func TestReadsRealAnswers(t *testing.T) {
 	info, ask, err := read(sample(t, "av1.mkv.json"))
-	want := Info{Container: "matroska,webm", Duration: info.Duration,
+	want := Info{Container: "matroska,webm", Duration: 2023 * time.Millisecond,
 		Video:     &Video{Codec: "av1", Profile: "Main", Width: 640, Height: 360, BitDepth: 10, FrameRate: "24000/1001"},
 		Audio:     []Audio{{Codec: "opus", Channels: "5.1", Language: "jpn"}, {Codec: "aac", Profile: "LC", Channels: "2.0", Language: "eng", Title: "Commentary", Comment: true}},
 		Subtitles: []Subtitle{{Codec: "subrip", Language: "ger", Forced: true}}}
-	if err != nil || ask != -1 || !reflect.DeepEqual(info, want) || info.Duration.Round(100*time.Millisecond) != 2*time.Second {
+	if err != nil || ask != -1 || !reflect.DeepEqual(info, want) {
 		t.Errorf("%+v %+v %d %v", info, info.Video, ask, err)
 	}
 	info, ask, _ = read(sample(t, "hdr10.mkv.json"))
@@ -191,6 +191,20 @@ func TestLiveProbe(t *testing.T) {
 		var e *Error
 		if _, err := (Prober{}).File(t.Context(), filepath.Join(dir, name)); !errors.As(err, &e) || !e.Broken {
 			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// Go walks a map in a random order.
+func TestTagsThatDifferOnlyInCase(t *testing.T) {
+	for range 50 {
+		s := stream{Tags: map[string]string{"LANGUAGE": "ger", "language": "eng", "Language": "fre"}}
+		if got := s.language(); got != "eng" {
+			t.Fatal(got)
+		}
+		delete(s.Tags, "language")
+		if got := s.language(); got != "ger" {
+			t.Fatal(got)
 		}
 	}
 }

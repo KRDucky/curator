@@ -290,3 +290,31 @@ func TestProbeResultReplacesTheOneBefore(t *testing.T) {
 		t.Errorf("a damaged file has the properties of the one before: %+v", m)
 	}
 }
+
+// A slow file can outlast the time to the next run. Two runs would read the
+// same file, and a failure of one could clear what the other stored.
+func TestProbeRunsDoNotOverlap(t *testing.T) {
+	f, svc, p, file, _ := probeFixture(t)
+	reading, finish := make(chan struct{}), make(chan struct{})
+	p.do = func(string) (probe.Info, error) {
+		if len(p.seen) > 1 {
+			return probe.Info{}, &probe.Error{Reason: "too slow"}
+		}
+		close(reading)
+		<-finish
+		return probe.Info{Video: &probe.Video{Codec: "av1"}}, nil
+	}
+	done := make(chan error)
+	go func() { done <- svc.probeFiles(f.ctx, time.Minute) }()
+	<-reading
+	if err := svc.probeFiles(f.ctx, time.Minute); err != nil {
+		t.Error(err)
+	}
+	close(finish)
+	if err := <-done; err != nil {
+		t.Error(err)
+	}
+	if m := file(); m.Probed() == nil || m.ProbeError != "" || len(p.seen) != 1 {
+		t.Errorf("read %d times: %+v", len(p.seen), m)
+	}
+}

@@ -132,6 +132,9 @@ func (e *Engine) value(f File, in Input, r reading, release profile.ScoreResult)
 // probed corrects a quality's resolution by the video itself.
 func probed(q quality.Quality, p Probe) quality.Quality {
 	res := 0
+	if p.Height > p.Width { // filmed upright
+		p.Width, p.Height = p.Height, p.Width
+	}
 	switch {
 	case p.Width <= 0 || p.Height <= 0:
 		return q
