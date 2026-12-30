@@ -35,7 +35,7 @@ services:
     volumes:
       - ./config:/config
       # Your media, at the same path you will use as a root folder in Curator:
-      # - /data/media:/data/media
+      - ./media:/data/media
     depends_on:
       postgres:
         condition: service_healthy

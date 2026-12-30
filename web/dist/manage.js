@@ -155,7 +155,7 @@ function titleActions(panel,title,path) {
       line.append(element('span',ep.Number + ' · ' + (ep.Name || 'Episode')));
       if (!data.linked?.[ep.ID]) {
         const date = ep.Aired && !ep.Aired.startsWith('0001-') ? airingDate(ep.Aired).day : null;
-        line.append(element('small',(date ? displayDate(date,false,ep.Aired.endsWith('T00:00:00Z') ? '' : display.Zone) + ' · ' : '') +
+        line.append(element('small',(date ? displayDate(date,false,new Date(ep.Aired).toISOString().endsWith('T00:00:00.000Z') ? '' : display.Zone) + ' · ' : '') +
           (data.present[ep.ID] ? 'On disk' : date && date > new Date() ? 'Upcoming' : 'No file')));
       }
       if (data.linked?.[ep.ID]) line.append(element('small','Linked film'));
