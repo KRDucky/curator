@@ -12,7 +12,7 @@ import (
 	"github.com/KRDucky/curator/internal/db/dbtest"
 )
 
-type visitor struct{ peer, host, forwarded, proto string }
+type visitor struct{ peer, host, forwarded string }
 
 func TestSignInForLocalAddresses(t *testing.T) {
 	app := NewApplication(dbtest.Migrated(t), nil, nil)
