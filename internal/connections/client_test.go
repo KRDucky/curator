@@ -196,6 +196,7 @@ func TestImportWebhookUsesExactRecordedDownload(t *testing.T) {
 		"INSERT INTO titles(id,item_id,kind,library,source_provider,source_id,name,sort_name,path,root_folder_id,tracked,track_new) SELECT gen_random_uuid(),m.id,'series','tv','tvdb','123','Run','run','/tv/Run',r.id,true,false FROM metadata_items m,root_folders r",
 		"INSERT INTO episodes(id,title_id,season,number,source_id,name,tracked) SELECT gen_random_uuid(),id,2,3,'42','Arrival',true FROM titles",
 		"INSERT INTO downloads(id,title_id,title_name,library,release_name,protocol,indexer,state,item_id) SELECT gen_random_uuid(),id,name,library,'Original','usenet','local','imported','job1' FROM titles",
+		"INSERT INTO media_files(id,title_id,path,size,modified_at,import_method) SELECT gen_random_uuid(),id,'/tv/Run/file.mkv',12,now(),'copy' FROM titles",
 		"INSERT INTO import_files(id,download_id,source,size,modified_at,root,target,kind,method,episodes,replaces,state) SELECT gen_random_uuid(),d.id,'/downloads/private.mkv',12,now(),'/tv','Run/file.mkv','video','copy',jsonb_build_array(e.id),jsonb_build_array(gen_random_uuid()),'recorded' FROM downloads d,episodes e",
 	} {
 		if _, err := d.SQL.ExecContext(ctx, stmt); err != nil {
@@ -267,13 +268,16 @@ func TestImportWebhookUsesExactRecordedDownload(t *testing.T) {
 	}
 	var got struct {
 		Release     struct{ ReleaseTitle string }
-		EpisodeFile struct{ RelativePath string }
-		IsUpgrade   bool
-		DownloadID  string
-		Series      struct{ TVDBID int }
-		Episodes    []struct{ SeasonNumber, EpisodeNumber int }
+		EpisodeFile struct {
+			ID           int
+			RelativePath string
+		}
+		IsUpgrade  bool
+		DownloadID string
+		Series     struct{ TVDBID int }
+		Episodes   []struct{ SeasonNumber, EpisodeNumber int }
 	}
-	if json.Unmarshal(data, &got) != nil || got.EpisodeFile.RelativePath != "file.mkv" || got.Release.ReleaseTitle != "Original" || !got.IsUpgrade || got.DownloadID != "job1" || got.Series.TVDBID != 123 || len(got.Episodes) != 1 || got.Episodes[0].EpisodeNumber != 3 || strings.Contains(string(data), "private") {
+	if json.Unmarshal(data, &got) != nil || got.EpisodeFile.ID <= 0 || got.EpisodeFile.RelativePath != "file.mkv" || got.Release.ReleaseTitle != "Original" || !got.IsUpgrade || got.DownloadID != "job1" || got.Series.TVDBID != 123 || len(got.Episodes) != 1 || got.Episodes[0].EpisodeNumber != 3 || strings.Contains(string(data), "private") {
 		t.Fatal(string(data))
 	}
 	if _, err = webhook(ctx, s.DB.SQL, title, uuid.New()); err == nil {

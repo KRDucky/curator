@@ -72,7 +72,7 @@ async function preferencesPage(section) {
       p.Date
     );
     const shelf = choice('Opening shelf', libraries, p.Library);
-    const clock = field('Use a 24-hour clock', 'checkbox');
+    const clock = field('Use a 24-hour clock (off uses 12-hour time)', 'checkbox');
     clock.input.checked = p.Clock24;
     note('Display settings save automatically for everyone using this Curator server.');
     for (const [key, input] of Object.entries({
