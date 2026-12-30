@@ -417,6 +417,7 @@ Ian is testing Curator with a real library. These come before the rest of the mi
 1. **Migration inventory stability.** Migration 00023. Done, awaiting review; see `docs/BETA-1-HANDOFF.md`.
 2. NZBGet and Weaver download client: one adapter for both.
 3. M7: media probing and naming. Probing: migration 00026, done, awaiting review; see `docs/BETA-3-HANDOFF.md`. Naming: the engine and its presets (`internal/naming`) are done, see `docs/BETA-4-HANDOFF.md`. Settings, preview, renaming and undo (`internal/rename`): migration 00027, done, awaiting review; see `docs/BETA-5-HANDOFF.md`. Renaming on import is still to do.
+   Staging of imported libraries (`internal/library/staged.go`, `internal/rename/staging.go`): migration 00028, done, awaiting review; see `docs/BETA-6-HANDOFF.md`.
 4. Manual folder import, on the existing importer.
 5. Folder browsing API for the folder picker.
 

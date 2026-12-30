@@ -63,6 +63,18 @@ func (s *Service) move(ctx context.Context, r renameRow) error {
 		if !slices.Contains(open, rows[i].State) {
 			continue
 		}
+		if rows[i].State == planned && r.RootFolderID != nil {
+			stop, err := s.db.Bun.NewSelect().Table("renames").Where("id = ? AND stop", r.ID).Exists(ctx)
+			if err != nil {
+				return err
+			}
+			if stop {
+				if err := s.setTitle(ctx, &rows[i], skipped, "You stopped before it was this title's turn"); err != nil && !errors.Is(err, library.ErrNoTitle) {
+					return err
+				}
+				continue
+			}
+		}
 		if time.Since(told) > time.Second {
 			told = time.Now()
 			if err := s.say(ctx, r.ID, fmt.Sprintf("%d of %d titles", i, len(rows))); err != nil {
@@ -103,6 +115,9 @@ func (s *Service) finish(ctx context.Context, r renameRow) error {
 		return err
 	}
 	state, message := Done, fmt.Sprintf("%d titles have their new names", n.Changed)
+	if r.RootFolderID != nil {
+		message = fmt.Sprintf("%d titles are live", n.Changed)
+	}
 	if r.State == undoing {
 		state, message = Undone, "The old names are back"
 		if n.Stopped > 0 { // so that it can be tried again
@@ -112,8 +127,12 @@ func (s *Service) finish(ctx context.Context, r renameRow) error {
 	if n.Left > 0 {
 		message += fmt.Sprintf(", %d couldn't be changed", n.Left)
 	}
-	_, err = s.db.Bun.ExecContext(ctx, "UPDATE renames SET state = ?, message = ?, updated_at = now() WHERE id = ?", state, message, r.ID)
-	return err
+	return s.db.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.ExecContext(ctx, "UPDATE renames SET state = ?, message = ?, updated_at = now() WHERE id = ?", state, message, r.ID); err != nil || r.RootFolderID == nil {
+			return err
+		}
+		return s.lookAgain(ctx, tx, r)
+	})
 }
 
 func (s *Service) setTitle(ctx context.Context, r *titleRow, state titleState, problem string) error {
@@ -124,10 +143,11 @@ func (s *Service) setTitle(ctx context.Context, r *titleRow, state titleState, p
 // transaction: a crash neither loses that nor has it said twice. The folders
 // come from the record, since the title may have had its last one before a
 // crash.
-func (s *Service) tell(ctx context.Context, t library.Title, row *titleRow, state titleState) error {
+func (s *Service) tell(ctx context.Context, r renameRow, t library.Title, row *titleRow, state titleState) error {
 	return s.db.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		before, after := t, t
 		before.Path, after.Path = row.Folder, row.Folder
+		before.Staged, after.Staged = r.RootFolderID != nil, false
 		if row.Identity != "" { // else the folder kept its name
 			after.Path = row.NewFolder
 		}
@@ -137,6 +157,11 @@ func (s *Service) tell(ctx context.Context, t library.Title, row *titleRow, stat
 		if before.Path != after.Path || slices.ContainsFunc(row.Moves, func(m moveRow) bool { return m.Problem == "" }) {
 			if err := s.renamed(ctx, tx, before, after); err != nil {
 				return fmt.Errorf("tell of the new names: %w", err)
+			}
+		}
+		if r.RootFolderID != nil {
+			if err := goLive(ctx, tx, row, after.Staged); err != nil {
+				return err
 			}
 		}
 		return setTitle(ctx, tx, row, state, row.Problem)
@@ -161,13 +186,17 @@ func (s *Service) moveTitle(ctx context.Context, r renameRow, row *titleRow) err
 		if err := s.db.Bun.NewSelect().Model(&row.Moves).Where("rename_title_id = ?", row.ID).Order("id").Scan(ctx); err != nil {
 			return err
 		}
-		if row.State == planned || row.State == titleDone {
+		if row.State == planned && r.RootFolderID != nil {
+			if !t.Staged {
+				return s.setTitle(ctx, row, skipped, "It's live already")
+			}
+		} else if row.State == planned || row.State == titleDone {
 			if err := t.Live(); err != nil {
 				return err
 			}
 		}
 		if row.State == planned {
-			same, err := s.asPlanned(ctx, t, r.Formats, row)
+			same, err := s.asPlanned(ctx, t, r, row)
 			if err != nil {
 				return err
 			}
@@ -188,7 +217,7 @@ func (s *Service) moveTitle(ctx context.Context, r renameRow, row *titleRow) err
 		if row.State == moving {
 			err := s.forward(ctx, t, row)
 			if err == nil {
-				if err := s.tell(ctx, t, row, titleDone); err != nil {
+				if err := s.tell(ctx, r, t, row, titleDone); err != nil {
 					return err
 				}
 				s.log.Info("renamed", "title", t.Name, "files", len(row.Moves), "folder", row.NewFolder)
@@ -217,7 +246,7 @@ func (s *Service) moveTitle(ctx context.Context, r renameRow, row *titleRow) err
 			return err
 		}
 		if r.State == undoing {
-			return s.tell(ctx, t, row, takenBack)
+			return s.tell(ctx, r, t, row, takenBack)
 		}
 		// Nobody was told of the new names, so nobody has to know that they
 		// are gone.
@@ -240,8 +269,17 @@ func (s *Service) moveTitle(ctx context.Context, r renameRow, row *titleRow) err
 
 // asPlanned reports whether a title would still get the names that the user
 // has seen.
-func (s *Service) asPlanned(ctx context.Context, t library.Title, set Settings, row *titleRow) (bool, error) {
-	now, err := s.planTitle(ctx, t, set)
+func (s *Service) asPlanned(ctx context.Context, t library.Title, r renameRow, row *titleRow) (bool, error) {
+	if r.RootFolderID != nil {
+		seen, err := s.library.TitleState(ctx, t.ID)
+		if err != nil || seen != row.Seen {
+			return false, err
+		}
+		if r.Names == keepNames {
+			return true, nil
+		}
+	}
+	now, err := s.look(ctx, t, r)
 	if err != nil || now == nil {
 		return false, err
 	}

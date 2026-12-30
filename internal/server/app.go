@@ -195,6 +195,8 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 	route("POST /api/v1/preferences", false, a.preferences)
 	route("GET /api/v1/naming", false, a.naming)
 	route("POST /api/v1/naming", false, a.naming)
+	route("GET /api/v1/staging", false, a.staging)
+	route("POST /api/v1/staging", false, a.staging)
 	route("GET /api/v1/indexers", false, a.indexers)
 	route("POST /api/v1/indexers", false, a.indexers)
 	route("POST /api/v1/migration", false, a.migration)

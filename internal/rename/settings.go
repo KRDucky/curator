@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/uptrace/bun"
+
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/metadata"
 	"github.com/KRDucky/curator/internal/naming"
@@ -29,8 +31,12 @@ func key(lib metadata.Library) string { return "naming." + string(lib) }
 
 // ReadSettings returns what was saved for a library, or its first preset.
 func ReadSettings(ctx context.Context, d *db.DB, lib metadata.Library) (Settings, error) {
+	return readSettings(ctx, d.Bun, lib)
+}
+
+func readSettings(ctx context.Context, d bun.IDB, lib metadata.Library) (Settings, error) {
 	var raw []byte
-	err := d.SQL.QueryRowContext(ctx, "SELECT value FROM settings WHERE key = $1", key(lib)).Scan(&raw)
+	err := d.NewRaw("SELECT value FROM settings WHERE key = ?", key(lib)).Scan(ctx, &raw)
 	if db.IsNoRows(err) {
 		p := naming.Presets(lib)[0]
 		return Settings{p.Folder, p.Season, p.Specials, p.File}, nil

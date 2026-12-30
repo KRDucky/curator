@@ -369,6 +369,17 @@ func titleState(ctx context.Context, idb bun.IDB, title uuid.UUID) (string, erro
 	return out, err
 }
 
+// TitleState sums up what a title is made of: its source and folder, its
+// episodes and files, and what waits for the user. It changes when they do.
+func (s *Store) TitleState(ctx context.Context, title uuid.UUID) (string, error) {
+	state, err := titleState(ctx, s.db, title)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256([]byte(state))
+	return hex.EncodeToString(sum[:]), nil
+}
+
 // ChangeSource applies a preview: the title gets its metadata from the new
 // source, files, Tracked choices and linked films follow their episodes, and a
 // folder tagged with the old source's ID is renamed. All of it happens, or

@@ -164,6 +164,9 @@ func (a *Application) unmatched(w http.ResponseWriter, r *http.Request) error {
 	}
 	if in.Action == "match" {
 		added, err := a.lib.MatchReviewedFolder(r.Context(), in.ID, in.Updated, in.Match, in.Tracked)
+		if staged(w, err) {
+			return nil
+		}
 		if ref, ok := library.IsRefused(err); ok {
 			problem(w, 409, ref.Reason)
 			return nil
