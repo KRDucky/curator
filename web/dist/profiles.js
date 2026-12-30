@@ -188,7 +188,11 @@ function profileWizard(host, data, path, libraryID, existing, cancel, saved) {
   name.input.required = true;
   name.input.readOnly = !!existing;
   const guides = { local: 'Local profile', trash: 'TRaSH-Guides', dictionarry: 'Dictionarry' };
-  const guide = choice('Start from', guides, existing?.Origin || data.guide);
+  const accepted = data.acceptedGuides || [];
+  const initial = accepted.includes(data.guide) ? data.guide : 'local';
+  const guide = choice('Start from', guides, existing?.Origin || initial);
+  const availability = element('p');
+  availability.setAttribute('role','status');
   guide.select.disabled = !!existing;
   const heading = element('h3');
   heading.tabIndex = -1;
@@ -204,7 +208,7 @@ function profileWizard(host, data, path, libraryID, existing, cancel, saved) {
   }
   function start() {
     step(1, 'Profile for ' + libraries[libraryID], [name.label, guide.label,
-      element('p', 'Guide profiles use accepted templates and stay in sync. Choose Local profile to start without a guide.')],
+      availability],
     [action('Continue', () => {
       if (!name.input.value.trim()) { name.input.value = ''; name.input.reportValidity(); return; }
       if (guide.select.value === 'local') {
@@ -212,13 +216,22 @@ function profileWizard(host, data, path, libraryID, existing, cancel, saved) {
           resolution: choice('Resolution', {'720p':'HD · 720p','1080p':'Full HD · 1080p','2160p':'4K · 2160p'}, '1080p'),
           source: choice('Allowed sources', {web:'WEB only',bluray:'Blu-ray and WEB',remux:'Remux, Blu-ray and WEB'}, 'bluray'),
           language: profileLanguage(data.languages, 'original'),
-          upgrades: choice('Upgrades', {best:'Upgrade to the best allowed quality',off:'Keep the first acceptable file'}, 'best')
+          upgrades: choice('Upgrades', {best:'Upgrade to best quality',off:'Keep first acceptable file'}, 'best')
         };
       }
       ask();
     })]);
   }
-  guide.select.onchange = () => { answers = {}; };
+  guide.select.onchange = () => {
+    answers = {};
+    const origin = guide.select.value;
+    availability.textContent = origin === 'local'
+      ? 'Choose your own quality and language settings without a guide.'
+      : accepted.includes(origin)
+        ? 'This profile follows accepted guide updates. You can review the scores before saving.'
+        : 'No templates from this guide are accepted for this library yet. Choose Local profile to create one now.';
+  };
+  guide.select.onchange();
   function ask() {
     const origin = guide.select.value;
     const fields = [];
