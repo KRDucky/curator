@@ -117,8 +117,35 @@ func (s *Service) finish(ctx context.Context, r renameRow) error {
 }
 
 func (s *Service) setTitle(ctx context.Context, r *titleRow, state titleState, problem string) error {
+	return setTitle(ctx, s.db.Bun, r, state, problem)
+}
+
+// tell ends a title's rename, or the undoing of it, and says so in the same
+// transaction: a crash neither loses that nor has it said twice. The folders
+// come from the record, since the title may have had its last one before a
+// crash.
+func (s *Service) tell(ctx context.Context, t library.Title, row *titleRow, state titleState) error {
+	return s.db.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		before, after := t, t
+		before.Path, after.Path = row.Folder, row.Folder
+		if row.Identity != "" { // else the folder kept its name
+			after.Path = row.NewFolder
+		}
+		if state == takenBack {
+			before, after = after, before
+		}
+		if before.Path != after.Path || slices.ContainsFunc(row.Moves, func(m moveRow) bool { return m.Problem == "" }) {
+			if err := s.renamed(ctx, tx, before, after); err != nil {
+				return fmt.Errorf("tell of the new names: %w", err)
+			}
+		}
+		return setTitle(ctx, tx, row, state, row.Problem)
+	})
+}
+
+func setTitle(ctx context.Context, d bun.IDB, r *titleRow, state titleState, problem string) error {
 	r.State, r.Problem = state, problem
-	res, err := s.db.Bun.NewUpdate().Model(r).Column("state", "problem").WherePK().Exec(ctx)
+	res, err := d.NewUpdate().Model(r).Column("state", "problem").WherePK().Exec(ctx)
 	if err != nil {
 		return err
 	}
@@ -157,8 +184,7 @@ func (s *Service) moveTitle(ctx context.Context, r renameRow, row *titleRow) err
 			err := s.forward(ctx, t, row)
 			if err == nil {
 				s.log.Info("renamed", "title", t.Name, "files", len(row.Moves), "folder", row.NewFolder)
-				s.changed(ctx, t.ID)
-				return s.setTitle(ctx, row, titleDone, row.Problem)
+				return s.tell(ctx, t, row, titleDone)
 			}
 			reason, ok := why(err)
 			if !ok {
@@ -182,7 +208,11 @@ func (s *Service) moveTitle(ctx context.Context, r renameRow, row *titleRow) err
 		if err != nil {
 			return err
 		}
-		s.changed(ctx, t.ID)
+		if r.State == undoing {
+			return s.tell(ctx, t, row, takenBack)
+		}
+		// Nobody was told of the new names, so nobody has to know that they
+		// are gone.
 		return s.setTitle(ctx, row, takenBack, row.Problem)
 	})
 	// Somebody else is at it. What was begun has to be finished later.

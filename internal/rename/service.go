@@ -100,13 +100,16 @@ type Holder interface {
 	HoldTitle(ctx context.Context, title uuid.UUID, do func(context.Context, library.Title) error) error
 }
 
-// Config is what a Service needs. Changed may be nil.
+// Config is what a Service needs. Renamed may be nil.
 type Config struct {
 	DB        *db.DB
 	Decisions *decision.Service
 	Titles    Holder
-	// Changed is told of each title that got other names.
-	Changed func(ctx context.Context, title uuid.UUID)
+	// Renamed is told once of each title that got its new names, or its old
+	// ones back because the user wanted that, with its folder before and after,
+	// which can be the same. What it writes in tx is kept only if the title is
+	// done. If it fails, Curator tries again in a minute.
+	Renamed func(ctx context.Context, tx bun.Tx, before, after library.Title) error
 	Log     *slog.Logger
 }
 
@@ -116,15 +119,15 @@ type Service struct {
 	library   *library.Store
 	decisions *decision.Service
 	titles    Holder
-	changed   func(ctx context.Context, title uuid.UUID)
+	renamed   func(ctx context.Context, tx bun.Tx, before, after library.Title) error
 	log       *slog.Logger
 }
 
 // NewService returns a service on cfg.
 func NewService(cfg Config) *Service {
-	s := &Service{db: cfg.DB, library: library.NewStore(cfg.DB), decisions: cfg.Decisions, titles: cfg.Titles, changed: cfg.Changed, log: cfg.Log}
-	if s.changed == nil {
-		s.changed = func(context.Context, uuid.UUID) {}
+	s := &Service{db: cfg.DB, library: library.NewStore(cfg.DB), decisions: cfg.Decisions, titles: cfg.Titles, renamed: cfg.Renamed, log: cfg.Log}
+	if s.renamed == nil {
+		s.renamed = func(context.Context, bun.Tx, library.Title, library.Title) error { return nil }
 	}
 	if s.log == nil {
 		s.log = slog.New(slog.DiscardHandler)

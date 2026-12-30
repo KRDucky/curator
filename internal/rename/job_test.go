@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 
 	"github.com/KRDucky/curator/internal/customformat"
 	"github.com/KRDucky/curator/internal/db"
@@ -52,7 +53,7 @@ type house struct {
 	tv, movies string
 	show, film library.Title
 	eps        []library.Episode
-	told       []uuid.UUID
+	deaf       error // for who is told
 }
 
 func (h *house) Stored(_ context.Context, k metadata.Kind, _ metadata.ID) (metadata.Title, bool, error) {
@@ -104,9 +105,25 @@ func newHouse(t *testing.T) *house {
 	ds, err := decision.NewService(decision.ServiceConfig{DB: d, Metadata: h})
 	h.must(err)
 	im := importer.NewService(importer.Config{DB: d, Downloads: search.NewStore(d, keys), Clients: noClients{}, Decisions: ds, Library: h.lib})
-	h.Service = NewService(Config{DB: d, Decisions: ds, Titles: im, Changed: func(_ context.Context, id uuid.UUID) { h.told = append(h.told, id) }})
+	h.Service = NewService(Config{DB: d, Decisions: ds, Titles: im, Renamed: func(ctx context.Context, tx bun.Tx, before, after library.Title) error {
+		if before.ID != after.ID || before.Name == "" || before.Library != after.Library {
+			t.Errorf("told of %+v and %+v", before, after)
+		}
+		_, err := tx.ExecContext(ctx, "INSERT INTO told (line) VALUES (?)", filepath.Base(before.Path)+" > "+filepath.Base(after.Path))
+		return errors.Join(err, h.deaf)
+	}})
+	h.exec("CREATE TABLE told (id bigserial, line text)")
 	h.must(SaveSettings(h.ctx, d, metadata.LibraryTV, plainNames))
 	return h
+}
+
+// told is what a media server would have heard since the last time.
+func (h *house) told() string {
+	h.Helper()
+	var out []string
+	h.must(h.db.Bun.NewRaw("SELECT line FROM told ORDER BY id").Scan(h.ctx, &out))
+	h.exec("DELETE FROM told")
+	return strings.Join(out, "\n")
 }
 
 func (h *house) title(lib metadata.Library, name, id, folder string) library.Title {
@@ -277,9 +294,10 @@ func TestRenameAndUndo(t *testing.T) {
 		"Dark Matter > " + newShow}, "\n"))
 	same(t, "the disk after a preview", tree(t, h.tv), disk)
 	same(t, "the records after a preview", h.recorded(), records)
-	if r = h.apply(metadata.LibraryTV, r); r.State != Done || len(h.told) != 1 {
-		t.Fatalf("%+v, told %v", r, h.told)
+	if r = h.apply(metadata.LibraryTV, r); r.State != Done {
+		t.Fatalf("%+v", r)
 	}
+	same(t, "told", h.told(), "Dark Matter > "+newShow)
 	got := tree(t, h.tv)
 	for _, want := range []string{"/Season 01/Dark Matter - S01E01 - Part A [WEBDL-1080p].en.srt = Season 1/one.en.srt", "/Season 01/extras/making of.mkv = ", "/poster.jpg = ", "/tvshow.nfo = "} {
 		if !strings.Contains(got, newShow+want) {
@@ -301,6 +319,7 @@ func TestRenameAndUndo(t *testing.T) {
 	if s := h.state(id); s.State != Undone {
 		t.Errorf("%+v", s)
 	}
+	same(t, "told of undoing", h.told(), newShow+" > Dark Matter")
 	same(t, "the disk after undoing", tree(t, h.tv), disk)
 	same(t, "the records after undoing", h.recorded(), records)
 	if err := h.Undo(h.ctx, metadata.LibraryTV, id); !errors.Is(err, ErrNotFound) {
@@ -315,10 +334,10 @@ func (h *house) crash(n int) {
 	h.exec("CREATE SEQUENCE crash")
 	h.exec(fmt.Sprintf(`CREATE OR REPLACE FUNCTION crash() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
 		IF nextval('crash') = %d THEN RAISE EXCEPTION 'crash'; END IF; RETURN NULL; END $$`, n))
-	for _, table := range []string{"rename_moves", "rename_titles", "titles"} {
+	for _, table := range []string{"rename_moves", "rename_titles", "titles", "told"} {
 		h.exec("DROP TRIGGER IF EXISTS crash ON " + table)
 		// At the commit, so that all the rest was done.
-		h.exec("CREATE CONSTRAINT TRIGGER crash AFTER UPDATE ON " + table + " DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION crash()")
+		h.exec("CREATE CONSTRAINT TRIGGER crash AFTER INSERT OR UPDATE ON " + table + " DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION crash()")
 	}
 }
 
@@ -351,6 +370,7 @@ func TestRenameSurvivesACrashAnywhere(t *testing.T) {
 		if n == 0 {
 			after, afterRecords = tree(t, h.tv), h.recorded()
 		}
+		same(t, fmt.Sprintf("crash %d: told", n), h.told(), "Dark Matter > "+newShow)
 		same(t, fmt.Sprintf("crash %d: the disk", n), tree(t, h.tv), after)
 		same(t, fmt.Sprintf("crash %d: the records", n), h.recorded(), afterRecords)
 		h.crash(n)
@@ -362,6 +382,7 @@ func TestRenameSurvivesACrashAnywhere(t *testing.T) {
 		if s := h.state(id); s.State != Undone {
 			t.Fatalf("crash %d, undoing: %+v", n, s)
 		}
+		same(t, fmt.Sprintf("crash %d, undoing: told", n), h.told(), newShow+" > Dark Matter")
 		same(t, fmt.Sprintf("crash %d, undoing: the disk", n), tree(t, h.tv), disk)
 		same(t, fmt.Sprintf("crash %d, undoing: the records", n), h.recorded(), records)
 		if t.Failed() {
@@ -392,6 +413,7 @@ func TestRenameRollsBack(t *testing.T) {
 	disk, records := tree(t, h.show.Path), h.recorded()
 	_, r := h.preview(metadata.LibraryTV)
 	r = h.apply(metadata.LibraryTV, r)
+	same(t, "told", h.told(), "other > Other (2015) [tvdbid-5]") // and not of the one that kept its names
 	same(t, "the disk", tree(t, h.show.Path), disk)
 	same(t, "the records", strings.ReplaceAll(h.recorded(), "Other (2015) [tvdbid-5]", "other"), records)
 	if r.State != Done || !strings.Contains(r.Message, "1 couldn't") || !strings.Contains(r.Rows[0].Problem, "extra.mkv can't be renamed to Specials/") {
@@ -437,6 +459,7 @@ func TestRollbackSurvivesACrashAnywhere(t *testing.T) {
 		for range 3 {
 			h.must(h.run(h.ctx, id))
 		}
+		same(t, fmt.Sprintf("crash %d: told", n), h.told(), "")
 		same(t, fmt.Sprintf("crash %d: the disk", n), tree(t, h.tv), disk)
 		same(t, fmt.Sprintf("crash %d: the records", n), h.recorded(), records)
 		r, err := h.Report(h.ctx, metadata.LibraryTV, id, 0)
@@ -581,19 +604,62 @@ func TestUndoInTheWay(t *testing.T) {
 	disk := tree(t, h.tv)
 	id, r := h.preview(metadata.LibraryTV)
 	h.apply(metadata.LibraryTV, r)
+	same(t, "told", h.told(), "Dark Matter > "+newShow)
 	h.must(os.Mkdir(h.show.Path, 0o755)) // somebody made it again
 	h.must(h.Undo(h.ctx, metadata.LibraryTV, id))
 	h.must(h.run(h.ctx, id))
 	if s := h.state(id); s.State != Done || !strings.Contains(s.Message, "Not all old names are back") {
 		t.Errorf("%+v", s)
 	}
+	same(t, "told of an undo that failed", h.told(), "")
 	h.must(os.Remove(h.show.Path))
 	h.must(h.Undo(h.ctx, metadata.LibraryTV, id))
 	h.must(h.run(h.ctx, id))
 	if s := h.state(id); s.State != Undone {
 		t.Errorf("%+v", s)
 	}
+	same(t, "told in the end", h.told(), newShow+" > Dark Matter")
 	same(t, "the disk", tree(t, h.tv), disk)
+}
+
+// A title whose folder keeps its name is told of for its files, and one that
+// keeps all its names isn't.
+func TestRenameTellsOnlyOfChanges(t *testing.T) {
+	h := newHouse(t)
+	h.have(h.show, "a.mkv", "", "S01E01")
+	first, second := h.title(metadata.LibraryTV, "Twin", "8", "twin a"), h.title(metadata.LibraryTV, "Twin", "9", "twin b")
+	h.put(first, "tvshow.nfo")
+	h.put(second, "tvshow.nfo")
+	set := plainNames
+	set.Folder = "{Series Title} ({Series Year})"
+	h.must(SaveSettings(h.ctx, h.db, metadata.LibraryTV, set))
+	h.exec("UPDATE titles SET name = 'Twin' WHERE id = ?", h.show.ID) // so all three want one folder
+	id, r := h.preview(metadata.LibraryTV)
+	h.apply(metadata.LibraryTV, r)
+	same(t, "told", h.told(), "Dark Matter > Dark Matter")
+	h.must(h.Undo(h.ctx, metadata.LibraryTV, id))
+	h.must(h.run(h.ctx, id))
+	same(t, "told of undoing", h.told(), "Dark Matter > Dark Matter")
+}
+
+// If a notice can't be written down, the title isn't done, and the next try
+// tells of it.
+func TestRenameKeepsANotice(t *testing.T) {
+	h := newHouse(t)
+	h.messy()
+	id, r := h.preview(metadata.LibraryTV)
+	h.deaf = errors.New("nobody listens")
+	h.apply(metadata.LibraryTV, r)
+	if s := h.state(id); s.State != renaming || !strings.Contains(s.Message, "tries again") || !strings.Contains(s.Message, "nobody listens") {
+		t.Errorf("%+v", s)
+	}
+	same(t, "told too early", h.told(), "")
+	h.deaf = nil
+	h.must(h.run(h.ctx, id))
+	if s := h.state(id); s.State != Done {
+		t.Errorf("%+v", s)
+	}
+	same(t, "told", h.told(), "Dark Matter > "+newShow)
 }
 
 func TestEpisodesInOrder(t *testing.T) {
