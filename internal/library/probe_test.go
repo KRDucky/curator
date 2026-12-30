@@ -58,8 +58,11 @@ func TestProbeIsStoredUntilTheFileChanges(t *testing.T) {
 	if i := file().Probed(); i == nil || i.Video.Codec != "av1" || file().ProbeNeeded || len(p.seen) != 1 {
 		t.Fatalf("%+v, asked %v", file(), p.seen)
 	}
+	if _, err := f.db.Bun.NewRaw(`UPDATE media_files SET parsed=jsonb_set(parsed, '{quality}', '"webdl-1080p"') WHERE id=?`, file().ID).Exec(f.ctx); err != nil {
+		t.Fatal(err)
+	}
 	rows, err := f.lib.BrowseFiles(f.ctx, file().TitleID)
-	if err != nil || len(rows) != 1 || !strings.Contains(string(rows[0].Probe), `"av1"`) || rows[0].ProbeNeeded {
+	if err != nil || len(rows) != 1 || rows[0].Quality != "webdl-1080p" || !strings.Contains(string(rows[0].Probe), `"av1"`) || rows[0].ProbeNeeded {
 		t.Errorf("%+v %v", rows, err)
 	}
 	if err := os.WriteFile(path, []byte("another file"), 0o644); err != nil {
@@ -70,6 +73,10 @@ func TestProbeIsStoredUntilTheFileChanges(t *testing.T) {
 	}
 	if !file().ProbeNeeded || file().Probed() != nil {
 		t.Errorf("an old probe counts for a changed file: %+v", file())
+	}
+	rows, err = f.lib.BrowseFiles(f.ctx, file().TitleID)
+	if err != nil || len(rows) != 1 || !rows[0].ProbeNeeded || len(rows[0].Probe) != 0 {
+		t.Errorf("%+v %v", rows, err)
 	}
 }
 
