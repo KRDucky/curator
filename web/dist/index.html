@@ -67,6 +67,12 @@
 <input type="search" placeholder="Search titles" aria-label="Search titles" id="search">
 <select id="tracked" aria-label="Tracking"><option value="">All titles</option><option value="true">Tracked</option><option value="false">Not tracked</option></select>
 <select id="fileFilter" aria-label="File status"><option value="">All file states</option><option value="empty">No files present</option><option value="present">Has files</option><option value="missing">Missing recorded files</option></select>
+<select id="titleSort" aria-label="Sort titles">
+<option value="name">Name · A–Z</option><option value="name-desc">Name · Z–A</option>
+<option value="release">Release date · newest</option><option value="release-asc">Release date · oldest</option>
+<option value="episode">Latest episode · newest</option><option value="episode-asc">Latest episode · oldest</option>
+</select>
+<button id="librarySettings">Library settings</button>
 <button id="editPage" disabled>Edit titles</button>
 </div>
 <button id="importStatus" hidden></button>

@@ -45,6 +45,16 @@ function choice(name, options, current) {
   label.append(select);
   return { label, select };
 }
+document.getElementById('librarySettings').onclick = () => {
+  openPanel('Library settings');
+  const panel = element('section', null, 'stack');
+  panel.append(element('h3', libraries[library] || 'Libraries'),
+    action('Metadata providers', () => preferencesPage('Metadata providers')),
+    action('Files & folders', () => preferencesPage('Files & folders')),
+    action('Quality profiles', () => $('profiles').click()));
+  $('content').append(panel);
+};
+
 async function preferencesPage(section) {
   openPanel(section);
   const box = element('div', null, 'stack');
@@ -243,6 +253,15 @@ function libraryPreferences(box, providers) {
           body.append(control.label);
           return control.select;
         });
+        // Choosing an occupied position swaps priorities instead of creating a duplicate.
+        for (const input of inputs) {
+          input.dataset.previous = input.value;
+          input.onchange = () => {
+            const duplicate = inputs.find(other => other !== input && input.value && other.value === input.value);
+            if (duplicate) duplicate.dataset.previous = duplicate.value = input.dataset.previous;
+            input.dataset.previous = input.value;
+          };
+        }
         body.append(
           action('Save provider order', async () => {
             await api(path, { priority: inputs.map((s) => s.value).filter(Boolean) });
