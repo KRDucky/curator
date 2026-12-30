@@ -56,6 +56,16 @@ func (h *house) next() {
 	}
 }
 
+// undoLast undoes the group that the page offers.
+func (h *house) undoLast() (uuid.UUID, error) {
+	h.Helper()
+	id := uuid.New()
+	if u := h.staging("all").Undo; u != nil {
+		id = u.ID
+	}
+	return h.UndoStaged(h.ctx, h.show.RootFolderID, id)
+}
+
 func (h *house) live(want ...string) {
 	h.Helper()
 	var got []string
@@ -129,7 +139,7 @@ func TestStagingRenames(t *testing.T) {
 		t.Error("undo", err)
 	}
 
-	h.work(h.UndoStaged(h.ctx, h.show.RootFolderID))
+	h.work(h.undoLast())
 	h.live()
 	if got := tree(t, h.tv); got != was {
 		t.Errorf("undone:\n%s", got)
@@ -188,10 +198,10 @@ func TestStagingInParts(t *testing.T) {
 	h.work(h.ApplyStaged(h.ctx, Choice{Root: root, Revision: left.Revision, Names: "rename", Titles: []uuid.UUID{h.show.ID}}))
 	h.live("Dark Matter", "Plain")
 	// Undoing goes one group at a time, the last one first.
-	h.work(h.UndoStaged(h.ctx, root))
+	h.work(h.undoLast())
 	h.live("Plain")
 	h.next()
-	h.work(h.UndoStaged(h.ctx, root))
+	h.work(h.undoLast())
 	h.live()
 }
 
@@ -248,7 +258,7 @@ func TestStagingStop(t *testing.T) {
 	h, _ := stagedHouse(t)
 	s := h.open()
 	root := h.show.RootFolderID
-	if err := h.StopStaged(h.ctx, root); !errors.Is(err, ErrNotFound) {
+	if err := h.StopStaged(h.ctx, root, uuid.New()); !errors.Is(err, ErrNotFound) {
 		t.Error(err)
 	}
 	id, err := h.ApplyStaged(h.ctx, Choice{Root: root, Revision: s.Revision, Names: "rename", All: true})
@@ -257,7 +267,8 @@ func TestStagingStop(t *testing.T) {
 		t.Errorf("%+v", now)
 	}
 	h.refused(func() error { _, err := h.PreviewStaged(h.ctx, root); return err }(), "still busy")
-	h.must(h.StopStaged(h.ctx, root))
+	h.refused(h.StopStaged(h.ctx, root, uuid.New()), "no longer")
+	h.must(h.StopStaged(h.ctx, root, id))
 	h.must(h.run(h.ctx, id))
 	h.live()
 	h.next()
@@ -283,7 +294,7 @@ func TestStagingInterrupted(t *testing.T) {
 func TestUndoStagedAfterChanges(t *testing.T) {
 	h, _ := stagedHouse(t)
 	root := h.show.RootFolderID
-	if _, err := h.UndoStaged(h.ctx, root); !errors.Is(err, ErrNotFound) {
+	if _, err := h.undoLast(); !errors.Is(err, ErrNotFound) {
 		t.Error(err)
 	}
 	s := h.open()
@@ -292,7 +303,7 @@ func TestUndoStagedAfterChanges(t *testing.T) {
 	if s = h.staging("all"); s.Undo == nil || !strings.Contains(s.Undo.Problem, "Dark Matter") {
 		t.Errorf("%+v", s.Undo)
 	}
-	_, err := h.UndoStaged(h.ctx, root)
+	_, err := h.undoLast()
 	h.refused(err, "Dark Matter")
 	h.live("Dark Matter", "Plain")
 }
@@ -410,11 +421,11 @@ func TestStagingApartFromTheRest(t *testing.T) {
 	rep, err := h.Report(h.ctx, metadata.LibraryTV, ordinary, 0)
 	h.must(err)
 	h.work(h.Apply(h.ctx, metadata.LibraryTV, set, rep.Revision))
-	_, err = h.UndoStaged(h.ctx, s.Root)
+	_, err = h.undoLast()
 	h.refused(err, "Dark Matter")
 	h.must(h.Undo(h.ctx, metadata.LibraryTV, ordinary))
 	h.must(h.run(h.ctx, ordinary))
-	h.work(h.UndoStaged(h.ctx, s.Root))
+	h.work(h.undoLast())
 	h.live()
 	if id == ordinary {
 		t.Error("one rename for both")
@@ -467,4 +478,30 @@ func TestStagingWhileFilesAreRead(t *testing.T) {
 	if r = rowOf(t, h.open(), "Dark Matter"); r.State != "needs" || !strings.Contains(r.Problem, "can't get the new name") {
 		t.Errorf("a file that can't be read: %+v", r)
 	}
+}
+
+// Another window may have applied a second group since. Undoing the first from
+// here must touch neither.
+func TestUndoStagedStale(t *testing.T) {
+	h, plain := stagedHouse(t)
+	s := h.open()
+	apply := func(title uuid.UUID) uuid.UUID {
+		t.Helper()
+		s = h.staging("all")
+		return h.work(h.ApplyStaged(h.ctx, Choice{Root: s.Root, Revision: s.Revision, Names: "rename", Titles: []uuid.UUID{title}}))
+	}
+	first := apply(plain.ID)
+	if got := h.staging("all").Undo; got == nil || got.ID != first {
+		t.Fatalf("offered %+v", got)
+	}
+	second := apply(h.show.ID)
+	was := tree(t, h.tv)
+	_, err := h.UndoStaged(h.ctx, s.Root, first)
+	h.refused(err, "no longer the last")
+	h.live("Dark Matter", "Plain")
+	if tree(t, h.tv) != was {
+		t.Error("files were moved")
+	}
+	h.work(h.UndoStaged(h.ctx, s.Root, second))
+	h.live("Plain")
 }

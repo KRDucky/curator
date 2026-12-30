@@ -88,11 +88,16 @@ func (a *Application) changeStaging(w http.ResponseWriter, r *http.Request) erro
 	var in struct {
 		Action   string          `json:"action"`
 		Root     uuid.UUID       `json:"root"`
+		ID       uuid.UUID       `json:"id"` // what to stop or undo
 		Revision string          `json:"revision"`
 		Names    string          `json:"names"`
 		Titles   json.RawMessage `json:"titles"` // "all", or IDs
 	}
 	if !limitedInput(w, r, &in, 4<<20) { // room for the IDs of a large library
+		return nil
+	}
+	if (in.Action == "stop" || in.Action == "undo") && in.ID == uuid.Nil {
+		problem(w, 400, "Say which apply to "+in.Action+".")
 		return nil
 	}
 	ctx := r.Context()
@@ -115,9 +120,9 @@ func (a *Application) changeStaging(w http.ResponseWriter, r *http.Request) erro
 		}
 		id, err = a.Renames.ApplyStaged(ctx, c)
 	case "stop":
-		err = a.Renames.StopStaged(ctx, in.Root)
+		err = a.Renames.StopStaged(ctx, in.Root, in.ID)
 	case "undo":
-		id, err = a.Renames.UndoStaged(ctx, in.Root)
+		id, err = a.Renames.UndoStaged(ctx, in.Root, in.ID)
 	default:
 		problem(w, 400, "Check the submitted fields.")
 		return nil

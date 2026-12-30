@@ -271,21 +271,26 @@ func (s *Service) ApplyStaged(ctx context.Context, c Choice) (uuid.UUID, error) 
 	return id, nil
 }
 
-// StopStaged ends an apply before its next title.
-func (s *Service) StopStaged(ctx context.Context, root uuid.UUID) error {
-	res, err := s.db.Bun.ExecContext(ctx, "UPDATE renames SET stop = true WHERE root_folder_id = ? AND state = 'renaming'", root)
-	if err != nil {
+// StopStaged ends an apply before its next title. A *decision.Refused says that
+// another one runs by now.
+func (s *Service) StopStaged(ctx context.Context, root, run uuid.UUID) error {
+	var running uuid.UUID
+	err := s.db.Bun.NewRaw("UPDATE renames SET stop = stop OR id = ?0 WHERE root_folder_id = ?1 AND state = 'renaming' RETURNING id", run, root).Scan(ctx, &running)
+	switch {
+	case db.IsNoRows(err):
+		return ErrNotFound
+	case err != nil:
 		return err
-	}
-	if n, err := res.RowsAffected(); err != nil || n == 0 {
-		return errors.Join(err, ErrNotFound)
+	case running != run:
+		return &decision.Refused{Reason: "What you wanted to stop is no longer running, and something else is; look at the staged library again"}
 	}
 	return nil
 }
 
 // UndoStaged stages the titles again that were applied last, under their old
-// names. A *decision.Refused says why it can't.
-func (s *Service) UndoStaged(ctx context.Context, root uuid.UUID) (uuid.UUID, error) {
+// names. run is the group that the user was shown. A *decision.Refused says why
+// it can't.
+func (s *Service) UndoStaged(ctx context.Context, root, run uuid.UUID) (uuid.UUID, error) {
 	var id uuid.UUID
 	err := s.db.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		if _, err := s.stagedRoot(ctx, tx, root, true); err != nil {
@@ -297,6 +302,9 @@ func (s *Service) UndoStaged(ctx context.Context, root uuid.UUID) (uuid.UUID, er
 		}
 		if u == nil {
 			return ErrNotFound
+		}
+		if u.ID != run {
+			return &decision.Refused{Reason: "That is no longer the last group that was applied; look at the staged library again"}
 		}
 		if u.Problem != "" {
 			return &decision.Refused{Reason: u.Problem}

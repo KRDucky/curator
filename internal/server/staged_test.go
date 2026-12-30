@@ -142,14 +142,18 @@ func TestStagingOverHTTP(t *testing.T) {
 	post(`"action":"apply","revision":"x","names":"keep","titles":"some"`, 400)
 	post(`"action":"apply","revision":"x","names":"keep","titles":[]`, 400)
 	post(`"action":"apply","revision":"x","names":"keep","titles":"all"`, 409)
-	post(`"action":"stop"`, 404)
-	post(`"action":"undo"`, 404)
+	post(`"action":"stop"`, 400)
+	post(`"action":"undo"`, 400)
+	nobody := fmt.Sprintf(`,"id":%q`, uuid.New())
+	post(`"action":"stop"`+nobody, 404)
+	post(`"action":"undo"`+nobody, 404)
 	if got := post(`"action":"preview"`, 202); !strings.Contains(got, `"id":"`) {
 		t.Error(got)
 	}
 	post(`"action":"preview"`, 409)
 	var seen struct {
 		State, Revision string
+		Undo            struct{ ID uuid.UUID }
 		Rows            []struct {
 			Title uuid.UUID
 			ID    struct{ Provider, Value string }
@@ -202,7 +206,8 @@ func TestStagingOverHTTP(t *testing.T) {
 		t.Error("not renamed", err)
 	}
 	post(`"action":"preview"`, 409)
-	post(`"action":"undo"`, 202)
+	post(`"action":"undo"`+nobody, 409)
+	post(fmt.Sprintf(`"action":"undo","id":%q`, seen.Undo.ID), 202)
 	wait("staged")
 	if _, err := os.Stat(filepath.Join(dir, "Film")); err != nil {
 		t.Error(err)

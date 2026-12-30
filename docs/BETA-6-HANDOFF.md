@@ -21,7 +21,7 @@ Owner: Claude. Branch `library-staging`. Migration 00028, on top of 00024 (#82) 
 
 - `state`: `scanning`, `staged`, `applying`, `undoing`, `stopped`, `failed` or `live`. An empty `revision` means that there is no preview to apply: post `preview`.
 - Row: `{title, name, year, id: {provider, value}, state, problem, folder, newFolder, files: [{path, newPath, problem}], filesMore}`. Order: `skipped`, `needs`, `applying`, `ready`, `live`. `show=needs` includes the skipped ones. Folders are below the root folder, files below the title's folder. `files` holds only names that change or can't; for the rest of them, `?root=&title=&fileOffset=` gives `{files, more}`, 200 at a time.
-- `POST {action, root, …}`: `preview`; `apply` with `revision`, `names: "rename"|"keep"` and `titles: "all"|[id]`; `stop`; `undo`. All answer 202, with `{id}` except `stop`. 409: out of date, busy, or an import is still running. 422: a folder can't be written to, and nothing has begun. 404: nothing to stop or undo.
+- `POST {action, root, …}`: `preview`; `apply` with `revision`, `names: "rename"|"keep"` and `titles: "all"|[id]`; `stop` with `id` (that of `job`); `undo` with `id` (that of `undo`). If another group was applied or runs by now, both answer 409 and change nothing. All answer 202, with `{id}` except `stop`. 409: out of date, busy, or an import is still running. 422: a folder can't be written to, and nothing has begun. 404: nothing to stop or undo.
 - `"all"` means the `ready` titles. `needs` and `skipped` ones have to be picked by ID.
 
 Different from the agreed contract: no `matchedBy` (Curator doesn't record it per title); new are the states `undoing` and `failed`, `message`, `undo` and `counts.skipped`.
