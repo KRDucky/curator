@@ -53,13 +53,19 @@ async function apiAccess() {
     }
     if (!keys.length) list.append(element('p', 'No service keys yet.'));
     log.replaceChildren(element('summary', 'Access log · Latest 100 events in 7 days'));
-    for (const e of events)
-      log.append(element('p', [displayDate(e.At, true), e.Name, e.Event, e.Status, e.Attempts > 1 ? e.Attempts + ' attempts' : ''].filter(Boolean).join(' · '), 'line'));
+    for (const event of events) {
+      const parts = [displayDate(event.At, true), event.Name, event.Event, event.Status];
+      if (event.Status === 401) parts.push(event.Attempts + (event.Attempts === 1 ? ' attempt' : ' attempts') + ' this minute');
+      log.append(element('p', parts.join(' · '), 'line'));
+    }
   }
   let saving = false;
   async function change(body) {
     if (saving) throw new Error('A key change is in progress. Wait for it to finish and try again.');
     saving = true;
+    const controls = [create, ...list.querySelectorAll('button')];
+    for (const control of controls) control.disabled = true;
+    box.setAttribute('aria-busy', 'true');
     try {
       const { key } = await api('access', body);
       reveal.replaceChildren();
@@ -86,6 +92,8 @@ async function apiAccess() {
       }
       await refresh();
     } finally {
+      for (const control of controls) control.disabled = false;
+      box.removeAttribute('aria-busy');
       saving = false;
     }
   }
@@ -104,20 +112,21 @@ async function apiAccess() {
     )
   );
   instructions.open = true;
-  box.append(
-    instructions,
-    name.label,
-    scope.label,
-    requests.label,
-    warning,
-    action('Create key', () =>
+  const create = action('Create key', () =>
       change({
         action: 'create',
         name: name.input.value,
         scope: scope.select.value,
         requests: requests.input.checked
       })
-    ),
+    );
+  box.append(
+    instructions,
+    name.label,
+    scope.label,
+    requests.label,
+    warning,
+    create,
     reveal,
     list,
     log

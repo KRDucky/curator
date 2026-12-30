@@ -4,10 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/jackc/pgx/v5/pgconn"
 	"path/filepath"
 
 	"github.com/KRDucky/curator/internal/metadata"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/uptrace/bun"
 )
 
@@ -58,12 +58,19 @@ func (s *Service) AddRequested(ctx context.Context, root RootFolder, id metadata
 		return finish(ctx, tx, t)
 	})
 	if err == nil && t.Kind == metadata.Series {
-		if _, e := s.findFilms(ctx, t, seasons); e != nil {
+		notes, e := s.findFilms(ctx, t, seasons)
+		if e == nil && len(notes) > 0 {
+			// Individual resolution failures can contain provider URLs. Surface
+			// the count without leaking those details to logs or service clients.
+			s.log.Warn("could not resolve film identifiers", "title", t.ID, "unresolved", len(notes))
+			return t, ErrFilmLinksPending
+		}
+		if e != nil {
 			reason := "failed to read or persist episode links"
 			var pg *pgconn.PgError
 			switch {
 			case errors.As(e, &pg):
-				reason = "database SQLSTATE " + pg.Code
+				reason = "database SQLSTATE " + pg.Code + " (" + pg.ConstraintName + ")"
 			case errors.Is(e, context.Canceled):
 				reason = "request cancelled"
 			case errors.Is(e, context.DeadlineExceeded):

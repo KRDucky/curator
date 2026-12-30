@@ -114,6 +114,9 @@ func (s Store) Authorize(ctx context.Context, token, app string) (uuid.UUID, boo
 }
 
 func (s Store) Audit(ctx context.Context, id uuid.UUID, event string, status int) error {
+	// Unknown credentials cannot be attributed to a service. Count every
+	// attempt in the endpoint's minute bucket, including concurrent failures.
+	// A known key gets its own row on every request, even a rejected one.
 	// Only constant endpoint labels reach this method, never raw URLs or keys.
 	var key any
 	if id != uuid.Nil {
@@ -123,6 +126,7 @@ func (s Store) Audit(ctx context.Context, id uuid.UUID, event string, status int
  (SELECT seq FROM service_log WHERE at<now()-interval '7 days' LIMIT 500))
  INSERT INTO service_log(key_id,event,status,failure_minute)
  VALUES ($1,$2,$3,CASE WHEN $3::int=401 THEN date_trunc('minute',now()) END)
- ON CONFLICT(event,failure_minute) WHERE status=401 DO UPDATE SET attempts=service_log.attempts+1,at=now()`, key, event, status)
+ ON CONFLICT(event,failure_minute) WHERE status=401 DO UPDATE SET attempts=service_log.attempts+EXCLUDED.attempts,
+ at=greatest(service_log.at,EXCLUDED.at)`, key, event, status)
 	return err
 }
