@@ -87,11 +87,11 @@ func (s *Service) rescanTitle(ctx context.Context, id uuid.UUID) (RescanResult, 
 			q = q.Set("missing_since = NULL")
 			res.Returned++
 			if fileChanged(d, f) {
-				q = q.Set("size = ?, modified_at = ?, probe_needed = true", d.size, d.mod.UTC())
+				q = q.Set("size = ?, modified_at = ?, probe_needed = true, probe_error = '', probe_after = NULL", d.size, d.mod.UTC())
 				res.Changed++
 			}
 		case fileChanged(d, f):
-			q = q.Set("size = ?, modified_at = ?, probe_needed = true", d.size, d.mod.UTC())
+			q = q.Set("size = ?, modified_at = ?, probe_needed = true, probe_error = '', probe_after = NULL", d.size, d.mod.UTC())
 			res.Changed++
 		default:
 			continue

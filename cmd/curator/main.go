@@ -212,6 +212,9 @@ func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *j
 	maps.RegisterJobs(runner)
 	svc.RegisterJobs(runner)
 	lib.RegisterJobs(runner)
+	if err := lib.ScheduleJobs(ctx); err != nil {
+		return nil, err
+	}
 	if err := maps.ScheduleJobs(ctx); err != nil {
 		return nil, err
 	}

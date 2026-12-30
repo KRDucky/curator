@@ -280,7 +280,7 @@ func (s *Service) forTitle(ctx context.Context, id uuid.UUID) (*judge, error) {
 }
 
 // fileFrom is a recorded file as the engine takes it. Curator doesn't store
-// what ffprobe found or how a file was processed yet; both go in here.
+// yet how a file was processed.
 func fileFrom(f library.MediaFile) File {
 	out := File{ID: f.ID, Path: f.Path, Release: f.ReleaseName, Size: f.Size, Episodes: f.EpisodeIDs}
 	var parsed library.ParsedFile
@@ -288,6 +288,9 @@ func fileFrom(f library.MediaFile) File {
 		if _, ok := quality.ByKey(parsed.Quality); ok {
 			out.Quality = parsed.Quality
 		}
+	}
+	if i := f.Probed(); i != nil && i.Video != nil {
+		out.Probe = &Probe{Width: i.Video.Width, Height: i.Video.Height, Codec: i.Video.Codec}
 	}
 	if !f.MissingSince.IsZero() {
 		out.Gone = "missing since " + f.MissingSince.UTC().Format(time.DateOnly)

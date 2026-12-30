@@ -445,6 +445,9 @@ type MediaFile struct {
 	AddedAt      time.Time       `bun:"added_at,nullzero,default:current_timestamp"`
 	MissingSince time.Time       `bun:"missing_since,nullzero"`
 	ProbeNeeded  bool            `bun:"probe_needed"`
+	Probe        json.RawMessage `bun:"probe,type:jsonb,nullzero"` // use Probed
+	ProbeError   string          `bun:"probe_error"`
+	ProbeAfter   time.Time       `bun:"probe_after,nullzero"`
 
 	// Episodes the file holds; filled by Files.
 	EpisodeIDs []uuid.UUID `bun:"-"`

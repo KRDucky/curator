@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/KRDucky/curator/internal/metadata"
+	"github.com/KRDucky/curator/internal/probe"
 )
 
 // Metadata is what the library needs from *metadata.Service.
@@ -25,12 +26,13 @@ type Metadata interface {
 
 // Service adds titles and keeps their episodes in step with the metadata.
 type Service struct {
-	store *Store
-	meta  Metadata
-	items Items
-	anime AnimeLists
-	now   func() time.Time
-	log   *slog.Logger
+	store  *Store
+	meta   Metadata
+	items  Items
+	anime  AnimeLists
+	now    func() time.Time
+	log    *slog.Logger
+	prober Prober
 }
 
 // ServiceConfig builds a Service.
@@ -44,6 +46,8 @@ type ServiceConfig struct {
 	Anime AnimeLists
 	Now   func() time.Time
 	Log   *slog.Logger
+	// Prober reads files; nil: ffprobe does.
+	Prober Prober
 }
 
 // NewService returns a Service.
@@ -54,6 +58,9 @@ func NewService(cfg ServiceConfig) (*Service, error) {
 	s := &Service{store: cfg.Store, meta: cfg.Metadata, items: cfg.Items, anime: cfg.Anime, now: cfg.Now, log: cfg.Log}
 	if s.now == nil {
 		s.now = time.Now
+	}
+	if s.prober = cfg.Prober; s.prober == nil {
+		s.prober = probe.Prober{}
 	}
 	if s.log == nil {
 		s.log = slog.New(slog.DiscardHandler)

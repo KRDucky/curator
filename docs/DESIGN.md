@@ -101,6 +101,14 @@ A special under a TV or Anime series that is actually a movie belongs in **Movie
 - Each category: auto / suggest / off; rule with conditions; can add a tag, root folder, quality profile, media-server collection. Unclear cases go to a review list.
 - Used everywhere: library filters and group-by, Add title search, Wanted filters, user access (Kids-only accounts).
 
+## What a file holds
+ffprobe says what a file really is; its name only says what someone claimed.
+- **Read in the background**, newest file first, once per file. A file is read again when a rescan sees another size or modified time. The result is in PostgreSQL (`media_files.probe`): container, duration, the main video (codec, profile, size, bit depth, HDR, Dolby Vision profile, interlacing, frame rate), and every audio and subtitle track.
+- **What ffprobe saw wins over the name** for codec and resolution when Curator compares a release with the file that's there. A result from before the file changed never counts.
+- **Failures have a reason.** A damaged file is left alone until it changes. Anything else (no permission, too slow, changing at that moment) is tried again after an hour. If ffprobe itself can't start, no file is blamed.
+- **Only files in the library are read**, never through a link that leads out of it. ffprobe gets the path as an argument after `--` and may only open that file: a playlist named `.mkv` can't make it open others.
+- **HDR names are those of Sonarr's token**, with one deliberate difference: a file marked as 10-bit BT.2020 (`bt2020-10`) isn't HDR here. Sonarr calls it HLG, but it's an SDR curve.
+
 ## Naming and import
 - Token engine: superset of Sonarr's syntax (paste existing formats unchanged), plus MediaInfo tokens from ffprobe (codec, bit depth, HDR type, Dolby Vision profile, audio codec/channels/languages), IDs (`{tvdb-}`, `{tmdb-}`, `{imdb-}`, `{anidb-}`, `{anilist-}`), modifiers (case, padding, truncation, fallback `{X|default}`), segments that disappear when empty. TRaSH naming presets.
 - **Reverse parsing on import:** understands any naming scheme (Sonarr, Medusa, Plex `{tvdb-}` folders, scene, fansub). Validated provider IDs from local NFO metadata and path tags take precedence over title matching. Conflicting IDs require review, not a guess.
