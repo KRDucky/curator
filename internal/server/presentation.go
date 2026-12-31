@@ -76,6 +76,8 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 	ordering := sourceOrdering(t, in.To)
 	var result any
 	switch in.Action {
+	case "recover-episodes":
+		result, err = a.lib.RecoverEpisodes(ctx, t)
 	case "check":
 		checker, ok := a.Meta.(interface {
 			CheckLinked(context.Context, uuid.UUID, metadata.Library, metadata.ID) ([]string, error)
