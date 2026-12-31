@@ -354,6 +354,17 @@ An imported library is staged first: a virtual library the user can look through
 ## UI rules (review 2026-12-15)
 These come from the UI review of 2026-12-15 and Ian's decisions that day. They win over the older notes above where the two differ. Every screen in `design/source/` follows them.
 
+### The glass look (Ian, 2026-12-30)
+Replaces the bronze Archive colours below wherever the two differ. It lives in `web/dist/glass.css` and `look.js`; `archive.css` keeps the structure.
+- **Panes:** translucent over a blurred backdrop, with a light top edge and a soft shadow. Only the top bar, dialogs and phone tabs blur what is behind them. Devices that ask for less transparency or more contrast get solid panes.
+- **Colour:** ivory means "you can act" or "selected". Hue is only status, always with a shape and a word. Bronze is the logo. Text keeps 4.5:1 in the dark and the light theme.
+- **Artwork:** the shelf shows posters or a list. The backdrop takes the artwork of the open title, or of the poster under the pointer. A title without a poster gets a coloured cover with its name.
+- **Library views** follow Sonarr and Radarr (Ian, 2026-12-31): Posters with a size slider, Overview, and a Table with thumbnails. Each shows progress as a bar, a count and a word, counting aired episodes that are tracked or on disk, without specials. The shelf reads on by itself, and has an A–Z bar when it is long.
+- **A title is a page,** beside the rail and with its own address (`#title/<id>`), never a narrow dialog. The folder is named once at the top. Seasons start with the newest, and only that one is open.
+- **File details are tags:** resolution, codec, bit depth, HDR, spoken languages with codec and channels, subtitles, size. They come from reading the file; a guess from the name has a dashed border. The file name and every track open on demand. Full paths aren't repeated per file.
+- **Motion** follows what the user does or work that is really running, and stops when the device asks for reduced motion.
+- Fonts are embedded; nothing is loaded from a font service.
+
 ### Navigation and names
 Curator uses its own structure and words, not Sonarr's (Ian, 2026-12-15). Sonarr's terms stay as **aliases in the Ctrl K palette**, so typing "cutoff unmet" still finds Upgrades, and they stay unchanged in the Sonarr/Radarr-compatible API.
 

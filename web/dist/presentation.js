@@ -45,7 +45,9 @@ function providerLink(id, kind) {
   return link;
 }
 
-async function showMetadata(box, title, path) {
+/** Fill the three parts of a title page that come from its metadata. */
+async function showMetadata({ art, info, more }, title, path) {
+  const box = info;
   const endpoint = path + '/presentation';
   let data;
   try {
@@ -61,21 +63,23 @@ async function showMetadata(box, title, path) {
     const factsOpen = facts?.open;
     const sources = data.Sources || [];
     const local = data.Local || [];
-    const info = element('section', null, 'synopsis');
+    const text = element('section', null, 'synopsis');
     const first = (key) => sources.find((s) => (Array.isArray(s[key]) ? s[key].length : s[key]))?.[key];
     const original = first('OriginalName') || local[0]?.OriginalTitle;
-    if (original && original !== title.Name) info.append(element('h3', original));
+    if (original && original !== title.Name) text.append(element('p', original, 'original'));
     const minutes = first('Runtime') || local[0]?.Runtime;
-    const tags = [
+    const rating = sources.find((s) => s.Rating);
+    const words = [
       title.Year,
-      first('Status') || local[0]?.Status,
+      statusName(first('Status') || local[0]?.Status),
       minutes && minutes + ' min',
-      first('OriginalLanguage'),
-      ...(first('Genres') || local[0]?.Genres || [])
+      (first('Networks') || first('Studios') || [])[0],
+      (first('Genres') || local[0]?.Genres || []).slice(0, 4).join(', '),
+      rating && rating.Source.toUpperCase() + ' ' + rating.Rating.toFixed(1)
     ].filter(Boolean);
-    if (tags.length) info.append(element('small', tags.join(' · ')));
+    text.append(element('p', words.join(' · '), 'words'));
     const overview = first('Overview') || local[0]?.Plot;
-    if (overview) info.append(element('p', overview));
+    if (overview) text.append(element('p', overview));
     facts = element('details');
     facts.open = !!factsOpen;
     facts.append(element('summary', 'Metadata & artwork'));
@@ -171,7 +175,7 @@ async function showMetadata(box, title, path) {
         }
       })
     );
-    const hero = element('div', null, 'title-art');
+    const images = [];
     for (const [kind, label] of Object.entries({ background: 'Backdrop', poster: 'Poster', logo: 'Logo' })) {
       const options = sources.flatMap((s) =>
         (s.Artwork || []).filter((a) => a.Type === kind).map((a) => ({ ...a, source: s.Source }))
@@ -180,7 +184,8 @@ async function showMetadata(box, title, path) {
       const selected = data.Selected?.[kind];
       const urls = options.map((a) => a.URL);
       if (urls.includes(selected)) urls.unshift(selected);
-      hero.append(artwork(urls, 'art-' + kind));
+      images.push(artwork(urls, 'art-' + kind));
+      if (kind === 'poster') light(urls[0]);
       const chooser = element('details');
       chooser.append(element('summary', label + ' · ' + options.length));
       async function choose(url) {
@@ -206,10 +211,9 @@ async function showMetadata(box, title, path) {
       );
       facts.append(chooser);
     }
-    box.classList.add('title-summary');
-    box.replaceChildren();
-    if (hero.children.length) box.append(hero);
-    box.append(info, source, facts);
+    art.replaceChildren(...images);
+    info.replaceChildren(text);
+    more.replaceChildren(source, facts);
   }
   render();
   return {
@@ -218,15 +222,6 @@ async function showMetadata(box, title, path) {
       return data.Sources?.find(s => s.Source === title.SourceProvider && s.SourceID === title.SourceID)?.EpisodeCount;
     }
   };
-}
-
-function episodeExtras(season, ep, line) {
-  const item = season?.Episodes?.find(
-    (e) => e.Season === ep.Season && e.Number === ep.Number && (!ep.SourceID || e.SourceID === ep.SourceID)
-  );
-  if (!item) return;
-  if (item.Still) line.prepend(artwork([item.Still], 'episode-still'));
-  if (item.Overview) line.append(element('p', item.Overview));
 }
 
 function sourceActions(title, data, path, redraw) {
@@ -341,72 +336,3 @@ function missingEpisodeList(title, path, count) {
   return box;
 }
 
-// Show only the stored probe for this file version. A filename label is
-// evidence from the release parser and must stay visually separate.
-function mediaFileRow(file) {
-  const row = element('div', null, 'line');
-  row.append(element('code', file.Path));
-  const join = (parts) => parts.filter(Boolean).join(' · ');
-  row.append(
-    element(
-      'p',
-      join([
-        releaseSize(file.Size),
-        file.Quality && 'Filename · ' + file.Quality,
-        file.Missing ? 'Missing' : file.ProbeNeeded && !file.ProbeError &&
-          ('Probe' in file ? 'Media details pending' : 'Media probing unavailable in this build')
-      ])
-    )
-  );
-  if (!file.Missing && file.ProbeError) {
-    const retry = file.ProbeNeeded ? 'Curator will retry automatically.' : 'Curator will retry when the file changes.';
-    row.append(element('p', file.ProbeError + ' · ' + retry));
-    return row;
-  }
-  if (file.Missing || file.ProbeNeeded || !file.Probe) return row;
-  const { container, duration, video, audio, subtitles } = file.Probe;
-  const tracks = element('details');
-  const seconds = Math.round(duration / 1e9);
-  const videoFacts =
-    video &&
-    join([
-      video.codec,
-      video.profile,
-      video.width && video.height && video.width + ' × ' + video.height,
-      video.bitDepth && video.bitDepth + ' bit',
-      video.hdr,
-      video.dvProfile && 'DV profile ' + video.dvProfile,
-      video.interlaced && 'Interlaced',
-      video.frameRate && video.frameRate + ' fps'
-    ]);
-  tracks.append(element('summary', join(['Media details', videoFacts])));
-  tracks.append(
-    element('p', join([container, seconds > 0 && Math.floor(seconds / 60) + ' min ' + (seconds % 60) + ' s']))
-  );
-  for (const [kind, streams] of [
-    ['Audio', audio],
-    ['Subtitles', subtitles]
-  ]) {
-    for (const [i, stream] of (streams || []).entries()) {
-      tracks.append(
-        element(
-          'p',
-          join([
-            kind + ' ' + (i + 1),
-            stream.language,
-            stream.codec,
-            stream.profile,
-            stream.channels,
-            stream.title,
-            stream.default && 'Default',
-            stream.comment && 'Commentary',
-            stream.forced && 'Forced',
-            stream.impaired && 'SDH'
-          ])
-        )
-      );
-    }
-  }
-  row.append(tracks);
-  return row;
-}

@@ -223,6 +223,8 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 	route("GET /api/v1/cutover", false, a.cutover)
 	route("GET /api/v1/agenda", false, a.agenda)
 	route("GET /api/v1/titles", false, a.list)
+	route("GET /api/v1/shelf", false, a.shelf)
+	route("GET /api/v1/letters", false, a.letters)
 	route("GET /api/v1/titles/{id}", false, a.detail)
 	route("POST /api/v1/titles/{id}", false, a.edit)
 }

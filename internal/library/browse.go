@@ -90,10 +90,11 @@ type FileSummary struct {
 	ProbeNeeded bool
 	Probe       json.RawMessage // probe.Info; null while there is none for the file as it is
 	ProbeError  string
+	Episodes    json.RawMessage // IDs of the episodes that it holds
 }
 
 func (s *Store) BrowseFiles(ctx context.Context, id uuid.UUID) ([]FileSummary, error) {
 	var rows []FileSummary
-	err := s.db.NewRaw("SELECT path,size,COALESCE(parsed->>'quality','') AS quality,missing_since IS NOT NULL AS missing,probe_needed,CASE WHEN NOT probe_needed THEN probe END AS probe,probe_error FROM media_files WHERE title_id=? ORDER BY path", id).Scan(ctx, &rows)
+	err := s.db.NewRaw("SELECT path,size,COALESCE(parsed->>'quality','') AS quality,missing_since IS NOT NULL AS missing,probe_needed,CASE WHEN NOT probe_needed THEN probe END AS probe,probe_error,(SELECT COALESCE(jsonb_agg(ef.episode_id),'[]') FROM episode_files ef WHERE ef.file_id=media_files.id) AS episodes FROM media_files WHERE title_id=? ORDER BY path", id).Scan(ctx, &rows)
 	return rows, err
 }
