@@ -249,7 +249,11 @@ func (a *Application) list(w http.ResponseWriter, r *http.Request) error {
 		problem(w, 400, "Invalid search.")
 		return nil
 	}
-	rows, err := library.NewStore(a.db).Browse(r.Context(), q.Get("library"), q.Get("search"), q.Get("tracked"), q.Get("files"), offset)
+	rows, err := library.NewStore(a.db).BrowseSorted(r.Context(), q.Get("library"), q.Get("search"), q.Get("tracked"), q.Get("files"), offset, q.Get("sort"))
+	if err == library.ErrTitleSort {
+		problem(w, 400, "Choose a supported title order.")
+		return nil
+	}
 	if err != nil {
 		return err
 	}

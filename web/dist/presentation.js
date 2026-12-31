@@ -55,7 +55,10 @@ async function showMetadata(box, title, path) {
     return {};
   }
   if (!box.isConnected) return {};
+  let source, facts;
   function render() {
+    const sourceOpen = source?.open;
+    const factsOpen = facts?.open;
     const sources = data.Sources || [];
     const local = data.Local || [];
     const info = element('section', null, 'synopsis');
@@ -73,7 +76,8 @@ async function showMetadata(box, title, path) {
     if (tags.length) info.append(element('small', tags.join(' · ')));
     const overview = first('Overview') || local[0]?.Plot;
     if (overview) info.append(element('p', overview));
-    const facts = element('details');
+    facts = element('details');
+    facts.open = !!factsOpen;
     facts.append(element('summary', 'Metadata & artwork'));
     function line(label, values) {
       const text = [...new Set(values.filter(Boolean))].join(' · ');
@@ -155,10 +159,16 @@ async function showMetadata(box, title, path) {
     const links = element('div', null, 'source-links');
     for (const id of data.IDs || []) links.append(providerLink(id, title.Kind));
     facts.append(links);
-    facts.append(
+    source = element('details');
+    source.open = !!sourceOpen;
+    source.append(
+      element('summary', 'Metadata source · ' + title.SourceProvider.toUpperCase()),
       sourceActions(title, data, path, async () => {
         data = await api(endpoint);
-        if (box.isConnected) render();
+        if (box.isConnected) {
+          render();
+          if (source.open) (source.querySelector('select') || source.querySelector('summary')).focus();
+        }
       })
     );
     const hero = element('div', null, 'title-art');
@@ -199,7 +209,7 @@ async function showMetadata(box, title, path) {
     box.classList.add('title-summary');
     box.replaceChildren();
     if (hero.children.length) box.append(hero);
-    box.append(info, facts);
+    box.append(info, source, facts);
   }
   render();
   return { get Seasons() { return data.Seasons; } };
@@ -218,6 +228,7 @@ function sourceActions(title, data, path, redraw) {
   const box = element('div', null, 'stack');
   const plan = element('div');
   box.append(
+    element('p', 'This title uses ' + title.SourceProvider.toUpperCase() + ' ' + title.SourceID + '.'),
     action('Check linked providers', async () => {
       const result = await api(path + '/source', { action: 'check' });
       if (!box.isConnected) return;
@@ -280,6 +291,9 @@ function sourceActions(title, data, path, redraw) {
       }),
       plan
     );
+  } else {
+    box.append(element('p', 'No other verified source is linked. Check linked providers to look for alternatives.' +
+      (title.Kind === 'series' ? ' Episodes require a TVDB or TMDB listing.' : '')));
   }
   return box;
 }
