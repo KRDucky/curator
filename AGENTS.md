@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Read `CLAUDE.md` first (project rules, stack, layout, design tools), then `docs/DESIGN.md`. The block below is auto-updated by the handoff tool and only adds recent session notes.
+Read `CLAUDE.md` first (project rules, stack, layout, design tools), then `docs/DESIGN.md`. Read `docs/PROJECT-CHARTER.md` and `docs/SCOPE-GUARDRAILS.md` before choosing or implementing work; follow their scope, gate and review requirements. The block below is auto-updated by the handoff tool and only adds recent session notes.
 
 <!-- handoff:learnings:begin -->
 ## Session Learnings (auto-updated by handoff)

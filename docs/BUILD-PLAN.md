@@ -1,5 +1,7 @@
 # Build plan: layout and milestone 1
 
+The [project charter](PROJECT-CHARTER.md) and [scope guardrails](SCOPE-GUARDRAILS.md) define core completeness gates and the scope-expansion policy. Follow current functional-beta priorities and task ownership; the gates add acceptance evidence, not a new implementation milestone.
+
 Written before any Go code exists, so the first build session starts from agreed structure. `docs/DESIGN.md` wins where the two differ. Items marked **(proposal)** are not yet decided; change them freely before milestone 1 starts. Ian's decisions are recorded at the end.
 
 ## Repository layout
