@@ -101,7 +101,7 @@ function menu(open) {
 }
 $('menu').onclick = () => menu(!$('rail').classList.contains('open'));
 $('rail').addEventListener('click',event => {
-  if (event.target.closest('button')) menu(false);
+  if (event.target.closest('button:not(.fold)')) menu(false);
 });
 document.addEventListener('click',event => {
   if (!event.target.closest('#rail,#menu')) menu(false);

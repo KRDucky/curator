@@ -26,6 +26,35 @@ document.getElementById('theme').onclick = () => {
   setTheme(name);
 };
 
+// The sidebar folds to icons, and each of its menus folds to its heading.
+function setRail(name) {
+  const icons = name === 'icons';
+  document.documentElement.dataset.rail = name;
+  const button = document.getElementById('narrow');
+  button.title = icons ? 'Expand sidebar' : 'Collapse sidebar';
+  button.setAttribute('aria-label', button.title);
+  button.setAttribute('aria-expanded', String(!icons));
+}
+setRail(remembered('rail', 'full'));
+document.getElementById('narrow').onclick = () => {
+  const name = document.documentElement.dataset.rail === 'icons' ? 'full' : 'icons';
+  remember('rail', name);
+  setRail(name);
+};
+for (const button of document.querySelectorAll('#rail .fold')) {
+  const group = button.closest('div');
+  const fold = (shut) => {
+    group.classList.toggle('shut', shut);
+    button.setAttribute('aria-expanded', String(!shut));
+  };
+  fold(remembered('menu.' + group.id, 'open') === 'shut');
+  button.onclick = () => {
+    const shut = !group.classList.contains('shut');
+    remember('menu.' + group.id, shut ? 'shut' : 'open');
+    fold(shut);
+  };
+}
+
 const posters = new Map(); // title ID to address
 const artHosts = /^https:\/\/(image\.tmdb\.org|artworks\.thetvdb\.com|s4?\.anilist\.co)\//;
 

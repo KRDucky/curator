@@ -57,6 +57,23 @@ a{color:var(--ink);text-underline-offset:3px}
 #rail button[aria-current=page]{background:var(--picked);color:var(--ink);font-weight:600;box-shadow:inset 0 1px 0 var(--shine),var(--shadow-low)}
 #rail #find{background:var(--sunk);border:1px solid var(--border-strong);color:var(--muted)}
 #rail button small{margin-left:auto;font:400 12px var(--mono);color:var(--warning)}
+#rail h2{padding:0 0 4px}#rail .shut h2{padding:0}
+#rail .fold{min-height:28px;font:inherit;color:var(--muted)}#rail .fold:hover{color:var(--ink)}
+.fold svg{margin-left:auto;transition:transform .15s}.shut .fold svg{transform:rotate(-90deg)}
+#rail #narrow{display:none;width:32px;min-height:32px;padding:0;margin-left:auto;justify-content:center;color:var(--muted)}#rail #narrow:hover{color:var(--ink)}
+/* A folded menu keeps the page you are on and anything with a count waiting. */
+@media(min-width:1024px){
+  #rail #narrow{display:flex}
+  :root:not([data-rail=icons]) #rail .shut button:not(.fold,[aria-current=page],:has(small:not(:empty))){display:none}
+  [data-rail=icons] body:has(#library:not([hidden])){--rail:64px}
+  [data-rail=icons] #rail{padding:16px 8px}
+  [data-rail=icons] #rail button{justify-content:center;min-height:40px}
+  [data-rail=icons] :is(#rail h2,#rail button span,#rail button small,#rail .brand span,#username){display:none}
+  [data-rail=icons] #find:after{display:none}
+  [data-rail=icons] #rail .brand{flex-direction:column;padding:2px 0}
+  [data-rail=icons] #rail #narrow{margin:0;width:100%}[data-rail=icons] #narrow svg{transform:scaleX(-1)}
+}
+@media(max-width:720px){#rail #shelves h2{display:none}#rail :is(#review,#settings).shut>button:not([aria-current=page],:has(small:not(:empty))){display:none}}
 #importStatus{color:var(--active)}
 .crumb span{color:var(--muted)}
 .top{border-color:var(--border)}
