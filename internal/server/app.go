@@ -103,7 +103,7 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 				}
 			}
 			if !public {
-				if _, err := a.auth.User(r.Context(), token(r)); err != nil {
+				if _, _, err := a.user(r); err != nil {
 					problem(w, 401, "Sign in again.")
 					return
 				}
@@ -174,6 +174,8 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 			return nil
 		})
 	}
+	route("GET /api/v1/sign-in", false, a.signIn)
+	route("POST /api/v1/sign-in", false, a.signIn)
 	route("GET /api/v1/prowlarr", false, a.pairProwlarr)
 	route("POST /api/v1/prowlarr", false, a.pairProwlarr)
 	for _, name := range []string{"sonarr", "radarr"} {
@@ -226,7 +228,7 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 }
 
 func (a *Application) session(w http.ResponseWriter, r *http.Request) error {
-	user, err := a.auth.User(r.Context(), token(r))
+	user, local, err := a.user(r)
 	if err != nil && !errors.Is(err, auth.ErrDenied) {
 		return err
 	}
@@ -238,7 +240,7 @@ func (a *Application) session(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	writeJSON(w, 200, map[string]any{"username": user, "setup": setup})
+	writeJSON(w, 200, map[string]any{"username": user, "setup": setup, "local": local})
 	return nil
 }
 
