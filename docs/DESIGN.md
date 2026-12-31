@@ -6,6 +6,8 @@ The UI is fully mocked up. See `design/prototype.html` (open in a browser), `des
 
 ## Scope
 
+See the [project charter](PROJECT-CHARTER.md) and [architectural scope guardrails](SCOPE-GUARDRAILS.md) for product boundaries, acceptance gates and contributor requirements. They do not replace the implementation details below. In particular, FFmpeg availability does not authorize built-in transcoding; external processing stays optional.
+
 **In scope:** library management, metadata, release search and decisions, download clients, import and rename, external-processing handoff, import lists, collections, categories, notifications, users.
 
 **Out of scope, on purpose:**

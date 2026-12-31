@@ -1,6 +1,8 @@
 # CLAUDE.md
 
 ## What this is
+Read [the project charter](docs/PROJECT-CHARTER.md) and [architectural scope guardrails](docs/SCOPE-GUARDRAILS.md) before planning or implementing work. They define product boundaries, core acceptance gates, UI collaboration and review requirements. Follow the existing design and milestone ownership; do not expand scope without Ian's approval.
+
 Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing Sonarr/Radarr. Ground-up rewrite inspired by pyMedusa. Read `docs/DESIGN.md` first; it holds every architecture decision. The UI is fully designed: open `design/prototype.html` (all screens) or any `design/source/*.dc.html` straight in a browser (rendered by `design/source/support.js`), and see `design/screens/*.png`, for exact layout, colours and copy. The binding UI rules (Curator's own wording, status colours, tokens, buttons, autosave, destructive actions, states, speed) are in DESIGN.md "UI rules". `docs/BUILD-PLAN.md` has the planned package layout and milestone 1.
 - Edit screens only in `design/source/`. `python3 -I design/shell.py` stamps the shared sidebar, phone tabs and base CSS into every screen; `python3 -I design/build_prototype.py` rebuilds `prototype.html` from `design/screens.json`. Both have `--check`; test them with `python3 -I -m unittest discover -s design -p 'test_*.py'`.
 
