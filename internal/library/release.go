@@ -41,7 +41,7 @@ func PlaceRelease(t Title, eps []Episode, r parser.Release, ix *animelists.Index
 	}
 	// The extension stops the last part of a dotted name being taken for one.
 	p := readNumbers(e, r.Name+".mkv", t.Library.Anime())
-	provider := t.SourceProvider.Name()
+	provider := t.EpisodeSource().Provider.Name()
 	switch {
 	case e.IsSeasonExtra:
 		return ReleasePlace{Problem: "it holds a season's extras, not its episodes"}
@@ -66,7 +66,7 @@ func PlaceRelease(t Title, eps []Episode, r parser.Release, ix *animelists.Index
 		return ReleasePlace{Problem: fmt.Sprintf("episode %v is a recap or special between episodes, which %s doesn't number", p.Specials, provider)}
 	}
 
-	ids, pending, problem := placeEpisodes(eps, p, t.SourceProvider)
+	ids, pending, problem := placeEpisodes(eps, p, t.EpisodeSource().Provider)
 	out := ReleasePlace{}
 	switch {
 	case p.Season != nil && len(p.Episodes) > 0:

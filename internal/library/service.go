@@ -109,7 +109,8 @@ type AddRequest struct {
 	TrackNew   *bool
 	// Choose lets Curator take the metadata from another provider of the same
 	// title when that serves it better (source.go). It always does when ID's
-	// provider can't list a series' episodes.
+	// provider can't list a series' episodes, unless the library takes those
+	// from another provider: then the title keeps ID.
 	Choose bool
 	// same are IDs elsewhere that a folder's name and year fit just as well.
 	same   []metadata.ID
@@ -132,7 +133,18 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 	if !validLibrary(r.Library) {
 		return out, fmt.Errorf("unknown library %q", r.Library)
 	}
-	if r.Ordering == "" && (r.Choose || r.Library.Kind() == metadata.Series && !listsEpisodes(r.ID.Provider)) {
+	var episodes metadata.ID
+	if r.Ordering == "" && r.Library.Kind() == metadata.Series && !listsEpisodes(r.ID.Provider) {
+		// With a separate source for its episodes, the title can keep this one.
+		item, m, err := s.meta.Get(ctx, metadata.Series, r.ID)
+		if err != nil {
+			return out, err // going on could move it to another provider
+		}
+		if episodes, _, err = s.preferredEpisodes(ctx, r.Library, item, r.ID, m); err != nil {
+			return out, err
+		}
+	}
+	if episodes.Value == "" && r.Ordering == "" && (r.Choose || r.Library.Kind() == metadata.Series && !listsEpisodes(r.ID.Provider)) {
 		id, notes, err := s.chooseSource(ctx, r.Library, r.ID, r.same, metadata.ID{})
 		if err != nil {
 			return out, err
@@ -163,8 +175,15 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 			return out, err
 		}
 	}
+	if episodes.Value == "" && r.Ordering == "" && r.Library.Kind() == metadata.Series {
+		var notes []string
+		if episodes, notes, err = s.preferredEpisodes(ctx, r.Library, item, r.ID, m); err != nil {
+			return out, err
+		}
+		out.Notes = append(out.Notes, notes...)
+	}
 	t, err := s.store.AddTitle(ctx, NewTitle{
-		Library: r.Library, Item: item, Source: r.ID, Ordering: r.Ordering,
+		Library: r.Library, Item: item, Source: r.ID, Episodes: episodes, Ordering: r.Ordering,
 		Name: m.Name, Year: m.Year, Path: folder, Track: r.Track, TrackNew: r.TrackNew, review: r.review,
 		Existing: r.Folder != "",
 	})
@@ -177,7 +196,7 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 		if mode == "" {
 			mode = TrackAll
 		}
-		if t.SourceProvider == metadata.AniList {
+		if t.EpisodeSource().Provider == metadata.AniList {
 			if mode != TrackAll && mode != TrackNone {
 				if err := s.store.trackLate(ctx, t.ID, mode); err != nil {
 					return out, err
@@ -196,7 +215,7 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 			out.Notes = append(out.Notes, note)
 			return out, nil
 		}
-		if !listsEpisodes(t.SourceProvider) {
+		if !listsEpisodes(t.EpisodeSource().Provider) {
 			s.log.Warn("episode listing unavailable for new title", "title", t.Name, "provider", t.SourceProvider)
 			out.Notes = append(out.Notes, t.SourceProvider.Name()+" does not provide an episode list. Open Episodes to check linked TVDB or TMDB listings.")
 			return out, nil
@@ -231,7 +250,7 @@ func (s *Service) Refresh(ctx context.Context, id uuid.UUID) (SyncResult, []stri
 		s.queueAutomaticNFO(ctx, t, &notes)
 		return SyncResult{}, notes, nil
 	}
-	if t.SourceProvider == metadata.AniList {
+	if t.EpisodeSource().Provider == metadata.AniList {
 		n, note, err := s.syncAniList(ctx, t)
 		return SyncResult{Added: n}, s.noteBetterSource(ctx, t, []string{note}), err
 	}
@@ -244,7 +263,7 @@ func (s *Service) Refresh(ctx context.Context, id uuid.UUID) (SyncResult, []stri
 }
 
 func (s *Service) syncEpisodes(ctx context.Context, t Title, mode TrackMode) (SyncResult, []string, error) {
-	seasons, stale, err := s.meta.Episodes(ctx, t.Source(), t.Ordering)
+	seasons, stale, err := s.meta.Episodes(ctx, t.EpisodeSource(), t.Ordering)
 	if err != nil {
 		return SyncResult{}, nil, err
 	}

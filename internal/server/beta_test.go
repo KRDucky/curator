@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -273,6 +274,10 @@ func TestLibraryPreferencesSeparateNFOAndPriority(t *testing.T) {
 		{`{"priority":["tmdb","tvdb"]}`, 200},
 		{`{"priority":[],"nfo":{"read":true,"detail":0}}`, 200},
 		{`{"priority":["tmdb"],"nfo":{"read":true,"detail":0}}`, 422},
+		{`{"episodes":["tvdb","tmdb"]}`, 200},
+		{`{"episodes":["anilist"]}`, 422},
+		{`{"episodes":["tvdb","tvdb"]}`, 422},
+		{`{"episodes":["tvdb"],"priority":["tmdb"]}`, 422},
 	} {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest("POST", "/library-preferences?library=tv", strings.NewReader(tc.body))
@@ -282,12 +287,53 @@ func TestLibraryPreferencesSeparateNFOAndPriority(t *testing.T) {
 	}
 }
 
+func TestEpisodeSourceEndpoint(t *testing.T) {
+	d := dbtest.Migrated(t)
+	provider := requestingProvider{fakeProvider{items: metadata.NewStore(d)}}
+	lib, err := library.NewService(library.ServiceConfig{Store: library.NewStore(d), Metadata: provider, Items: provider.items})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := NewApplication(d, lib, nil)
+	call := func(h func(http.ResponseWriter, *http.Request) error, method, library, body string) *httptest.ResponseRecorder {
+		t.Helper()
+		w := httptest.NewRecorder()
+		if err := h(w, httptest.NewRequest(method, "/x?library="+library, strings.NewReader(body))); err != nil {
+			t.Fatal(err)
+		}
+		return w
+	}
+	if w := call(a.episodeSource, "GET", "movies", ""); w.Code != 400 {
+		t.Error("films have no episodes", w.Code)
+	}
+	if w := call(a.episodeSource, "POST", "tv", `{"action":"preview"}`); w.Code != 422 {
+		t.Error("nothing is chosen yet", w.Code, w.Body)
+	}
+	if w := call(a.libraryPreferences, "POST", "movies", `{"episodes":["tvdb"]}`); w.Code != 422 {
+		t.Error("films have no episodes", w.Code)
+	}
+	if w := call(a.libraryPreferences, "POST", "tv", `{"episodes":["tvdb"]}`); w.Code != 200 || !strings.Contains(w.Body.String(), `"episodes":["tvdb"]`) {
+		t.Error(w.Code, w.Body)
+	}
+	if w := call(a.episodeSource, "POST", "tv", `{"action":"preview"}`); w.Code != 200 || !strings.Contains(w.Body.String(), `"titles":[]`) {
+		t.Error(w.Code, w.Body)
+	}
+	if w := call(a.episodeSource, "POST", "tv", `{"action":"apply"}`); w.Code != 422 {
+		t.Error("there is nothing to apply", w.Code)
+	}
+}
+
 func TestSourceOrderingIsProviderScoped(t *testing.T) {
 	tmdbSeries := library.Title{SourceProvider: metadata.TMDB, SourceID: "12", Ordering: "group"}
 	if got := sourceOrdering(tmdbSeries, tmdbSeries.Source()); got != "group" {
 		t.Fatal(got)
 	}
 	if got := sourceOrdering(tmdbSeries, metadata.ID{Provider: metadata.TMDB, Value: "13"}); got != "" {
+		t.Fatal(got)
+	}
+	// The order belongs to the provider that numbers the episodes.
+	split := library.Title{SourceProvider: metadata.AniList, SourceID: "5", EpisodeProvider: metadata.TVDB, EpisodeID: "12", Ordering: "dvd"}
+	if got := sourceOrdering(split, split.EpisodeSource()); got != "dvd" {
 		t.Fatal(got)
 	}
 	title := library.Title{SourceProvider: metadata.TVDB, SourceID: "12", Ordering: "dvd"}

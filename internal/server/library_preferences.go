@@ -20,11 +20,29 @@ func (a *Application) libraryPreferences(w http.ResponseWriter, r *http.Request)
 		var in struct {
 			Priority []metadata.Provider
 			NFO      *library.NFOSettings
+			Episodes *[]metadata.Provider // where new series get seasons and episodes
 		}
 		if !input(w, r, &in) {
 			return nil
 		}
 		switch {
+		case in.Episodes != nil && in.NFO == nil && len(in.Priority) == 0:
+			if l.Kind() != metadata.Series {
+				problem(w, 422, "Only TV and Anime have episodes.")
+				return nil
+			}
+			for i, p := range *in.Episodes {
+				if p != metadata.TVDB && p != metadata.TMDB || slices.Index(*in.Episodes, p) != i {
+					problem(w, 422, "Choose TVDB or TMDB, each once.")
+					return nil
+				}
+			}
+			if err := m.SetEpisodeProviders(ctx, l, *in.Episodes); err != nil {
+				return err
+			}
+		case in.Episodes != nil:
+			problem(w, 422, "Send the episode source in a request of its own.")
+			return nil
 		case in.NFO != nil && len(in.Priority) == 0:
 			if err := a.lib.Store().SetNFOSettings(ctx, l, *in.NFO); err != nil {
 				if _, ok := library.IsRefused(err); ok {
@@ -64,6 +82,54 @@ func (a *Application) libraryPreferences(w http.ResponseWriter, r *http.Request)
 			available = append(available, p)
 		}
 	}
-	writeJSON(w, 200, map[string]any{"priority": order, "available": available, "notes": notes, "nfo": cfg})
+	episodes := []metadata.Provider{}
+	if l.Kind() == metadata.Series {
+		list, err := m.EpisodeProviders(ctx, l)
+		if err != nil {
+			return err
+		}
+		episodes = append(episodes, list...)
+	}
+	writeJSON(w, 200, map[string]any{"episodes": episodes, "priority": order, "available": available, "notes": notes, "nfo": cfg})
+	return nil
+}
+
+// episodeSource previews giving a library's series its chosen episode source,
+// and applies that preview.
+func (a *Application) episodeSource(w http.ResponseWriter, r *http.Request) error {
+	l := metadata.Library(r.URL.Query().Get("library"))
+	if !slices.Contains(metadata.Libraries, l) || l.Kind() != metadata.Series {
+		problem(w, 400, "Choose TV or Anime.")
+		return nil
+	}
+	ctx := r.Context()
+	if r.Method == "POST" {
+		var in struct{ Action string }
+		if !input(w, r, &in) {
+			return nil
+		}
+		var err error
+		switch in.Action {
+		case "preview":
+			_, err = a.lib.ReviewLibraryEpisodes(ctx, l)
+		case "apply":
+			_, err = a.lib.ApplyLibraryEpisodes(ctx, l)
+		default:
+			problem(w, 400, "Choose preview or apply.")
+			return nil
+		}
+		if refusal, ok := library.IsRefused(err); ok {
+			problem(w, 422, refusal.Reason)
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
+	list, err := a.lib.Store().EpisodeReviews(ctx, l)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, 200, map[string]any{"titles": list})
 	return nil
 }

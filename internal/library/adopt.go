@@ -79,7 +79,7 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 		res.Title, res.Existing = &t, true
 		// A previous adoption may have stopped between adding the title
 		// and reading the folder. Resume only that unfinished scan.
-		if t.Kind == metadata.Series && t.SourceProvider == metadata.AniList {
+		if t.Kind == metadata.Series && t.EpisodeSource().Provider == metadata.AniList {
 			waiting, err := s.store.waitingOnFolder(ctx, t.ID)
 			if err != nil {
 				return res, err
@@ -144,7 +144,7 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	if err := s.recordFiles(ctx, conf, rf, added.Title, &res); err != nil {
 		return res, err
 	}
-	if added.Title.Kind == metadata.Series && added.Title.SourceProvider == metadata.AniList {
+	if added.Title.Kind == metadata.Series && added.Title.EpisodeSource().Provider == metadata.AniList {
 		if err := s.store.filesRead(ctx, added.Title.ID); err != nil {
 			return res, err
 		}
@@ -616,7 +616,7 @@ func (s *Service) addFiles(ctx context.Context, rf RootFolder, t Title, files []
 			}
 			parsed, problem = sf.Parsed, sf.Problem
 			if problem == "" {
-				episodes, pending, problem = placeEpisodes(eps, parsed, t.SourceProvider)
+				episodes, pending, problem = placeEpisodes(eps, parsed, t.EpisodeSource().Provider)
 				if parsed.Season == nil {
 					episodes, problem = s.settleCour(t, eps, ev, parsed.Absolute, episodes, problem)
 				}

@@ -25,7 +25,7 @@ func TestPresentationRejectsConflictsAndHonorsSelectedSource(t *testing.T) {
 	}
 	check := func(ids ...string) {
 		t.Helper()
-		p, err := s.Presentation(ctx, it.ID, tvdb("34"), "aired", "tv")
+		p, err := s.Presentation(ctx, it.ID, tvdb("34"), tvdb("34"), "aired", "tv")
 		if err != nil || len(p.Sources) != len(ids) {
 			t.Fatalf("%+v %v", p, err)
 		}

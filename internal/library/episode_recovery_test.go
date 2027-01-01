@@ -37,8 +37,11 @@ func TestEpisodeRecoveryPreviewsLinkedAnimeAndPreservesSourceUntilConfirmed(t *t
 	if err != nil || len(before) != 0 {
 		t.Fatal(before, err)
 	}
-	if err := f.svc.ChangeSource(f.ctx, SourceChange{Title: ti.ID, To: report.Preview.To, Token: report.Preview.Token}); err != nil {
+	if err := f.svc.ChangeSource(f.ctx, SourceChange{Title: ti.ID, To: report.Preview.To, Episodes: true, Token: report.Preview.Token}); err != nil {
 		t.Fatal(err)
+	}
+	if now, err := f.lib.Title(f.ctx, ti.ID); err != nil || now.Source() != id || now.EpisodeSource() != tvdb("6000") || now.Name != ti.Name || now.Path != ti.Path {
+		t.Fatalf("only the episodes change: %+v, %v", now, err)
 	}
 	eps, err := f.lib.Episodes(f.ctx, ti.ID)
 	if err != nil || len(eps) != report.Count {

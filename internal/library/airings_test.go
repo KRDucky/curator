@@ -240,3 +240,47 @@ func TestCalendarKeepsCompleteScheduleOnPartialFailure(t *testing.T) {
 		t.Fatalf("calendar after partial failure: %+v, %v", rows, err)
 	}
 }
+
+// A title that takes its episodes from TVDB has them all with dates, so
+// AniList's broadcasts would only show each one a second time.
+func TestCalendarNoBroadcastsBesideEpisodesFromElsewhere(t *testing.T) {
+	f := newFixture(t)
+	root := t.TempDir()
+	if _, err := f.lib.AddRootFolder(f.ctx, metadata.LibraryAnime, root, true); err != nil {
+		t.Fatal(err)
+	}
+	id := anilist("21")
+	title, err := f.lib.AddTitle(f.ctx, NewTitle{Library: metadata.LibraryAnime, Item: f.item(t, metadata.Series, id), Source: id, Name: "21", Path: filepath.Join(root, "21"), Track: TrackAll})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC().Truncate(time.Second)
+	svc := &Service{store: f.lib, now: func() time.Time { return now }, airings: func(context.Context, []string) (map[string][]al.Airing, error) {
+		return map[string][]al.Airing{"21": {{MediaID: 21, Episode: 3, At: now.Add(time.Hour).Unix()}}}, nil
+	}}
+	if err := svc.refreshAirings(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	rows := func() []Scheduled {
+		t.Helper()
+		rows, err := f.lib.Calendar(f.ctx, now, now.Add(24*time.Hour), "anime")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rows
+	}
+	if got := rows(); len(got) != 1 || !got[0].ScheduleOnly {
+		t.Fatalf("before: %+v", got)
+	}
+	if _, err := f.lib.db.ExecContext(f.ctx, "UPDATE titles SET episode_provider='tvdb',episode_id='9' WHERE id=?", title.ID); err != nil {
+		t.Fatal(err)
+	}
+	title.EpisodeProvider, title.EpisodeID = metadata.TVDB, "9"
+	listed := []metadata.Season{{Number: 1, Episodes: []metadata.Episode{{SourceID: "901", Season: 1, Number: 3, Name: "Three", Aired: now.Add(time.Hour)}}}}
+	if _, err := f.lib.SyncEpisodes(f.ctx, title, listed, TrackAll, now); err != nil {
+		t.Fatal(err)
+	}
+	if got := rows(); len(got) != 1 || got[0].ScheduleOnly || got[0].Episode != "Three" {
+		t.Fatalf("with TVDB's episodes: %+v", got)
+	}
+}

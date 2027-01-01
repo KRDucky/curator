@@ -24,6 +24,8 @@ const (
 	JobProbe          = "library.probe"          // reads what files hold, every half minute
 	JobAniDBEpisodes  = "library.anidb-episodes" // one AniList title's episodes, from AniDB or AniList
 	JobAniList        = "library.anilist"        // queues the AniList series that may have new episodes
+	JobEpisodeReview  = "library.episode-review" // previews one title's episodes from the library's episode source
+	JobEpisodeApply   = "library.episode-apply"  // applies that preview
 	JobNFOExport      = "library.nfo-export"     // write enabled or explicitly requested sidecars
 )
 
@@ -144,6 +146,21 @@ func (s *Service) RegisterJobs(r *jobs.Runner) {
 		}
 		return jobError(err)
 	})
+	for kind, run := range map[string]func(context.Context, uuid.UUID) error{
+		JobEpisodeReview: s.reviewEpisodes, JobEpisodeApply: s.applyEpisodeReview,
+	} {
+		r.Register(kind, func(ctx context.Context, job *jobs.Job) error {
+			var p rescanTitlePayload
+			if err := job.Decode(&p); err != nil {
+				return jobs.Permanent(err)
+			}
+			err := run(ctx, p.Title)
+			if err != nil && ctx.Err() == nil && job.Attempt >= job.MaxAttempts {
+				err = errors.Join(err, s.giveUpReview(ctx, p.Title))
+			}
+			return jobError(err)
+		})
+	}
 	r.Register(JobChangeSource, func(ctx context.Context, job *jobs.Job) error {
 		var p SourceChange
 		if err := job.Decode(&p); err != nil {

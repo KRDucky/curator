@@ -9,6 +9,7 @@ import (
 )
 
 // Presentation never resolves identities or updates the user's metadata.
+// The seasons are those of episodes, the rest puts primary first.
 // Only currently linked IDs of the same kind can contribute cached fields.
 type Presentation struct {
 	IDs     []ID
@@ -16,7 +17,7 @@ type Presentation struct {
 	Seasons []Season
 }
 
-func (s *Store) Presentation(ctx context.Context, itemID uuid.UUID, primary ID, order string, lib Library) (Presentation, error) {
+func (s *Store) Presentation(ctx context.Context, itemID uuid.UUID, primary, episodes ID, order string, lib Library) (Presentation, error) {
 	it, err := s.Get(ctx, itemID)
 	if err != nil {
 		return Presentation{}, err
@@ -56,8 +57,10 @@ func (s *Store) Presentation(ctx context.Context, itemID uuid.UUID, primary ID, 
 			continue
 		}
 		id := ID{Provider: r.Provider, Value: r.Key}
-		if id == primary {
+		if id == episodes {
 			p.Seasons = t.Seasons
+		}
+		if id == primary {
 			t.Seasons = nil
 			p.Sources = slices.Insert(p.Sources, 0, t)
 		} else {
@@ -66,13 +69,13 @@ func (s *Store) Presentation(ctx context.Context, itemID uuid.UUID, primary ID, 
 		}
 	}
 	slices.SortStableFunc(p.Sources, func(a, b Title) int { return rank(a) - rank(b) })
-	if it.Kind == Series && it.Has(primary) && (primary.Provider == TVDB || primary.Provider == TMDB) {
+	if it.Kind == Series && it.Has(episodes) && (episodes.Provider == TVDB || episodes.Provider == TMDB) {
 		res := resTVDBEpisodes
-		if primary.Provider == TMDB {
+		if episodes.Provider == TMDB {
 			res = resTMDBEpisodes
 		}
 		var raw []string
-		err = s.db.NewRaw("SELECT payload::text FROM metadata_cache WHERE provider=? AND resource=? AND key=? AND expires_at>now() ORDER BY fetched_at DESC,language LIMIT 1", primary.Provider, res, primary.Value+"/"+order).Scan(ctx, &raw)
+		err = s.db.NewRaw("SELECT payload::text FROM metadata_cache WHERE provider=? AND resource=? AND key=? AND expires_at>now() ORDER BY fetched_at DESC,language LIMIT 1", episodes.Provider, res, episodes.Value+"/"+order).Scan(ctx, &raw)
 		if err != nil {
 			return p, err
 		}

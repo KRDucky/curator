@@ -43,7 +43,7 @@ func (s *Service) Opened(ctx context.Context, t Title, refresh bool) error {
 		return nil
 	}
 	var id metadata.ID
-	if t.SourceProvider == metadata.AniList {
+	if t.EpisodeSource().Provider == metadata.AniList {
 		m, why, err := s.entryOf(ctx, t)
 		if err != nil || why != "" {
 			return err
@@ -90,7 +90,7 @@ func (s *Service) AniDBLinks(ctx context.Context) ([]anidbapi.Link, error) {
 			WHERE o.item_id = t.item_id AND c.resource IN ('tv', 'series', 'media')
 			AND c.payload ->> 'Status' IN ('airing', 'upcoming')) AS airing
 		FROM titles t JOIN metadata_ids m ON m.item_id = t.item_id
-		WHERE t.library = 'anime' AND t.source_provider = 'anilist' AND m.provider = 'anidb'
+		WHERE t.library = 'anime' AND t.source_provider = 'anilist' AND t.episode_provider = '' AND m.provider = 'anidb'
 		-- An ended one whose episodes all have a name and a date needs nothing more.
 		AND (COALESCE((SELECT c.payload ->> 'Status' FROM metadata_cache c WHERE c.provider = 'anilist' AND c.resource = 'media' AND c.key = t.source_id LIMIT 1), '') <> 'ended'
 			OR NOT EXISTS (SELECT 1 FROM episodes e WHERE e.title_id = t.id AND NOT e.pending)
@@ -113,7 +113,7 @@ func (s *Service) AniDBLinks(ctx context.Context) ([]anidbapi.Link, error) {
 func (s *Service) AniDBAnswered(ctx context.Context, id metadata.ID) error {
 	var titles []uuid.UUID
 	err := s.store.db.NewRaw(`SELECT t.id FROM titles t JOIN metadata_ids m ON m.item_id = t.item_id
-		WHERE t.kind = 'series' AND t.source_provider = 'anilist' AND m.provider = 'anidb' AND m.provider_id = ?`, id.Value).Scan(ctx, &titles)
+		WHERE t.kind = 'series' AND t.source_provider = 'anilist' AND t.episode_provider = '' AND m.provider = 'anidb' AND m.provider_id = ?`, id.Value).Scan(ctx, &titles)
 	if err != nil {
 		return fmt.Errorf("find titles of %s: %w", id, err)
 	}
@@ -128,6 +128,8 @@ func (s *Service) AniDBAnswered(ctx context.Context, id metadata.ID) error {
 // Prefix the requested tracking mode until the first successful folder read.
 const waitingForFiles = "await-files:"
 
+// waitingOnFolder says whether the title's folder is still to be read for the
+// first time.
 func (s *Store) waitingOnFolder(ctx context.Context, id uuid.UUID) (bool, error) {
 	var waiting bool
 	if err := s.db.NewRaw("SELECT EXISTS (SELECT FROM late_episodes WHERE title_id = ? AND track LIKE ?)", id, waitingForFiles+"%").Scan(ctx, &waiting); err != nil {
@@ -181,14 +183,12 @@ func (s *Service) syncAniList(ctx context.Context, t Title) (n int, note string,
 
 // syncAniListFrom only uses AniList's count if count is set.
 func (s *Service) syncAniListFrom(ctx context.Context, t Title, count bool) (n int, note string, err error) {
-	if t.Kind != metadata.Series || t.SourceProvider != metadata.AniList {
+	if t.Kind != metadata.Series || t.EpisodeSource().Provider != metadata.AniList {
 		return 0, "Its episodes don't come from AniList.", nil
 	}
-	waiting, err := s.store.waitingOnFolder(ctx, t.ID)
-	if err != nil {
+	if waiting, err := s.store.waitingOnFolder(ctx, t.ID); err != nil {
 		return 0, "", err
-	}
-	if waiting {
+	} else if waiting {
 		return 0, "Rescan the title folder before numbering its episodes.", nil
 	}
 	m, noLink, err := s.entryOf(ctx, t)
@@ -301,7 +301,7 @@ func (s *Service) saveAniList(ctx context.Context, t Title, m animelists.Match, 
 			if err := tx.NewSelect().Model(&now).Where("id = ?", t.ID).For("UPDATE").Scan(ctx); err != nil {
 				return err
 			}
-			if now.Source() != t.Source() || now.ItemID != t.ItemID {
+			if now.EpisodeSource() != t.EpisodeSource() || now.ItemID != t.ItemID {
 				return refuse("the title's metadata source changed meanwhile")
 			}
 			var have []Episode
@@ -441,7 +441,7 @@ func (s *Service) queueAniList(ctx context.Context) error {
 	var titles []uuid.UUID
 	err := s.store.db.NewRaw(`SELECT t.id FROM titles t
 		LEFT JOIN metadata_cache c ON c.provider = 'anilist' AND c.resource = 'media' AND c.key = t.source_id AND c.language = ''
-		WHERE t.kind = 'series' AND t.source_provider = 'anilist' AND (
+		WHERE t.kind = 'series' AND t.source_provider = 'anilist' AND t.episode_provider = '' AND (
 			NOT EXISTS (SELECT 1 FROM episodes e WHERE e.title_id = t.id AND NOT e.pending)
 			OR c.payload ->> 'Status' IN ('airing', 'upcoming')
 			OR jsonb_typeof(c.payload -> 'Seasons') IS DISTINCT FROM 'array' AND (c.payload ->> 'EpisodeCount')::int > 0)
