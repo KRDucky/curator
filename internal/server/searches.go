@@ -3,13 +3,17 @@ package server
 import (
 	"errors"
 	"net/http"
+	"path"
 	"strings"
 	"time"
 
+	"github.com/KRDucky/curator/internal/customformat"
 	"github.com/KRDucky/curator/internal/decision"
 	"github.com/KRDucky/curator/internal/downloadclient"
 	"github.com/KRDucky/curator/internal/importer"
 	"github.com/KRDucky/curator/internal/library"
+	"github.com/KRDucky/curator/internal/parser/language"
+	"github.com/KRDucky/curator/internal/parser/quality"
 	"github.com/KRDucky/curator/internal/search"
 	"github.com/google/uuid"
 )
@@ -24,11 +28,59 @@ func offerRow(o search.Offer) map[string]any {
 			allowed = false
 		}
 	}
-	return map[string]any{"id": o.ID, "name": d.Release.Name, "quality": d.Release.Quality, "protocol": d.Release.Protocol,
+	return map[string]any{"id": o.ID, "name": d.Release.Name, "quality": qualityName(d.Release.Quality), "protocol": d.Release.Protocol,
 		"indexer": d.Release.Indexer, "size": d.Release.Size, "seeders": o.Seeders, "published": d.Release.Published,
 		"allowed": allowed, "match": d.Identity.Name, "verified": d.Identity.Verified,
-		"result":   map[string]any{"verdict": d.Verdict, "score": d.Score, "reason": d.Reason, "checks": d.Checks},
+		"result": map[string]any{"verdict": d.Verdict, "score": d.Score, "reason": d.Reason, "checks": d.Checks},
+		"low":    d.ScoreLow, "high": d.ScoreHigh, "formats": formatRows(d.Formats),
+		"numbers": d.Release.Numbers, "group": d.Release.Group, "edition": d.Release.Edition, "version": d.Release.Version,
+		"languages": languageNames(d.Release.Languages), "pack": d.Coverage != nil && d.Coverage.Pack,
+		"profile": map[string]any{"name": d.Profile.Name, "min": d.Profile.Settings.MinScore}, "files": fileRows(d.Files), "notes": d.Notes,
 		"decision": d.ID, "title": d.TitleID}
+}
+
+// formatRows are the formats that matched, or may have, with their points.
+func formatRows(formats []decision.FormatScore) []map[string]any {
+	out := []map[string]any{}
+	for _, f := range formats {
+		if f.Outcome == customformat.NotMet {
+			continue
+		}
+		why := f.NotCountedReason
+		if why == "" {
+			why = f.Reason
+		}
+		out = append(out, map[string]any{"name": f.Name, "score": f.Score, "counted": f.Counted, "undecided": f.Outcome == customformat.Undecided, "why": why})
+	}
+	return out
+}
+
+// fileRows are the files a release was compared with, by name only.
+func fileRows(files []decision.FileTrace) []map[string]any {
+	out := []map[string]any{}
+	for _, f := range files {
+		out = append(out, map[string]any{"id": f.ID, "name": path.Base(f.Path), "quality": qualityName(f.Quality), "size": f.Size,
+			"score": f.Score, "ignored": f.Ignored, "notes": f.Notes, "formats": formatRows(f.Formats)})
+	}
+	return out
+}
+
+func qualityName(key string) string {
+	if q, ok := quality.ByKey(key); ok {
+		return q.Name()
+	}
+	return key
+}
+
+func languageNames(keys []string) []string {
+	out := make([]string, len(keys))
+	for i, key := range keys {
+		out[i] = key
+		if l, ok := language.ByKey(key); ok {
+			out[i] = l.Name
+		}
+	}
+	return out
 }
 
 type downloadRow struct {

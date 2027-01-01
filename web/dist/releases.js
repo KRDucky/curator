@@ -6,8 +6,8 @@ function releaseSize(bytes) {
 }
 
 function releaseSearch(title,options = {}) {
-  openPanel(title.Name);
-  const panel = element('section',null,'stack');
+  openPanel(title.Name,true);
+  const panel = element('section',null,'stack releases');
   $('content').append(panel);
   const scope = element('div',null,'tools');
   let season;
@@ -21,12 +21,14 @@ function releaseSearch(title,options = {}) {
   }
   const trigger = element('div',null,'tools');
   const results = element('section',null,'stack');
-  const note = element('p','Choose releases lists results for review. Search and download sends the best eligible releases to your client.');
-  panel.append(action('Back to title',() => detail(title)),element('h3',options.description || (options.episodes ? options.episodes.length + ' selected episodes' : 'Search releases')),scope,note,trigger,results);
+  const head = element('div',null,'releaseHead');
+  const heading = element('h3','Choose a release' + (options.description ? ' · ' + options.description : options.episodes ? ' · ' + options.episodes.length + ' selected episodes' : ''));
+  head.append(heading,scope,trigger,action('Back to title',() => detail(title)));
+  panel.append(head,results);
   let generation = 0, starting = false;
   async function show(id) {
     const token = ++generation;
-    results.replaceChildren(element('p','Reading search…'));
+    results.replaceChildren(element('p','Asking your indexers…'));
     try {
       while (panel.isConnected && token === generation) {
         const data = await api('searches?id=' + encodeURIComponent(id));
@@ -36,6 +38,7 @@ function releaseSearch(title,options = {}) {
         if (run.State !== 'queued' && run.State !== 'running') {
           searchReport(results,run.Report);
           if (data.offers?.length) releaseOffers(results,data.offers);
+          else if (run.Trigger === 'choose' && run.State === 'done') results.append(element('p','No releases to show. Check the indexers above, or try the whole season.'));
           if (run.Trigger !== 'choose') results.append(action('View downloads',() => $('downloads').click()));
           return;
         }
@@ -60,97 +63,287 @@ function releaseSearch(title,options = {}) {
       for (const button of trigger.children) button.disabled = false;
     }
   }
-  trigger.append(action('Choose releases',() => start('choose')),action('Search and download',() => start('download')));
+  const list = action('Show releases',() => start('choose'));
+  list.className = 'primary';
+  list.title = 'Lists what the indexers have. Nothing is downloaded.';
+  const best = action('Grab the best',() => start('download'));
+  best.title = 'Searches, and sends the best releases that pass to your client.';
+  trigger.append(list,best);
   if (options.id) show(options.id);
+  // A movie, a season or an episode says what to look for. A whole series may want a season first.
+  else if (!season || season.value) start('choose').catch((e) => { $('notice').textContent = e.message; });
 }
 
+/** Which indexers answered, and what each one brought. */
 function searchReport(container,report) {
   if (!report) return;
-  const box = element('details');
-  box.append(element('summary',report.found + ' found · ' + report.others + ' unrelated'));
+  const strip = element('p',null,'asked');
   for (const ix of report.indexers || []) {
-    box.append(element('p',ix.name + ' · ' + ix.requests + ' requests · ' + ix.found + ' found' + (ix.problem ? ' · ' + ix.problem : ''),'line'));
+    const chip = element('span',null,'state ' + (ix.problem ? 'warn' : ix.found ? 'ok' : ''));
+    chip.append(ix.name + ' · ' + (ix.problem ? 'problem' : ix.found));
+    chip.title = ix.requests + (ix.requests === 1 ? ' request' : ' requests');
+    strip.append(chip);
   }
-  for (const text of report.samples || []) box.append(element('p',text));
-  container.append(box);
+  container.append(strip);
+  for (const ix of report.indexers || []) if (ix.problem) container.append(element('p',ix.name + ' · ' + ix.problem,'bad'));
   for (const text of report.problems || []) container.append(element('p',text,'bad'));
+  if (report.others) {
+    const box = element('details',null,'unrelated');
+    box.append(element('summary',report.others + ' of ' + report.found + ' left out as another title or episode'));
+    for (const text of report.samples || []) box.append(element('p',text));
+    container.append(box);
+  }
 }
 
+// Each verdict's word and mark. Only a rule that said no is red.
+const verdicts = {
+  grabbed: ['Passes','ok'], not_needed: ['Not needed',''], waiting: ['Waiting','warn'],
+  rejected: ['Rejected','bad'], override: ['Override','warn']
+};
+const points = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toLocaleString();
+function age(iso) {
+  const days = (Date.now() - new Date(iso)) / 864e5;
+  if (!(days >= 0) || days > 20000) return '';
+  return days < 1 / 24 ? 'under 1 h old' : days < 2 ? Math.round(days * 24) + ' h old' : days < 730 ? Math.round(days) + ' days old' : (days / 365).toFixed(1) + ' years old';
+}
+/** The file a release would replace, when there is exactly one. */
+const rival = (o) => { const files = (o.files || []).filter((f) => !f.ignored); return files.length === 1 ? files[0] : null; };
+
+/** The points of a score as bars, largest first, then what matched and didn't count. */
+function scoreBars(formats) {
+  const list = element('ul',null,'bars');
+  const counted = formats.filter((f) => f.counted && f.score).sort((a,b) => Math.abs(b.score) - Math.abs(a.score));
+  const most = Math.max(1,...counted.map((f) => Math.abs(f.score)));
+  for (const f of counted) {
+    const row = element('li'), bar = element('i',null,f.score < 0 ? 'minus' : '');
+    bar.style.width = Math.max(2,100 * Math.abs(f.score) / most) + '%';
+    const track = element('span',null,'track');
+    track.append(bar);
+    row.title = f.why;
+    row.append(element('span',f.name),element('b',points(f.score)),track);
+    list.append(row);
+  }
+  if (!counted.length) list.append(element('li','No format with points matched.','none'));
+  const rest = formats.filter((f) => !f.counted || !f.score);
+  for (const f of rest) {
+    const row = element('li',null,'none');
+    row.append(element('span',f.name),element('b',f.undecided ? '? ' + points(f.score) : f.score ? points(f.score) : '0'));
+    if (f.score || f.undecided) row.append(element('small',f.undecided ? 'Undecided · ' + f.why : 'Not counted · ' + f.why));
+    list.append(row);
+  }
+  return list;
+}
+
+/** Everything behind one verdict: points, checks, and the file there now. */
+function offerDetails(o) {
+  const box = element('div',null,'because'), d = o.result;
+  const score = element('section'), checks = element('section'), against = element('section');
+  score.append(element('h4','Format score ' + points(d.score)));
+  if (o.low !== o.high) score.append(element('p','Between ' + points(o.low) + ' and ' + points(o.high) + ', depending on the undecided formats.'));
+  score.append(scoreBars(o.formats || []));
+  if (o.profile?.name) score.append(element('p','Profile · ' + o.profile.name + (o.profile.min ? ' · needs at least ' + points(o.profile.min) : '')));
+  checks.append(element('h4','Checks'));
+  const list = element('ul',null,'checks');
+  const marks = { passed: ['Passed','ok'], failed: ['Failed','bad'], undecided: ['Undecided','warn'], skipped: ['Skipped',''] };
+  for (const check of d.checks || []) {
+    const row = element('li'), [word,mark] = marks[check.outcome] || [check.outcome,''];
+    const name = check.kind.replaceAll('_',' ');
+    row.append(element('span',word,'state ' + mark),element('b',name[0].toUpperCase() + name.slice(1)),element('span',check.reason));
+    list.append(row);
+  }
+  checks.append(list);
+  for (const note of o.notes || []) checks.append(element('p',note));
+  if (o.files?.length) {
+    against.append(element('h4',o.files.length === 1 ? 'The file you have' : 'The files you have'));
+    for (const f of o.files) {
+      const file = element('div',null,'stack');
+      file.append(element('p',f.name,'fileName'),element('p',f.ignored ? 'Not compared · ' + f.ignored : [f.quality,'score ' + points(f.score),f.size && releaseSize(f.size)].filter(Boolean).join(' · ')));
+      if (!f.ignored && f.formats?.length) file.append(scoreBars(f.formats));
+      for (const note of f.notes || []) file.append(element('p',note));
+      against.append(file);
+    }
+  }
+  box.append(score,checks);
+  if (o.files?.length) box.append(against);
+  return box;
+}
+
+const offerOrders = {
+  best: ['Best match',null],
+  score: ['Format score',(a,b) => b.result.score - a.result.score],
+  large: ['Largest first',(a,b) => (b.size || 0) - (a.size || 0)],
+  small: ['Smallest first',(a,b) => (a.size || Infinity) - (b.size || Infinity)],
+  newest: ['Newest first',(a,b) => new Date(b.published || 0) - new Date(a.published || 0)],
+  seeders: ['Most seeders',(a,b) => (b.seeders ?? -1) - (a.seeders ?? -1)]
+};
+
 function releaseOffers(container,offers) {
-  const filter = field('Filter releases','search','Name, quality or indexer');
-  const accepted = field('Only passing releases','checkbox');
-  const list = element('div',null,'stack');
+  const filter = element('input');
+  filter.type = 'search';
+  filter.placeholder = 'Filter by name, group or indexer';
+  filter.setAttribute('aria-label',filter.placeholder);
+  const counts = {};
+  for (const o of offers) counts[o.result.verdict] = (counts[o.result.verdict] || 0) + 1;
+  let wanted = '';
+  const kinds = element('div',null,'views');
+  kinds.setAttribute('role','group');
+  kinds.setAttribute('aria-label','Verdict');
+  for (const [key,text] of [['','All · ' + offers.length],...Object.keys(verdicts).filter((v) => counts[v]).map((v) => [v,verdicts[v][0] + ' · ' + counts[v]])]) {
+    const button = element('button',text);
+    button.setAttribute('aria-pressed',String(key === wanted));
+    button.onclick = () => {
+      wanted = key;
+      for (const b of kinds.children) b.setAttribute('aria-pressed',String(b === button));
+      refresh();
+    };
+    kinds.append(button);
+  }
+  const names = Object.fromEntries(Object.entries(offerOrders).filter(([key]) => key !== 'seeders' || offers.some((o) => o.seeders != null)).map(([key,[text]]) => [key,text]));
+  const order = choice('Sort',names,'best');
+  const protocols = [...new Set(offers.map((o) => o.protocol).filter(Boolean))];
+  const protocol = choice('Protocol',{'':'Any',...Object.fromEntries(protocols.map((p) => [p,p[0].toUpperCase() + p.slice(1)]))},'');
+  const bar = element('div',null,'offerTools');
+  bar.append(filter,kinds,order.label);
+  if (protocols.length > 1) bar.append(protocol.label);
+  const list = element('ol',null,'offers');
   const total = element('p');
+  total.setAttribute('role','status');
   const more = action('Show more releases',() => append());
-  container.append(filter.label,accepted.label,total,list,more);
+  const files = new Map(offers.map(rival).filter(Boolean).map((f) => [f.id,f]));
+  if (files.size === 1 && offers.every((o) => !o.files?.length || rival(o))) {
+    const [f] = files.values();
+    const have = element('p',null,'have');
+    have.append(element('b','On disk now'),tag(f.quality || 'Unknown quality','','strong'),tag('Score ' + points(f.score)));
+    if (f.size) have.append(tag(releaseSize(f.size),'Size','quiet'));
+    container.append(have);
+  }
+  container.append(bar,total,list,more);
   let visible, shown;
   const sent = new Map();
   let sending = 0;
-  function append() {
-    const end = Math.min(visible.length,shown+40);
-    for (;shown<end;shown++) {
-      const o = visible[shown];
-      const d = o.result;
-      const card = element('section',null,'line stack');
-      const checks = element('details');
-      checks.append(element('summary',d.reason));
-      for (const check of d.checks || []) checks.append(element('p',check.kind.replaceAll('_',' ')+' · '+check.outcome+' · '+check.reason));
-      const tags = [o.indexer,o.protocol,o.quality,releaseSize(o.size)];
-      if (o.seeders != null) tags.push(o.seeders+' seeders');
-      if (o.published) tags.push(displayDate(o.published,true));
-      card.append(element('b',o.name),element('small',tags.filter(Boolean).join(' · ')),
-        element('p',d.verdict === 'grabbed' ? 'Passes · Score '+d.score : d.verdict.replaceAll('_',' ')+' · Score '+d.score,d.verdict === 'grabbed' ? 'good' : ''),checks);
-      if (o.match || o.verified) card.append(element('small','Matches · ' + (o.match || 'Provider ID')));
-      if (o.decision) checks.append(action('View scoring details',async button => {
-        const trace = await api('titles/'+o.title+'/decisions?decision='+o.decision);
-        checks.replaceChildren(element('summary',d.reason));
-        explainDecision(checks,trace);
-      }));
-      const reason = field('Override reason','text');
-      reason.input.maxLength = 250;
-      if (sent.has(o.id)) card.append(element('p',sent.get(o.id)));
-      else if (o.allowed) {
-        if (d.verdict !== 'grabbed') card.append(reason.label);
-        else {
-          const exception = element('details');
-          exception.append(element('summary','If the decision changes'),element('p','Curator checks again before sending. Only enter a reason if you want to override a new rejection that allows an override.'),reason.label);
-          card.append(exception);
-        }
-        card.append(action('Send to client',async button => {
-          if (sent.has(o.id)) return;
-          if (d.verdict !== 'grabbed' && !reason.input.value.trim()) throw new Error('Give a reason to override this decision.');
-          if (!confirm('Send '+o.name+' to your download client?')) return;
-          $('notice').textContent = '';
-          sent.set(o.id,'Sending…');
-          button.textContent = 'Sending…';
-          sending++;
-          filter.input.disabled = accepted.input.disabled = true;
-          try {
-            const data = await api('searches',{action:'take',offer:o.id,reason:reason.input.value.trim()});
-            sent.set(o.id,data.message || 'Submitted. Check Downloads for progress.');
-          } catch (e) {
-            sent.set(o.id,e.message+' Check Downloads before retrying.');
-          }
-          sending--;
-          filter.input.disabled = accepted.input.disabled = sending > 0;
-          button.replaceWith(element('p',sent.get(o.id)));
-          (d.verdict === 'grabbed' ? reason.label.parentElement : reason.label).remove();
-        }));
-      }
-      list.append(card);
+  const controls = [filter,order.select,protocol.select,...kinds.children];
+
+  function offerRow(o) {
+    const d = o.result, [word,mark] = verdicts[d.verdict] || [d.verdict.replaceAll('_',' '),''];
+    const row = element('li',null,'offer');
+    const passes = d.verdict === 'grabbed';
+    const number = element('div',null,'score');
+    number.append(element('b',points(d.score)));
+    const now = rival(o);
+    if (now) {
+      const gain = d.score - now.score;
+      number.append(element('small',gain ? points(gain) + ' vs yours' : 'same as yours'));
     }
+    const main = element('div',null,'main');
+    main.append(element('b',o.name));
+    const tags = element('span',null,'tags');
+    tags.append(tag(o.quality || 'Unknown quality','','strong'));
+    if (o.pack) tags.append(tag(o.numbers ? 'Pack ' + o.numbers : 'Pack'));
+    else if (o.numbers) tags.append(tag(o.numbers));
+    if (o.version > 1) tags.append(tag('v' + o.version));
+    if (o.edition) tags.append(tag(o.edition));
+    if (o.languages?.length) tags.append(tag(o.languages.slice(0,2).join(', ') + (o.languages.length > 2 ? ' +' + (o.languages.length - 2) : ''),'Languages: ' + o.languages.join(', ')));
+    if (o.group) tags.append(tag(o.group,'Release group'));
+    const why = element('p',null,'verdict');
+    why.append(element('span',word,'state ' + mark),element('span',d.reason));
+    main.append(tags,why);
+    const from = element('div',null,'from');
+    from.append(element('b',releaseSize(o.size)),element('span',o.indexer),
+      element('small',[o.protocol && o.protocol[0].toUpperCase() + o.protocol.slice(1),o.seeders != null && o.seeders + (o.seeders === 1 ? ' seeder' : ' seeders'),o.published && age(o.published)].filter(Boolean).join(' · ')));
+    if (o.published) from.title = displayDate(o.published,true);
+    const act = element('div',null,'act');
+    row.append(number,main,from,act);
+
+    const reason = field('Why grab it anyway?','text');
+    reason.input.maxLength = 250;
+    let details, toggle;
+    function open(show = true) {
+      if (!details) {
+        details = offerDetails(o);
+        if (o.allowed && !sent.has(o.id)) {
+          const exception = element('section',null,'override');
+          exception.append(element('h4',passes ? 'If the decision changes' : 'Override'),
+            element('p',passes ? 'Curator checks again before sending. A reason here overrides a new rejection, if that rule can be overridden.'
+              : 'This goes against your profile. Your reason is kept with the decision, and your rules stay as they are.'),reason.label);
+          if (!passes) exception.append(action('Grab anyway',take));
+          details.append(exception);
+        }
+        if (o.decision) details.append(action('Full trace',async (button) => {
+          const trace = await api('titles/' + o.title + '/decisions?decision=' + o.decision);
+          const box = element('section',null,'stack');
+          explainDecision(box,trace);
+          button.replaceWith(box);
+        }));
+        row.append(details);
+      }
+      details.hidden = !show;
+      toggle.setAttribute('aria-expanded',String(show));
+      row.classList.toggle('open',show);
+    }
+    async function take(button) {
+      if (sent.has(o.id)) return;
+      if (!passes && !reason.input.value.trim()) {
+        reason.input.focus();
+        throw new Error('Give a reason to override this decision.');
+      }
+      if (!confirm('Send ' + o.name + ' to your download client?')) return;
+      $('notice').textContent = '';
+      sent.set(o.id,'Sending…');
+      button.textContent = 'Sending…';
+      sending++;
+      for (const control of controls) control.disabled = true;
+      try {
+        const data = await api('searches',{action:'take',offer:o.id,reason:reason.input.value.trim()});
+        sent.set(o.id,data.message || 'Submitted. Check Downloads for progress.');
+      } catch (e) {
+        sent.set(o.id,e.message + ' Check Downloads before retrying.');
+      }
+      sending--;
+      for (const control of controls) control.disabled = sending > 0;
+      row.querySelector('.override')?.remove();
+      settle();
+    }
+    function settle() {
+      act.replaceChildren(toggle);
+      if (sent.has(o.id)) {
+        row.querySelector('.sent')?.remove();
+        const note = element('p',sent.get(o.id),'sent');
+        note.setAttribute('role','status');
+        main.append(note);
+      } else if (!o.allowed) act.prepend(element('small','Can’t be grabbed'));
+      else if (passes) {
+        const button = action('Grab',take);
+        button.className = 'primary';
+        button.setAttribute('aria-label','Grab ' + o.name);
+        act.prepend(button);
+      } else {
+        const button = action('Override…',() => { open(); reason.input.focus(); });
+        button.setAttribute('aria-label','Override… ' + o.name);
+        act.prepend(button);
+      }
+    }
+    toggle = iconButton('more','Why ' + o.name + ' scored ' + d.score,() => open(!details || details.hidden));
+    toggle.setAttribute('aria-expanded','false');
+    settle();
+    return row;
+  }
+  function append() {
+    const end = Math.min(visible.length,shown + 40);
+    for (; shown < end; shown++) list.append(offerRow(visible[shown]));
     more.hidden = shown >= visible.length;
   }
   function refresh() {
-    const term = filter.input.value.trim().toLowerCase();
-    visible = offers.filter(o => (!accepted.input.checked || o.result.verdict === 'grabbed') &&
-      [o.name,o.quality,o.indexer].join(' ').toLowerCase().includes(term));
+    const term = filter.value.trim().toLowerCase();
+    visible = offers.filter((o) => (!wanted || o.result.verdict === wanted) && (!protocol.select.value || o.protocol === protocol.select.value) &&
+      [o.name,o.quality,o.indexer,o.group].join(' ').toLowerCase().includes(term));
+    const compare = offerOrders[order.select.value][1];
+    if (compare) visible = visible.toSorted(compare);
     shown = 0;
-    total.textContent = visible.length + (visible.length === 1 ? ' release' : ' releases');
+    total.textContent = visible.length === offers.length ? '' : visible.length + ' of ' + offers.length + ' releases';
     list.replaceChildren();
     append();
   }
-  filter.input.oninput = accepted.input.onchange = refresh;
+  filter.oninput = order.select.onchange = protocol.select.onchange = refresh;
   refresh();
 }
 
