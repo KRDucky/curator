@@ -68,6 +68,12 @@ Post `episodes: true` with the actions `preview` and `change` of the title sourc
 
 GET and POST /api/v1/library-preferences carry `episodes`, the library's choice for new titles. Post it on its own; `[]` means each title's own source. For titles already there, GET /api/v1/episode-source?library= lists the last preview, and POST takes `action` `preview` or `apply`. Poll while a title's `State` is `waiting` or `applying`. Applying leaves out titles in `review`; show their `Reason` and link to the title.
 
+### When a title's source fails
+
+Titles carry `SourceIssue`: `dropped` (the provider no longer has the title), `episodes` (its episode list shrank too much to be used) or empty, and `SourceWarning`, the sentence to show. Nothing was removed in either case. Offer the source picker. For `episodes`, POST /api/v1/titles/{id}/source with `action` `accept-episodes` uses the shorter list and returns the title; confirm first. The title list takes `files=source` for titles with an issue, and its rows have `SourceIssue`.
+
+A series can now change its whole source to `anilist` or `anidb`, which renames the folder's tag, and a title from either can go back to its own numbers with `episodes: true`. AniDB details may not be stored yet: the preview is then refused, with the reason to show.
+
 ### AniList in Upcoming
 
 The agenda endpoint calls Store.Calendar. The Days and Month views combine confirmed episodes, movie releases and future AniList broadcasts before sorting and limiting the result. The legacy seven-day agenda also includes these notices. Rows with `ScheduleOnly: true` carry a title ID, episode number and exact broadcast time, including midnight UTC. Label them “AniList · Episode” with the broadcast number. Do not display season, file availability or episode actions for them. Selecting the title opens the existing detail page. Recent and missing views use the normal episode records only.

@@ -40,9 +40,13 @@ type nsMeta struct {
 	err      error             // the answer for a title that isn't in titles
 	once     error             // the answer to the next Get only
 	onList   func(metadata.ID) // called before a list of episodes is given
+	onGet    func(metadata.ID) // called before a title is given
 }
 
 func (m *nsMeta) Get(ctx context.Context, kind metadata.Kind, id metadata.ID) (metadata.Item, metadata.Title, error) {
+	if m.onGet != nil {
+		m.onGet(id)
+	}
 	if err := m.once; err != nil {
 		m.once = nil
 		return metadata.Item{}, metadata.Title{}, err

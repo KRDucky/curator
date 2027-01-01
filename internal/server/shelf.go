@@ -36,7 +36,7 @@ func (a *Application) shelf(w http.ResponseWriter, r *http.Request) error {
 // letters says where each first letter begins, with the filters of the list.
 func (a *Application) letters(w http.ResponseWriter, r *http.Request) error {
 	q := r.URL.Query()
-	if !slices.Contains([]string{"", "empty", "present", "missing"}, q.Get("files")) || len(q.Get("search")) > 512 ||
+	if !slices.Contains([]string{"", "empty", "present", "missing", "source"}, q.Get("files")) || len(q.Get("search")) > 512 ||
 		strings.ContainsAny(q.Get("search")+q.Get("library")+q.Get("tracked"), "\x00") {
 		problem(w, 400, "Invalid search.")
 		return nil

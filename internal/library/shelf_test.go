@@ -131,4 +131,10 @@ func TestLetters(t *testing.T) {
 	if letters, err = f.lib.Letters(f.ctx, "tv", "br", "", ""); err != nil || len(letters) != 1 || letters[0].Offset != 0 {
 		t.Error(letters, err)
 	}
+	if _, err := f.db.Bun.Exec("UPDATE titles SET source_issue = 'dropped', source_warning = 'x' WHERE name IN ('Bravo', 'Zulu')"); err != nil {
+		t.Fatal(err)
+	}
+	if letters, err = f.lib.Letters(f.ctx, "tv", "", "", "source"); err != nil || len(letters) != 2 || letters[1] != (Letter{Letter: "Z", Offset: 1}) {
+		t.Error(letters, err)
+	}
 }

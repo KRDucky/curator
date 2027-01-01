@@ -519,6 +519,17 @@ func (s *Store) clearDropped(ctx context.Context, kind Kind, id ID) error {
 	return err
 }
 
+// DroppedReason says why id is flagged as dropped by its provider, or "".
+func (s *Store) DroppedReason(ctx context.Context, kind Kind, id ID) (string, error) {
+	var out []string
+	err := s.db.NewSelect().Model((*droppedRow)(nil)).Column("reason").
+		Where("provider = ? AND kind = ? AND provider_id = ?", string(id.Provider), string(kind), id.Value).Scan(ctx, &out)
+	if err != nil || len(out) == 0 {
+		return "", err
+	}
+	return out[0], nil
+}
+
 // Dropped lists titles their provider no longer has, oldest first.
 func (s *Store) Dropped(ctx context.Context) ([]Dropped, error) {
 	var rows []droppedRow

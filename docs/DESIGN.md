@@ -85,9 +85,16 @@ A special under a TV or Anime series that is actually a movie belongs in **Movie
   - Each library (TV and Anime) can choose the provider, with a fallback for when the first lists no episodes, the title's own source included. New titles follow that choice: an AniList title then stays one, instead of moving to TVDB or TMDB. Without a choice nothing changes.
   - Titles already in the library change only through the preview above, one at a time or for the whole library. The library preview is kept in PostgreSQL. Applying it changes only titles whose files and linked films all have a sure place; the others are listed with the reason and can be changed one by one.
   - Episodes in a season the title has nothing of are added without being tracked, so the change starts no wave of downloads. Ones still to air follow "Track new episodes".
-  - An AniList title can't go back to AniList's own count yet, and the page says so before the change.
+  - A title from AniList or AniDB can go back to its own entry's numbers the same way.
   - Artwork, and names and dates from yet another provider, are a later step.
 - If a provider drops a title, flag it and suggest a provider that still has it.
+- **Changing a series to AniList or AniDB (Ian, 2027-01-01).** A series can move to any linked source, and the folder's tag moves with it: `[tvdbid-…]` becomes `[anilist-…]` or `[anidb-…]`, and back. Tags of other providers stay. A change of the episode source alone never touches the tag.
+  - An AniList or AniDB entry is one season. The anime lists say which of the title's episodes are its own. Files of other seasons keep their number and stay on the title. A file whose number the entry uses for another episode goes to "Needs you".
+  - It's refused when none of the title's files belong to the entry.
+  - AniDB is never asked on the spot. Without stored details the title is queued, and the change is refused with that reason.
+- **A source that fails (Ian, 2027-01-01).** Titles are refreshed once a day, mostly from stored answers. Curator warns on the title, and never changes the source or removes episodes by itself, when the provider:
+  - no longer has the title, or
+  - lists no episodes any more, lost a whole season, or lost more than half of the aired episodes. The user can pick another source or accept the shorter list, which still keeps episodes that have a file.
 - Cache aggressively in the DB. Respect rate limits (AniDB is strict). Each install calls providers directly. A shared metadata proxy is a later option.
 - **Keys (Ian, 2026-12-16): users bring their own.** Curator ships no provider keys. TMDB takes a free personal key or read-access token. TVDB v4 takes a user's own project key, plus a PIN if the key is the subscriber kind ($11.99/yr). AniList and the ID mapping lists need no key. Keys and PINs are stored encrypted (Security baseline) and can be set with env vars (`CURATOR_TMDB_API_KEY`, `CURATOR_TVDB_API_KEY`, `CURATOR_TVDB_PIN`), which win over the stored value. Without a key, that provider shows as "needs a key" with a link to get one; adding titles still works through the providers that are set up.
 - **Provider terms** (checked 2026-12-16; sources in `docs/metadata-providers.md`):

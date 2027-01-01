@@ -37,7 +37,7 @@ func (s *Store) Shelf(ctx context.Context, ids []uuid.UUID) ([]ShelfFacts, error
      ORDER BY m.provider=t.source_provider AND m.provider_id=t.source_id DESC,m.provider,c.fetched_at DESC,c.language) AS place
    FROM titles t JOIN metadata_ids m ON m.item_id=t.item_id JOIN metadata_cache c ON c.provider=m.provider AND c.key=m.provider_id
    WHERE t.id IN (?) AND c.expires_at>now() AND c.resource=CASE
-     WHEN m.provider='anilist' THEN 'media' WHEN m.kind='movie' THEN 'movie'
+     WHEN m.provider='anilist' THEN 'media' WHEN m.provider='anidb' THEN 'anime' WHEN m.kind='movie' THEN 'movie'
      WHEN m.provider='tmdb' THEN 'tv' WHEN m.provider='tvdb' THEN 'series' END
    AND c.payload->>'Source'=m.provider AND c.payload->>'SourceID'=m.provider_id AND c.payload->>'Kind'=t.kind
  )
@@ -81,9 +81,9 @@ func (s *Store) Letters(ctx context.Context, lib, search, tracked, files string)
    SELECT CASE WHEN upper(left(t.sort_name,1)) ~ '^[A-Z]$' THEN upper(left(t.sort_name,1)) ELSE '#' END AS letter,
    row_number() OVER (ORDER BY t.sort_name,t.id) AS n
    FROM titles t WHERE (?='' OR t.library=?) AND strpos(lower(t.name),lower(?))>0 AND (?='' OR t.tracked::text=?)
-   AND (?='' OR (?='empty' AND NOT EXISTS(SELECT 1 FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NULL))
+   AND (?='' OR (?='source' AND t.source_issue<>'') OR (?='empty' AND NOT EXISTS(SELECT 1 FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NULL))
    OR (?='missing' AND EXISTS(SELECT 1 FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NOT NULL))
    OR (?='present' AND EXISTS(SELECT 1 FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NULL)))
- ) x GROUP BY letter ORDER BY 2`, lib, lib, search, tracked, tracked, files, files, files, files).Scan(ctx, &rows)
+ ) x GROUP BY letter ORDER BY 2`, lib, lib, search, tracked, tracked, files, files, files, files, files).Scan(ctx, &rows)
 	return rows, err
 }

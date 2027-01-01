@@ -196,7 +196,7 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 		if mode == "" {
 			mode = TrackAll
 		}
-		if t.EpisodeSource().Provider == metadata.AniList {
+		if entrySource(t.EpisodeSource().Provider) {
 			if mode != TrackAll && mode != TrackNone {
 				if err := s.store.trackLate(ctx, t.ID, mode); err != nil {
 					return out, err
@@ -238,11 +238,11 @@ func (s *Service) Refresh(ctx context.Context, id uuid.UUID) (SyncResult, []stri
 	if err != nil {
 		return SyncResult{}, nil, err
 	}
-	_, m, err := s.meta.Get(ctx, t.Kind, t.Source())
+	_, m, err := s.details(ctx, t, t.Source())
 	if err != nil {
 		return SyncResult{}, nil, err
 	}
-	if err := s.store.UpdateTitleInfo(ctx, t.ID, m); err != nil {
+	if err := s.store.UpdateTitleInfo(ctx, t, m); err != nil {
 		return SyncResult{}, nil, err
 	}
 	if t.Kind != metadata.Series {
@@ -250,7 +250,7 @@ func (s *Service) Refresh(ctx context.Context, id uuid.UUID) (SyncResult, []stri
 		s.queueAutomaticNFO(ctx, t, &notes)
 		return SyncResult{}, notes, nil
 	}
-	if t.EpisodeSource().Provider == metadata.AniList {
+	if entrySource(t.EpisodeSource().Provider) {
 		n, note, err := s.syncAniList(ctx, t)
 		return SyncResult{Added: n}, s.noteBetterSource(ctx, t, []string{note}), err
 	}

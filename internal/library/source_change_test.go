@@ -314,7 +314,7 @@ func TestSourceChangeShiftedListsNeedYou(t *testing.T) {
 					in = append(in, metadata.Episode{SourceID: "b" + string(rune('A'+i)), Season: 1, Number: i - 1, Aired: date(2020, 1, 1+c.step*i), Name: "Day " + string(rune('A'+i))})
 				}
 			}
-			got := mapEpisodes(nil, tvdb("1"), tmdb("2"), have, in)
+			got := mapEpisodes(nil, tvdb("1"), tmdb("2"), have, in, 0)
 			for _, e := range have {
 				if m := got[e.ID]; len(m.to) > 0 && in[m.to[0]].Number == e.Number {
 					t.Errorf("%s was taken for the same number", e.Code())
@@ -331,7 +331,7 @@ func TestSourceChangeWholeSeasonOnOneDayKeepsNumbers(t *testing.T) {
 		have = append(have, Episode{ID: uuid.New(), Season: 1, Number: i, SourceID: "a", Aired: date(2020, 1, 1)})
 		in = append(in, metadata.Episode{SourceID: "b" + string(rune('A'+i)), Season: 1, Number: i, Aired: date(2020, 1, 2)})
 	}
-	got := mapEpisodes(nil, tvdb("1"), tmdb("2"), have, in)
+	got := mapEpisodes(nil, tvdb("1"), tmdb("2"), have, in, 0)
 	for i, e := range have {
 		if m := got[e.ID]; !slices.Equal(m.to, []int{i}) {
 			t.Errorf("%s: %+v", e.Code(), m)
@@ -395,21 +395,34 @@ func TestSourceChangeRenamesTheTaggedFolder(t *testing.T) {
 
 func TestSourceChangeFolderNames(t *testing.T) {
 	for _, c := range []struct {
-		in, out string
-		to      metadata.ID
+		in, out  string
+		from, to metadata.ID
 	}{
-		{"Show [tvdbid-1]", "Show [tmdbid-2]", tmdb("2")},
-		{"Show (2020) {tvdb-1}", "Show (2020) {tmdb-2}", tmdb("2")},
-		{"Show {tmdb-2} [1080p]", "Show {tvdb-1} [1080p]", tvdb("1")},
-		{"Show [TVDBID-1]", "Show [TMDBID-2]", tmdb("2")},
-		{"Show [tvdb=1]", "Show [tmdb=2]", tmdb("2")},
-		{"Show [tvdbid-1] [tmdbid-2]", "Show [tmdbid-2]", tmdb("2")},
-		{"Show [tvdbid-1] [anidb-7] {imdb-tt0000009}", "Show [tmdbid-2] [anidb-7] {imdb-tt0000009}", tmdb("2")},
-		{"Show [anidb-7]", "Show [anidb-7]", tmdb("2")},
-		{"Show (2020)", "Show (2020)", tmdb("2")},
+		{"Show [tvdbid-1]", "Show [tmdbid-2]", tvdb("1"), tmdb("2")},
+		{"Show (2020) {tvdb-1}", "Show (2020) {tmdb-2}", tvdb("1"), tmdb("2")},
+		{"Show {tmdb-2} [1080p]", "Show {tvdb-1} [1080p]", tmdb("2"), tvdb("1")},
+		{"Show [TVDBID-1]", "Show [TMDBID-2]", tvdb("1"), tmdb("2")},
+		{"Show [tvdb=1]", "Show [tmdb=2]", tvdb("1"), tmdb("2")},
+		{"Show [tvdbid-1] [tmdbid-2]", "Show [tmdbid-2]", tvdb("1"), tmdb("2")},
+		{"Show [tvdbid-1] [anidb-7] {imdb-tt0000009}", "Show [tmdbid-2] [anidb-7] {imdb-tt0000009}", tvdb("1"), tmdb("2")},
+		{"Show [anidb-7]", "Show [anidb-7]", tvdb("1"), tmdb("2")},
+		{"Show (2020)", "Show (2020)", tvdb("1"), tmdb("2")},
+		// The names Jellyfin's AniList and AniDB plugins know, and back.
+		{"Show [tvdbid-1]", "Show [anilist-3]", tvdb("1"), anilist("3")},
+		{"Show [tvdbid-1]", "Show [anidb-7]", tvdb("1"), anidb("7")},
+		{"Show {TMDB-2}", "Show {ANILIST-3}", tmdb("2"), anilist("3")},
+		{"Show [anilist-3]", "Show [tvdbid-1]", anilist("3"), tvdb("1")},
+		{"Show [anidb-7]", "Show [tmdbid-2]", anidb("7"), tmdb("2")},
+		{"Show [anilist-3]", "Show [anidb-7]", anilist("3"), anidb("7")},
+		{"Show [anilistid-3]", "Show [tvdbid-1]", anilist("3"), tvdb("1")},
+		{"Show [tvdbid-1] [anidb-7]", "Show [anidb-7]", tvdb("1"), anidb("7")},
+		{"Show [tvdbid-1] [anidb-7]", "Show [anilist-3] [anidb-7]", tvdb("1"), anilist("3")},
+		// Only the brackets around the tag go with it.
+		{"Show [x]tvdbid-1 (2020) [tmdbid-2]", "Show [x] (2020) [tmdbid-2]", tvdb("1"), tmdb("2")},
+		{"Show tvdbid-1(2020) [tmdbid-2]", "Show(2020) [tmdbid-2]", tvdb("1"), tmdb("2")},
 	} {
-		if got := folderForSource(c.in, metadata.Series, c.to); got != c.out {
-			t.Errorf("%s to %s: %s; want %s", c.in, c.to, got, c.out)
+		if got := folderForSource(c.in, metadata.Series, c.from, c.to); got != c.out {
+			t.Errorf("%s from %s to %s: %s; want %s", c.in, c.from, c.to, got, c.out)
 		}
 	}
 }

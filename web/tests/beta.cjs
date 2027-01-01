@@ -99,12 +99,35 @@ if (out) fs.mkdirSync(out, { recursive: true });
     p.once('dialog', d => d.accept());
     await button('Apply episode change').click();
     // Only the episodes come from TVDB now; AniList still describes the title.
-    await p.getByText('Metadata source · ANILIST').click();
+    await p.getByText('Metadata source · AniList').click();
     await p.getByText(/Its seasons and episodes come from TVDB 9900124/).waitFor();
     await p.getByText('Season 1', {exact:true}).first().waitFor();
     await p.getByText(/The lost signal/).waitFor();
     await p.getByText(/The reply/).waitFor();
+    // And back to AniList's own numbers.
+    const numbers = p.getByLabel('Seasons and episodes from');
+    await numbers.selectOption({ label: 'AniList 9900123' });
+    await button('Preview episode change').click();
+    await button('Apply episode change').waitFor();
+    p.once('dialog', d => d.accept());
+    await button('Apply episode change').click();
+    await p.getByText('Metadata source · AniList').click();
+    await p.getByText('This title uses AniList 9900123.', {exact:true}).waitFor();
+    // Its whole source can change too, and with it the folder's tag.
+    await p.getByLabel('Change metadata source').selectOption({ label: 'TVDB 9900124' });
+    await p.getByText(/the provider tag in the folder’s name/).waitFor();
     await p.locator('#close').click();
+    await p.locator('#fileFilter').selectOption('source');
+    await p.getByText('Episode list shrank').first().waitFor();
+    await p.getByText('Moonlit Echo').filter({ visible: true }).first().waitFor({ state: 'detached' });
+    await p.getByText('Northern Lights').first().click();
+    await p.getByText('TVDB no longer lists season 2 of this title. The list wasn\'t used, so nothing was removed.').waitFor();
+    await button('Use the new episode list').waitFor();
+    await button('Choose another source').click();
+    await p.getByText('This title uses TVDB 321.', {exact:true}).waitFor();
+    await p.locator('#close').click();
+    await p.locator('#fileFilter').selectOption('');
+    console.log('Back to AniList, source warning and its filter OK');
     console.log('Anime episode listing recovery with linked provider and confirmation OK');
     await button('Library settings').click();
     await button('Metadata providers').click();
@@ -127,12 +150,16 @@ if (out) fs.mkdirSync(out, { recursive: true });
     // Going to another library stops asking about the first one's preview.
     let asked = 0;
     await p.route(/episode-source\?library=anime/, (r) => {
-      asked++;
+      // One refresh that fails doesn't end the updates.
+      if (++asked === 2) return r.fulfill({ status: 500, json: { error: 'Test refresh failure' } });
       return r.fulfill({ json: { titles: [{ Name: 'Northern Lights', State: 'waiting', Provider: '', Files: 0, Moved: 0, Reason: '' }] } });
     });
     const shelf = p.locator('label', { hasText: /^Library/ }).locator('select');
     await shelf.selectOption('tv');
     await shelf.selectOption('anime');
+    await p.getByText('0 of 1 titles done.').waitFor();
+    await p.getByText('Test refresh failure').waitFor();
+    await p.getByText('Test refresh failure').waitFor({ state: 'detached' });
     await p.getByText('0 of 1 titles done.').waitFor();
     await shelf.selectOption('tv');
     await episodesFrom.waitFor();
