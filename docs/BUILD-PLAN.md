@@ -1,5 +1,7 @@
 # Build plan: layout and milestone 1
 
+The [project charter](PROJECT-CHARTER.md) and [scope guardrails](SCOPE-GUARDRAILS.md) define core completeness gates and the scope-expansion policy. Follow current functional-beta priorities and task ownership; the gates add acceptance evidence, not a new implementation milestone.
+
 Written before any Go code exists, so the first build session starts from agreed structure. `docs/DESIGN.md` wins where the two differ. Items marked **(proposal)** are not yet decided; change them freely before milestone 1 starts. Ian's decisions are recorded at the end.
 
 ## Repository layout
@@ -78,7 +80,7 @@ Dependency order: config → db → migrations → jobs → server/health → em
 - Verify: `go build ./...` passes. Table-driven tests for config parsing.
 
 ### Task 2: Database open and dialect (S)
-- `internal/db`: open PostgreSQL through pgx, check the server is 15 or newer, and hand out bun. `db.NewID()` makes UUIDv7 primary keys.
+- `internal/db`: open PostgreSQL through pgx, check the server is 18 or newer, and hand out bun. `db.NewID()` makes UUIDv7 primary keys.
 - Accept: tests open and ping the server; uuid, jsonb, timestamptz and boolean values round-trip; an unreachable server's error hides the password.
 - Verify: `go test ./internal/db/...` with `TEST_DATABASE_URL` set.
 
@@ -107,9 +109,9 @@ Dependency order: config → db → migrations → jobs → server/health → em
 - **Done (2026-12-15).** `web/dist/` (index, CSS and a script that shows live health) is embedded by `web/embed.go` and mounted at `GET /`, with a strict CSP, `nosniff`, and `no-cache` on the index. Unknown `/api/…` paths get a JSON 404, never the page. Checked by running the binary from an empty folder.
 
 ### Task 7: CI (S)
-- GitHub Actions: `gofmt` check, `go vet`, `staticcheck`, `govulncheck` (security baseline), and `go test -race`, against PostgreSQL service containers: the minimum supported version (15) and the newest.
-- Accept: a red migration or a failing test on either PostgreSQL version fails the PR.
-- Done (2026-12-15): `.github/workflows/ci.yml`. Three jobs: checks (gofmt, `go mod tidy -diff`, vet, staticcheck, govulncheck), tests on PostgreSQL 15 and 18 (`postgres:N-alpine` services, `TEST_DATABASE_URL`; Actions sets `CI`, so DB tests fail instead of skipping), and the design tool tests plus `--check`. Actions are pinned by commit SHA; staticcheck and govulncheck by version. To make a red run block merging, mark the jobs as required checks in the branch protection for `main`.
+- GitHub Actions: `gofmt` check, `go vet`, `staticcheck`, `govulncheck` (security baseline), and `go test -race`, against a PostgreSQL 18 service container.
+- Accept: a red migration or a failing test fails the PR.
+- Done (2026-12-15): `.github/workflows/ci.yml`. Three jobs: checks (gofmt, `go mod tidy -diff`, vet, staticcheck, govulncheck), tests on PostgreSQL 15 and 18 (`postgres:N-alpine` services, `TEST_DATABASE_URL`; Actions sets `CI`, so DB tests fail instead of skipping), and the design tool tests plus `--check`. Actions are pinned by commit SHA; staticcheck and govulncheck by version. Since 2027-01-01 tests run on PostgreSQL 18 only (Ian). To make a red run block merging, mark the jobs as required checks in the branch protection for `main`.
 
 ### Task 8: Container (S)
 - `deploy/Dockerfile` (static binary, non-root, `PUID`/`PGID` 1000/1500, port 5500, `/config` volume) and an example `compose.yaml` with Postgres.
@@ -451,7 +453,7 @@ Third distribution target: the HexOS app catalog (`eshtek/hexos-app-catalog`). T
 
 ## Checkpoint A: choices made in tasks 1–3 (for review, 2026-12-15)
 Tasks 1–3 are done on branch `m1-skeleton`. `go build`, `go vet`, `staticcheck` and `go test -race` pass against PostgreSQL 15 and 18. These choices go beyond the plan above:
-- **PostgreSQL only (Ian, 2026-12-15).** SQLite was dropped after tasks 1–3 first ran on both. `DATABASE_URL` is required, a `sqlite://` URL is refused with a reason, and startup refuses a server older than 15.
+- **PostgreSQL only (Ian, 2026-12-15).** SQLite was dropped after tasks 1–3 first ran on both. `DATABASE_URL` is required, a `sqlite://` URL is refused with a reason, and startup refuses a server older than 18 (15 until 2027-01-01).
 - **Primary keys are `uuid` holding UUIDv7 (Ian, 2026-12-15)** from `db.NewID()`, with no database default. `uuidv7()` needs PostgreSQL 18, and `gen_random_uuid()` makes unsorted v4 IDs.
 - **Migrations run under a Postgres advisory lock**, so two Curator processes starting together don't both migrate. A waiting process retries every second for up to five minutes.
 - **An env variable that is set but empty is an error**, not the default. That's almost always a broken compose file. Every config problem is reported at once, and passwords are hidden in errors and logs.
