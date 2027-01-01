@@ -20,6 +20,7 @@ const (
 	JobScan           = "library.scan"           // a root folder: adopt every folder no title owns
 	JobLookFolder     = "library.look"           // list what a root folder holds, adding nothing
 	JobImportFolder   = "library.import-folder"  // add the folders the user chose from that list
+	JobCheckFiles     = "library.check-files"    // look up files of scanned folders at AniDB
 	JobRescanTitle    = "library.rescan-title"   // one title's files
 	JobRescanLibrary  = "library.rescan-library" // every title in a library
 	JobChangeSource   = "library.change-source"  // another metadata source, with its folder rename
@@ -149,6 +150,17 @@ func (s *Service) RegisterJobs(r *jobs.Runner) {
 			return jobError(err)
 		})
 	}
+	r.Register(JobCheckFiles, func(ctx context.Context, job *jobs.Job) error {
+		var p folderScanPayload
+		if err := job.Decode(&p); err != nil {
+			return jobs.Permanent(err)
+		}
+		err := s.checkFiles(ctx, p.Scan)
+		if err != nil && ctx.Err() == nil && job.Attempt >= job.MaxAttempts {
+			err = errors.Join(err, s.endFileCheck(ctx, p.Scan, "the check of its files failed; the log says why"))
+		}
+		return jobError(err)
+	})
 	r.Register(JobRescanTitle, func(ctx context.Context, job *jobs.Job) error {
 		var p rescanTitlePayload
 		if err := job.Decode(&p); err != nil {

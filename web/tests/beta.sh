@@ -9,7 +9,7 @@ export CURATOR_BROWSE_ROOTS=$base/movies CURATOR_CONFIG_DIR=$base/config CURATOR
 mkdir -p "$base/movies/Example2" "$base/config"
 touch "$base/movies/Example2/Example.mkv"
 # Without its client name Curator never contacts AniDB; tests mustn't.
-go build -ldflags '-X github.com/KRDucky/curator/internal/metadata/anidb.Client= -X github.com/KRDucky/curator/internal/metadata/anidb.apiURL=http://127.0.0.1:1 -X github.com/KRDucky/curator/internal/metadata/anidb.titlesURL=http://127.0.0.1:1' -o "$base/curator" ./cmd/curator
+go build -ldflags '-X github.com/KRDucky/curator/internal/metadata/anidb.Client= -X github.com/KRDucky/curator/internal/metadata/anidb.apiURL=http://127.0.0.1:1 -X github.com/KRDucky/curator/internal/metadata/anidb.titlesURL=http://127.0.0.1:1 -X github.com/KRDucky/curator/internal/metadata/anidb.udpAddr=127.0.0.1:1' -o "$base/curator" ./cmd/curator
 cid=$(docker --context default run --rm -d --label curator-test=1 -p 127.0.0.1::5432 -e POSTGRES_PASSWORD=test postgres:18-trixie)
 cleanup(){
  if [[ -n ${pid:-} ]];then kill "$pid" 2>/dev/null || true; wait "$pid" || true;fi

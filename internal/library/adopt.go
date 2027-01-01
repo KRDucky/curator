@@ -129,7 +129,7 @@ func (s *Service) adopt(ctx context.Context, dir string, lib metadata.Library, c
 	}
 	if choice != nil && choice.picked {
 		match = Identity{Found: true, ID: choice.match, By: "your choice", tagged: true}
-	} else if match, ev, err = s.sureMatch(ctx, conf, rf, dir, lib, name); err != nil {
+	} else if match, ev, err = s.sureMatch(ctx, conf, rf, dir, lib, name, nil); err != nil {
 		return res, err
 	}
 	read, cands, by := folderRead{name, ev}, match.Candidates, match.By
@@ -179,8 +179,8 @@ func (s *Service) adopt(ctx context.Context, dir string, lib metadata.Library, c
 
 // sureMatch is matchFolder without the matches that a name alone can't settle:
 // a later part of a series, whose numbers may count from there.
-func (s *Service) sureMatch(ctx context.Context, conf *Confiner, rf RootFolder, dir string, lib metadata.Library, name FolderName) (Identity, []Evidence, error) {
-	match, ev, err := s.matchFolder(ctx, conf, rf, dir, lib, name)
+func (s *Service) sureMatch(ctx context.Context, conf *Confiner, rf RootFolder, dir string, lib metadata.Library, name FolderName, extra []Evidence) (Identity, []Evidence, error) {
+	match, ev, err := s.matchFolder(ctx, conf, rf, dir, lib, name, extra)
 	if err != nil || !match.Found || !match.ByName || lib.Kind() != metadata.Series || match.ID.Provider.OnePerTitle(metadata.Series) {
 		return match, ev, err
 	}
@@ -206,8 +206,9 @@ type folderRead struct {
 // matchFolder finds the title a folder is, by the IDs in its name and the
 // folders above it, else by those inside it, else by its title and year.
 // Without a sure match the Identity has the reason. The evidence is what was
-// used.
-func (s *Service) matchFolder(ctx context.Context, conf *Confiner, rf RootFolder, dir string, lib metadata.Library, name FolderName) (Identity, []Evidence, error) {
+// used. extra is evidence from elsewhere (what AniDB says of a file), which has to
+// agree with the IDs in names and NFOs like any other.
+func (s *Service) matchFolder(ctx context.Context, conf *Confiner, rf RootFolder, dir string, lib metadata.Library, name FolderName, extra []Evidence) (Identity, []Evidence, error) {
 	idx, err := s.store.openNFOIndex(ctx, rf, lib, dir)
 	if err != nil {
 		return Identity{}, nil, err
@@ -253,7 +254,7 @@ func (s *Service) matchFolder(ctx context.Context, conf *Confiner, rf RootFolder
 
 	pathIDs := PathEvidence(dir, rf.Path, dir)
 	localIDs := titleNFOEvidence(obs)
-	ev := append(localIDs, pathIDs...)
+	ev := append(append(localIDs, pathIDs...), extra...)
 	// IDs in the folder's own path identify it without a sidecar.
 	if why := nfoProblem(obs, &notes, len(pathIDs) > 0); why != "" {
 		return Identity{Conflict: true, Reason: why, Notes: notes}, ev, nil
@@ -268,7 +269,7 @@ func (s *Service) matchFolder(ctx context.Context, conf *Confiner, rf RootFolder
 		name = localName
 	}
 	inside := insideEvidence(files, rf.Path, dir, lib.Kind())
-	if len(ev) > 0 && (len(pathIDs) > 0 || len(localIDs) > 0) {
+	if len(ev) > 0 {
 		if len(distinct(ev)) > 128 {
 			return Identity{Conflict: true, Reason: "too many explicit IDs to reconcile safely", Notes: notes}, ev, nil
 		}

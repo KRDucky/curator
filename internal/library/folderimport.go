@@ -86,6 +86,10 @@ type FolderRow struct {
 	ProfileID  uuid.UUID         `bun:"profile_id,type:uuid,nullzero" json:"profile"`
 	Message    string            `bun:"message" json:"message"`
 	TitleID    uuid.UUID         `bun:"title_id,type:uuid,nullzero" json:"title"`
+	// FileCheck is where the check of one of its files at AniDB is
+	// (filecheck.go), and CheckNote what came of it.
+	FileCheck FileCheck `bun:"file_check" json:"fileCheck"`
+	CheckNote string    `bun:"check_note" json:"checkNote"`
 }
 
 func (r FolderRow) match() metadata.ID {
@@ -94,10 +98,12 @@ func (r FolderRow) match() metadata.ID {
 
 // FolderPage is part of a scan.
 type FolderPage struct {
-	Scan   *FolderScan         `json:"scan"` // nil: never scanned
-	Counts map[FolderState]int `json:"counts"`
-	Rows   []FolderRow         `json:"rows"`
-	More   bool                `json:"more"`
+	Scan *FolderScan `json:"scan"` // nil: never scanned
+	// Checking is how many folders wait for a check of their files at AniDB.
+	Checking int                 `json:"checking"`
+	Counts   map[FolderState]int `json:"counts"`
+	Rows     []FolderRow         `json:"rows"`
+	More     bool                `json:"more"`
 }
 
 // FolderScan reads a root folder's scan: the folders after the first offset,
@@ -122,6 +128,9 @@ func (s *Store) FolderScan(ctx context.Context, root uuid.UUID, offset int) (Fol
 	}
 	for _, c := range counts {
 		page.Counts[c.State] = c.N
+	}
+	if err := s.db.NewRaw("SELECT count(*) FROM folder_scan_rows WHERE scan_id = ? AND file_check = 'waiting' AND state IN ('found', 'unsure')", scan.ID).Scan(ctx, &page.Checking); err != nil {
+		return page, fmt.Errorf("count scanned folders: %w", err)
 	}
 	// Byte order, as the folders are looked at: what is new comes last.
 	if err := s.db.NewSelect().Model(&page.Rows).Where("scan_id = ?", scan.ID).
@@ -266,7 +275,10 @@ func (s *Service) lookFolder(ctx context.Context, id uuid.UUID) error {
 		}
 	}
 	s.log.Info("folder looked through", "path", rf.Path, "folders", len(dirs), "existing", scan.Existing, "loose_files", scan.Loose)
-	return s.setScan(ctx, scan.ID, ScanReady, "")
+	if err := s.setScan(ctx, scan.ID, ScanReady, ""); err != nil {
+		return err
+	}
+	return s.queueFileCheck(ctx, rf, scan.ID)
 }
 
 // lookAt finds what one folder is. Only reads.
@@ -288,7 +300,7 @@ func (s *Service) lookAt(ctx context.Context, conf *Confiner, rf RootFolder, dir
 			}
 		}
 		var match Identity
-		match, _, err = s.sureMatch(ctx, conf, rf, dir, rf.Library, ReadFolderName(filepath.Base(dir), rf.Library.Kind()))
+		match, _, err = s.sureMatch(ctx, conf, rf, dir, rf.Library, ReadFolderName(filepath.Base(dir), rf.Library.Kind()), nil)
 		if len(match.Candidates) > 0 {
 			row.Candidates = match.Candidates
 		}
@@ -451,7 +463,7 @@ func (s *Service) importFolders(ctx context.Context, id uuid.UUID) error {
 // importFolder adopts one folder and says in r what came of it. The error is
 // for failures of Curator itself.
 func (s *Service) importFolder(ctx context.Context, rf RootFolder, r *FolderRow, resumed bool) error {
-	res, err := s.adopt(ctx, r.Path, rf.Library, &adoptChoice{match: r.match(), picked: r.Picked, track: r.Track})
+	res, err := s.adopt(ctx, r.Path, rf.Library, &adoptChoice{match: r.match(), picked: r.Picked || r.FileCheck == CheckMatched, track: r.Track})
 	if err != nil {
 		var unreadable *fs.PathError
 		ref, ok := IsRefused(err)

@@ -24,7 +24,7 @@ func (a *Application) manage(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		var recent []struct{ Kind, State, LastError string }
-		err = a.db.Bun.NewRaw(`SELECT kind,state,coalesce(last_error,'') AS last_error FROM jobs WHERE kind IN ('library.scan','library.look','library.import-folder','library.rescan-title','library.adopt','library.retry-unmatched') ORDER BY created_at DESC LIMIT 8`).Scan(ctx, &recent)
+		err = a.db.Bun.NewRaw(`SELECT kind,state,coalesce(last_error,'') AS last_error FROM jobs WHERE kind IN ('library.scan','library.look','library.import-folder','library.check-files','library.rescan-title','library.adopt','library.retry-unmatched') ORDER BY created_at DESC LIMIT 8`).Scan(ctx, &recent)
 		if err != nil {
 			return err
 		}

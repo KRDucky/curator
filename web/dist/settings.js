@@ -400,9 +400,9 @@ async function anidbSettings(box) {
   const cap = field('Requests a day', 'number');
   cap.input.min = 1;
   cap.input.step = 1;
-  const client = field('Your AniDB client (optional)', 'text', 'Curator’s own');
+  const client = field('Your HTTP client (optional)', 'text', 'Curator’s own');
   client.input.maxLength = 32;
-  const version = field('Client version', 'number');
+  const version = field('HTTP client version', 'number');
   version.input.min = 1;
   version.input.step = 1;
   let saved;
@@ -449,7 +449,7 @@ async function anidbSettings(box) {
     body.append(element('p', 'AniDB settings unavailable. ' + e.message, 'bad'));
     return;
   }
-  const own = action('Save client', async () => {
+  const own = action('Save HTTP client', async () => {
     show(await api('anidb', { client: client.input.value, clientVersion: Math.trunc(Number(version.input.value)) }), true);
     if (box.isConnected) $('notice').textContent = 'Saved · ' + displayDate(Date.now(), true);
   });
@@ -460,5 +460,69 @@ async function anidbSettings(box) {
   site.rel = 'noreferrer';
   const credit = element('p', 'Anime names, episodes and artwork from ');
   credit.append(site, '. It answers few requests, at most ' + saved.MaxCap + ' a day and one every 5 minutes for titles you haven’t opened, so new details can take a day or more.');
-  body.append(credit, on.label, cap.label, state, client.label, version.label, why, own);
+  body.append(credit, on.label, cap.label, state, element('h4', 'HTTP API · names, episodes and artwork'), client.label, version.label, why, own);
+  fileCheckSettings(body, saved.Files);
+}
+// Files are looked up over AniDB's other API, with the user's own account.
+function fileCheckSettings(body, saved) {
+  const form = element('form');
+  const mode = choice('Check files at AniDB', { off: 'Off', unsure: 'Only when a folder’s title isn’t sure', all: 'Every anime folder' }, 'off');
+  const user = field('AniDB user name', 'text');
+  const password = field('AniDB password', 'password');
+  const key = field('UDP API key (optional)', 'password');
+  const client = field('UDP client name', 'text');
+  const version = field('UDP client version', 'number');
+  const port = field('Local port', 'number');
+  user.input.maxLength = 64;
+  client.input.maxLength = 32;
+  version.input.min = 1;
+  version.input.step = port.input.step = 1;
+  port.input.min = 1025;
+  port.input.max = 65535;
+  const state = element('div', null, 'stack');
+  state.setAttribute('role', 'status');
+  const noPassword = action('Remove password', () => save({ password: '', mode: 'off' }));
+  const noKey = action('Remove key', () => save({ key: '' }));
+  function show(data) {
+    saved = data;
+    mode.select.value = data.Mode;
+    user.input.value = data.Username;
+    client.input.value = data.Client;
+    version.input.value = data.ClientVersion || '';
+    port.input.value = data.Port;
+    password.input.value = key.input.value = '';
+    password.input.placeholder = data.HasPassword ? 'Set · leave blank to keep' : 'Not set';
+    key.input.placeholder = data.HasKey ? 'Set · leave blank to keep' : 'Not set';
+    noPassword.hidden = !data.HasPassword;
+    noKey.hidden = !data.HasKey;
+    state.replaceChildren();
+    if (data.Mode !== 'off') state.append(element('p', data.Used + ' of ' + data.MaxCap + ' files looked up in the last 24 hours'));
+    if (data.PausedUntil) state.append(element('p', 'The file check waits until ' + displayDate(data.PausedUntil, true) + '. ' + data.PauseReason + '.', 'warning'));
+    if (data.HasPassword && !data.HasKey) state.append(element('p', 'Without a UDP API key, AniDB’s API sends your password unencrypted. Set a key in your AniDB profile and enter it here.', 'warning'));
+  }
+  async function save(change) {
+    show((await api('anidb', { files: change })).Files);
+    if (form.isConnected) $('notice').textContent = 'Saved · ' + displayDate(Date.now(), true);
+  }
+  const button = element('button', 'Save file check', 'primary');
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    button.disabled = true;
+    const change = { mode: mode.select.value, username: user.input.value, client: client.input.value, port: Math.trunc(Number(port.input.value)) };
+    if (client.input.value.trim()) change.clientVersion = Math.trunc(Number(version.input.value));
+    if (password.input.value) change.password = password.input.value;
+    if (key.input.value) change.key = key.input.value;
+    try { await save(change); }
+    catch (e) { if (form.isConnected) $('notice').textContent = e.message; }
+    finally { button.disabled = false; }
+  };
+  const more = element('details');
+  more.append(element('summary', 'Advanced'), port.label, element('p', 'AniDB wants each installation to keep using one port.'));
+  const remove = element('div', null, 'tools');
+  remove.append(noPassword, noKey);
+  form.append(element('h4', 'UDP API · look up files'),
+    element('p', 'When you import an anime folder, Curator can read one of its files and ask AniDB which anime it belongs to. Only the file’s hash and size are sent. Needs your own AniDB account and a UDP client you registered there.'),
+    mode.label, user.label, password.label, key.label, client.label, version.label, more, state, remove, button);
+  show(saved);
+  body.append(form);
 }

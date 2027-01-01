@@ -36,6 +36,7 @@ type Service struct {
 	items  Items
 	anime  AnimeLists
 	anidb  AniDB
+	files  AniDBFiles
 	now    func() time.Time
 	log    *slog.Logger
 	prober Prober
@@ -61,6 +62,8 @@ type ServiceConfig struct {
 	// AniDB gives episodes for AniList titles and names for folders no
 	// provider's search finds; nil: it isn't used.
 	AniDB AniDB
+	// Files checks files at AniDB; nil: none are.
+	Files AniDBFiles
 	Now   func() time.Time
 	Log   *slog.Logger
 	// Prober reads files; nil: ffprobe does.
@@ -78,7 +81,7 @@ func NewService(cfg ServiceConfig) (*Service, error) {
 	if cfg.Store == nil || cfg.Metadata == nil {
 		return nil, errors.New("library: Store and Metadata are required")
 	}
-	s := &Service{store: cfg.Store, meta: cfg.Metadata, items: cfg.Items, anime: cfg.Anime, anidb: cfg.AniDB, now: cfg.Now, log: cfg.Log, assign: cfg.AssignProfile}
+	s := &Service{store: cfg.Store, meta: cfg.Metadata, items: cfg.Items, anime: cfg.Anime, anidb: cfg.AniDB, files: cfg.Files, now: cfg.Now, log: cfg.Log, assign: cfg.AssignProfile}
 	if s.now == nil {
 		s.now = time.Now
 	}
