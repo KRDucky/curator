@@ -128,12 +128,20 @@ $('agenda').onclick = () => {
       cell.append(element('b', d.getDate(), 'date'));
       const list = bundles(byDay.get(key) || []);
       const add = (bundle) => {
-        const row = bundle[0], last = bundle.at(-1), many = bundle.length > 1;
+        const row = bundle[0], many = bundle.length > 1;
         const here = bundle.filter((r) => r.Present).length;
         const places = bundle.map((r) => placeOf(r, key, today));
         const [kind, one] = places.find(([k]) => k === 'warn') || places.find(([k]) => k === 'act') || places[0];
         const word = many && here && here < bundle.length ? here + ' of ' + bundle.length + ' on disk' : one;
-        const code = many ? episodeCode(row) + '–E' + String(last.Number).padStart(2, '0') + ' · ' + bundle.length + ' episodes' : episodeCode(row);
+        let code = episodeCode(row);
+        if (many) {
+          const ordered = bundle.toSorted((a, b) => a.Number - b.Number);
+          const first = ordered[0], last = ordered.at(-1);
+          code = last.Number - first.Number === ordered.length - 1
+            ? episodeCode(first) + '–E' + String(last.Number).padStart(2, '0')
+            : ordered.map(episodeCode).join(', ');
+          code += ' · ' + ordered.length + ' episodes';
+        }
         const button = element('button', null, 'event ' + kind);
         button.append(element('span', row.Name, 'state ' + kind), element('small', [row.clock, code].filter(Boolean).join(' · ')));
         if (week && !many && row.Episode) button.append(element('small', row.Episode));

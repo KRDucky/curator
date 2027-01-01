@@ -178,7 +178,8 @@ func parseID(id metadata.ID) (int, error) {
 
 // Want queues anime whose details are missing or due; p says how urgently.
 // With refresh they're queued even when they're fresh; the 24 hours between
-// two requests for one anime still hold.
+// two requests for one anime still hold. While AniDB can't be asked nothing is
+// queued, and that's no error: Unavailable says why.
 func (s *Service) Want(ctx context.Context, ids []metadata.ID, p Priority, refresh bool) error {
 	if why, err := s.Unavailable(ctx); err != nil || why != "" {
 		return err
@@ -212,4 +213,19 @@ func date(s string) (t time.Time, whole bool) {
 		}
 	}
 	return time.Time{}, false
+}
+
+// over is when a date AniDB gives has passed: the end of that day, or of the
+// month or year if that's all it says. Zero: no date.
+func over(s string) time.Time {
+	t, whole := date(s)
+	switch {
+	case t.IsZero():
+		return t
+	case whole:
+		return t.AddDate(0, 0, 1)
+	case len(strings.TrimSpace(s)) == len("2006"):
+		return t.AddDate(1, 0, 0)
+	}
+	return t.AddDate(0, 1, 0)
 }

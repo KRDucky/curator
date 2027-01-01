@@ -188,7 +188,7 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 				// read first (adopt, RescanTitle).
 				return out, nil
 			}
-			n, note, err := s.syncAniList(ctx, t)
+			n, note, err := s.syncAniListOrLater(ctx, t, true)
 			if err != nil {
 				return out, err
 			}
