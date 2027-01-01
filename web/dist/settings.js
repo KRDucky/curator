@@ -58,7 +58,6 @@ document.getElementById('librarySettings').onclick = () => {
 async function preferencesPage(section) {
   openPanel(section);
   const box = element('div', null, 'stack');
-  box.append(action('All settings', settingsHome));
   $('content').append(box);
   const data = await api('preferences');
   if (!box.isConnected) return;
