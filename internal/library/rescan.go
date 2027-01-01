@@ -44,7 +44,7 @@ func (s *Service) RescanTitle(ctx context.Context, id uuid.UUID) (res RescanResu
 	if err != nil || slices.ContainsFunc(eps, func(e Episode) bool { return !e.Pending }) {
 		return res, err
 	}
-	_, note, err := s.syncAniList(ctx, res.Title)
+	_, note, err := s.syncAniListOrLater(ctx, res.Title, true)
 	if r, ok := IsRefused(err); ok {
 		note, err = "Its episodes weren't added: "+r.Reason, nil
 	}

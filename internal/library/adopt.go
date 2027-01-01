@@ -136,7 +136,7 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 			return res, err
 		}
 		// Now that the files are known, they can say which season it is.
-		_, note, err := s.syncAniList(ctx, added.Title)
+		_, note, err := s.syncAniListOrLater(ctx, added.Title, true)
 		if err != nil {
 			return res, err
 		}

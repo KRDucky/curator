@@ -18,6 +18,7 @@ import (
 	anidbapi "github.com/KRDucky/curator/internal/metadata/anidb"
 	al "github.com/KRDucky/curator/internal/metadata/anilist"
 	"github.com/KRDucky/curator/internal/metadata/animelists"
+	"github.com/KRDucky/curator/internal/metadata/provider"
 )
 
 // AniDB is what Curator has stored of AniDB, and its queue; *anidbapi.Service
@@ -187,11 +188,14 @@ func (s *Service) syncAniListFrom(ctx context.Context, t Title, count bool) (n i
 		return 0, "", err
 	}
 	_, b, err := s.meta.Get(ctx, t.Kind, t.Source())
+	if errors.Is(err, provider.ErrNotFound) {
+		return 0, "AniList no longer has this title, so AniDB's episodes can't be checked against it. They weren't used.", nil
+	}
 	if err != nil {
 		if ctx.Err() != nil {
 			return 0, "", ctx.Err()
 		}
-		b = metadata.Title{Year: t.Year}
+		return 0, "", uncheckedError{err}
 	}
 	id := metadata.ID{Provider: metadata.AniDB, Value: strconv.Itoa(m.AniDBID)}
 	var seasons []metadata.Season
@@ -348,6 +352,10 @@ func (s *Service) saveAniList(ctx context.Context, t Title, m animelists.Match, 
 			return 0, "", err
 		}
 	}
+	if res.Added+res.Updated+res.Filled+res.Removed > 0 {
+		var notes []string
+		s.queueAutomaticNFO(ctx, t, &notes)
+	}
 	return n, "", nil
 }
 
@@ -439,6 +447,27 @@ func (s *Service) queueAniList(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// uncheckedError: AniDB's episodes are there, but AniList couldn't be read to
+// check that they're this title's.
+type uncheckedError struct{ err error }
+
+func (e uncheckedError) Error() string {
+	return "AniDB's episodes couldn't be checked against AniList: " + e.err.Error()
+}
+func (e uncheckedError) Unwrap() error { return e.err }
+
+// syncAniListOrLater is syncAniListFrom for work that shouldn't fail because AniList
+// can't be read right now: a job tries again.
+func (s *Service) syncAniListOrLater(ctx context.Context, t Title, count bool) (int, string, error) {
+	n, note, err := s.syncAniListFrom(ctx, t, count)
+	if later := (uncheckedError{}); errors.As(err, &later) {
+		s.log.Warn("episodes from AniDB not checked yet", "title", t.Name, "error", err)
+		return 0, "AniList can't be read right now, so AniDB's episodes couldn't be checked. Curator tries again.",
+			jobs.EnqueueOnce(ctx, s.store.db, JobAniDBEpisodes, rescanTitlePayload{Title: t.ID})
+	}
+	return n, note, err
 }
 
 // seasonFor is the number an entry's regular episodes get. AniDB has none:
