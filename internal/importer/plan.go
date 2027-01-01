@@ -145,7 +145,7 @@ func (s *Service) prepare(ctx context.Context, d search.Download) (plan, error) 
 		return stop("There's no video in the download"), nil
 	}
 
-	b := builder{ctx: ctx, d: d, c: c, t: t, root: root, inside: inside, only: len(videos) == 1}
+	b := builder{ctx: ctx, named: func(n int) string { return s.seasonFolder(ctx, t, n) }, d: d, c: c, t: t, root: root, inside: inside, only: len(videos) == 1}
 	if b.whole, err = c.Judge(ctx, decision.Release{Name: d.ReleaseName}, nil); err != nil {
 		return plan{}, err
 	}
@@ -363,6 +363,7 @@ type builder struct {
 	whole        decision.Decision // on the release's own name, as things are now
 	out          plan
 	notNeeded    []string
+	named        func(season int) string // the folder of a season
 }
 
 func failed(d decision.Decision, k decision.CheckKind) bool { return d.Outcome(k) == decision.Failed }
@@ -602,7 +603,7 @@ func (b *builder) season(eps []uuid.UUID) string {
 	if len(count) > 0 {
 		return best
 	}
-	want := seasonFolder(number)
+	want := b.named(number)
 	named := seasonFolders(b.t.Path, number)
 	if len(named) == 0 || slices.Contains(named, want) {
 		return want
@@ -610,8 +611,17 @@ func (b *builder) season(eps []uuid.UUID) string {
 	return named[0]
 }
 
-// seasonFolder is what a season's folder is called.
-func seasonFolder(number int) string { return fmt.Sprintf("Season %02d", number) }
+// seasonFolder is what a season's folder is called by the library's format.
+func (s *Service) seasonFolder(ctx context.Context, t library.Title, number int) string {
+	if s.season != nil {
+		name, err := s.season(ctx, t, number)
+		if err == nil && name != "." && filepath.IsLocal(name) && filepath.Base(name) == name {
+			return name
+		}
+		s.log.Warn("the naming format can't name a season's folder, so it gets a plain name", "title", t.Name, "season", number, "error", err)
+	}
+	return fmt.Sprintf("Season %02d", number)
+}
 
 // seasonFolders are the folders in a title's that are named after a season and
 // say nothing more; none if the title has no folder yet.

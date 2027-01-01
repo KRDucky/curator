@@ -42,6 +42,8 @@ type Config struct {
 	Clients   Clients
 	Decisions *decision.Service
 	Library   *library.Store
+	// SeasonFolder names a season's folder; nil: "Season 01".
+	SeasonFolder func(ctx context.Context, t library.Title, season int) (string, error)
 	// Imported is told of each title that got files; may be nil.
 	Imported func(ctx context.Context, title uuid.UUID)
 	// Notify queues targeted media refreshes and webhooks for a recorded download.
@@ -59,6 +61,7 @@ type Service struct {
 	clients   Clients
 	decisions *decision.Service
 	library   *library.Store
+	season    func(ctx context.Context, t library.Title, season int) (string, error)
 	imported  func(ctx context.Context, title uuid.UUID)
 	notify    func(ctx context.Context, tx bun.Tx, title, download uuid.UUID) error
 	failed    func(ctx context.Context, d search.Download) error
@@ -68,7 +71,7 @@ type Service struct {
 
 // NewService returns a Service.
 func NewService(c Config) *Service {
-	s := &Service{db: c.DB, downloads: c.Downloads, clients: c.Clients, decisions: c.Decisions, library: c.Library, imported: c.Imported, notify: c.Notify, failed: c.Failed, now: c.Now, log: c.Log}
+	s := &Service{db: c.DB, downloads: c.Downloads, clients: c.Clients, decisions: c.Decisions, library: c.Library, season: c.SeasonFolder, imported: c.Imported, notify: c.Notify, failed: c.Failed, now: c.Now, log: c.Log}
 	if s.now == nil {
 		s.now = time.Now
 	}

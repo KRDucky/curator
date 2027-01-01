@@ -3,6 +3,7 @@ package transfer
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -13,8 +14,10 @@ import (
 	"regexp"
 	"runtime"
 	"strconv"
+	"strings"
 
 	"golang.org/x/sys/unix"
+	"golang.org/x/text/unicode/norm"
 )
 
 const prefix = ".curator-transfer-"
@@ -284,7 +287,11 @@ func Rename(ctx context.Context, root, from, to string) error {
 	if err := verify(src, filepath.Base(from), info); err != nil {
 		return err
 	}
-	return classify(unix.Renameat2(fd(src), filepath.Base(from), fd(dst), filepath.Base(to), unix.RENAME_NOREPLACE))
+	err = unix.Renameat2(fd(src), filepath.Base(from), fd(dst), filepath.Base(to), unix.RENAME_NOREPLACE)
+	if err == unix.EEXIST && filepath.Dir(from) == filepath.Dir(to) && OnlyCase(proc(src), filepath.Base(from), filepath.Base(to)) {
+		err = Recase(fd(src), filepath.Base(from), filepath.Base(to))
+	}
+	return classify(err)
 }
 
 // Cleanup removes only unlocked transfer scratch files directly in folder.
@@ -347,4 +354,51 @@ func cleanupOne(dir *os.File, name string) (bool, error) {
 	}
 	err = unix.Unlinkat(fd(dir), name, 0)
 	return err == nil, err
+}
+
+// between is the name that a file or folder has while only its capitals
+// change. Both names give the same one, so it's found again after a crash.
+func between(name string) string {
+	sum := sha256.Sum256([]byte(strings.ToLower(norm.NFC.String(name))))
+	return ".curator-rename-" + hex.EncodeToString(sum[:16])
+}
+
+// Recase renames within one folder where only capitals differ and the
+// filesystem ignores them. Linux takes both names for the same one there: a
+// plain rename does nothing and says that it worked. So it goes by way of a
+// third name. Settle repairs what a crash in the middle leaves.
+func Recase(dir int, from, to string) error {
+	tmp := between(from)
+	if err := unix.Renameat2(dir, from, dir, tmp, unix.RENAME_NOREPLACE); err != nil {
+		return err
+	}
+	err := unix.Renameat2(dir, tmp, dir, to, unix.RENAME_NOREPLACE)
+	if err != nil {
+		err = errors.Join(err, unix.Renameat2(dir, tmp, dir, from, unix.RENAME_NOREPLACE))
+	}
+	return err
+}
+
+// Settle gives a file or folder its name back if Recase was cut short. It
+// does nothing if there is something of that name, or nothing to give it to.
+func Settle(root, name string) error {
+	if !valid(name) {
+		return fs.ErrInvalid
+	}
+	dir, err := directory(root, filepath.Dir(name), false)
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, unix.ENOTDIR) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer dir.Close()
+	base := filepath.Base(name)
+	err = unix.Renameat2(fd(dir), between(base), fd(dir), base, unix.RENAME_NOREPLACE)
+	switch err {
+	// Without NOREPLACE there was no Recase either.
+	case nil, unix.ENOENT, unix.EEXIST, unix.EINVAL, unix.ENOSYS, unix.EOPNOTSUPP, unix.EROFS:
+		return nil
+	}
+	return err
 }

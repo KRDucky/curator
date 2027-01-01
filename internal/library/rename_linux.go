@@ -7,6 +7,8 @@ import (
 	"syscall"
 
 	"golang.org/x/sys/unix"
+
+	"github.com/KRDucky/curator/internal/transfer"
 )
 
 // renameNoReplace renames within one folder, and fails with fs.ErrExist if the
@@ -20,7 +22,11 @@ func renameNoReplace(from, to string) error {
 	}
 	defer func() { _ = dir.Close() }()
 	fd := int(dir.Fd())
-	if err := unix.Renameat2(fd, filepath.Base(from), fd, filepath.Base(to), unix.RENAME_NOREPLACE); err != nil {
+	err = unix.Renameat2(fd, filepath.Base(from), fd, filepath.Base(to), unix.RENAME_NOREPLACE)
+	if err == unix.EEXIST && transfer.OnlyCase(filepath.Dir(from), filepath.Base(from), filepath.Base(to)) {
+		err = transfer.Recase(fd, filepath.Base(from), filepath.Base(to)) // it's in its own way
+	}
+	if err != nil {
 		return &os.LinkError{Op: "rename", Old: from, New: to, Err: err}
 	}
 	return nil

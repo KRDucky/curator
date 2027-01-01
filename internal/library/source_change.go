@@ -380,6 +380,13 @@ func (s *Service) changeSource(ctx context.Context, c SourceChange) error {
 	if open {
 		return refuse("Curator is still merging or restoring season folders of this title; change the source once that's done")
 	}
+	open, err = s.store.db.NewSelect().Table("rename_titles").Where("title_id = ? AND state IN ('moving', 'undoing')", c.Title).Exists(ctx)
+	if err != nil {
+		return err
+	}
+	if open {
+		return refuse("Curator is still renaming files of this title; change the source once that's done")
+	}
 	p, err := s.planSource(ctx, c.Title, c.To, c.Ordering)
 	if err != nil {
 		return err

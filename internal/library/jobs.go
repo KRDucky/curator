@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -19,6 +20,7 @@ const (
 	JobRescanTitle    = "library.rescan-title"   // one title's files
 	JobRescanLibrary  = "library.rescan-library" // every title in a library
 	JobChangeSource   = "library.change-source"  // another metadata source, with its folder rename
+	JobProbe          = "library.probe"          // reads what files hold, every half minute
 	JobNFOExport      = "library.nfo-export"     // write enabled or explicitly requested sidecars
 )
 
@@ -39,8 +41,20 @@ type rescanLibraryPayload struct {
 	Library metadata.Library `json:"library"`
 }
 
+// ScheduleJobs queues the recurring job, unless it is already.
+func (s *Service) ScheduleJobs(ctx context.Context) error {
+	return jobs.EnsureScheduled(ctx, s.store.db, JobProbe, time.Now())
+}
+
 // RegisterJobs registers the library's job handlers.
 func (s *Service) RegisterJobs(r *jobs.Runner) {
+	r.Register(JobProbe, func(ctx context.Context, job *jobs.Job) error {
+		// The next run comes first, so that a failing one doesn't end them.
+		if err := jobs.ScheduleNext(ctx, s.store.db, job, time.Now().Add(probeEvery)); err != nil {
+			return err
+		}
+		return s.probeFiles(ctx, probeFor)
+	})
 	r.Register(JobRetryUnmatched, func(ctx context.Context, job *jobs.Job) error {
 		var p retryPayload
 		if err := job.Decode(&p); err != nil {

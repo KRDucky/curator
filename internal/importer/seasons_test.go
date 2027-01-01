@@ -1036,3 +1036,49 @@ func TestMergeFinishedByHand(t *testing.T) {
 	s.exec("UPDATE season_merges SET state = 'stopped', reason = 'x'")
 	s.merge("done", "")
 }
+
+// The library's format says what a season's folder is called, for a merge and
+// for the first import of a season.
+func TestSeasonFolderByFormat(t *testing.T) {
+	s := newShelf(t)
+	s.seasonName = func(_ context.Context, t library.Title, n int) (string, error) {
+		return fmt.Sprintf("Season %d", n), nil
+	}
+	s.have(s.show, "Season 1/one.mkv", "", s.ep(1)...)
+	s.have(s.show, "Season 01/two.mkv", "", s.ep(2)...)
+	s.merge("done", "")
+	s.tree(s.tv, show+"Season 1/one.mkv", show+"Season 1/two.mkv")
+
+	s = newShelf(t)
+	s.seasonName = func(context.Context, library.Title, int) (string, error) { return "S1", nil }
+	if p := s.plan(s.grab(s.show, rel("S01E01", "WEB-DL"), s.ep(1), rel("S01E01", "WEB-DL")+".mkv")); p.Problem != "" || !strings.Contains(p.Files[0].Target, "/S1/") {
+		t.Errorf("%+v", p)
+	}
+	for _, bad := range []string{"", "a/b", ".", ".."} {
+		s.seasonName = func(context.Context, library.Title, int) (string, error) { return bad, nil }
+		if got := s.seasonFolder(s.ctx, s.show, 1); got != "Season 01" {
+			t.Errorf("%q gives %q", bad, got)
+		}
+	}
+}
+
+// While a title's names change, no import goes into its folder.
+func TestImportWaitsForRename(t *testing.T) {
+	s := newShelf(t)
+	d := s.grab(s.show, rel("S01E01", "WEB-DL"), s.ep(1), rel("S01E01", "WEB-DL")+".mkv")
+	s.exec("INSERT INTO renames (id, library, state, formats) VALUES (?, 'tv', 'renaming', '{}')", d.ID)
+	s.exec("INSERT INTO rename_titles (id, rename_id, title_id, root, folder, new_folder, state) VALUES (?, ?, ?, ?, ?, ?, 'moving')", d.ID, d.ID, s.show.ID, s.tv, s.show.Path, s.show.Path+" new")
+	s.must(s.bring(s.ctx, d.ID))
+	if got := s.get(d.ID); got.State != search.Importing || got.InLibrary {
+		t.Errorf("%+v", got)
+	}
+	s.tree(s.tv)
+	if err := s.mergeSeasons(s.ctx, s.show.ID, []int{1}); err == nil {
+		t.Error("season folders were merged meanwhile")
+	}
+	s.exec("UPDATE rename_titles SET state = 'done'")
+	s.must(s.bring(s.ctx, d.ID))
+	if got := s.get(d.ID); !got.InLibrary {
+		t.Errorf("%+v", got)
+	}
+}
