@@ -87,3 +87,19 @@ func TestAiringsKeepsCompleteTitlesAfterPartialAnswer(t *testing.T) {
 		t.Fatal(got, err)
 	}
 }
+
+func TestAiringsKeepCompleteSchedulesOnLaterHTTPFailure(t *testing.T) {
+	c, _ := newTest(t, func(r gqlRequest) (int, string, string) {
+		if r.Variables["page"] == float64(1) {
+			return 200, "", `{"data":{
+ "m21":{"pageInfo":{"hasNextPage":true},"airingSchedules":[{"mediaId":21,"episode":1,"airingAt":1806840000}]},
+ "m22":{"pageInfo":{"hasNextPage":false},"airingSchedules":[{"mediaId":22,"episode":2,"airingAt":1806840001}]}
+ }}`
+		}
+		return 503, "", "unavailable"
+	})
+	got, err := c.Airings(context.Background(), []string{"21", "22"})
+	if err == nil || len(got) != 1 || len(got["22"]) != 1 || got["22"][0].Episode != 2 {
+		t.Fatal(got, err)
+	}
+}

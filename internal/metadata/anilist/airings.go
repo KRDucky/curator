@@ -19,6 +19,8 @@ type Airing struct {
 	At      int64 `json:"airingAt"`
 }
 
+// Airings returns only complete schedules, including those completed before
+// a later request failed. A non-nil error describes that failure.
 // Use a fixed lower bound across pages. A moving notYetAired filter can
 // drop a row from the next page as the first broadcast starts. Only validated
 // numeric IDs enter the aliases. All titles on a page share one HTTP call.
@@ -38,6 +40,7 @@ func (c *Client) Airings(ctx context.Context, ids []string) (map[string][]Airing
 	from := time.Now().Unix() - 1
 	// AniList permits a maximum depth of 5,000 entries. Incomplete
 	// schedules keep their previous cache without blocking the other titles.
+	var pageErr error
 	for page := 1; len(pending) > 0 && page <= 100; page++ {
 		var query strings.Builder
 		query.WriteString("query($from:Int,$page:Int){")
@@ -47,7 +50,8 @@ func (c *Client) Airings(ctx context.Context, ids []string) (map[string][]Airing
 		query.WriteString("}")
 		var data map[string]json.RawMessage
 		if err := c.query(ctx, query.String(), map[string]any{"from": from, "page": page}, &data); err != nil {
-			return nil, err
+			pageErr = err
+			break
 		}
 		for alias, id := range pending {
 			key := strconv.Itoa(id)
@@ -69,6 +73,12 @@ func (c *Client) Airings(ctx context.Context, ids []string) (map[string][]Airing
 	}
 	for _, id := range pending {
 		delete(out, strconv.Itoa(id))
+	}
+	if pageErr != nil {
+		if len(out) == 0 {
+			return nil, pageErr
+		}
+		return out, pageErr
 	}
 	if len(ids) > 0 && len(out) == 0 {
 		return nil, c.badResponse("no complete schedule pages")

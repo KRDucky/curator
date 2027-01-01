@@ -61,10 +61,7 @@ func (s *Service) refreshAirings(ctx context.Context) error {
 	if err != nil || len(ids) == 0 {
 		return err
 	}
-	schedules, err := s.airings(ctx, ids)
-	if err != nil {
-		return err
-	}
+	schedules, fetchErr := s.airings(ctx, ids)
 	cache := metadata.NewStore(s.store.pool)
 	for _, id := range ids {
 		rows, ok := schedules[id]
@@ -80,5 +77,5 @@ func (s *Service) refreshAirings(ctx context.Context) error {
 			return err
 		}
 	}
-	return nil
+	return fetchErr
 }
