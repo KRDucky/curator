@@ -2,7 +2,7 @@
 
 Read `CLAUDE.md` first (project rules, stack, layout, design tools), then `docs/DESIGN.md`. Read `docs/PROJECT-CHARTER.md` and `docs/SCOPE-GUARDRAILS.md` before choosing or implementing work; follow their scope, gate and review requirements. The block below is auto-updated by the handoff tool and only adds recent session notes.
 
-XDCC Core is an optional external download application, not a built-in Curator client. Follow the [external XDCC client contract](docs/SCOPE-GUARDRAILS.md#external-xdcc-client-contract); the older IRC/XDCC mockups do not authorize embedded protocol or transfer code.
+Packwright is an optional external download application, not a built-in Curator client. Follow the [external XDCC client contract](docs/SCOPE-GUARDRAILS.md#external-xdcc-client-contract); the older IRC/XDCC mockups do not authorize embedded protocol or transfer code.
 
 <!-- handoff:learnings:begin -->
 ## Session Learnings (auto-updated by handoff)

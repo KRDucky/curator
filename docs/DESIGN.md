@@ -13,7 +13,7 @@ See the [project charter](PROJECT-CHARTER.md) and [architectural scope guardrail
 **Out of scope, on purpose:**
 - Subtitles → Bazarr
 - Encoding/transcoding → FileFlows
-- IRC/XDCC protocol and download execution → [XDCC Core](https://github.com/KRDucky/xdcc-core), an independently deployed Go application with its own WebUI and API
+- IRC/XDCC protocol and download execution → [Packwright](https://github.com/KRDucky/xdcc-core), an independently deployed Go application with its own WebUI and API
 - Indexer management → Prowlarr, Jackett or NZBHydra2. Curator syncs indexers from them and takes Newznab/Torznab feeds added by hand, but ships no tracker definitions and never logs in to or scrapes sites itself.
 
 Keep it that way. Scope creep into encoding is the main reason for not using Scryer.
@@ -31,7 +31,7 @@ Keep it that way. Scope creep into encoding is the main reason for not using Scr
 | Web | `net/http` + a router; UI served embedded in the binary | |
 | ffmpeg/ffprobe | BtbN FFmpeg-Builds GPL build (every codec, plus libraries such as dav1d and aribcaption) bundled in the image, pinned to the last autobuild of a month (BtbN deletes the other daily builds after about two weeks), bumped by CI; path override setting. Both are kept even though Curator doesn't encode: better to have ffmpeg and not need it (Ian, 2026-12-16) | Run as a process and parse JSON output. Don't link libav. |
 | Tailscale | **`tsnet`** | Curator joins a tailnet as its own node, no sidecar |
-| IRC/XDCC | Optional external [XDCC Core](https://github.com/KRDucky/xdcc-core) API adapter (planned) | Standalone Go downloader with its own WebUI; no in-process IRC/DCC engine |
+| IRC/XDCC | Optional external [Packwright](https://github.com/KRDucky/xdcc-core) API adapter (planned) | Standalone Go downloader with its own WebUI; no in-process IRC/DCC engine |
 
 ## Core principles
 
@@ -195,7 +195,7 @@ Three ways in, usable together; every indexer, however it arrived, can be limite
 - Two copies are one tracker when they come from different places, use the same protocol and have the same site, or the same name when a site isn't known. Two feeds you added by hand are never taken for copies.
 
 ## Download clients
-- Usenet: SABnzbd, NZBGet (18 or newer), Weaver. Torrent: qBittorrent, ruTorrent/rTorrent, Deluge, Transmission. Debrid: Real-Debrid, AllDebrid, Premiumize, TorBox, plus rdt-client/Decypharr as qBittorrent stand-ins. XDCC: standalone XDCC Core via its versioned API (planned; not implemented).
+- Usenet: SABnzbd, NZBGet (18 or newer), Weaver. Torrent: qBittorrent, ruTorrent/rTorrent, Deluge, Transmission. Debrid: Real-Debrid, AllDebrid, Premiumize, TorBox, plus rdt-client/Decypharr as qBittorrent stand-ins. XDCC: standalone Packwright via its versioned API (planned; not implemented).
 - All clients: categories per library, priority, tags, remote path mappings.
 - A release goes to the first client of its protocol that is up, in priority order. Before sending, Curator checks that the client answers and has the library's category. Once a release was sent, no other client gets it, whatever the answer, so nothing is downloaded twice. One release goes to one client in one step at a time, also with two titles or two Curators asking at once.
 - Curator creates missing categories in qBittorrent. SABnzbd puts an unknown category under its default without a word, so there Curator refuses and says which one to add. NZBGet and Weaver make a folder for one they don't know.
@@ -236,10 +236,10 @@ Three ways in, usable together; every indexer, however it arrived, can be limite
 - Download links often hold a key, so they are kept encrypted and never sent to the UI.
 
 ## XDCC / IRC
-**Decision (Ian, 2027-01-01): external download client, not built in.** [XDCC Core](https://github.com/KRDucky/xdcc-core) will be a standalone Go application with a Weaver-inspired WebUI, persistent queue, documented versioned API and independent deployment. It owns all IRC network/session settings, credentials, channels, bot communication, transfer negotiation, ports, limits, retries, resume and file finalization. Curator must not embed its reusable protocol engine, administer IRC directly, or share its database.
+**Decision (Ian, 2027-01-01): external download client, not built in.** [Packwright](https://github.com/KRDucky/xdcc-core) (application name; XDCC Core is the reusable engine, and the repository remains `KRDucky/xdcc-core`) will be a standalone Go application with a Weaver-inspired WebUI, persistent queue, documented versioned API and independent deployment. It owns all IRC network/session settings, credentials, channels, bot communication, transfer negotiation, ports, limits, retries, resume and file finalization. Curator must not embed its reusable protocol engine, administer IRC directly, or share its database.
 
 - Curator may search configured packlists/indexers through the existing search boundaries, parse and score pack names like other releases, and retain structured network/channel/bot/pack identifiers. Manual and automatic XDCC search are planned, enabled only when the relevant search and client capabilities are verified and configured.
-- Dispatch to XDCC Core through the existing download-client abstraction; configure client URL, API credentials, category/priority and mapped completed-download paths. Report remote statuses and errors in Curator's normal Pipeline/History; open XDCC Core's own WebUI for IRC and downloader administration. The adapter must negotiate or validate supported capabilities and preserve uncertain dispatch/import safety.
+- Dispatch to Packwright through the existing download-client abstraction; configure client URL, API credentials, category/priority and mapped completed-download paths. Report remote statuses and errors in Curator's normal Pipeline/History; open Packwright's own WebUI for IRC and downloader administration. The adapter must negotiate or validate supported capabilities and preserve uncertain dispatch/import safety.
 - Follow the [external XDCC client contract](SCOPE-GUARDRAILS.md#external-xdcc-client-contract). Integration is deferred until core gates and a verified published API; no new Curator startup dependency or mock controls advertised as functional.
 
 ## External processing (FileFlows round trip)
@@ -417,7 +417,7 @@ Shelf: Library (Library grid (template for TV, Anime, Movies, Anime Movies)), Ma
 Find: AddTitle (Add title), Xdcc (XDCC), TestRelease (Test a release) ·
 Pipeline: Pipeline (Pipeline (in flight, wanted, upgrades, never grab)), Unmatched (Unmatched files), Log ·
 Getting started: SignIn (Sign in (local, OIDC, Tailscale)), SetupCheck (Setup 1 — Check container and database), SetupAccount (Setup 2 — Admin account), SetupLibraries (Setup 3 — Libraries), SetupMigrate (Setup 4 — Migrate (optional)), SetupDownloads (Setup 5 — Downloads), SetupIndexers (Setup 6 — Indexers), SetupQuality (Setup 7 — Quality), SetupDone (Setup 8 — Done) ·
-Settings: Settings (Settings — home), General, Files (Files & folders), Naming, Categories, Profiles (Quality profiles), Trash (Custom formats & TRaSH sync), CfGuide (New custom format (guided)), Providers (Metadata providers), Indexers, Clients (Download clients), Irc (legacy IRC/XDCC mockup; superseded, replace with external XDCC Core client configuration), Lists (Import lists), ListAdd (Import lists — add a list), Processing (External processing (FileFlows)), Connections (Media servers & notifications), Api (Sonarr & Radarr API), Security (Security & proxies), RemoteAccess (Remote access (Tailscale)), Users (Users & access), Tags ·
+Settings: Settings (Settings — home), General, Files (Files & folders), Naming, Categories, Profiles (Quality profiles), Trash (Custom formats & TRaSH sync), CfGuide (New custom format (guided)), Providers (Metadata providers), Indexers, Clients (Download clients), Irc (legacy IRC/XDCC mockup; superseded, replace with external Packwright client configuration), Lists (Import lists), ListAdd (Import lists — add a list), Processing (External processing (FileFlows)), Connections (Media servers & notifications), Api (Sonarr & Radarr API), Security (Security & proxies), RemoteAccess (Remote access (Tailscale)), Users (Users & access), Tags ·
 System: System (System (health, database, updates, logs)), Migrate (Migrate from Sonarr, Radarr, Medusa, Scryer) ·
 Shell, patterns & phone: Nav (Find anything (Ctrl K), account menu, shortcuts), States (Loading, empty and error states), Dialogs (Undo, confirm and preview patterns), PhoneSeries (Phone — Shelf), PhoneAdd (Phone — Add title), PhonePipeline (Phone — Pipeline), PhoneUpcoming (Phone — Upcoming), PhoneMore (Phone — More).
 Old file names (before 2026-12-15): Queue+Wanted→Pipeline, Calendar→Upcoming, ManualImport→Unmatched, History→Log, Decisions→TestRelease, Search→ChooseRelease, Bulk→EditSelected, Remap→ChangeSource, Media→Files, SetupDatabase→SetupCheck, SetupWelcome→SetupAccount, Setup→SetupMigrate, PhoneQueue→PhonePipeline, PhoneWanted→PhoneUpcoming. The Identity* explorations are in `design/explorations/`.
@@ -426,7 +426,7 @@ All names, IDs, counts, versions and release groups in the mockups are sample da
 
 ## Open items to verify before coding against them
 - Provider rate limits and API terms (TVDB, TMDB, AniList, AniDB, MAL, Trakt).
-- XDCC Core: verify the external API, capabilities, structured pack references, job identity/status and completed-file mapping before implementing the adapter. IRC network preset verification belongs to XDCC Core.
+- Packwright: verify the external API, capabilities, structured pack references, job identity/status and completed-file mapping before implementing the adapter. IRC network preset verification belongs to Packwright.
 - NZBHydra2: `POST /api/stats/indexers` with `{"apikey": "…"}` as JSON answered with an empty list on a fresh install (2026-12-28). Still to check: what it returns for real indexers, and whether it includes ones that were never used.
 - Exact .NET regex features used across current TRaSH CFs (drives the compatibility test).
 - The project name "Curator": check for conflicts.
