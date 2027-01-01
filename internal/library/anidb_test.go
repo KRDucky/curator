@@ -31,9 +31,9 @@ func (f *fakeAniDB) Anime(_ context.Context, id metadata.ID) (metadata.Title, er
 	return metadata.Title{}, metadata.ErrNotCached
 }
 
-func (f *fakeAniDB) Want(_ context.Context, ids []metadata.ID, refresh bool) error {
+func (f *fakeAniDB) Want(_ context.Context, ids []metadata.ID, p anidbapi.Priority, refresh bool) error {
 	for _, id := range ids {
-		f.asked = append(f.asked, fmt.Sprint(id.Value, refresh))
+		f.asked = append(f.asked, fmt.Sprint(id.Value, " ", p, " ", refresh))
 	}
 	return nil
 }
@@ -130,7 +130,7 @@ func TestAniListTitleGetsAniDBEpisodesOnUpcoming(t *testing.T) {
 	if r.Title == nil || r.Title.Source() != anilist("1600") {
 		t.Fatalf("%+v", r)
 	}
-	if !strings.Contains(strings.Join(r.Notes, " "), "come from AniDB") || !slices.Contains(a.asked, "600false") {
+	if !strings.Contains(strings.Join(r.Notes, " "), "come from AniDB") || !slices.Contains(a.asked, "600 2 false") {
 		t.Errorf("notes %q, asked %v", r.Notes, a.asked)
 	}
 	a.anime["600"] = entry(3)
@@ -321,22 +321,52 @@ func TestAniDBJobSkipsAChangedSource(t *testing.T) {
 	}
 }
 
-func TestOpeningATitleQueuesItsAniDBIDs(t *testing.T) {
+// Only the entry a title uses is asked for, however many it's linked to.
+func TestOnlyTheEntryATitleUsesIsAsked(t *testing.T) {
 	f, a := newAniDBFixture(t)
-	r := f.adopt(t, f.anime, "Show Two [tvdbid-5000]", "Show Two - S01E01.mkv")
-	a.asked = nil
-	if err := f.svc.Opened(f.ctx, *r.Title, true); err != nil || fmt.Sprint(a.asked) != "[100true 200true]" {
-		t.Error(a.asked, err)
+	opened := func(t *testing.T, title Title, want string) {
+		t.Helper()
+		a.asked = nil
+		if err := f.svc.Opened(f.ctx, title, true); err != nil || fmt.Sprint(a.asked) != want {
+			t.Errorf("asked %v, want %s (%v)", a.asked, want, err)
+		}
 	}
-	links, err := f.lib.AniDBLinks(f.ctx)
-	if err != nil || len(links) != 2 || links[0].ID != anidb("100") || links[0].Airing {
+	tvdb := f.adopt(t, f.anime, "Show Two [tvdbid-5000]", "Show Two - S01E01.mkv")
+	opened(t, *tvdb.Title, "[]") // two seasons, and its episodes come from TVDB
+	if links, err := f.svc.AniDBLinks(f.ctx); err != nil || len(links) != 0 {
 		t.Error(links, err)
 	}
-	if err := f.fixture.meta.CachePut(f.ctx, metadata.CacheKey{Provider: "tvdb", Resource: "series", Key: "5000"}, []byte(`{"Status":"airing"}`), "", time.Now(), time.Hour, time.Hour); err != nil {
+	solo := f.adopt(t, f.anime, "Solo [anilist-1600]", "Solo - S01E01.mkv")
+	if _, err := f.db.Bun.NewRaw("INSERT INTO metadata_ids (provider, kind, provider_id, item_id, source) VALUES ('anidb', 'series', '604', ?, 'manual')", solo.Title.ItemID).Exec(f.ctx); err != nil {
 		t.Fatal(err)
 	}
-	if links, err = f.lib.AniDBLinks(f.ctx); err != nil || !links[0].Airing {
+	opened(t, *solo.Title, "[600 0 true]")
+	links, err := f.svc.AniDBLinks(f.ctx)
+	if err != nil || len(links) != 1 || links[0].ID != anidb("600") || links[0].Airing {
 		t.Error(links, err)
+	}
+	if err := f.fixture.meta.CachePut(f.ctx, metadata.CacheKey{Provider: "anilist", Resource: "media", Key: "1600"}, []byte(`{"Status":"airing"}`), "", time.Now(), time.Hour, time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	if links, err = f.svc.AniDBLinks(f.ctx); err != nil || len(links) != 1 || !links[0].Airing {
+		t.Error(links, err)
+	}
+	// Adding or refreshing many titles doesn't put them before opened ones.
+	a.asked = nil
+	if _, _, err := f.svc.syncAniDB(f.ctx, *solo.Title); err != nil || fmt.Sprint(a.asked) != "[600 2 false]" {
+		t.Error(a.asked, err)
+	}
+}
+
+func TestOpeningATitleWithOneAniDBID(t *testing.T) {
+	f, a := newAniDBFixture(t)
+	r := f.adopt(t, f.anime, "Show Two [tvdbid-5000]", "Show Two - S01E01.mkv")
+	if _, err := f.db.Bun.NewRaw("DELETE FROM metadata_ids WHERE provider = 'anidb' AND provider_id = '200'").Exec(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	a.asked = nil
+	if err := f.svc.Opened(f.ctx, *r.Title, false); err != nil || fmt.Sprint(a.asked) != "[100 0 false]" {
+		t.Error(a.asked, err)
 	}
 }
 

@@ -31,7 +31,8 @@ var Client = "curatorclient"
 
 const ClientVersion = 1
 
-const (
+// Variables only so that web/tests can point the built app away from AniDB.
+var (
 	apiURL    = "http://api.anidb.net:9001/httpapi" // AniDB offers the API over plain HTTP only
 	titlesURL = "https://anidb.net/api/anime-titles.xml.gz"
 )
@@ -74,6 +75,8 @@ type Service struct {
 	now      func() time.Time
 	http     *http.Client
 
+	openedGap, restGap time.Duration // the limits, except in the job's test
+
 	mu    sync.Mutex // guards names
 	names *names
 }
@@ -87,6 +90,7 @@ func New(cfg Config) *Service {
 	s := &Service{
 		db: cfg.DB.Bun, store: cfg.Store, client: cfg.Client, version: cfg.Version, agent: cfg.UserAgent,
 		key: cfg.Key, links: cfg.Links, answered: cfg.Answered, log: cfg.Log, api: cfg.APIURL, list: cfg.TitlesURL, now: cfg.Now,
+		openedGap: openedGap, restGap: restGap,
 	}
 	if s.log == nil {
 		s.log = slog.New(slog.DiscardHandler)
@@ -119,9 +123,20 @@ func New(cfg Config) *Service {
 	return s
 }
 
+// clientOf is the client requests go out with: the user's own, or Curator's.
+func (s *Service) clientOf(st state) (string, int) {
+	if st.Client != "" {
+		return st.Client, st.ClientVersion
+	}
+	if s.version < 1 {
+		return "", 0
+	}
+	return s.client, s.version
+}
+
 // notReady says why AniDB can't be asked at all.
-func (s *Service) notReady() string {
-	if s.client == "" || s.version < 1 {
+func (s *Service) notReady(st state) string {
+	if client, _ := s.clientOf(st); client == "" {
 		return "this version of Curator has no AniDB client registration yet"
 	}
 	return ""

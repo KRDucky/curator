@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"regexp"
 	"time"
 
 	"github.com/google/uuid"
@@ -13,10 +14,14 @@ import (
 	"github.com/KRDucky/curator/internal/db"
 )
 
-// The limits (Ian, 2026-12-31). AniDB asks for two seconds between requests
-// and for no anime twice a day; these are stricter.
+// The limits (Ian, 2026-12-31 and 2027-01-01). AniDB doesn't say what it
+// allows. 37 requests four seconds apart got an address banned, so what
+// nobody is waiting for goes out slowly.
 const (
-	gap       = 4 * time.Second
+	openedGap     = 30 * time.Second // after any request
+	restGap       = 5 * time.Minute  // before one for a title nobody opened
+	openedPerHour = 10
+
 	day       = 24 * time.Hour
 	MaxPerDay = 200 // users can only go lower; the table checks it too
 
@@ -60,14 +65,19 @@ type state struct {
 	Failures    int        `bun:"failures"`
 	PausedUntil *time.Time `bun:"paused_until"`
 	PauseReason string     `bun:"pause_reason"`
+
+	Client        string `bun:"client"`
+	ClientVersion int    `bun:"client_version"`
 }
 
-const stateColumns = "enabled, daily_cap, busy_until, next_at, bans, failures, paused_until, pause_reason"
+const stateColumns = "enabled, daily_cap, busy_until, next_at, bans, failures, paused_until, pause_reason, client, client_version"
 
 // request is one request that may be sent now.
 type request struct {
-	id  uuid.UUID
-	aid int
+	id      uuid.UUID
+	aid     int
+	client  string
+	version int
 }
 
 // enqueue adds an anime to the queue, or moves it forward in it.
@@ -91,7 +101,8 @@ func (s *Service) reserve(ctx context.Context) (r *request, wait time.Duration, 
 			return err
 		}
 		now := s.now()
-		if !st.Enabled {
+		client, version := s.clientOf(st)
+		if !st.Enabled || client == "" {
 			return nil
 		}
 		for _, until := range []*time.Time{st.BusyUntil, st.PausedUntil, st.NextAt} {
@@ -108,18 +119,26 @@ func (s *Service) reserve(ctx context.Context) (r *request, wait time.Duration, 
 			wait = free.Sub(now)
 			return nil
 		}
+		// NextAt is when an opened title may go; the rest wait longer.
+		slow := st.NextAt == nil || !st.NextAt.Add(s.restGap-s.openedGap).After(now)
 		var aid int
-		err = tx.NewRaw(`SELECT aid FROM anidb_queue q
-			WHERE NOT EXISTS (SELECT 1 FROM anidb_requests r WHERE r.aid = q.aid AND r.sent_at > ?)
-			ORDER BY priority, queued_at, aid LIMIT 1`, now.Add(-day)).Scan(ctx, &aid)
+		var opened bool
+		err = tx.NewRaw(`SELECT aid, priority = ?0 FROM anidb_queue q
+			WHERE NOT EXISTS (SELECT 1 FROM anidb_requests r WHERE r.aid = q.aid AND r.sent_at > ?1)
+			AND CASE WHEN priority = ?0 THEN (SELECT count(*) FROM anidb_requests WHERE opened AND sent_at > ?2) < ?3 ELSE ?4 END
+			ORDER BY priority, queued_at, aid LIMIT 1`,
+			int(Opened), now.Add(-day), now.Add(-time.Hour), openedPerHour, slow).Scan(ctx, &aid, &opened)
 		if db.IsNoRows(err) {
+			if !slow {
+				wait = min(idle, st.NextAt.Add(s.restGap-s.openedGap).Sub(now))
+			}
 			return nil
 		}
 		if err != nil {
 			return err
 		}
 		id := db.NewID()
-		if _, err := tx.NewRaw("INSERT INTO anidb_requests (id, aid, sent_at) VALUES (?, ?, ?)", id, aid, now).Exec(ctx); err != nil {
+		if _, err := tx.NewRaw("INSERT INTO anidb_requests (id, aid, sent_at, opened) VALUES (?, ?, ?, ?)", id, aid, now, opened).Exec(ctx); err != nil {
 			return err
 		}
 		// After a ban or a failure this is the one try. The pause goes back on
@@ -134,10 +153,10 @@ func (s *Service) reserve(ctx context.Context) (r *request, wait time.Duration, 
 			paused = &t
 		}
 		if _, err := tx.NewRaw("UPDATE anidb_state SET busy = ?, busy_until = ?, next_at = ?, paused_until = ?",
-			id, now.Add(lease), now.Add(gap), paused).Exec(ctx); err != nil {
+			id, now.Add(lease), now.Add(s.openedGap), paused).Exec(ctx); err != nil {
 			return err
 		}
-		r, wait = &request{id, aid}, 0
+		r, wait = &request{id, aid, client, version}, 0
 		return nil
 	})
 	if err != nil {
@@ -204,7 +223,7 @@ func (s *Service) finish(ctx context.Context, r *request, result error) error {
 			}
 		}
 		_, err := tx.NewRaw(`UPDATE anidb_state SET busy = NULL, busy_until = NULL, next_at = ?, bans = ?, failures = ?,
-			paused_until = ?, pause_reason = ? WHERE busy = ?`, now.Add(gap), bans, failures, until, pause, r.id).Exec(ctx)
+			paused_until = ?, pause_reason = ? WHERE busy = ?`, now.Add(s.openedGap), bans, failures, until, pause, r.id).Exec(ctx)
 		return err
 	})
 	if err != nil {
@@ -216,19 +235,16 @@ func (s *Service) finish(ctx context.Context, r *request, result error) error {
 // Step sends at most one request and returns how long to wait before the
 // next step. What AniDB answered, a ban included, isn't an error of Step.
 func (s *Service) Step(ctx context.Context) (time.Duration, error) {
-	if s.notReady() != "" {
-		return idle, nil
-	}
 	r, wait, err := s.reserve(ctx)
 	if err != nil || r == nil {
 		return wait, err
 	}
-	result := s.ask(ctx, r.aid)
+	result := s.ask(ctx, r)
 	// Shutting down mustn't lose the answer.
 	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
 	if err := s.finish(wctx, r, result); err != nil {
-		return gap, err
+		return s.openedGap, err
 	}
 	switch {
 	case result == nil:
@@ -240,10 +256,10 @@ func (s *Service) Step(ctx context.Context) (time.Duration, error) {
 	}
 	if result == nil && r.aid != titleListID && s.answered != nil {
 		if err := s.answered(wctx, anidbID(r.aid)); err != nil {
-			return gap, err
+			return s.openedGap, err
 		}
 	}
-	return gap, nil
+	return s.openedGap, nil
 }
 
 // Status is what Settings shows.
@@ -254,6 +270,10 @@ type Status struct {
 	Enabled  bool
 	DailyCap int
 	MaxCap   int
+	// Client and ClientVersion are the user's own AniDB client; empty means
+	// Curator's.
+	Client        string
+	ClientVersion int
 	// Used counts the requests of the last 24 hours, the title list included.
 	Used    int
 	Waiting int // anime in the queue
@@ -270,8 +290,7 @@ type Status struct {
 // Status reads the queue's state.
 func (s *Service) Status(ctx context.Context) (Status, error) {
 	var st state
-	out := Status{Problem: s.notReady(), MaxCap: MaxPerDay}
-	out.Ready = out.Problem == ""
+	out := Status{MaxCap: MaxPerDay}
 	err := s.db.RunInTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true}, func(ctx context.Context, tx bun.Tx) error {
 		if err := tx.NewRaw("SELECT "+stateColumns+" FROM anidb_state").Scan(ctx, &st); err != nil {
 			return err
@@ -302,20 +321,54 @@ func (s *Service) Status(ctx context.Context) (Status, error) {
 	if err != nil {
 		return Status{}, fmt.Errorf("AniDB status: %w", err)
 	}
-	out.Enabled, out.DailyCap = st.Enabled, st.DailyCap
+	out.Enabled, out.DailyCap, out.Client, out.ClientVersion = st.Enabled, st.DailyCap, st.Client, st.ClientVersion
+	out.Problem = s.notReady(st)
+	out.Ready = out.Problem == ""
 	return out, nil
 }
 
 // ErrCap means the daily cap isn't one a user can choose.
 var ErrCap = fmt.Errorf("choose between 1 and %d requests a day", MaxPerDay)
 
-// SetSettings switches AniDB on or off and sets the daily cap; nil leaves one
-// as it is. Neither touches a pause or what was already sent.
-func (s *Service) SetSettings(ctx context.Context, enabled *bool, dailyCap *int) error {
-	if dailyCap != nil && (*dailyCap < 1 || *dailyCap > MaxPerDay) {
+// ErrClient means a user's own client can't be one of AniDB's.
+var ErrClient = errors.New("an AniDB client has a name of 2 to 32 lower-case letters or digits, and a version from 1 up")
+
+var clientRe = regexp.MustCompile(`^[a-z0-9]{2,32}$`)
+
+// Settings are what a user can change; nil leaves one as it is. None of them
+// touches a pause or what was already sent.
+type Settings struct {
+	Enabled  *bool
+	DailyCap *int
+	// Client is the user's own registration at AniDB, and goes with its
+	// version. An empty name goes back to Curator's.
+	Client        *string
+	ClientVersion *int
+}
+
+// SetSettings saves all of them or none.
+func (s *Service) SetSettings(ctx context.Context, in Settings) error {
+	if in.DailyCap != nil && (*in.DailyCap < 1 || *in.DailyCap > MaxPerDay) {
 		return ErrCap
 	}
-	if _, err := s.db.NewRaw("UPDATE anidb_state SET enabled = COALESCE(?, enabled), daily_cap = COALESCE(?, daily_cap)", enabled, dailyCap).Exec(ctx); err != nil {
+	if in.Client == nil && in.ClientVersion != nil {
+		return ErrClient
+	}
+	if in.Client != nil {
+		version := 0
+		if in.ClientVersion != nil {
+			version = *in.ClientVersion
+		}
+		if *in.Client == "" {
+			version = 0
+		} else if !clientRe.MatchString(*in.Client) || version < 1 || version > 1<<31-1 {
+			return ErrClient
+		}
+		in.ClientVersion = &version
+	}
+	if _, err := s.db.NewRaw(`UPDATE anidb_state SET enabled = COALESCE(?, enabled), daily_cap = COALESCE(?, daily_cap),
+		client = COALESCE(?, client), client_version = COALESCE(?, client_version)`,
+		in.Enabled, in.DailyCap, in.Client, in.ClientVersion).Exec(ctx); err != nil {
 		return fmt.Errorf("save AniDB settings: %w", err)
 	}
 	return nil

@@ -27,48 +27,77 @@ type AniDB interface {
 	// Anime returns the stored details, or metadata.ErrNotCached.
 	Anime(ctx context.Context, id metadata.ID) (metadata.Title, error)
 	// Want queues details that are missing or due; with refresh, fresh ones too.
-	Want(ctx context.Context, ids []metadata.ID, refresh bool) error
+	Want(ctx context.Context, ids []metadata.ID, p anidbapi.Priority, refresh bool) error
 	// Named finds anime by any of their names; ok is false without a title list.
 	Named(ctx context.Context, name string) (found []anidbapi.Named, ok bool, err error)
 }
 
-// Opened moves a title the user opened to the front of AniDB's queue.
+// Opened moves a title the user opened to the front of AniDB's queue. Only
+// one entry is asked for: the one its episodes come from, or the only one it's
+// linked to. A series from elsewhere with an entry for every season gets none.
 func (s *Service) Opened(ctx context.Context, t Title, refresh bool) error {
 	if s.anidb == nil || s.items == nil || !t.Library.Anime() {
 		return nil
 	}
-	item, err := s.items.Get(ctx, t.ItemID)
-	if err != nil {
-		return err
-	}
-	var ids []metadata.ID
-	for _, id := range item.IDs {
-		if id.Provider == metadata.AniDB {
-			ids = append(ids, id)
+	var id metadata.ID
+	if t.SourceProvider == metadata.AniList {
+		m, why, err := s.entryOf(ctx, t)
+		if err != nil || why != "" {
+			return err
+		}
+		id = metadata.ID{Provider: metadata.AniDB, Value: strconv.Itoa(m.AniDBID)}
+	} else {
+		item, err := s.items.Get(ctx, t.ItemID)
+		if err != nil {
+			return err
+		}
+		for _, i := range item.IDs {
+			if i.Provider != metadata.AniDB {
+				continue
+			}
+			if id.Value != "" {
+				return nil
+			}
+			id = i
+		}
+		if id.Value == "" {
+			return nil
 		}
 	}
-	return s.anidb.Want(ctx, ids, refresh)
+	return s.anidb.Want(ctx, []metadata.ID{id}, anidbapi.Opened, refresh)
 }
 
-// AniDBLinks lists the AniDB IDs of every anime in the library.
-func (s *Store) AniDBLinks(ctx context.Context) ([]anidbapi.Link, error) {
+// AniDBLinks lists the AniDB entries the library's episodes come from: one for
+// each AniList series.
+func (s *Service) AniDBLinks(ctx context.Context) ([]anidbapi.Link, error) {
+	if s.anime == nil {
+		return nil, nil
+	}
+	ix, _ := s.anime.Index()
+	if ix == nil {
+		return nil, nil
+	}
 	var rows []struct {
+		SourceID   string
 		ProviderID string
 		Airing     bool
 	}
-	err := s.db.NewRaw(`SELECT m.provider_id, EXISTS (
+	err := s.store.db.NewRaw(`SELECT t.source_id, m.provider_id, EXISTS (
 			SELECT 1 FROM metadata_ids o JOIN metadata_cache c ON c.provider = o.provider AND c.key = o.provider_id
-			WHERE o.item_id = t.item_id AND c.resource IN ('tv', 'series', 'media', 'movie')
+			WHERE o.item_id = t.item_id AND c.resource IN ('tv', 'series', 'media')
 			AND c.payload ->> 'Status' IN ('airing', 'upcoming')) AS airing
 		FROM titles t JOIN metadata_ids m ON m.item_id = t.item_id
-		WHERE t.library IN ('anime', 'anime_movies') AND m.provider = 'anidb'
+		WHERE t.library = 'anime' AND t.source_provider = 'anilist' AND m.provider = 'anidb'
 		ORDER BY t.added_at, t.id, m.provider_id`).Scan(ctx, &rows)
 	if err != nil {
 		return nil, fmt.Errorf("list AniDB links: %w", err)
 	}
-	out := make([]anidbapi.Link, 0, len(rows))
+	var out []anidbapi.Link
 	for _, r := range rows {
-		out = append(out, anidbapi.Link{ID: metadata.ID{Provider: metadata.AniDB, Value: r.ProviderID}, Airing: r.Airing})
+		found := ix.Lookup(metadata.Series, metadata.ID{Provider: metadata.AniList, Value: r.SourceID})
+		if len(found) == 1 && strconv.Itoa(found[0].AniDBID) == r.ProviderID {
+			out = append(out, anidbapi.Link{ID: metadata.ID{Provider: metadata.AniDB, Value: r.ProviderID}, Airing: r.Airing})
+		}
 	}
 	return out, nil
 }
@@ -105,7 +134,7 @@ func (s *Service) entryOf(ctx context.Context, t Title) (m animelists.Match, why
 	if ix == nil {
 		return m, reason, nil
 	}
-	found := ix.Lookup(metadata.Series, t.Source())
+	found := ix.Lookup(t.Kind, t.Source())
 	if len(found) != 1 || found[0].AniDBID == 0 {
 		return m, fmt.Sprintf("the anime lists don't link %s to AniDB", tagText(t.Source())), nil
 	}
@@ -144,10 +173,10 @@ func (s *Service) syncAniDB(ctx context.Context, t Title) (n int, note string, e
 		if why != "" {
 			return 0, "AniList does not provide an episode list, and AniDB can't be asked: " + why + ". Open Episodes to check linked TVDB or TMDB listings.", nil
 		}
-		if err := s.anidb.Want(ctx, []metadata.ID{id}, false); err != nil {
+		if err := s.anidb.Want(ctx, []metadata.ID{id}, anidbapi.Rest, false); err != nil {
 			return 0, "", err
 		}
-		return 0, "Its episodes come from AniDB, which answers a few requests a minute. They appear by themselves; Settings shows the queue.", nil
+		return 0, "Its episodes come from AniDB, which Curator asks slowly, so it can take a day or more. They appear by themselves; Settings shows the queue.", nil
 	}
 	if err != nil {
 		return 0, "", err

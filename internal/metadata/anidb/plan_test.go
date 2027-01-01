@@ -28,6 +28,7 @@ func TestJobWorksThroughTheQueue(t *testing.T) {
 	defer srv.Close()
 	s := New(Config{DB: d, Store: metadata.NewStore(d), Client: "testclient", Version: 3, APIURL: srv.URL + "/httpapi", TitlesURL: srv.URL + "/titles",
 		Links: links(5)})
+	s.openedGap, s.restGap = time.Second, 2*time.Second
 	runner := jobs.NewRunner(d, slog.New(slog.DiscardHandler), jobs.Config{Poll: 20 * time.Millisecond})
 	s.RegisterJobs(runner)
 	for range 2 { // two starts still make one job
@@ -47,7 +48,7 @@ func TestJobWorksThroughTheQueue(t *testing.T) {
 			t.Fatal("the job sent nothing")
 		}
 	}
-	if apart := times[1].Sub(times[0]); apart < gap-50*time.Millisecond {
+	if apart := times[1].Sub(times[0]); apart < s.restGap-50*time.Millisecond {
 		t.Errorf("requests %v apart", apart)
 	}
 	for end := time.Now().Add(5 * time.Second); ; time.Sleep(20 * time.Millisecond) {
@@ -70,11 +71,11 @@ func TestJobWorksThroughTheQueue(t *testing.T) {
 func TestNothingIsQueuedWhenSwitchedOff(t *testing.T) {
 	s, f := setup(t)
 	s.links = links(5)
-	if err := s.SetSettings(t.Context(), new(false), nil); err != nil {
+	if err := s.SetSettings(t.Context(), Settings{Enabled: new(false), DailyCap: nil}); err != nil {
 		t.Fatal(err)
 	}
 	drain(t, s, f)
-	if err := s.Want(t.Context(), []metadata.ID{anidbID(6)}, true); err != nil {
+	if err := s.Want(t.Context(), []metadata.ID{anidbID(6)}, Opened, true); err != nil {
 		t.Fatal(err)
 	}
 	if st, err := s.Status(t.Context()); err != nil || st.Waiting != 0 || len(f.got()) != 0 {

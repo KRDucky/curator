@@ -43,6 +43,7 @@ type fakeAniDB struct {
 	at     []time.Time
 	answer func(w http.ResponseWriter, aid int) // nil: a small anime
 	during func()                               // runs while a request is open
+	client string                               // "name version" it has to come from; empty: testclient 3
 }
 
 func gz(s string) []byte {
@@ -68,7 +69,11 @@ func (f *fakeAniDB) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/httpapi" {
 		q := r.URL.Query()
 		aid, _ = strconv.Atoi(q.Get("aid"))
-		if q.Get("request") != "anime" || q.Get("client") != "testclient" || q.Get("clientver") != "3" || q.Get("protover") != "1" || aid == 0 {
+		from := f.client
+		if from == "" {
+			from = "testclient 3"
+		}
+		if q.Get("request") != "anime" || q.Get("client")+" "+q.Get("clientver") != from || q.Get("protover") != "1" || aid == 0 {
 			f.t.Errorf("request %s lacks what AniDB needs", r.URL)
 		}
 	}
@@ -147,27 +152,126 @@ func (f *fakeAniDB) expect(want ...int) {
 	}
 }
 
-func TestRequestsAreFourSecondsApart(t *testing.T) {
+func TestBackgroundRequestsAreFiveMinutesApart(t *testing.T) {
 	s, f := setup(t)
-	want(t, s, Rest, 1, 2, 3)
-	step(t, s)
-	f.expect(1)
-	f.clock.add(4*time.Second - time.Millisecond)
-	if wait := step(t, s); wait != time.Millisecond {
-		t.Errorf("wait = %v, want the last millisecond", wait)
+	if s.restGap != 5*time.Minute || s.openedGap != 30*time.Second || openedPerHour != 10 {
+		t.Error("the limits Ian approved on 2027-01-01 changed")
 	}
-	f.expect(1)
+	want(t, s, Rest, 1, 2)
+	want(t, s, Airing, 3)
+	step(t, s)
+	f.expect(3)
+	f.clock.add(restGap - time.Millisecond)
+	step(t, f.restart())
+	f.expect(3)
 	f.clock.add(time.Millisecond)
 	step(t, s)
-	f.expect(1, 2)
-	// The pause counts from the end of a slow answer too.
-	f.clock.add(4 * time.Second)
+	f.expect(3, 1)
+	// The wait counts from the end of a slow answer.
+	f.clock.add(restGap)
 	f.during = func() { f.clock.add(10 * time.Second) }
 	step(t, s)
 	want(t, s, Rest, 4)
-	f.clock.add(3 * time.Second)
+	f.clock.add(restGap - time.Second)
 	step(t, s)
-	f.expect(1, 2, 3)
+	f.expect(3, 1, 2)
+}
+
+func TestOpenedTitlesAreThirtySecondsApart(t *testing.T) {
+	s, f := setup(t)
+	want(t, s, Rest, 9)
+	step(t, s)
+	want(t, s, Opened, 1, 2)
+	f.clock.add(openedGap - time.Millisecond)
+	if wait := step(t, s); wait != time.Millisecond {
+		t.Errorf("wait = %v, want the last millisecond", wait)
+	}
+	f.expect(9)
+	f.clock.add(time.Millisecond)
+	step(t, s)
+	f.expect(9, 1)
+	f.clock.add(openedGap)
+	step(t, s)
+	f.expect(9, 1, 2)
+}
+
+func TestTenOpenedTitlesAnHour(t *testing.T) {
+	s, f := setup(t)
+	want(t, s, Rest, 100, 101)
+	step(t, s) // doesn't count towards the ten
+	for i := 1; i <= 12; i++ {
+		want(t, s, Opened, i)
+	}
+	opened := func() (n int) {
+		for _, aid := range f.got() {
+			if aid < 100 {
+				n++
+			}
+		}
+		return n
+	}
+	for range 20 { // ten minutes
+		f.clock.add(openedGap)
+		step(t, f.restart())
+	}
+	if n := opened(); n != 10 {
+		t.Errorf("%d opened titles in ten minutes, want 10", n)
+	}
+	// The others go on meanwhile, at their own pace.
+	if got := f.got(); got[len(got)-1] != 101 {
+		t.Errorf("asked %v, want 101 last", got)
+	}
+	f.clock.add(time.Hour)
+	step(t, s)
+	if n := opened(); n != 11 {
+		t.Errorf("%d opened titles after an hour, want 11", n)
+	}
+}
+
+// Users can bring their own client. It changes the name on a request, and
+// none of the limits.
+func TestOwnClient(t *testing.T) {
+	s, f := setup(t)
+	ctx := context.Background()
+	for _, c := range []Settings{
+		{Client: new("Mine"), ClientVersion: new(1)}, {Client: new("m"), ClientVersion: new(1)}, {Client: new("my client"), ClientVersion: new(1)},
+		{Client: new("mine")}, {Client: new("mine"), ClientVersion: new(0)}, {ClientVersion: new(4)},
+	} {
+		if err := s.SetSettings(ctx, c); !errors.Is(err, ErrClient) {
+			t.Errorf("%+v: %v", c, err)
+		}
+	}
+	s.client, s.version = "", 0 // a build without a registration
+	if err := s.SetSettings(ctx, Settings{Client: new("mine"), ClientVersion: new(4)}); err != nil {
+		t.Fatal(err)
+	}
+	f.client = "mine 4"
+	f.set(say(banned))
+	want(t, s, Rest, 1, 2)
+	step(t, s)
+	f.expect(1)
+	if st, err := s.Status(ctx); err != nil || !st.Ready || st.Client != "mine" || st.ClientVersion != 4 || st.PausedUntil == nil {
+		t.Errorf("%+v, %v", st, err)
+	}
+	// Another client doesn't end a ban.
+	if err := s.SetSettings(ctx, Settings{Client: new("other"), ClientVersion: new(1)}); err != nil {
+		t.Fatal(err)
+	}
+	f.clock.add(23 * time.Hour)
+	step(t, s)
+	f.expect(1)
+	// Without an own one it's Curator's again.
+	if err := s.SetSettings(ctx, Settings{Client: new(""), ClientVersion: new(4)}); err != nil {
+		t.Fatal(err)
+	}
+	if st, err := s.Status(ctx); err != nil || st.Ready || st.Client != "" || st.ClientVersion != 0 {
+		t.Errorf("%+v, %v", st, err)
+	}
+	s.client, s.version, f.client = "testclient", 3, ""
+	f.set(nil)
+	f.clock.add(time.Hour)
+	step(t, s)
+	f.expect(1, 1)
 }
 
 func TestOnlyOneRequestRunsAtATime(t *testing.T) {
@@ -185,7 +289,7 @@ func TestOnlyOneRequestRunsAtATime(t *testing.T) {
 	f.expect(1)
 
 	// Many at once: still one.
-	f.clock.add(time.Minute)
+	f.clock.add(restGap)
 	want(t, s, Rest, 3, 4, 5)
 	var wg sync.WaitGroup
 	for range 8 {
@@ -199,7 +303,7 @@ func TestOnlyOneRequestRunsAtATime(t *testing.T) {
 
 func TestACrashedRequestDoesNotBlockForever(t *testing.T) {
 	s, f := setup(t)
-	want(t, s, Rest, 1, 2)
+	want(t, s, Opened, 1, 2)
 	if _, _, err := s.reserve(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -220,19 +324,19 @@ func TestDailyCapOverAnyTwentyFourHours(t *testing.T) {
 	}
 	for range 205 {
 		step(t, s)
-		f.clock.add(time.Minute)
+		f.clock.add(restGap)
 	}
 	if n := len(f.got()); n != 200 {
 		t.Fatalf("%d requests, want 200", n)
 	}
 	s = f.restart()
-	// 205 minutes passed; the first request leaves the window after 24 hours.
-	if wait := step(t, s); wait != 24*time.Hour-205*time.Minute {
+	// 205 waits passed; the first request leaves the window after 24 hours.
+	if wait := step(t, s); wait != 24*time.Hour-205*restGap {
 		t.Errorf("wait = %v", wait)
 	}
-	f.clock.add(24*time.Hour - 205*time.Minute)
+	f.clock.add(24*time.Hour - 205*restGap)
 	step(t, s)
-	f.clock.add(5 * time.Second)
+	f.clock.add(openedGap)
 	step(t, s)
 	if n := len(f.got()); n != 201 {
 		t.Errorf("%d requests, want one more", n)
@@ -247,27 +351,27 @@ func TestUsersCanLowerTheCapOnly(t *testing.T) {
 	s, f := setup(t)
 	ctx := context.Background()
 	for _, n := range []int{201, 100000, 0, -1} {
-		if err := s.SetSettings(ctx, new(true), new(n)); !errors.Is(err, ErrCap) {
+		if err := s.SetSettings(ctx, Settings{Enabled: new(true), DailyCap: new(n)}); !errors.Is(err, ErrCap) {
 			t.Errorf("a cap of %d: %v", n, err)
 		}
 	}
-	if err := s.SetSettings(ctx, new(true), new(2)); err != nil {
+	if err := s.SetSettings(ctx, Settings{Enabled: new(true), DailyCap: new(2)}); err != nil {
 		t.Fatal(err)
 	}
 	want(t, s, Rest, 1, 2, 3)
 	for range 5 {
 		step(t, s)
-		f.clock.add(time.Minute)
+		f.clock.add(restGap)
 	}
 	f.expect(1, 2)
 	// Raising it again within the day counts what was sent.
-	if err := s.SetSettings(ctx, new(true), new(3)); err != nil {
+	if err := s.SetSettings(ctx, Settings{Enabled: new(true), DailyCap: new(3)}); err != nil {
 		t.Fatal(err)
 	}
 	want(t, s, Rest, 4)
 	for range 3 {
 		step(t, s)
-		f.clock.add(time.Minute)
+		f.clock.add(restGap)
 	}
 	f.expect(1, 2, 3)
 }
@@ -322,10 +426,10 @@ func TestBanStopsEverythingAndDoubles(t *testing.T) {
 		for range 4 {
 			f.clock.add(time.Duration(hours)*time.Hour/4 - time.Second)
 			want(t, s, Opened, 100+asked)
-			if err := s.SetSettings(ctx, new(false), new(200)); err != nil {
+			if err := s.SetSettings(ctx, Settings{Enabled: new(false), DailyCap: new(200)}); err != nil {
 				t.Fatal(err)
 			}
-			if err := s.SetSettings(ctx, new(true), new(200)); err != nil {
+			if err := s.SetSettings(ctx, Settings{Enabled: new(true), DailyCap: new(200)}); err != nil {
 				t.Fatal(err)
 			}
 			s = f.restart()
@@ -333,7 +437,7 @@ func TestBanStopsEverythingAndDoubles(t *testing.T) {
 				t.Fatalf("a request went out %v before the pause ended", st.PausedUntil.Sub(f.clock.now()))
 			}
 		}
-		f.clock.add(4 * time.Second)
+		f.clock.add(restGap)
 	}
 	// An answer ends it, and the next ban starts at 24 hours again.
 	f.set(nil)
@@ -342,7 +446,7 @@ func TestBanStopsEverythingAndDoubles(t *testing.T) {
 		t.Errorf("still paused after an answer: %+v", st)
 	}
 	f.set(say(banned))
-	f.clock.add(4 * time.Second)
+	f.clock.add(restGap)
 	step(t, s)
 	if st, _ := s.Status(ctx); st.PausedUntil == nil || !st.PausedUntil.Equal(f.clock.now().Add(24*time.Hour)) {
 		t.Errorf("a new ban: %+v", st)
@@ -397,7 +501,7 @@ func TestOtherFailuresWaitLongerEachTime(t *testing.T) {
 	}
 	f.set(nil)
 	step(t, s)
-	f.clock.add(5 * time.Second)
+	f.clock.add(restGap)
 	f.set(func(w http.ResponseWriter, _ int) { w.WriteHeader(503) })
 	step(t, s)
 	if wait := step(t, s); wait != 30*time.Minute {
@@ -430,7 +534,7 @@ func TestOrderOpenedThenAiringThenRest(t *testing.T) {
 	want(t, s, Rest, 3)   // and a lower wish doesn't push one back
 	for range 4 {
 		step(t, s)
-		f.clock.add(4 * time.Second)
+		f.clock.add(restGap)
 	}
 	if got := fmt.Sprint(f.got()); got != "[2 4 3 1]" && got != "[4 2 3 1]" {
 		t.Errorf("order %v", got)
@@ -440,11 +544,11 @@ func TestOrderOpenedThenAiringThenRest(t *testing.T) {
 func TestNothingIsSentWhenOffOrWithoutAClient(t *testing.T) {
 	s, f := setup(t)
 	want(t, s, Opened, 1)
-	if err := s.SetSettings(context.Background(), new(false), new(200)); err != nil {
+	if err := s.SetSettings(context.Background(), Settings{Enabled: new(false), DailyCap: new(200)}); err != nil {
 		t.Fatal(err)
 	}
 	step(t, s)
-	if err := s.SetSettings(context.Background(), new(true), new(200)); err != nil {
+	if err := s.SetSettings(context.Background(), Settings{Enabled: new(true), DailyCap: new(200)}); err != nil {
 		t.Fatal(err)
 	}
 	s.client = ""

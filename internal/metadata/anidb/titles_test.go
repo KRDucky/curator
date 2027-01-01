@@ -52,7 +52,7 @@ func TestTitleListMatchesEveryLanguage(t *testing.T) {
 			t.Errorf("%q: %q, want %q", name, got, want)
 		}
 	}
-	if err := s.SetSettings(context.Background(), new(false), nil); err != nil {
+	if err := s.SetSettings(context.Background(), Settings{Enabled: new(false), DailyCap: nil}); err != nil {
 		t.Fatal(err)
 	}
 	if got := named(t, s, "Le Blason"); got != "no list" {
@@ -172,7 +172,7 @@ func drain(t *testing.T, s *Service, f *fakeAniDB) {
 	}
 	for range 10 {
 		step(t, s)
-		f.clock.add(4 * time.Second)
+		f.clock.add(restGap)
 	}
 }
 
@@ -205,7 +205,7 @@ func TestPlanAsksForWhatIsDue(t *testing.T) {
 		t.Errorf("an unknown anime counts as a failure: %+v", st)
 	}
 	for range 29 {
-		f.clock.add(day)
+		f.clock.add(day - 10*restGap + time.Minute) // drain takes the rest; answers come a little after the plan
 		drain(t, s, f)
 	}
 	if a, b, c := count(1), count(2), count(3); a != 1 || b != 5 || c != 1 {
@@ -236,7 +236,7 @@ func TestWantOnlyAsksWhenDue(t *testing.T) {
 	ctx := context.Background()
 	ask := func(refresh bool) {
 		t.Helper()
-		if err := s.Want(ctx, []metadata.ID{anidbID(5)}, refresh); err != nil {
+		if err := s.Want(ctx, []metadata.ID{anidbID(5)}, Opened, refresh); err != nil {
 			t.Fatal(err)
 		}
 		step(t, s)
@@ -250,7 +250,7 @@ func TestWantOnlyAsksWhenDue(t *testing.T) {
 	f.expect(5, 5)
 	ask(true)
 	f.expect(5, 5)
-	if err := s.Want(ctx, []metadata.ID{{Provider: metadata.TVDB, Value: "5"}}, true); err == nil {
+	if err := s.Want(ctx, []metadata.ID{{Provider: metadata.TVDB, Value: "5"}}, Opened, true); err == nil {
 		t.Error("a TVDB ID was accepted")
 	}
 }

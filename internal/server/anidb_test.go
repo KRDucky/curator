@@ -51,4 +51,16 @@ func TestAniDBSettings(t *testing.T) {
 	if st := call("", 200); st.Enabled || st.DailyCap != 50 || st.PausedUntil == nil || st.PauseReason != "Banned" {
 		t.Errorf("after saving: %+v", st)
 	}
+	if st := call(`{"client":" MyClient ","clientVersion":2}`, 200); st.Client != "myclient" || st.ClientVersion != 2 || !st.Ready || st.PausedUntil == nil || st.DailyCap != 50 {
+		t.Errorf("own client: %+v", st)
+	}
+	for _, bad := range []string{`{"client":"my client","clientVersion":2}`, `{"client":"mine"}`, `{"clientVersion":3}`, `{"dailyCap":60,"client":"mine","clientVersion":0}`} {
+		call(bad, 422)
+	}
+	if st := call("", 200); st.Client != "myclient" || st.ClientVersion != 2 || st.DailyCap != 50 {
+		t.Errorf("a refused change was saved: %+v", st)
+	}
+	if st := call(`{"client":""}`, 200); st.Client != "" || st.ClientVersion != 0 || st.Ready {
+		t.Errorf("back to Curator's: %+v", st)
+	}
 }

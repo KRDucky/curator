@@ -38,7 +38,8 @@ func cacheKey(aid int) metadata.CacheKey {
 }
 
 // ask sends one request and stores the answer.
-func (s *Service) ask(ctx context.Context, aid int) error {
+func (s *Service) ask(ctx context.Context, r *request) error {
+	aid := r.aid
 	if aid == titleListID {
 		body, err := s.get(ctx, s.list, maxTitles)
 		if err != nil {
@@ -46,7 +47,7 @@ func (s *Service) ask(ctx context.Context, aid int) error {
 		}
 		return s.storeTitles(ctx, body)
 	}
-	q := url.Values{"request": {"anime"}, "client": {s.client}, "clientver": {strconv.Itoa(s.version)}, "protover": {"1"}, "aid": {strconv.Itoa(aid)}}
+	q := url.Values{"request": {"anime"}, "client": {r.client}, "clientver": {strconv.Itoa(r.version)}, "protover": {"1"}, "aid": {strconv.Itoa(aid)}}
 	body, err := s.get(ctx, s.api+"?"+q.Encode(), maxAnime)
 	if err != nil {
 		return err
@@ -175,10 +176,10 @@ func parseID(id metadata.ID) (int, error) {
 	return n, nil
 }
 
-// Want queues anime the user opened, if their details are missing or due.
+// Want queues anime whose details are missing or due; p says how urgently.
 // With refresh they're queued even when they're fresh; the 24 hours between
 // two requests for one anime still hold.
-func (s *Service) Want(ctx context.Context, ids []metadata.ID, refresh bool) error {
+func (s *Service) Want(ctx context.Context, ids []metadata.ID, p Priority, refresh bool) error {
 	if why, err := s.Unavailable(ctx); err != nil || why != "" {
 		return err
 	}
@@ -194,7 +195,7 @@ func (s *Service) Want(ctx context.Context, ids []metadata.ID, refresh bool) err
 		if err == nil && !c.Stale(s.now()) && !refresh {
 			continue
 		}
-		if err := s.enqueue(ctx, aid, Opened); err != nil {
+		if err := s.enqueue(ctx, aid, p); err != nil {
 			return err
 		}
 	}

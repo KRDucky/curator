@@ -4,7 +4,7 @@ set -eu
 : "${TMPDIR:?Choose a scratch directory}"
 base=$(mktemp -d "$TMPDIR/arr.XXXXXXXX")
 # Without its client name Curator never contacts AniDB; tests mustn't.
-CGO_ENABLED=0 go build -ldflags '-X github.com/KRDucky/curator/internal/metadata/anidb.Client=' -o "$base/curator" ./cmd/curator
+CGO_ENABLED=0 go build -ldflags '-X github.com/KRDucky/curator/internal/metadata/anidb.Client= -X github.com/KRDucky/curator/internal/metadata/anidb.apiURL=http://127.0.0.1:1 -X github.com/KRDucky/curator/internal/metadata/anidb.titlesURL=http://127.0.0.1:1' -o "$base/curator" ./cmd/curator
 network=curator-test-arr-$$
 docker --context default network create --internal --label curator-test=1 "$network"
 cleanup() {

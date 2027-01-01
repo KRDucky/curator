@@ -23,7 +23,7 @@ const (
 	keepLog   = 60 * day
 )
 
-// Link is an anime of the library.
+// Link is an anime whose details the library uses.
 type Link struct {
 	ID     metadata.ID
 	Airing bool // as far as other providers say
@@ -68,14 +68,14 @@ func (s *Service) ScheduleJobs(ctx context.Context) error {
 // Unavailable says why AniDB can't be asked at all; "" when it can. A pause
 // isn't a reason: what's wanted waits for its end.
 func (s *Service) Unavailable(ctx context.Context) (string, error) {
-	if why := s.notReady(); why != "" {
-		return why, nil
-	}
-	var on bool
-	if err := s.db.NewRaw("SELECT enabled FROM anidb_state").Scan(ctx, &on); err != nil {
+	var st state
+	if err := s.db.NewRaw("SELECT "+stateColumns+" FROM anidb_state").Scan(ctx, &st); err != nil {
 		return "", fmt.Errorf("AniDB settings: %w", err)
 	}
-	if !on {
+	if why := s.notReady(st); why != "" {
+		return why, nil
+	}
+	if !st.Enabled {
 		return "it's switched off in Settings", nil
 	}
 	return "", nil

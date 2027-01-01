@@ -329,12 +329,19 @@ async function anidbSettings(box) {
   const cap = field('Requests a day', 'number');
   cap.input.min = 1;
   cap.input.step = 1;
+  const client = field('Your AniDB client (optional)', 'text', 'Curator’s own');
+  client.input.maxLength = 32;
+  const version = field('Client version', 'number');
+  version.input.min = 1;
+  version.input.step = 1;
   let saved;
   function show(data) {
     saved = data;
     on.input.checked = data.Enabled;
     cap.input.max = data.MaxCap;
     cap.input.value = data.DailyCap;
+    client.input.value = data.Client;
+    version.input.value = data.ClientVersion || '';
     const lines = [data.Used + ' of ' + data.DailyCap + ' requests used in the last 24 hours',
       data.Waiting + (data.Waiting === 1 ? ' title' : ' titles') + ' waiting',
       data.Titles
@@ -368,11 +375,16 @@ async function anidbSettings(box) {
     body.append(element('p', 'AniDB settings unavailable. ' + e.message, 'bad'));
     return;
   }
+  const own = action('Save client', async () => {
+    show(await api('anidb', { client: client.input.value, clientVersion: Math.trunc(Number(version.input.value)) }));
+    if (box.isConnected) $('notice').textContent = 'Saved · ' + displayDate(Date.now(), true);
+  });
+  const why = element('p', 'If you registered an HTTP client at AniDB, its name and version can be used in place of Curator’s. Curator’s limits and any pause stay the same. AniDB needs no login for this.');
   const site = element('a', 'AniDB');
   site.href = 'https://anidb.net/';
   site.target = '_blank';
   site.rel = 'noreferrer';
   const credit = element('p', 'Anime names, episodes and artwork from ');
-  credit.append(site, '. It answers few requests, at most ' + saved.MaxCap + ' a day, so new details can take a while.');
-  body.append(credit, on.label, cap.label, state);
+  credit.append(site, '. It answers few requests, at most ' + saved.MaxCap + ' a day and one every 5 minutes for titles you haven’t opened, so new details can take a day or more.');
+  body.append(credit, on.label, cap.label, state, client.label, version.label, why, own);
 }

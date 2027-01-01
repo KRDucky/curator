@@ -177,7 +177,7 @@ Daily job downloads Anime-Lists `anime-list-master.xml` and Fribb `anime-list-fu
 
 ### Task 9: AniDB (M)
 Approved by Ian, 2026-12-31. A persistent limiter, the offline title list, episodes for AniList titles, and settings. Rules in DESIGN.md "AniDB".
-- Built, and run against AniDB since 2027-01-01: migration 00029, `internal/metadata/anidb` (`limit.go`, `client.go`, `parse.go`, `titles.go`, `plan.go`), `internal/library/anidb.go`, `GET`/`POST /api/v1/anidb`. Job `metadata.anidb.queue` runs every 30 seconds, `library.anidb-episodes` after an answer. Registered as `curatorclient`, version 1 (Ian, 2027-01-01). Handoff: `docs/ANIDB-HANDOFF.md`.
+- Built; its first run against AniDB (2027-01-01) ended in a ban, so the pace was cut: migrations 00029 and 00030, `internal/metadata/anidb` (`limit.go`, `client.go`, `parse.go`, `titles.go`, `plan.go`), `internal/library/anidb.go`, `GET`/`POST /api/v1/anidb`. Job `metadata.anidb.queue` runs every 30 seconds, `library.anidb-episodes` after an answer. Registered as `curatorclient`, version 1 (Ian, 2027-01-01). Handoff: `docs/ANIDB-HANDOFF.md`.
 
 Tests: providers are tested against recorded responses served by `httptest`, so CI needs no keys. A separate live test runs only when `CURATOR_TEST_TMDB_API_KEY` / `CURATOR_TEST_TVDB_API_KEY` are set and is never run in CI.
 
