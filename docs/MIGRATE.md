@@ -13,6 +13,15 @@ Sonarr and Radarr previews read the catalogue one title at a time. The source mu
 4. [Back up the Curator database and config](RECOVERY.md). Choose **Import ready titles**. If the inventory or conversion settings changed since the preview, Curator refuses the import and says what changed. Preview again. New episode files for a title that already had some don't count as a change. Reopen Migrate to follow the latest job and download its report. Open **Previous imports and mappings** to revisit older reports or reuse the server, folder mappings and options. Enter the API key again and preview before retrying. Curator resumes from the last recorded title after a restart if the inventory still matches. If interrupted, rerun the preview and check existing-title warnings. Preview does not store the source key. The job encrypts it in Curator and deletes it at completion or final failure. Backups made during a job may retain the encrypted value.
 5. Repeat for the other manager. Open **Migration checks** to compare counts, review missing files and profiles, and check for compatible indexers and clients per library. Compare with the source and test connections separately. Open each imported title to check its files, quality profile and recent source history. The report flags fewer recorded files than the Sonarr file count or a missing Radarr movie file. This count includes previously indexed files. It cannot verify that every episode matches. You can test a release without downloading it.
 
+## Apply the imported library
+
+A root folder that the import adds to Curator is **staged**: Curator records its titles and files but changes nothing on disk, and doesn't search for its titles. You can mount it read-only until you apply it. A root folder that Curator already had stays live.
+
+1. Look through the staged library. Curator lists what needs you first, then each title's present and new names.
+2. Correct what is wrong, then preview again.
+3. Mount the folder with write access. If it is still read-only, Curator refuses to begin and names the compose lines to change. The staged library is kept when you recreate the container.
+4. Apply all ready titles, or the ones you pick, with the new names or with the names they have. Each title goes live when its own files are done. You can stop between titles, and undo the last group as long as its titles have had no other changes.
+
 ## Switch managers
 
 1. Let the old queues finish. Pause the old managers before sharing categories or monitoring the same folders. Existing downloads in those queues do not transfer to Curator. Keep the original configuration and back up media separately from the database.

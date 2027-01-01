@@ -119,6 +119,9 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 	if reportSourceRecovery(w, t, err) {
 		return nil
 	}
+	if staged(w, err) {
+		return nil
+	}
 	if refusal, ok := library.IsRefused(err); ok {
 		problem(w, 422, refusal.Reason)
 		return nil

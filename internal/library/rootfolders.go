@@ -19,10 +19,12 @@ import (
 type RootFolder struct {
 	bun.BaseModel `bun:"table:root_folders"`
 
-	ID        uuid.UUID        `bun:"id,pk,type:uuid"`
-	Library   metadata.Library `bun:"library"`
-	Path      string           `bun:"path"`
-	CreatedAt time.Time        `bun:"created_at,nullzero,default:current_timestamp"`
+	ID      uuid.UUID        `bun:"id,pk,type:uuid"`
+	Library metadata.Library `bun:"library"`
+	Path    string           `bun:"path"`
+	// Staged: some of its titles, or all, are still staged.
+	Staged    bool      `bun:"staged"`
+	CreatedAt time.Time `bun:"created_at,nullzero,default:current_timestamp"`
 }
 
 // AddRootFolder adds path to lib's root folders. The folder must exist,
@@ -30,6 +32,10 @@ type RootFolder struct {
 // not be inside another root folder or contain one, also after resolving
 // symlinks, so every path belongs to exactly one root folder.
 func (s *Store) AddRootFolder(ctx context.Context, lib metadata.Library, path string, create bool) (RootFolder, error) {
+	return s.addRootFolder(ctx, lib, path, create, false)
+}
+
+func (s *Store) addRootFolder(ctx context.Context, lib metadata.Library, path string, create, staged bool) (RootFolder, error) {
 	if !validLibrary(lib) {
 		return RootFolder{}, fmt.Errorf("unknown library %q", lib)
 	}
@@ -56,7 +62,7 @@ func (s *Store) AddRootFolder(ctx context.Context, lib metadata.Library, path st
 		return RootFolder{}, fmt.Errorf("resolve %s: %w", p, err)
 	}
 
-	rf := RootFolder{ID: db.NewID(), Library: lib, Path: p}
+	rf := RootFolder{ID: db.NewID(), Library: lib, Path: p, Staged: staged}
 	err = s.db.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
 		// One add at a time, so two overlapping folders can't both pass the check.
 		if _, err := tx.ExecContext(ctx, "LOCK TABLE root_folders IN SHARE ROW EXCLUSIVE MODE"); err != nil {

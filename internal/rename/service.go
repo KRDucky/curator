@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -64,6 +65,12 @@ type renameRow struct {
 	Message  string           `bun:"message"`
 	Revision string           `bun:"revision"`
 	Formats  Settings         `bun:"formats,type:jsonb"`
+
+	// Only for a staged root folder (staging.go).
+	RootFolderID *uuid.UUID `bun:"root_folder_id,type:uuid"`
+	Names        string     `bun:"names"`
+	Stop         bool       `bun:"stop"`
+	Follows      *uuid.UUID `bun:"follows,type:uuid"`
 }
 
 type titleRow struct {
@@ -78,6 +85,8 @@ type titleRow struct {
 	Identity  string     `bun:"identity"`
 	State     titleState `bun:"state"`
 	Problem   string     `bun:"problem"` // before anything is done, only the folder's
+	Seen      string     `bun:"seen"`    // staged titles only, like Needs
+	Needs     string     `bun:"needs"`
 
 	Moves []moveRow `bun:"-"`
 }
@@ -209,7 +218,7 @@ func (s *Service) Preview(ctx context.Context, lib metadata.Library, formats Set
 	r := renameRow{ID: db.NewID(), Library: lib, State: queued, Message: "Waiting to start", Formats: formats}
 	err = s.db.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		// Older ones that never changed a name are of no more use.
-		if _, err := tx.ExecContext(ctx, "DELETE FROM renames WHERE library = ? AND state IN ('ready', 'failed')", lib); err != nil {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM renames WHERE library = ? AND root_folder_id IS NULL AND state IN ('ready', 'failed')", lib); err != nil {
 			return err
 		}
 		if _, err := tx.NewInsert().Model(&r).Exec(ctx); err != nil {
@@ -237,7 +246,7 @@ func (s *Service) Apply(ctx context.Context, lib metadata.Library, formats Setti
 	var id uuid.UUID
 	err = s.db.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		var r renameRow
-		err := tx.NewSelect().Model(&r).Where("library = ? AND revision = ? AND state = 'ready'", lib, revision).For("UPDATE").Scan(ctx)
+		err := tx.NewSelect().Model(&r).Where("library = ? AND root_folder_id IS NULL AND revision = ? AND state = 'ready'", lib, revision).For("UPDATE").Scan(ctx)
 		if db.IsNoRows(err) || err == nil && r.Formats != now {
 			return stale
 		}
@@ -257,14 +266,15 @@ func (s *Service) Apply(ctx context.Context, lib metadata.Library, formats Setti
 // can't.
 func (s *Service) Undo(ctx context.Context, lib metadata.Library, id uuid.UUID) error {
 	return s.db.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-		err := tx.NewSelect().Model(&renameRow{}).Where("id = ? AND library = ? AND state = 'done'", id, lib).For("UPDATE").Scan(ctx)
+		err := tx.NewSelect().Model(&renameRow{}).Where("id = ? AND library = ? AND root_folder_id IS NULL AND state = 'done'", id, lib).For("UPDATE").Scan(ctx)
 		if db.IsNoRows(err) {
 			return ErrNotFound
 		}
 		if err != nil {
 			return err
 		}
-		later, err := tx.NewSelect().Table("renames").Where("library = ? AND id > ? AND state = 'done'", lib, id).Exists(ctx)
+		later, err := tx.NewSelect().Table("renames").Where(`library = ?0 AND id > ?1 AND state = 'done' AND (root_folder_id IS NULL OR EXISTS (
+			SELECT 1 FROM rename_titles a JOIN rename_titles b ON b.title_id = a.title_id WHERE a.rename_id = renames.id AND b.rename_id = ?1 AND a.state = 'done'))`, lib, id).Exists(ctx)
 		if err != nil {
 			return err
 		}
@@ -310,7 +320,7 @@ const pageSize = 100
 // Report is what a rename does, from the row at offset on.
 func (s *Service) Report(ctx context.Context, lib metadata.Library, id uuid.UUID, offset int) (Report, error) {
 	var r renameRow
-	err := s.db.Bun.NewSelect().Model(&r).Where("id = ? AND library = ?", id, lib).Scan(ctx)
+	err := s.db.Bun.NewSelect().Model(&r).Where("id = ? AND library = ? AND root_folder_id IS NULL", id, lib).Scan(ctx)
 	if db.IsNoRows(err) {
 		return Report{}, ErrNotFound
 	}
@@ -404,8 +414,11 @@ func (s *Service) scan(ctx context.Context, r renameRow) error {
 		return err
 	}
 	told := time.Now()
+	titles = slices.DeleteFunc(titles, func(t library.Title) bool {
+		return t.Staged != (r.RootFolderID != nil) || t.Staged && t.RootFolderID != *r.RootFolderID
+	})
 	for i, t := range titles {
-		row, err := s.planTitle(ctx, t, r.Formats)
+		row, err := s.look(ctx, t, r)
 		if err != nil {
 			return fmt.Errorf("%s: %w", t.Name, err)
 		}
@@ -430,33 +443,47 @@ func (s *Service) scan(ctx context.Context, r renameRow) error {
 				WHERE o.rename_id = ?0 AND o.id <> t.id AND lower(o.new_folder) = lower(t.new_folder))`, r.ID); err != nil {
 			return err
 		}
-		var rows []struct {
-			Folder, NewFolder, Was, Path, Problem, Own string
-			Size                                       int64
-			ModifiedAt                                 time.Time
-		}
-		if err := tx.NewRaw(`SELECT t.folder, t.new_folder, t.problem AS own, coalesce(m.was, '') AS was, coalesce(m.path, '') AS path, coalesce(m.problem, '') AS problem,
-				coalesce(m.size, 0) AS size, coalesce(m.modified_at, 'epoch') AS modified_at
-			FROM rename_titles t LEFT JOIN rename_moves m ON m.rename_title_id = t.id WHERE t.rename_id = ? ORDER BY t.id, m.id`, r.ID).Scan(ctx, &rows); err != nil {
-			return err
-		}
-		sum := sha256.New()
-		enc := json.NewEncoder(sum)
-		if err := enc.Encode([]any{r.ID, r.Formats}); err != nil {
-			return err
-		}
-		for _, x := range rows {
-			if err := enc.Encode(x); err != nil {
+		if r.RootFolderID != nil {
+			if err := needs(ctx, tx, r.ID); err != nil {
 				return err
 			}
 		}
+		revision, rows, err := revise(ctx, tx, r)
+		if err != nil {
+			return err
+		}
 		message := "All files and folders have the right names"
-		if len(rows) > 0 {
+		if rows > 0 {
 			message = fmt.Sprintf("Looked at %d titles", len(titles))
 		}
-		_, err := tx.ExecContext(ctx, "UPDATE renames SET state = 'ready', message = ?, revision = ?, updated_at = now() WHERE id = ?", message, hex.EncodeToString(sum.Sum(nil)), r.ID)
+		_, err = tx.ExecContext(ctx, "UPDATE renames SET state = 'ready', message = ?, revision = ?, updated_at = now() WHERE id = ?", message, revision, r.ID)
 		return err
 	})
+}
+
+// revise sums up everything a preview shows, and counts it.
+func revise(ctx context.Context, tx bun.Tx, r renameRow) (string, int, error) {
+	var rows []struct {
+		Folder, NewFolder, Was, Path, Problem, Own, Seen string
+		Size                                             int64
+		ModifiedAt                                       time.Time
+	}
+	if err := tx.NewRaw(`SELECT t.folder, t.new_folder, t.problem AS own, t.seen, coalesce(m.was, '') AS was, coalesce(m.path, '') AS path, coalesce(m.problem, '') AS problem,
+			coalesce(m.size, 0) AS size, coalesce(m.modified_at, 'epoch') AS modified_at
+		FROM rename_titles t LEFT JOIN rename_moves m ON m.rename_title_id = t.id WHERE t.rename_id = ? ORDER BY t.id, m.id`, r.ID).Scan(ctx, &rows); err != nil {
+		return "", 0, err
+	}
+	sum := sha256.New()
+	enc := json.NewEncoder(sum)
+	if err := enc.Encode([]any{r.ID, r.Formats}); err != nil {
+		return "", 0, err
+	}
+	for _, x := range rows {
+		if err := enc.Encode(x); err != nil {
+			return "", 0, err
+		}
+	}
+	return hex.EncodeToString(sum.Sum(nil)), len(rows), nil
 }
 
 // keep writes down what is to be done with a title.

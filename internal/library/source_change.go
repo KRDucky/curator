@@ -157,6 +157,11 @@ func (s *Service) planSource(ctx context.Context, title uuid.UUID, to metadata.I
 	}
 	p.Name, p.Year = m.Name, m.Year
 	p.Folder, p.NewFolder = t.Path, newFolder(t, to)
+	if p.NewFolder != p.Folder {
+		if err := t.Live(); err != nil {
+			return p, err
+		}
+	}
 	if p.files, err = s.store.Files(ctx, title); err != nil {
 		return p, err
 	}
@@ -362,6 +367,17 @@ func titleState(ctx context.Context, idb bun.IDB, title uuid.UUID) (string, erro
 		(SELECT string_agg(concat_ws(',', u.id, to_json(u.path), u.kind, u.title_id, u.size, u.parsed, to_json(u.reason)), ';' ORDER BY u.id)
 			FROM unmatched u JOIN titles t ON t.id = ?0 WHERE u.title_id = t.id OR u.path = t.path OR starts_with(u.path, t.path || '/')))`, title).Scan(ctx, &out)
 	return out, err
+}
+
+// TitleState sums up what a title is made of: its source and folder, its
+// episodes and files, and what waits for the user. It changes when they do.
+func (s *Store) TitleState(ctx context.Context, title uuid.UUID) (string, error) {
+	state, err := titleState(ctx, s.db, title)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256([]byte(state))
+	return hex.EncodeToString(sum[:]), nil
 }
 
 // ChangeSource applies a preview: the title gets its metadata from the new

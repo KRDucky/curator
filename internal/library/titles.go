@@ -38,6 +38,7 @@ type Title struct {
 	RootFolderID   uuid.UUID         `bun:"root_folder_id,type:uuid"`
 	Tracked        bool              `bun:"tracked"`
 	TrackNew       bool              `bun:"track_new"`
+	Staged         bool              `bun:"staged"` // see Live
 	AddedAt        time.Time         `bun:"added_at,nullzero,default:current_timestamp"`
 	UpdatedAt      time.Time         `bun:"updated_at,nullzero,default:current_timestamp"`
 }
@@ -77,6 +78,9 @@ type NewTitle struct {
 	Path     string // the title's folder, under a root folder
 	Track    TrackMode
 	TrackNew *bool // Optional override for episodes discovered after initial import.
+	// Existing: the folder is there already, or an import names it. Then the
+	// title may join a staged root folder, and is staged itself.
+	Existing bool
 }
 
 // AddTitle stores a title. Its folder must sit inside a root folder (any
@@ -140,6 +144,13 @@ func (s *Store) addTitle(ctx context.Context, n NewTitle, finish func(context.Co
 			return err
 		}
 		t.RootFolderID = rf.ID
+		// Locked, so that it doesn't go live before the title is in.
+		if err := tx.NewSelect().Model(&rf).Column("staged").WherePK().For("SHARE").Scan(ctx); err != nil {
+			return err
+		}
+		if t.Staged = rf.Staged; rf.Staged && !n.Existing {
+			return &Staged{What: rf.Path}
+		}
 		if u := n.review; u != nil {
 			res, err := tx.NewDelete().Model((*Unmatched)(nil)).Where("id=? AND updated_at=? AND kind=? AND path=? AND root_folder_id=? AND library=?", u.ID, u.UpdatedAt, UnmatchedFolder, p, rf.ID, n.Library).Exec(ctx)
 			if err != nil {
@@ -312,14 +323,15 @@ func (s *Store) DeleteTitle(ctx context.Context, id uuid.UUID) error {
 		if _, err := tx.NewDelete().Model((*MediaFile)(nil)).Where("title_id = ?", id).Exec(ctx); err != nil {
 			return err
 		}
-		res, err := tx.NewDelete().Model((*Title)(nil)).Where("id = ?", id).Exec(ctx)
-		if err != nil {
-			return err
-		}
-		if n, _ := res.RowsAffected(); n == 0 {
+		var t Title
+		err := tx.NewDelete().Model(&t).Where("id = ?", id).Returning("root_folder_id, staged").Scan(ctx)
+		if db.IsNoRows(err) {
 			return ErrNoTitle
 		}
-		return nil
+		if err != nil || !t.Staged {
+			return err
+		}
+		return SettleRoot(ctx, tx, t.RootFolderID)
 	})
 }
 
