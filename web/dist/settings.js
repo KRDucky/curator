@@ -239,7 +239,7 @@ function episodeSource(box, path, library, saved) {
   let timer;
   function render(titles) {
     clearTimeout(timer);
-    if (!box.isConnected) return;
+    if (!list.isConnected) return;
     list.replaceChildren();
     if (!titles.length) return;
     const count = (state) => titles.filter((t) => t.State === state).length;
@@ -264,8 +264,9 @@ function episodeSource(box, path, library, saved) {
     if (busy) timer = setTimeout(load, 3000);
   }
   async function load() {
+    if (!list.isConnected) return; // another library is shown by now
     try { render((await api(url)).titles); } catch (e) {
-      if (box.isConnected) list.replaceChildren(element('p', e.message, 'bad'));
+      if (list.isConnected) list.replaceChildren(element('p', e.message, 'bad'));
     }
   }
   const save = async () => {

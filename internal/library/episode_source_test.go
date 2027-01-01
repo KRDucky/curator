@@ -2,6 +2,7 @@ package library
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -451,5 +452,127 @@ func TestSourceChangeUsesTheTrackChoice(t *testing.T) {
 	}
 	if n, err := f.db.Bun.NewSelect().Table("late_episodes").Where("title_id = ?", ti.ID).Count(f.ctx); err != nil || n != 0 {
 		t.Errorf("%d choices left, %v", n, err)
+	}
+}
+
+func (f *evidenceFixture) tvRoot(t *testing.T) uuid.UUID {
+	t.Helper()
+	rfs, err := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
+	if err != nil || len(rfs) == 0 {
+		t.Fatal(rfs, err)
+	}
+	return rfs[0].ID
+}
+
+// The title's own source is one of the library's choices, but lists nothing:
+// the next choice is tried. Not if it only couldn't be asked.
+func TestEpisodeSourceFallsBackFromTheTitlesOwn(t *testing.T) {
+	for _, down := range []bool{false, true} {
+		f := newEvidenceFixture(t)
+		f.prefer(t, metadata.LibraryTV, metadata.TVDB, metadata.TMDB)
+		if down {
+			f.meta.epErr = map[metadata.ID]error{tvdb("8001"): errors.New("TVDB is down")}
+		}
+		r, err := f.svc.Add(f.ctx, AddRequest{Library: metadata.LibraryTV, ID: tvdb("8001"), RootFolder: f.tvRoot(t)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := tmdb("8801")
+		if down {
+			want = tvdb("8001")
+		}
+		if r.Title.Source() != tvdb("8001") || r.Title.EpisodeSource() != want {
+			t.Errorf("down %v: %+v", down, r.Title)
+		}
+	}
+}
+
+func TestEpisodeSourceSaysWhyAProviderWasntAsked(t *testing.T) {
+	f := newEvidenceFixture(t)
+	f.prefer(t, metadata.LibraryTV, metadata.TVDB, metadata.TMDB)
+	f.meta.epErr = map[metadata.ID]error{tvdb("8001"): errors.New("TVDB is down")}
+	r, err := f.svc.Add(f.ctx, AddRequest{Library: metadata.LibraryTV, ID: tmdb("8801"), RootFolder: f.tvRoot(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(r.Notes, "\n"); !strings.Contains(got, "TVDB is down") || strings.Contains(got, "lists no episodes") {
+		t.Errorf("%q", got)
+	}
+}
+
+// A lookup that fails once must not move a title to another provider.
+func TestAddStopsAtAFailedLookup(t *testing.T) {
+	f := newEvidenceFixture(t)
+	f.prefer(t, metadata.LibraryAnime, metadata.TVDB)
+	rfs, err := f.lib.RootFolders(f.ctx, metadata.LibraryAnime)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.meta.once = errors.New("AniList is busy")
+	r, err := f.svc.Add(f.ctx, AddRequest{Library: metadata.LibraryAnime, ID: anilist("1400"), RootFolder: rfs[0].ID})
+	if err == nil || !strings.Contains(err.Error(), "AniList is busy") {
+		t.Errorf("%+v, %v", r.Title, err)
+	}
+}
+
+// A new preview while a title of the last one is being looked at: the old
+// answer isn't used, and the title is looked at again.
+func TestLibraryEpisodePreviewAnew(t *testing.T) {
+	f := newEvidenceFixture(t)
+	ti := f.split(t, "a - S01E01.mkv")
+	f.prefer(t, metadata.LibraryAnime, metadata.TVDB)
+	start := func() {
+		t.Helper()
+		if _, err := f.svc.ReviewLibraryEpisodes(f.ctx, metadata.LibraryAnime); err != nil {
+			t.Fatal(err)
+		}
+	}
+	review := func() EpisodeReview {
+		t.Helper()
+		list, err := f.lib.EpisodeReviews(f.ctx, metadata.LibraryAnime)
+		if err != nil || len(list) != 1 {
+			t.Fatal(list, err)
+		}
+		return list[0]
+	}
+	start()
+	if _, err := f.db.Bun.NewRaw("UPDATE jobs SET state = 'running', lease_until = now() + interval '1 hour' WHERE kind = ?", JobEpisodeReview).Exec(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	f.meta.onList = func(metadata.ID) {
+		f.meta.onList = nil
+		f.prefer(t, metadata.LibraryAnime, metadata.TMDB)
+		start()
+	}
+	if err := f.svc.reviewEpisodes(f.ctx, ti.ID); err != nil {
+		t.Fatal(err)
+	}
+	if r := review(); r.State != ReviewWaiting {
+		t.Errorf("the old preview's answer: %+v", r)
+	}
+	if n, err := f.db.Bun.NewSelect().Table("jobs").Where("kind = ? AND state = 'pending'", JobEpisodeReview).Count(f.ctx); err != nil || n != 1 {
+		t.Errorf("%d jobs for the new preview; %v", n, err)
+	}
+	if err := f.svc.reviewEpisodes(f.ctx, ti.ID); err != nil {
+		t.Fatal(err)
+	}
+	if r := review(); r.State == ReviewWaiting || r.Provider == "tvdb" {
+		t.Errorf("%+v", r)
+	}
+}
+
+func TestBetterEpisodeSourceNote(t *testing.T) {
+	f := newEvidenceFixture(t)
+	ti := *f.mustAdopt(t, f.tv, "Winter Letter (2020) [tmdb-8801]", tmdb("8801"), "x - S01E01.mkv").Title
+	for _, separate := range []bool{false, true} {
+		got := betterSourceText(ti, tvdb("8001"), nil)
+		want := "preview the change of metadata source first"
+		if separate {
+			want = "preview the change of its episode source first"
+		}
+		if !strings.HasSuffix(got, want) {
+			t.Errorf("%q, want %q", got, want)
+		}
+		ti.EpisodeProvider, ti.EpisodeID = metadata.TVDB, "8002"
 	}
 }

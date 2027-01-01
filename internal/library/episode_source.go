@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
@@ -29,7 +30,13 @@ func (s *Service) preferredEpisodes(ctx context.Context, lib metadata.Library, i
 	var notes []string
 	for _, p := range want {
 		if p == source.Provider {
-			return metadata.ID{}, notes, nil
+			// A list that can't be had right now is no reason to go elsewhere.
+			seasons, _, err := s.meta.Episodes(ctx, source, "")
+			if err != nil || len(flatten(seasons)) > 0 {
+				return metadata.ID{}, notes, ctx.Err()
+			}
+			notes = append(notes, fmt.Sprintf("%s lists no episodes for it yet", p.Name()))
+			continue
 		}
 		v, ok := item.Get(p)
 		if !ok {
@@ -51,10 +58,14 @@ func (s *Service) preferredEpisodes(ctx context.Context, lib metadata.Library, i
 		if ctx.Err() != nil {
 			return metadata.ID{}, notes, ctx.Err()
 		}
-		if err == nil && len(flatten(seasons)) > 0 {
+		switch {
+		case err != nil:
+			notes = append(notes, fmt.Sprintf("%s couldn't be asked for the episodes: %v", p.Name(), err))
+		case len(flatten(seasons)) > 0:
 			return id, notes, nil
+		default:
+			notes = append(notes, fmt.Sprintf("%s lists no episodes for it yet", p.Name()))
 		}
-		notes = append(notes, fmt.Sprintf("%s lists no episodes for it yet", p.Name()))
 	}
 	return metadata.ID{}, notes, nil
 }
@@ -125,7 +136,8 @@ func (s *Service) ReviewLibraryEpisodes(ctx context.Context, lib metadata.Librar
 			return err
 		}
 		for _, t := range titles {
-			if err := jobs.EnqueueOnce(ctx, tx, JobEpisodeReview, rescanTitlePayload{Title: t}); err != nil {
+			// Not once: a job that is at the title now works for the last preview.
+			if _, err := jobs.Enqueue(ctx, tx, JobEpisodeReview, rescanTitlePayload{Title: t}); err != nil {
 				return err
 			}
 		}
@@ -134,8 +146,17 @@ func (s *Service) ReviewLibraryEpisodes(ctx context.Context, lib metadata.Librar
 	return len(titles), err
 }
 
-// reviewEpisodes previews one title for its library.
+// reviewEpisodes previews one title for its library. If a new preview starts
+// meanwhile, its own job looks at the title again.
 func (s *Service) reviewEpisodes(ctx context.Context, title uuid.UUID) error {
+	var since time.Time
+	err := s.store.db.NewRaw("SELECT updated_at FROM episode_source_reviews WHERE title_id = ? AND state = ?", title, ReviewWaiting).Scan(ctx, &since)
+	if db.IsNoRows(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
 	t, err := s.store.Title(ctx, title)
 	if errors.Is(err, ErrNoTitle) {
 		return nil
@@ -193,8 +214,8 @@ func (s *Service) reviewEpisodes(ctx context.Context, title uuid.UUID) error {
 		break
 	}
 	_, err = s.store.db.NewRaw(`UPDATE episode_source_reviews SET state = ?, provider = ?, provider_id = ?, token = ?,
-		files = ?, moved = ?, needs_you = ?, reason = ?, updated_at = now() WHERE title_id = ? AND state = ?`,
-		r.State, r.Provider, r.ProviderID, r.Token, r.Files, r.Moved, r.NeedsYou, r.Reason, title, ReviewWaiting).Exec(ctx)
+		files = ?, moved = ?, needs_you = ?, reason = ?, updated_at = now() WHERE title_id = ? AND state = ? AND updated_at = ?`,
+		r.State, r.Provider, r.ProviderID, r.Token, r.Files, r.Moved, r.NeedsYou, r.Reason, title, ReviewWaiting, since).Exec(ctx)
 	return err
 }
 
