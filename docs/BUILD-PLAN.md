@@ -400,18 +400,24 @@ Claude builds it, Codex reviews. One pull request per task.
 ### Task 2: Download clients (M)
 - `internal/downloadclient`: SABnzbd and qBittorrent (since beta 1 NZBGet and Weaver too, see `docs/BETA-2-HANDOFF.md`), categories per library, path mappings between containers.
 - Done, awaiting review: migration 00018, `internal/downloadclient` (`client.go`, `sabnzbd.go`, `qbittorrent.go`, `torrent.go`, `settings.go`, `store.go`, `service.go`). Nothing sends releases yet; see `docs/M6-2-HANDOFF.md`.
-- Later: NZBGet, Deluge, Transmission, rTorrent, debrid services, tags, a proxy per client.
+- Later: NZBGet, Deluge, Transmission, rTorrent, debrid services, tags, a proxy per client; optional external Packwright API adapter (see follow-on below).
 
 ### Task 3: Search and RSS (L)
 - `internal/search`: searches by hand (take the best, or choose), the regular search for what's missing, the RSS check and waiting releases, each as a job. Migration 00020. The rules are in DESIGN.md "Search and RSS"; see `docs/M6-3-HANDOFF.md`.
 - Done, awaiting review. Following downloads and importing them is task 4.
-- Later: regular searches for upgrades, settings for the intervals, debrid and XDCC.
+- Later: regular searches for upgrades, settings for the intervals, debrid and XDCC release discovery/dispatch through external Packwright.
 
 ### Task 4: Following and importing downloads (L)
 - Finished downloads go into the library, with hardlinks where possible and moving after seeding. The only task that changes media files on disk.
 - `internal/importer`: follows downloads, plans an import, puts the files into the library and cleans up at the client. Migration 00021. The rules are in DESIGN.md "Following and importing"; see `docs/M6-4-HANDOFF.md`.
 - Done, awaiting review.
 - Later: merging duplicate season folders with Undo, emptying the recycle folder, renaming on import (the naming engine), ffprobe checks before a file replaces another.
+
+### Deferred follow-on: external Packwright integration (Ian, 2027-01-01)
+- [Packwright](https://github.com/KRDucky/xdcc-core) is a standalone Go download client with its own WebUI, persistent queue and versioned API. Do not build an IRC/DCC engine or network administration into Curator.
+- After core acceptance and maintainer assignment, inspect Packwright's published API and verify the integration contract in [scope guardrails](SCOPE-GUARDRAILS.md#external-xdcc-client-contract). Plan an `internal/downloadclient` adapter, release-reference support in the existing search/dispatch pipeline, client settings, status reconciliation and completed-download import using existing mapped-path safeguards.
+- Acceptance: configuration and auth, structured request submission, stable job identity, lost-response/duplicate prevention, queue/status and failure/restart handling, mapped finalized-file import, safe cleanup, and Curator operating normally without the service. Verify with contract tests and a disposable live instance; do not claim availability before that evidence exists.
+- Coordinate the design handoff: supersede built-in IRC mockups with external download-client configuration, retain XDCC search as acquisition functionality, and link to Packwright's own WebUI for network and transfer administration. No changes to the current beta or G1–G8 ordering.
 
 ## Functional beta (Ian, 2026-12-29)
 
