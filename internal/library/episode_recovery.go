@@ -26,7 +26,8 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 	if err != nil {
 		return out, err
 	}
-	if slices.ContainsFunc(have, func(e Episode) bool { return !e.Pending }) {
+	// AniList's count is only a stopgap, so a fuller list can still be looked for.
+	if slices.ContainsFunc(have, func(e Episode) bool { return !e.Pending && !e.counted() }) {
 		return out, refuse("The episode list has changed. Reopen the title.")
 	}
 	if listsEpisodes(t.SourceProvider) {
@@ -68,8 +69,8 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 		}
 		out.Notes = append(out.Notes, t.SourceProvider.Name()+" did not return a usable episode list.")
 	}
-	if s.anidb != nil && t.SourceProvider == metadata.AniList {
-		n, note, err := s.syncAniDB(ctx, t)
+	if t.SourceProvider == metadata.AniList {
+		n, note, err := s.syncAniListFrom(ctx, t, false)
 		if err != nil {
 			return out, err
 		}
@@ -119,6 +120,19 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 		out.Preview = &plan
 		out.Count = len(plan.incoming)
 		return out, nil
+	}
+	if t.SourceProvider == metadata.AniList {
+		n, note, err := s.syncAniList(ctx, t)
+		if err != nil {
+			return out, err
+		}
+		if n > 0 {
+			out.Notes = []string{note}
+			if !slices.ContainsFunc(have, Episode.counted) { // else they were there already
+				out.Count = n
+			}
+			return out, nil
+		}
 	}
 	out.Notes = append(out.Notes, "No usable linked episode listing. Check TVDB or TMDB access, library provider order and the title’s linked IDs.")
 	return out, nil

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -32,6 +33,21 @@ func (s *Service) RescanTitle(ctx context.Context, id uuid.UUID) (res RescanResu
 		res, err = s.rescanTitle(ctx, id)
 		return err
 	})
+	if err != nil || res.Title.Kind != metadata.Series || res.Title.SourceProvider != metadata.AniList {
+		return res, err
+	}
+	// An AniList series gets its episodes once its files are known.
+	eps, err := s.store.Episodes(ctx, id)
+	if err != nil || slices.ContainsFunc(eps, func(e Episode) bool { return !e.Pending }) {
+		return res, err
+	}
+	_, note, err := s.syncAniList(ctx, res.Title)
+	if r, ok := IsRefused(err); ok {
+		note, err = "Its episodes weren't added: "+r.Reason, nil
+	}
+	if note != "" {
+		res.Notes = append(res.Notes, note)
+	}
 	return res, err
 }
 

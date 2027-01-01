@@ -163,7 +163,7 @@ $('agenda').onclick = () => {
     const box = element('details', null, 'undated'), airing = list.filter((t) => t.Airing).length;
     box.append(element('summary', (list.length === 1 ? '1 tracked series has' : list.length + ' tracked series have') + ' no air dates, so ' + (list.length === 1 ? 'it' : 'they') + ' can’t be shown here' +
       (airing ? ' · ' + airing + ' still airing' : '')),
-      element('p', 'AniList has no episode lists. Open a title and use Find episode listing to link it to TVDB or TMDB.'));
+      element('p', 'AniList doesn’t have a date for every episode. Open a title and use Find episode listing to link it to TVDB or TMDB.'));
     const links = element('div', null, 'links');
     for (const t of list.slice(0, 200)) {
       const button = element('button', t.Name);

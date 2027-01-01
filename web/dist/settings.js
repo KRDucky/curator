@@ -239,7 +239,7 @@ function libraryPreferences(box, providers) {
         body.append(
           element(
             'p',
-            'Used for new titles. Existing titles keep their selected source. Episodes come from TVDB or TMDB, or from AniDB for anime added from AniList.'
+            'Used for new titles. Existing titles keep their selected source. Episodes come from TVDB or TMDB. Anime added from AniList gets them from AniDB, or numbered by AniList until AniDB has them.'
           )
         );
         const inputs = data.available.map((p, i) => {

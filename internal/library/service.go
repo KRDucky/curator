@@ -171,13 +171,18 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 		if mode == "" {
 			mode = TrackAll
 		}
-		if s.anidb != nil && t.SourceProvider == metadata.AniList {
+		if t.SourceProvider == metadata.AniList {
 			if mode != TrackAll && mode != TrackNone {
 				if err := s.store.trackLate(ctx, t.ID, mode); err != nil {
 					return out, err
 				}
 			}
-			n, note, err := s.syncAniDB(ctx, t)
+			if r.Folder != "" {
+				// The files in it say how the episodes are numbered, so they're
+				// read first (adopt, RescanTitle).
+				return out, nil
+			}
+			n, note, err := s.syncAniList(ctx, t)
 			if err != nil {
 				return out, err
 			}
@@ -220,8 +225,8 @@ func (s *Service) Refresh(ctx context.Context, id uuid.UUID) (SyncResult, []stri
 		s.queueAutomaticNFO(ctx, t, &notes)
 		return SyncResult{}, notes, nil
 	}
-	if s.anidb != nil && t.SourceProvider == metadata.AniList {
-		n, note, err := s.syncAniDB(ctx, t)
+	if t.SourceProvider == metadata.AniList {
+		n, note, err := s.syncAniList(ctx, t)
 		return SyncResult{Added: n}, s.noteBetterSource(ctx, t, []string{note}), err
 	}
 	res, notes, err := s.syncEpisodes(ctx, t, "")

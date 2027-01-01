@@ -18,7 +18,7 @@ import (
 // first provider in the library's order that can do the job. For a series that
 // means listing its episodes, without holes. AniList and the other anime sites
 // say which anime it is but don't list episodes, so those come from the TVDB
-// or TMDB series the ID leads to.
+// or TMDB series the ID leads to. Without one, see syncAniList.
 
 const (
 	// endLag is how much later another provider's last episode has to be before
@@ -266,7 +266,7 @@ func (p *picker) series(ctx context.Context, cands []metadata.ID) (metadata.ID, 
 		}
 	}
 	if len(ls) == 0 {
-		return p.id, []string{fmt.Sprintf("%s has no episode lists, and nothing links %s to a provider of this library that has",
+		return p.id, []string{fmt.Sprintf("%s has no full episode lists, and nothing links %s to a provider of this library that has",
 			p.id.Provider.Name(), nameYear(p.base))}, nil
 	}
 	var notes []string

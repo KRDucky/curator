@@ -312,12 +312,14 @@ function drawSeasons(box, title, path, listing, files, presentation) {
     if (!seasons.has(ep.Season)) seasons.set(ep.Season, []);
     seasons.get(ep.Season).push(ep);
   }
-  if (!(listing.episodes || []).some((ep) => !ep.Pending)) {
+  // AniList only counts episodes, so a fuller list may still be found.
+  const listed = (listing.episodes || []).filter((ep) => !ep.Pending);
+  if (listed.every((ep) => ep.SourceID.startsWith('anilist-')) && !(listed.length && listed.every((ep) => ep.Name && airDay(ep)))) {
     const notice = element('div', null, 'stack');
     box.append(notice);
     presentation.then((metadata) => {
       if (!notice.isConnected) return;
-      notice.append(missingEpisodeList(title, path, metadata?.episodeCount, seasons.size > 0));
+      notice.append(missingEpisodeList(title, path, metadata?.episodeCount, seasons.size > 0 && !listed.length));
     });
   }
   // The newest season first, specials last, as Sonarr has it.

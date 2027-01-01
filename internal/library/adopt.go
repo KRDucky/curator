@@ -131,11 +131,13 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	if err := s.recordFiles(ctx, conf, rf, added.Title, &res); err != nil {
 		return res, err
 	}
-	if s.anidb != nil && added.Title.Kind == metadata.Series && added.Title.SourceProvider == metadata.AniList {
+	if added.Title.Kind == metadata.Series && added.Title.SourceProvider == metadata.AniList {
 		// Now that the files are known, they can say which season it is.
-		if _, _, err := s.syncAniDB(ctx, added.Title); err != nil {
+		_, note, err := s.syncAniList(ctx, added.Title)
+		if err != nil {
 			return res, err
 		}
+		res.Notes = append(res.Notes, note)
 	}
 	s.queueAutomaticNFO(ctx, added.Title, &res.Notes)
 	s.log.Info("folder adopted", "path", dir, "title", added.Title.Name, "matched_by", by,
