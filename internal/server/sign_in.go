@@ -102,8 +102,8 @@ func (a *Application) signIn(w http.ResponseWriter, r *http.Request) error {
 					problem(w, 422, "You are using Curator through "+v.peer.String()+". Keep that proxy in the list, or open Curator at its direct address first.")
 					return nil
 				}
-				if !v.Proxied && check.Trusts(v.peer) {
-					problem(w, 422, v.peer.String()+" is the address you are using now, not a proxy. List only the reverse proxy.")
+				if check.Trusts(v.Client) {
+					problem(w, 422, v.Client.Unmap().String()+" is the address you are using now, not a proxy. List only the reverse proxy.")
 					return nil
 				}
 			}

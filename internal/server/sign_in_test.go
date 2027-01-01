@@ -123,6 +123,18 @@ func TestSignInForLocalAddresses(t *testing.T) {
 	if code := save(proxied, `"noPassword":true,"proxies":[],"hosts":[],`+pw, false); code != 422 {
 		t.Error("dropped the proxy in use", code)
 	}
+	// Trusting the address behind the proxy would refuse every later request.
+	for _, list := range []string{`"172.18.0.5","192.168.1.0/24"`, `"172.18.0.5","192.168.1.20"`} {
+		if code := save(proxied, `"noPassword":true,"hosts":["curator.example.com"],"proxies":[`+list+`],`+pw, false); code != 422 {
+			t.Error("trusted the proxied user's own address as a proxy", list, code)
+		}
+		if code, body := call(proxied, "GET", "session", "", false); code != 200 || !strings.Contains(body, "manager") {
+			t.Fatal("the next request after a refused change", code, body)
+		}
+		if code, body := call(proxied, "GET", "sign-in", "", false); code != 200 || !strings.Contains(body, `"proxies":["172.18.0.5/32"]`) {
+			t.Error("a refused change was saved", code, body)
+		}
+	}
 	if code := save(proxied, `"noPassword":false,"proxies":["172.18.0.5"],"hosts":[],`+pw, false); code != 200 {
 		t.Error("off", code)
 	}
