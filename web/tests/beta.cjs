@@ -178,6 +178,8 @@ if (out) fs.mkdirSync(out, { recursive: true });
         assert.deepEqual(overflow, [], name + ' overflow ' + JSON.stringify(overflow));
         if (process.env.CURATOR_AXE) {
           const issues = await p.evaluate(async () => {
+            // A window that is still fading in has too little contrast.
+            await Promise.all(document.getAnimations().filter((x) => x.effect.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => {})));
             const result = await axe.run(document, {
               runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }
             });
