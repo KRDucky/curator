@@ -36,6 +36,9 @@ func (s *Service) RescanTitle(ctx context.Context, id uuid.UUID) (res RescanResu
 	if err != nil || res.Title.Kind != metadata.Series || res.Title.SourceProvider != metadata.AniList {
 		return res, err
 	}
+	if err := s.store.filesRead(ctx, id); err != nil {
+		return res, err
+	}
 	// An AniList series gets its episodes once its files are known.
 	eps, err := s.store.Episodes(ctx, id)
 	if err != nil || slices.ContainsFunc(eps, func(e Episode) bool { return !e.Pending }) {

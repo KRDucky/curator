@@ -124,6 +124,14 @@ func (s *Service) AniDBAnswered(ctx context.Context, id metadata.ID) error {
 	return nil
 }
 
+// Prefix the requested tracking mode until the first successful folder read.
+const waitingForFiles = "await-files:"
+
+func (s *Store) filesRead(ctx context.Context, id uuid.UUID) error {
+	_, err := s.db.NewRaw("UPDATE late_episodes SET track = substr(track, ?) WHERE title_id = ? AND track LIKE ?", len(waitingForFiles)+1, id, waitingForFiles+"%").Exec(ctx)
+	return err
+}
+
 // trackLate remembers how to track a title's episodes once they're known.
 func (s *Store) trackLate(ctx context.Context, title uuid.UUID, mode TrackMode) error {
 	_, err := s.db.NewRaw("INSERT INTO late_episodes (title_id, track) VALUES (?, ?) ON CONFLICT (title_id) DO NOTHING", title, string(mode)).Exec(ctx)
@@ -166,6 +174,13 @@ func (s *Service) syncAniList(ctx context.Context, t Title) (n int, note string,
 func (s *Service) syncAniListFrom(ctx context.Context, t Title, count bool) (n int, note string, err error) {
 	if t.Kind != metadata.Series || t.SourceProvider != metadata.AniList {
 		return 0, "Its episodes don't come from AniList.", nil
+	}
+	var waiting bool
+	if err := s.store.db.NewRaw("SELECT EXISTS (SELECT FROM late_episodes WHERE title_id = ? AND track LIKE ?)", t.ID, waitingForFiles+"%").Scan(ctx, &waiting); err != nil {
+		return 0, "", err
+	}
+	if waiting {
+		return 0, "Rescan the title folder before numbering its episodes.", nil
 	}
 	m, noLink, err := s.entryOf(ctx, t)
 	if err != nil {

@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"slices"
+	"strings"
 
 	"github.com/KRDucky/curator/internal/metadata"
 	"github.com/uptrace/bun"
@@ -127,7 +128,11 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 			return out, err
 		}
 		if n > 0 {
-			out.Notes = []string{note}
+			// The fallback may repeat the initial AniDB explanation.
+			if len(out.Notes) > 0 && strings.Contains(note, out.Notes[0]) {
+				out.Notes = out.Notes[1:]
+			}
+			out.Notes = append(out.Notes, note)
 			if !slices.ContainsFunc(have, Episode.counted) { // else they were there already
 				out.Count = n
 			}
