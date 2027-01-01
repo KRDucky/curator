@@ -18,7 +18,9 @@ import (
 	"time"
 
 	"github.com/KRDucky/curator/internal/config"
+	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/db/dbtest"
+	"github.com/KRDucky/curator/internal/metadata/anidb"
 )
 
 func TestVersionFlag(t *testing.T) {
@@ -58,6 +60,7 @@ const runMainEnv = "CURATOR_TEST_RUN_MAIN"
 
 func TestMain(m *testing.M) {
 	if os.Getenv(runMainEnv) == "1" {
+		anidb.Client = "" // tests never contact AniDB
 		os.Exit(run(nil, os.Stdout, os.Stderr))
 	}
 	os.Exit(m.Run())
@@ -127,6 +130,26 @@ func TestSIGTERMExitsCleanly(t *testing.T) {
 			t.Fatalf("not healthy after 30s; last error %v\n%s", err, logs.String())
 		}
 		time.Sleep(100 * time.Millisecond)
+	}
+
+	// This is the real app, and tests never contact AniDB: its job has to
+	// run without asking anything.
+	d, err := db.Open(context.Background(), dbc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	for ran := false; !ran; time.Sleep(50 * time.Millisecond) {
+		var asked int
+		if err := d.SQL.QueryRow("SELECT (SELECT count(*) FROM anidb_requests), EXISTS (SELECT 1 FROM jobs WHERE kind = $1 AND state = 'done')", anidb.JobQueue).Scan(&asked, &ran); err != nil {
+			t.Fatal(err)
+		}
+		if asked > 0 {
+			t.Fatal("the app under test asked AniDB")
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the AniDB job didn't run")
+		}
 	}
 
 	start := time.Now()

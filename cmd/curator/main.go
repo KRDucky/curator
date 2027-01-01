@@ -30,6 +30,7 @@ import (
 	"github.com/KRDucky/curator/internal/jobs"
 	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/metadata"
+	"github.com/KRDucky/curator/internal/metadata/anidb"
 	"github.com/KRDucky/curator/internal/metadata/anilist"
 	"github.com/KRDucky/curator/internal/metadata/animelists"
 	"github.com/KRDucky/curator/internal/metadata/mappings"
@@ -207,13 +208,17 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen fu
 // setupMetadata builds the provider clients, the anime ID lists and the
 // metadata service, registers their jobs and queues the recurring ones.
 func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *jobs.Runner, log *slog.Logger) (*server.Application, error) {
-	svc, lib, maps, err := metadataServices(ctx, d, keys, log)
+	svc, lib, maps, ad, err := metadataServices(ctx, d, keys, log)
 	if err != nil {
 		return nil, err
 	}
 	maps.RegisterJobs(runner)
 	svc.RegisterJobs(runner)
 	lib.RegisterJobs(runner)
+	ad.RegisterJobs(runner)
+	if err := ad.ScheduleJobs(ctx); err != nil {
+		return nil, err
+	}
 	if err := lib.ScheduleJobs(ctx); err != nil {
 		return nil, err
 	}
@@ -252,6 +257,7 @@ func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *j
 		return nil, err
 	}
 	app.Meta = svc
+	app.AniDB = ad
 	app.Keys = keys
 	app.RegisterImports(runner)
 	return app, nil
@@ -329,27 +335,27 @@ func checkHealth(url string, stderr io.Writer) int {
 	return 0
 }
 
-func metadataServices(ctx context.Context, d *db.DB, keys *secrets.Store, log *slog.Logger) (*metadata.Service, *library.Service, *mappings.Mappings, error) {
+func metadataServices(ctx context.Context, d *db.DB, keys *secrets.Store, log *slog.Logger) (*metadata.Service, *library.Service, *mappings.Mappings, *anidb.Service, error) {
 	ua := "Curator/" + Version()
 	tm, err := tmdb.New(tmdb.Config{Keys: keys, UserAgent: ua, Log: log})
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	tv, err := tvdb.New(tvdb.Config{Keys: keys, UserAgent: ua, Log: log})
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	al, err := anilist.New(anilist.Config{UserAgent: ua, Log: log})
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	lists, err := animelists.New(animelists.Config{UserAgent: ua, Log: log})
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	maps := mappings.New(mappings.Config{DB: d, Fetch: lists, Log: log})
 	if err := maps.Load(ctx); err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	metaStore := metadata.NewStore(d)
 	libStore := library.NewStore(d)
@@ -360,17 +366,23 @@ func metadataServices(ctx context.Context, d *db.DB, keys *secrets.Store, log *s
 		TMDB: tm, TVDB: tv, AniList: al, Anime: maps, Log: log,
 	})
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
-	lib, err := library.NewService(library.ServiceConfig{
-		Store: libStore, Metadata: svc, Items: metaStore, Anime: maps, Log: log,
+	var lib *library.Service // AniDB's queue only runs once it's set
+	ad := anidb.New(anidb.Config{
+		DB: d, Store: metaStore, Client: anidb.Client, Version: anidb.ClientVersion, UserAgent: ua, Key: library.MatchKey, Log: log,
+		Links:    func(ctx context.Context) ([]anidb.Link, error) { return lib.AniDBLinks(ctx) },
+		Answered: func(ctx context.Context, id metadata.ID) error { return lib.AniDBAnswered(ctx, id) },
+	})
+	lib, err = library.NewService(library.ServiceConfig{
+		Store: libStore, Metadata: svc, Items: metaStore, Anime: maps, AniDB: ad, Log: log,
 		FolderFormat: func(ctx context.Context, l metadata.Library) (string, error) {
 			f, err := rename.ReadSettings(ctx, d, l)
 			return f.Folder, err
 		},
 	})
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
-	return svc, lib, maps, nil
+	return svc, lib, maps, ad, nil
 }

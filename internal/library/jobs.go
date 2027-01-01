@@ -21,6 +21,7 @@ const (
 	JobRescanLibrary  = "library.rescan-library" // every title in a library
 	JobChangeSource   = "library.change-source"  // another metadata source, with its folder rename
 	JobProbe          = "library.probe"          // reads what files hold, every half minute
+	JobAniDBEpisodes  = "library.anidb-episodes" // one title's episodes from an answer of AniDB
 	JobNFOExport      = "library.nfo-export"     // write enabled or explicitly requested sidecars
 )
 
@@ -95,6 +96,24 @@ func (s *Service) RegisterJobs(r *jobs.Runner) {
 			return jobs.Permanent(fmt.Errorf("unknown library %q", p.Library))
 		}
 		_, err := s.RescanLibrary(ctx, p.Library)
+		return jobError(err)
+	})
+	r.Register(JobAniDBEpisodes, func(ctx context.Context, job *jobs.Job) error {
+		var p rescanTitlePayload
+		if err := job.Decode(&p); err != nil {
+			return jobs.Permanent(err)
+		}
+		t, err := s.store.Title(ctx, p.Title)
+		if errors.Is(err, ErrNoTitle) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		_, note, err := s.syncAniDB(ctx, t)
+		if err == nil {
+			s.log.Info("episodes from AniDB", "title", t.Name, "result", note)
+		}
 		return jobError(err)
 	})
 	r.Register(JobChangeSource, func(ctx context.Context, job *jobs.Job) error {

@@ -37,10 +37,14 @@ type nsMeta struct {
 	names    map[string][]metadata.SearchResult
 	asked    map[string]int
 	epErr    map[metadata.ID]error
+	err      error // the answer for a title that isn't in titles
 }
 
 func (m *nsMeta) Get(ctx context.Context, kind metadata.Kind, id metadata.ID) (metadata.Item, metadata.Title, error) {
 	t, ok := m.titles[nsKey{kind, id}]
+	if !ok && m.err != nil {
+		return metadata.Item{}, metadata.Title{}, m.err
+	}
 	if !ok {
 		return metadata.Item{}, metadata.Title{}, errors.New(id.Provider.Name() + " has no " + string(kind) + " " + id.Value)
 	}

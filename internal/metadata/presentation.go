@@ -44,7 +44,7 @@ func (s *Store) Presentation(ctx context.Context, itemID uuid.UUID, primary ID, 
 	err = s.db.NewRaw(`SELECT DISTINCT ON (m.provider,m.provider_id) m.provider,c.key,c.payload
  FROM metadata_ids m JOIN metadata_cache c ON c.provider=m.provider AND c.key=m.provider_id
  WHERE m.item_id=? AND c.expires_at>now() AND c.resource=CASE
- WHEN m.provider='anilist' THEN 'media' WHEN m.kind='movie' THEN 'movie'
+ WHEN m.provider='anilist' THEN 'media' WHEN m.provider='anidb' THEN 'anime' WHEN m.kind='movie' THEN 'movie'
  WHEN m.provider='tmdb' THEN 'tv' WHEN m.provider='tvdb' THEN 'series' END
  ORDER BY m.provider,m.provider_id,c.fetched_at DESC,c.language`, itemID).Scan(ctx, &records)
 	if err != nil {

@@ -22,6 +22,12 @@ func (a *Application) presentation(w http.ResponseWriter, r *http.Request) error
 	if err != nil {
 		return err
 	}
+	if r.Method == "GET" {
+		// Opening a title puts it first in AniDB's queue; the page doesn't wait.
+		if err := a.lib.Opened(ctx, t, false); err != nil {
+			slog.Warn("AniDB details not queued", "title", t.ID, "error", err)
+		}
+	}
 	if r.Method == "POST" {
 		var in struct{ Kind, URL string }
 		if !input(w, r, &in) {
@@ -69,6 +75,7 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 	var in struct {
 		Action, Token string
 		To            metadata.ID
+		Refresh       bool // check: ask AniDB again too, when its limits allow
 	}
 	if !input(w, r, &in) {
 		return nil
@@ -89,6 +96,11 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 		notes, err := checker.CheckLinked(ctx, t.ItemID, t.Library, t.Source())
 		if err != nil {
 			return err
+		}
+		if in.Refresh {
+			if err := a.lib.Opened(ctx, t, true); err != nil {
+				return err
+			}
 		}
 		result = map[string]any{"notes": notes}
 	case "preview":

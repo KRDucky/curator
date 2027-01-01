@@ -68,6 +68,17 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 		}
 		out.Notes = append(out.Notes, t.SourceProvider.Name()+" did not return a usable episode list.")
 	}
+	if s.anidb != nil && t.SourceProvider == metadata.AniList {
+		n, note, err := s.syncAniDBOrLater(ctx, t)
+		if err != nil {
+			return out, err
+		}
+		out.Notes = append(out.Notes, note)
+		if n > 0 {
+			out.Count = n
+			return out, nil
+		}
+	}
 	// Refresh the selected ID's mapping, including anime lists that may have
 	// arrived after adoption. Never search by name or use a different item.
 	item, _, err := s.meta.Get(ctx, t.Kind, t.Source())
