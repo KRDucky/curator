@@ -177,7 +177,7 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 					return out, err
 				}
 			}
-			n, note, err := s.syncAniDB(ctx, t)
+			n, note, err := s.syncAniDBOrLater(ctx, t)
 			if err != nil {
 				return out, err
 			}

@@ -69,14 +69,13 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 		out.Notes = append(out.Notes, t.SourceProvider.Name()+" did not return a usable episode list.")
 	}
 	if s.anidb != nil && t.SourceProvider == metadata.AniList {
-		n, note, err := s.syncAniDB(ctx, t)
+		n, note, err := s.syncAniDBOrLater(ctx, t)
 		if err != nil {
 			return out, err
 		}
 		out.Notes = append(out.Notes, note)
 		if n > 0 {
 			out.Count = n
-			s.queueAutomaticNFO(ctx, t, &out.Notes)
 			return out, nil
 		}
 	}

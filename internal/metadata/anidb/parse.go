@@ -94,19 +94,17 @@ func parseAnime(body []byte, aid int, now time.Time) (metadata.Title, error) {
 		return metadata.Title{}, errors.New("AniDB's answer has no title")
 	}
 	start, whole := date(a.Start)
-	t.Year = 0
 	if !start.IsZero() {
 		t.Year = start.Year()
 	}
 	if whole {
 		t.FirstAired = start
 	}
-	end, endWhole := date(a.End)
-	switch {
+	switch end := over(a.End); {
+	case !end.IsZero() && !end.After(now):
+		t.Status = metadata.StatusEnded
 	case start.IsZero() || start.After(now):
 		t.Status = metadata.StatusUpcoming
-	case endWhole && end.Before(now):
-		t.Status = metadata.StatusEnded
 	default:
 		t.Status = metadata.StatusAiring
 	}

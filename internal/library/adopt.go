@@ -133,7 +133,7 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	}
 	if s.anidb != nil && added.Title.Kind == metadata.Series && added.Title.SourceProvider == metadata.AniList {
 		// Now that the files are known, they can say which season it is.
-		if _, _, err := s.syncAniDB(ctx, added.Title); err != nil {
+		if _, _, err := s.syncAniDBOrLater(ctx, added.Title); err != nil {
 			return res, err
 		}
 	}

@@ -335,13 +335,16 @@ async function anidbSettings(box) {
   version.input.min = 1;
   version.input.step = 1;
   let saved;
-  function show(data) {
+  // What's typed for the client stays until it's saved itself.
+  function show(data, withClient) {
     saved = data;
     on.input.checked = data.Enabled;
     cap.input.max = data.MaxCap;
     cap.input.value = data.DailyCap;
-    client.input.value = data.Client;
-    version.input.value = data.ClientVersion || '';
+    if (withClient) {
+      client.input.value = data.Client;
+      version.input.value = data.ClientVersion || '';
+    }
     const lines = [data.Used + ' of ' + data.DailyCap + ' requests used in the last 24 hours',
       data.Waiting + (data.Waiting === 1 ? ' title' : ' titles') + ' waiting',
       data.Titles
@@ -370,13 +373,13 @@ async function anidbSettings(box) {
   on.input.onchange = () => save(on.input, { enabled: on.input.checked });
   cap.input.onchange = () => save(cap.input, { dailyCap: Math.trunc(Number(cap.input.value)) });
   try {
-    show(await api('anidb'));
+    show(await api('anidb'), true);
   } catch (e) {
     body.append(element('p', 'AniDB settings unavailable. ' + e.message, 'bad'));
     return;
   }
   const own = action('Save client', async () => {
-    show(await api('anidb', { client: client.input.value, clientVersion: Math.trunc(Number(version.input.value)) }));
+    show(await api('anidb', { client: client.input.value, clientVersion: Math.trunc(Number(version.input.value)) }), true);
     if (box.isConnected) $('notice').textContent = 'Saved · ' + displayDate(Date.now(), true);
   });
   const why = element('p', 'If you registered an HTTP client at AniDB, its name and version can be used in place of Curator’s. Curator’s limits and any pause stay the same. AniDB needs no login for this.');
