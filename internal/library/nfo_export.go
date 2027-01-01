@@ -174,7 +174,7 @@ func (s *Service) PreviewNFO(ctx context.Context, id uuid.UUID) (NFOExportPrevie
 	if cfg.Detail == nfo.IdentificationOnly && s.items != nil {
 		item, err = s.items.Get(ctx, t.ItemID)
 	} else {
-		item, details, err = s.meta.Get(ctx, t.Kind, t.Source())
+		item, details, err = s.details(ctx, t, t.Source())
 	}
 	if err != nil {
 		return out, fmt.Errorf("metadata for NFO export: %w", err)

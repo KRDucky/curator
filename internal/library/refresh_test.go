@@ -1,0 +1,192 @@
+package library
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/KRDucky/curator/internal/metadata"
+)
+
+// A provider that drops a series, or empties its list, never takes episodes
+// away by itself (Ian, 2027-01-01).
+
+func (f *evidenceFixture) refresh(t *testing.T, id uuid.UUID) Title {
+	t.Helper()
+	if err := f.svc.refreshTitle(f.ctx, id); err != nil {
+		t.Fatal(err)
+	}
+	return f.title(t, id)
+}
+
+// drop does what the metadata service does when a provider answers 404.
+func (f *evidenceFixture) drop(t *testing.T, id metadata.ID) {
+	t.Helper()
+	if _, err := f.db.Bun.NewRaw("INSERT INTO metadata_dropped (provider, kind, provider_id, reason, noticed_at) VALUES (?, 'series', ?, ?, now())",
+		string(id.Provider), id.Value, id.Provider.Name()+" no longer has series "+id.Value).Exec(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (f *evidenceFixture) tvShow(t *testing.T, files ...string) Title {
+	t.Helper()
+	return *f.mustAdopt(t, f.anime, "Split Show TV (2018) [tvdbid-6000]", tvdb("6000"), files...).Title
+}
+
+func TestRefreshAddsNewEpisodes(t *testing.T) {
+	f := newEvidenceFixture(t)
+	ti := f.tvShow(t, "x - S01E01.mkv")
+	f.meta.episodes[tvdb("6000")] = append(f.meta.episodes[tvdb("6000")], seasons(run("s3", 3, 2, now.AddDate(0, 0, -7))...)...)
+	got := f.refresh(t, ti.ID)
+	if c := f.codes(t, got); !strings.Contains(c, "S03E01+ S03E02+") {
+		t.Error(c)
+	}
+	if got.SourceIssue != "" || got.SourceWarning != "" {
+		t.Errorf("%+v", got)
+	}
+}
+
+func TestRefreshKeepsEpisodesWhenTheListIsLost(t *testing.T) {
+	one := run("s1", 1, 4, date(2018, 4, 1))
+	for name, list := range map[string][]metadata.Season{
+		"empty":              nil,
+		"no season 2":        seasons(one...),
+		"most of it missing": seasons(append(one[:1:1], run("s2", 2, 1, date(2019, 4, 1))...)...),
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newEvidenceFixture(t)
+			ti := f.tvShow(t, "x - S01E01.mkv")
+			before, all := f.codes(t, ti), f.meta.episodes[tvdb("6000")]
+			f.meta.episodes[tvdb("6000")] = list
+			got := f.refresh(t, ti.ID)
+			if c := f.codes(t, got); c != before {
+				t.Errorf("%s; before %s", c, before)
+			}
+			if got.SourceIssue != IssueEpisodes || !strings.Contains(got.SourceWarning, "TVDB") {
+				t.Errorf("%q %q", got.SourceIssue, got.SourceWarning)
+			}
+			// It's over when the list is back.
+			f.meta.episodes[tvdb("6000")] = all
+			if got := f.refresh(t, ti.ID); got.SourceIssue != "" || got.SourceWarning != "" {
+				t.Errorf("%q %q", got.SourceIssue, got.SourceWarning)
+			}
+		})
+	}
+}
+
+func TestRefreshTakesASmallCorrection(t *testing.T) {
+	f := newEvidenceFixture(t)
+	ti := f.tvShow(t, "x - S01E01.mkv")
+	// S01E04 was a mistake, and season 2 became episodes 4 and 5.
+	eps := append(run("s1", 1, 3, date(2018, 4, 1)), run("s2", 2, 2, date(2019, 4, 1))...)
+	eps[3].Season, eps[3].Number, eps[4].Season, eps[4].Number = 1, 4, 1, 5
+	f.meta.episodes[tvdb("6000")] = seasons(eps...)
+	got := f.refresh(t, ti.ID)
+	if c := f.codes(t, got); got.SourceIssue != "" || c != "S01E01+ S01E02+ S01E03+ S01E04+ S01E05+" {
+		t.Errorf("%s, %q", c, got.SourceWarning)
+	}
+}
+
+func TestAcceptEpisodeList(t *testing.T) {
+	f := newEvidenceFixture(t)
+	ti := f.tvShow(t, "x - S02E01.mkv")
+	f.meta.episodes[tvdb("6000")] = seasons(run("s1", 1, 4, date(2018, 4, 1))...)
+	f.refresh(t, ti.ID)
+	if err := f.svc.AcceptEpisodeList(f.ctx, ti.ID); err != nil {
+		t.Fatal(err)
+	}
+	got := f.title(t, ti.ID)
+	// The episode with a file stays, as always.
+	if c := f.codes(t, got); got.SourceIssue != "" || c != "S01E01+ S01E02+ S01E03+ S01E04+ S02E01+" {
+		t.Errorf("%s, %q", c, got.SourceWarning)
+	}
+	if got := f.refresh(t, ti.ID); got.SourceIssue != "" {
+		t.Errorf("the accepted list is flagged again: %q", got.SourceWarning)
+	}
+	f.meta.episodes[tvdb("6000")] = nil
+	f.refresh(t, ti.ID)
+	if r, ok := IsRefused(f.svc.AcceptEpisodeList(f.ctx, ti.ID)); !ok || r.Reason == "" {
+		t.Error("an empty list was accepted")
+	}
+}
+
+func TestRefreshFlagsADroppedTitle(t *testing.T) {
+	f := newEvidenceFixture(t)
+	f.counts("1400", 4)
+	ti := f.tvShow(t, "x - S01E01.mkv")
+	f.link(t, anilist("1400"))
+	before := f.codes(t, ti)
+	// TVDB answers 404, and nothing stored is left.
+	f.drop(t, tvdb("6000"))
+	delete(f.meta.titles, nsKey{metadata.Series, tvdb("6000")})
+	delete(f.meta.episodes, tvdb("6000"))
+	got := f.refresh(t, ti.ID)
+	if got.SourceIssue != IssueDropped || !strings.Contains(got.SourceWarning, "TVDB no longer has this title") || f.codes(t, got) != before {
+		t.Errorf("%q %q %s", got.SourceIssue, got.SourceWarning, f.codes(t, got))
+	}
+	// Another provider can still take over, and that settles it.
+	f.changeTo(t, got, anilist("1400"))
+	if got = f.title(t, ti.ID); got.SourceIssue != "" || got.SourceWarning != "" || got.Source() != anilist("1400") {
+		t.Errorf("%+v", got)
+	}
+	if got := f.refresh(t, ti.ID); got.SourceIssue != "" {
+		t.Errorf("%q", got.SourceWarning)
+	}
+}
+
+func TestRefreshFlagsADroppedEpisodeSource(t *testing.T) {
+	f := newEvidenceFixture(t)
+	ti := f.split(t, "a - S01E01.mkv")
+	f.counts("1400", 4)
+	f.takeEpisodes(t, ti, tvdb("6000"))
+	f.drop(t, tvdb("6000"))
+	delete(f.meta.titles, nsKey{metadata.Series, tvdb("6000")})
+	delete(f.meta.episodes, tvdb("6000"))
+	got := f.refresh(t, ti.ID)
+	if got.SourceIssue != IssueDropped {
+		t.Errorf("%q %q", got.SourceIssue, got.SourceWarning)
+	}
+	f.takeEpisodes(t, got, anilist("1400"))
+	if got = f.title(t, ti.ID); got.SourceIssue != "" || got.EpisodeProvider != "" {
+		t.Errorf("%+v", got)
+	}
+}
+
+func TestRecoveryWorksWithoutTheOldSource(t *testing.T) {
+	f := newEvidenceFixture(t)
+	id := anilist("1400")
+	ti := f.fromAniList(t, id, "Split Show (2018) [anilist-1400]", "a - S01E01.mkv")
+	f.drop(t, id)
+	delete(f.meta.titles, nsKey{metadata.Series, id})
+	r, err := f.svc.RecoverEpisodes(f.ctx, ti)
+	if err != nil || r.Preview == nil || r.Preview.To != tvdb("6000") {
+		t.Errorf("%+v, %v", r, err)
+	}
+}
+
+func TestRefreshJobsCoverEveryTitleOnce(t *testing.T) {
+	f := newEvidenceFixture(t)
+	f.tvShow(t, "x - S01E01.mkv")
+	f.mustAdopt(t, f.anime, "Lost Anime (2010) [tvdbid-7900]", tvdb("7900"), "l - S01E01.mkv")
+	for range 2 {
+		if err := f.svc.queueRefreshes(f.ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := f.queued(t, JobRefreshTitle); n != 2 {
+		t.Errorf("%d jobs", n)
+	}
+}
+
+// A refresh that finds nothing new writes nothing.
+func TestRefreshWithoutNewsLeavesTheTitle(t *testing.T) {
+	f := newEvidenceFixture(t)
+	ti := f.tvShow(t, "x - S01E01.mkv")
+	first := f.refresh(t, ti.ID)
+	time.Sleep(5 * time.Millisecond)
+	if again := f.refresh(t, ti.ID); !again.UpdatedAt.Equal(first.UpdatedAt) {
+		t.Error("the title was written again")
+	}
+}

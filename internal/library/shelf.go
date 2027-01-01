@@ -37,7 +37,7 @@ func (s *Store) Shelf(ctx context.Context, ids []uuid.UUID) ([]ShelfFacts, error
      ORDER BY m.provider=t.source_provider AND m.provider_id=t.source_id DESC,m.provider,c.fetched_at DESC,c.language) AS place
    FROM titles t JOIN metadata_ids m ON m.item_id=t.item_id JOIN metadata_cache c ON c.provider=m.provider AND c.key=m.provider_id
    WHERE t.id IN (?) AND c.expires_at>now() AND c.resource=CASE
-     WHEN m.provider='anilist' THEN 'media' WHEN m.kind='movie' THEN 'movie'
+     WHEN m.provider='anilist' THEN 'media' WHEN m.provider='anidb' THEN 'anime' WHEN m.kind='movie' THEN 'movie'
      WHEN m.provider='tmdb' THEN 'tv' WHEN m.provider='tvdb' THEN 'series' END
    AND c.payload->>'Source'=m.provider AND c.payload->>'SourceID'=m.provider_id AND c.payload->>'Kind'=t.kind
  )

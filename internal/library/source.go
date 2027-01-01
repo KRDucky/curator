@@ -32,6 +32,10 @@ const (
 // listsEpisodes reports whether Curator can get a series' episodes from p.
 func listsEpisodes(p metadata.Provider) bool { return p == metadata.TVDB || p == metadata.TMDB }
 
+// entrySource reports whether p can number a series whose ID there is an
+// anime entry: one season, counted from 1.
+func entrySource(p metadata.Provider) bool { return p == metadata.AniList || p == metadata.AniDB }
+
 // listing is what one provider has on a title.
 type listing struct {
 	id      metadata.ID

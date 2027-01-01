@@ -105,7 +105,7 @@ func TestSourceChangeConflictingNamedEpisodesDoNotUseNumberAlone(t *testing.T) {
 		{Season: 1, Number: 2, SourceID: "new2", Name: "A Different Story"},
 		{Season: 1, Number: 3, SourceID: "new3", Name: "Third Time"},
 	}
-	got := mapEpisodes(nil, tvdb("1"), tmdb("2"), have, in)
+	got := mapEpisodes(nil, tvdb("1"), tmdb("2"), have, in, 0)
 	if m := got[b]; len(m.to) > 0 || !strings.Contains(m.reason, "A Different Story") {
 		t.Errorf("episodes of different names: %+v", m)
 	}
@@ -124,13 +124,13 @@ func TestSourceChangeAnimeListConflictsWithUniqueEpisodeNameOnSameDay(t *testing
 		{Season: 1, Number: 3, SourceID: "m3", Name: "The Missing Letter", Aired: day},
 		{Season: 2, Number: 1, SourceID: "m4", Name: "A Different Story", Aired: day},
 	}
-	m := mapEpisodes(f.meta.ix, tvdb("6000"), tmdb("6600"), []Episode{e}, in)[e.ID]
+	m := mapEpisodes(f.meta.ix, tvdb("6000"), tmdb("6600"), []Episode{e}, in, 0)[e.ID]
 	if len(m.to) > 0 || !strings.Contains(m.reason, "anime lists") {
 		t.Errorf("placed %+v", m)
 	}
 	// Without a name to contradict them, the lists decide.
 	e.Name = ""
-	if m := mapEpisodes(f.meta.ix, tvdb("6000"), tmdb("6600"), []Episode{e}, in)[e.ID]; !slices.Equal(m.to, []int{1}) {
+	if m := mapEpisodes(f.meta.ix, tvdb("6000"), tmdb("6600"), []Episode{e}, in, 0)[e.ID]; !slices.Equal(m.to, []int{1}) {
 		t.Errorf("without a name: %+v", m)
 	}
 }

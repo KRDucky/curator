@@ -312,7 +312,8 @@ func (s *Store) UpdateTitleInfo(ctx context.Context, id uuid.UUID, m metadata.Ti
 	}
 	_, err := s.db.NewUpdate().Model((*Title)(nil)).
 		Set("name = ?, sort_name = ?, year = ?, updated_at = now()", m.Name, SortName(m.Name), nullYear(m.Year)).
-		Where("id = ?", id).Exec(ctx)
+		Where("id = ? AND (name, sort_name) IS DISTINCT FROM (?, ?) OR id = ? AND year IS DISTINCT FROM ?::integer",
+			id, m.Name, SortName(m.Name), id, nullYear(m.Year)).Exec(ctx)
 	return err
 }
 

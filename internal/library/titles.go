@@ -35,16 +35,20 @@ type Title struct {
 	EpisodeProvider metadata.Provider `bun:"episode_provider"`
 	EpisodeID       string            `bun:"episode_id"`
 	Ordering        string            `bun:"ordering"` // in the episode source
-	Name            string            `bun:"name"`
-	SortName        string            `bun:"sort_name"`
-	Year            int               `bun:"year,nullzero"`
-	Path            string            `bun:"path"`
-	RootFolderID    uuid.UUID         `bun:"root_folder_id,type:uuid"`
-	Tracked         bool              `bun:"tracked"`
-	TrackNew        bool              `bun:"track_new"`
-	Staged          bool              `bun:"staged"` // see Live
-	AddedAt         time.Time         `bun:"added_at,nullzero,default:current_timestamp"`
-	UpdatedAt       time.Time         `bun:"updated_at,nullzero,default:current_timestamp"`
+	// SourceIssue and SourceWarning say what the last refresh found wrong
+	// with the title's source or episode source (refresh.go).
+	SourceIssue   SourceIssue `bun:"source_issue"`
+	SourceWarning string      `bun:"source_warning"`
+	Name          string      `bun:"name"`
+	SortName      string      `bun:"sort_name"`
+	Year          int         `bun:"year,nullzero"`
+	Path          string      `bun:"path"`
+	RootFolderID  uuid.UUID   `bun:"root_folder_id,type:uuid"`
+	Tracked       bool        `bun:"tracked"`
+	TrackNew      bool        `bun:"track_new"`
+	Staged        bool        `bun:"staged"` // see Live
+	AddedAt       time.Time   `bun:"added_at,nullzero,default:current_timestamp"`
+	UpdatedAt     time.Time   `bun:"updated_at,nullzero,default:current_timestamp"`
 }
 
 // Source is the provider ID the title's metadata comes from.

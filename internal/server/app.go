@@ -255,7 +255,7 @@ func (a *Application) session(w http.ResponseWriter, r *http.Request) error {
 func (a *Application) list(w http.ResponseWriter, r *http.Request) error {
 	q := r.URL.Query()
 	offset, _ := strconv.Atoi(q.Get("offset"))
-	if !slices.Contains([]string{"", "empty", "present", "missing"}, q.Get("files")) || offset < 0 || offset > 10000000 || len(q.Get("search")) > 512 || strings.ContainsAny(q.Get("search")+q.Get("library")+q.Get("tracked"), "\x00") {
+	if !slices.Contains([]string{"", "empty", "present", "missing", "source"}, q.Get("files")) || offset < 0 || offset > 10000000 || len(q.Get("search")) > 512 || strings.ContainsAny(q.Get("search")+q.Get("library")+q.Get("tracked"), "\x00") {
 		problem(w, 400, "Invalid search.")
 		return nil
 	}

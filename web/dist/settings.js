@@ -250,8 +250,7 @@ function episodeSource(box, path, library, saved) {
     if (!busy && count('ready')) {
       const ready = count('ready') + (count('ready') === 1 ? ' title' : ' titles');
       list.append(action('Apply to ' + ready, async () => {
-        if (!confirm('Take seasons and episodes for ' + ready + ' from the chosen provider? Names and folders stay as they are. ' +
-          'Titles from AniList can’t go back to its own episode numbers.')) return;
+        if (!confirm('Take seasons and episodes for ' + ready + ' from the chosen provider? Names and folders stay as they are.')) return;
         render((await api(url, { action: 'apply' })).titles);
       }));
     }

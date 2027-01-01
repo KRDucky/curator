@@ -109,7 +109,7 @@ func (s *Store) Undated(ctx context.Context, lib string) ([]Undated, error) {
 	err := s.db.NewRaw(`SELECT t.id,t.name,t.library,COALESCE(c.status IN ('airing','upcoming'),false) AS airing FROM titles t
  LEFT JOIN LATERAL (SELECT payload->>'Status' AS status FROM metadata_cache
   WHERE provider=t.source_provider AND key=t.source_id AND expires_at>now() AND payload->>'Kind'='series'
-  AND resource=CASE t.source_provider WHEN 'anilist' THEN 'media' WHEN 'tmdb' THEN 'tv' ELSE 'series' END
+  AND resource=CASE t.source_provider WHEN 'anilist' THEN 'media' WHEN 'anidb' THEN 'anime' WHEN 'tmdb' THEN 'tv' ELSE 'series' END
   ORDER BY fetched_at DESC,language LIMIT 1) c ON true
  WHERE t.kind='series' AND t.tracked AND (?='' OR t.library=?)
  AND NOT EXISTS(SELECT 1 FROM episodes e WHERE e.title_id=t.id AND NOT e.pending AND e.aired IS NOT NULL)

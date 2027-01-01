@@ -178,6 +178,7 @@ Daily job downloads Anime-Lists `anime-list-master.xml` and Fribb `anime-list-fu
 ### Task 11: separate source for seasons and episodes (M)
 Approved by Ian, 2027-01-01. Rules in DESIGN.md "Separate source for seasons and episodes"; handoff in `docs/EPISODE-SOURCE-HANDOFF.md`.
 - Built: migration 00031 (`titles.episode_provider`, `titles.episode_id`, `episode_source_reviews`), `internal/library/episode_source.go`, `Title.EpisodeSource()`, `PreviewEpisodeSource`, `GET`/`POST /api/v1/episode-source`, jobs `library.episode-review` and `library.episode-apply`.
+- Then (branch `source-dropped`, docs/SOURCE-DROPPED-HANDOFF.md): a series can change to AniList or AniDB with its folder tag and go back to its own entry, and a daily refresh of every title that warns when a source drops a title or its episodes. Migration 00032 (`titles.source_issue`, `titles.source_warning`), `internal/library/entry_source.go` and `refresh.go`, jobs `library.refresh` and `library.refresh-title`.
 - Next, not started: the same choice for artwork, for names and dates, and for the description.
 - Suggested by Ian, 2027-01-01, each its own task: TVmaze, Trakt (lists), and sources for Asian dramas. MyDramaList only with an official API key; no scraping.
 

@@ -42,8 +42,10 @@ func (s *Service) Opened(ctx context.Context, t Title, refresh bool) error {
 		return nil
 	}
 	var id metadata.ID
-	if t.EpisodeSource().Provider == metadata.AniList {
-		m, why, err := s.entryOf(ctx, t)
+	if src := t.EpisodeSource(); src.Provider == metadata.AniDB {
+		id = src
+	} else if src.Provider == metadata.AniList {
+		m, why, err := s.entryOf(ctx, t, src)
 		if err != nil || why != "" {
 			return err
 		}
@@ -70,7 +72,7 @@ func (s *Service) Opened(ctx context.Context, t Title, refresh bool) error {
 }
 
 // AniDBLinks lists the AniDB entries the library's episodes come from: one for
-// each AniList series.
+// each series from AniList or AniDB itself.
 func (s *Service) AniDBLinks(ctx context.Context) ([]anidbapi.Link, error) {
 	if s.anime == nil {
 		return nil, nil
@@ -80,18 +82,20 @@ func (s *Service) AniDBLinks(ctx context.Context) ([]anidbapi.Link, error) {
 		return nil, nil
 	}
 	var rows []struct {
-		SourceID   string
-		ProviderID string
-		Airing     bool
+		SourceProvider metadata.Provider
+		SourceID       string
+		ProviderID     string
+		Airing         bool
 	}
-	err := s.store.db.NewRaw(`SELECT t.source_id, m.provider_id, EXISTS (
+	err := s.store.db.NewRaw(`SELECT t.source_provider, t.source_id, m.provider_id, EXISTS (
 			SELECT 1 FROM metadata_ids o JOIN metadata_cache c ON c.provider = o.provider AND c.key = o.provider_id
-			WHERE o.item_id = t.item_id AND c.resource IN ('tv', 'series', 'media')
+			WHERE o.item_id = t.item_id AND c.resource IN ('tv', 'series', 'media', 'anime')
 			AND c.payload ->> 'Status' IN ('airing', 'upcoming')) AS airing
 		FROM titles t JOIN metadata_ids m ON m.item_id = t.item_id
-		WHERE t.library = 'anime' AND t.source_provider = 'anilist' AND t.episode_provider = '' AND m.provider = 'anidb'
+		WHERE t.library = 'anime' AND t.episode_provider = '' AND m.provider = 'anidb'
+		AND (t.source_provider = 'anilist' OR t.source_provider = 'anidb' AND t.source_id = m.provider_id)
 		-- An ended one whose episodes all have a name and a date needs nothing more.
-		AND (COALESCE((SELECT c.payload ->> 'Status' FROM metadata_cache c WHERE c.provider = 'anilist' AND c.resource = 'media' AND c.key = t.source_id LIMIT 1), '') <> 'ended'
+		AND (COALESCE((SELECT c.payload ->> 'Status' FROM metadata_cache c WHERE c.provider = t.source_provider AND c.resource IN ('media', 'anime') AND c.key = t.source_id LIMIT 1), '') <> 'ended'
 			OR NOT EXISTS (SELECT 1 FROM episodes e WHERE e.title_id = t.id AND NOT e.pending)
 			OR EXISTS (SELECT 1 FROM episodes e WHERE e.title_id = t.id AND NOT e.pending AND (e.name = '' OR e.aired IS NULL)))
 		ORDER BY t.added_at, t.id, m.provider_id`).Scan(ctx, &rows)
@@ -100,9 +104,14 @@ func (s *Service) AniDBLinks(ctx context.Context) ([]anidbapi.Link, error) {
 	}
 	var out []anidbapi.Link
 	for _, r := range rows {
+		id := metadata.ID{Provider: metadata.AniDB, Value: r.ProviderID}
+		if r.SourceProvider == metadata.AniDB {
+			out = append(out, anidbapi.Link{ID: id, Airing: r.Airing})
+			continue
+		}
 		found := ix.Lookup(metadata.Series, metadata.ID{Provider: metadata.AniList, Value: r.SourceID})
 		if len(found) == 1 && strconv.Itoa(found[0].AniDBID) == r.ProviderID {
-			out = append(out, anidbapi.Link{ID: metadata.ID{Provider: metadata.AniDB, Value: r.ProviderID}, Airing: r.Airing})
+			out = append(out, anidbapi.Link{ID: id, Airing: r.Airing})
 		}
 	}
 	return out, nil
@@ -112,7 +121,8 @@ func (s *Service) AniDBLinks(ctx context.Context) ([]anidbapi.Link, error) {
 func (s *Service) AniDBAnswered(ctx context.Context, id metadata.ID) error {
 	var titles []uuid.UUID
 	err := s.store.db.NewRaw(`SELECT t.id FROM titles t JOIN metadata_ids m ON m.item_id = t.item_id
-		WHERE t.kind = 'series' AND t.source_provider = 'anilist' AND t.episode_provider = '' AND m.provider = 'anidb' AND m.provider_id = ?`, id.Value).Scan(ctx, &titles)
+		WHERE t.kind = 'series' AND t.episode_provider = '' AND m.provider = 'anidb' AND m.provider_id = ?
+			AND (t.source_provider = 'anilist' OR t.source_provider = 'anidb' AND t.source_id = m.provider_id)`, id.Value).Scan(ctx, &titles)
 	if err != nil {
 		return fmt.Errorf("find titles of %s: %w", id, err)
 	}
@@ -130,9 +140,9 @@ func (s *Store) trackLate(ctx context.Context, title uuid.UUID, mode TrackMode) 
 	return err
 }
 
-// entryOf is the anime entry the mapping lists have for an AniList title, if
+// entryOf is the anime entry the mapping lists have for a title's AniList ID, if
 // its item still holds the link. why says why there's none.
-func (s *Service) entryOf(ctx context.Context, t Title) (m animelists.Match, why string, err error) {
+func (s *Service) entryOf(ctx context.Context, t Title, id metadata.ID) (m animelists.Match, why string, err error) {
 	if s.anime == nil || s.items == nil {
 		return m, "the anime lists aren't used here", nil
 	}
@@ -140,9 +150,9 @@ func (s *Service) entryOf(ctx context.Context, t Title) (m animelists.Match, why
 	if ix == nil {
 		return m, reason, nil
 	}
-	found := ix.Lookup(t.Kind, t.Source())
+	found := ix.Lookup(t.Kind, id)
 	if len(found) != 1 || found[0].AniDBID == 0 {
-		return m, fmt.Sprintf("the anime lists don't link %s to AniDB", tagText(t.Source())), nil
+		return m, fmt.Sprintf("the anime lists don't link %s to AniDB", tagText(id)), nil
 	}
 	m = found[0]
 	item, err := s.items.Get(ctx, t.ItemID)
@@ -164,10 +174,21 @@ func (s *Service) syncAniList(ctx context.Context, t Title) (n int, note string,
 
 // syncAniListFrom only uses AniList's count if count is set.
 func (s *Service) syncAniListFrom(ctx context.Context, t Title, count bool) (n int, note string, err error) {
-	if t.Kind != metadata.Series || t.EpisodeSource().Provider != metadata.AniList {
-		return 0, "Its episodes don't come from AniList.", nil
+	if t.Kind != metadata.Series || !entrySource(t.EpisodeSource().Provider) {
+		return 0, "Its episodes don't come from AniList or AniDB.", nil
 	}
-	m, noLink, err := s.entryOf(ctx, t)
+	if id := t.EpisodeSource(); id.Provider == metadata.AniDB {
+		b, why, err := s.aniDBDetails(ctx, id, anidbapi.Rest)
+		if err != nil || why != "" {
+			return 0, why, err
+		}
+		if !hasRegular(b.Seasons) {
+			return 0, "AniDB lists no episodes for it yet.", nil
+		}
+		n, _, err := s.saveAniList(ctx, t, s.listed(t.Kind, id), b.Seasons, &id, b)
+		return n, fmt.Sprintf("Its episodes come from %s.", tagText(id)), err
+	}
+	m, noLink, err := s.entryOf(ctx, t, t.Source())
 	if err != nil {
 		return 0, "", err
 	}

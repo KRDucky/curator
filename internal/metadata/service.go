@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/KRDucky/curator/internal/metadata/provider"
 	"github.com/KRDucky/curator/internal/secrets"
 )
 
@@ -428,6 +429,14 @@ func (s *Service) fetchTitle(ctx context.Context, kind Kind, id ID, lang string)
 		t = &v
 	default:
 		return Title{}, errors.New(s.configured(id.Provider))
+	}
+	if errors.Is(err, provider.ErrNotFound) {
+		// Only a title some item holds can be dropped; any other ID is just wrong.
+		if _, ferr := s.store.Find(ctx, kind, id); ferr == nil {
+			if _, merr := s.store.markDropped(ctx, kind, id, s.now()); merr != nil {
+				s.log.Warn("could not flag a dropped title", "provider", id.Provider, "id", id.Value, "error", merr)
+			}
+		}
 	}
 	if err != nil {
 		return Title{}, err

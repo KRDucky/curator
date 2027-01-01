@@ -33,7 +33,7 @@ func (s *Service) RescanTitle(ctx context.Context, id uuid.UUID) (res RescanResu
 		res, err = s.rescanTitle(ctx, id)
 		return err
 	})
-	if err != nil || res.Title.Kind != metadata.Series || res.Title.EpisodeSource().Provider != metadata.AniList {
+	if err != nil || res.Title.Kind != metadata.Series || !entrySource(res.Title.EpisodeSource().Provider) {
 		return res, err
 	}
 	// An AniList series gets its episodes once its files are known.

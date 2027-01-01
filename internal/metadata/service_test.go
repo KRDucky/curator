@@ -1142,6 +1142,38 @@ func TestSweepBacksOffFailures(t *testing.T) {
 	}
 }
 
+// A title the provider drops is flagged when it's asked, not only by the
+// sweep. An ID nobody holds is only a wrong one.
+func TestGetFlagsADroppedTitle(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	if _, _, err := e.svc.Get(ctx, Series, got(TMDB, "1399")); err != nil {
+		t.Fatal(err)
+	}
+	gotTitle := e.tm.titles["series:1399"]
+	delete(e.tm.titles, "series:1399")
+	e.clock.add(8 * day)
+	if _, _, err := e.svc.Get(ctx, Series, got(TMDB, "1399")); err != nil {
+		t.Error("the stored copy still serves", err)
+	}
+	if why, err := e.store.DroppedReason(ctx, Series, got(TMDB, "1399")); err != nil || !strings.Contains(why, "TMDB no longer has series 1399") {
+		t.Errorf("%q, %v", why, err)
+	}
+	if _, _, err := e.svc.Get(ctx, Series, got(TMDB, "77")); err == nil {
+		t.Error("an unknown ID was found")
+	}
+	if d, err := e.store.Dropped(ctx); err != nil || len(d) != 1 {
+		t.Errorf("dropped = %+v, %v", d, err)
+	}
+	e.tm.titles["series:1399"] = gotTitle
+	if _, _, err := e.svc.Get(ctx, Series, got(TMDB, "1399")); err != nil {
+		t.Fatal(err)
+	}
+	if why, err := e.store.DroppedReason(ctx, Series, got(TMDB, "1399")); err != nil || why != "" {
+		t.Errorf("still flagged: %q, %v", why, err)
+	}
+}
+
 // Stored only reads: no provider is asked, and nothing is written.
 func TestStoredAsksNoProvider(t *testing.T) {
 	ctx := context.Background()
