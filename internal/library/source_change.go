@@ -139,7 +139,7 @@ func (s *Service) planSource(ctx context.Context, title uuid.UUID, to metadata.I
 		return p, err
 	}
 	// Once read, a folder never waits again, so this also holds for the change.
-	if waiting, err := s.store.waitsForFiles(ctx, title); err != nil {
+	if waiting, err := s.store.waitingOnFolder(ctx, title); err != nil {
 		return p, err
 	} else if waiting {
 		return p, refuse("its folder hasn't been read yet; rescan the title first")

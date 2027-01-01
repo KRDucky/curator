@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -570,8 +571,19 @@ func TestAniDBTitleWaitsForItsFolder(t *testing.T) {
 	if n, note, err := f.svc.syncAniList(f.ctx, ti); err != nil || n != 0 || f.codes(t, ti) != "" {
 		t.Errorf("before the scan: %d %q %v, %s", n, note, err, f.codes(t, ti))
 	}
-	if _, err := f.svc.RescanTitle(f.ctx, ti.ID); err != nil {
+	// With its disk away, a rescan has read nothing.
+	if err := os.Rename(dir, dir+".offline"); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := f.svc.RescanTitle(f.ctx, ti.ID); err != nil || f.codes(t, ti) != "" {
+		t.Errorf("offline: %v, %s", err, f.codes(t, ti))
+	}
+	if err := os.Rename(dir+".offline", dir); err != nil {
+		t.Fatal(err)
+	}
+	r, err := f.svc.AdoptFolder(f.ctx, dir, metadata.LibraryAnime)
+	if err != nil || !r.Existing || r.Files != 1 {
+		t.Errorf("%+v, %v", r, err)
 	}
 	if got := f.codes(t, ti); !strings.HasSuffix(got, "S01E12+") {
 		t.Errorf("after the scan: %s", got)

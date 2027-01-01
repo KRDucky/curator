@@ -292,3 +292,34 @@ func TestEpisodeRecoveryFallsBackToTheCount(t *testing.T) {
 		}
 	}
 }
+
+func TestInterruptedAniListAdoptionWaitsForMountAndResumes(t *testing.T) {
+	f, _ := newAniDBFixture(t)
+	dir := filepath.Join(f.anime, "Solo")
+	if err := os.Mkdir(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	added, err := f.svc.Add(f.ctx, AddRequest{Library: metadata.LibraryAnime, ID: anilist("1600"), Folder: dir, Track: TrackAll})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(dir, dir+".offline"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.RescanTitle(f.ctx, added.Title.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.codes(t, added.Title); got != "" {
+		t.Fatalf("numbered offline: %s", got)
+	}
+	if err := os.Rename(dir+".offline", dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "Solo - S01E01.mkv"), []byte("video"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	r, err := f.svc.AdoptFolder(f.ctx, dir, metadata.LibraryAnime)
+	if err != nil || !r.Existing || r.Files != 1 || !strings.Contains(f.codes(t, added.Title), "S01E12+") {
+		t.Fatalf("retry: %+v, %v", r, err)
+	}
+}

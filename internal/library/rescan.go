@@ -15,7 +15,8 @@ import (
 
 // RescanResult says what rescanning a title found.
 type RescanResult struct {
-	Title Title
+	Title      Title
+	folderRead bool
 	FileCounts
 	Missing  int // recorded files now gone
 	Returned int // files marked missing that are back
@@ -33,7 +34,7 @@ func (s *Service) RescanTitle(ctx context.Context, id uuid.UUID) (res RescanResu
 		res, err = s.rescanTitle(ctx, id)
 		return err
 	})
-	if err != nil || res.Title.Kind != metadata.Series || !entrySource(res.Title.EpisodeSource().Provider) {
+	if err != nil || !res.folderRead || res.Title.Kind != metadata.Series || !entrySource(res.Title.EpisodeSource().Provider) {
 		return res, err
 	}
 	if err := s.store.filesRead(ctx, id); err != nil {
@@ -84,6 +85,7 @@ func (s *Service) rescanTitle(ctx context.Context, id uuid.UUID) (RescanResult, 
 		var skipped int
 		found, skipped, err = walkTitle(ctx, conf, t.Path, &res.Notes)
 		res.Skipped += skipped
+		res.folderRead = err == nil
 		if err != nil {
 			return res, err
 		}
