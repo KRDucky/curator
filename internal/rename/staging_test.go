@@ -254,6 +254,40 @@ func TestStagingNotWritable(t *testing.T) {
 	}
 }
 
+// A season folder that can't be written to is found before anything begins,
+// whether files leave it or go into it. Keeping the names needs no writing there.
+func TestStagingSeasonNotWritable(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root can write anywhere")
+	}
+	for _, c := range []struct{ name, file, dir string }{
+		{"files leave it", "Staffel 1/a.mkv", "Staffel 1"},
+		{"files go into it", "b.mkv", "Season 01"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			h, _ := stagedHouse(t)
+			h.have(h.show, c.file, "webdl-1080p", "S01E02")
+			dir := filepath.Join(h.show.Path, c.dir)
+			h.must(os.MkdirAll(dir, 0o755))
+			s := h.open()
+			was := tree(t, h.tv)
+			h.must(os.Chmod(dir, 0o555))
+			t.Cleanup(func() { os.Chmod(dir, 0o755) })
+			_, err := h.ApplyStaged(h.ctx, Choice{Root: h.show.RootFolderID, Revision: s.Revision, Names: "rename", All: true})
+			var no *NotWritable
+			if !errors.As(err, &no) || !strings.Contains(no.Problem, dir) {
+				t.Errorf("%v", err)
+			}
+			h.live()
+			if now := h.staging("all"); now.Revision != s.Revision || now.State != "staged" || tree(t, h.tv) != was {
+				t.Errorf("something began: %+v", now)
+			}
+			h.work(h.ApplyStaged(h.ctx, Choice{Root: h.show.RootFolderID, Revision: s.Revision, Names: "keep", All: true}))
+			h.live("Dark Matter", "Plain")
+		})
+	}
+}
+
 func TestStagingStop(t *testing.T) {
 	h, _ := stagedHouse(t)
 	s := h.open()

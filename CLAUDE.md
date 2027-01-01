@@ -26,7 +26,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 - Keep Sonarr/Radarr API, TRaSH JSON (and Dictionarry imports), Sonarr naming tokens and webhook payloads compatible.
 - Every skip, rejection or failure records a human-readable reason.
 - Security: follow DESIGN.md "Security baseline" (Ian: solid, not paranoid). Curator is a LAN app, not WAN-facing; the only WAN feature is reverse-proxy support. Signed in by default, secrets encrypted and never sent back to the UI, file operations confined to root folders, no shell for untrusted names, nothing secret in logs.
-- Out of scope: subtitles (Bazarr), encoding (FileFlows), indexer management (Prowlarr, Jackett, NZBHydra2: Curator syncs from them and takes manual Newznab/Torznab feeds, but has no tracker definitions).
+- Out of scope: subtitles (Bazarr), encoding (FileFlows), indexer management (Prowlarr, Jackett, NZBHydra2: Curator syncs from them and takes manual Newznab/Torznab feeds, but has no tracker definitions), and IRC/XDCC download execution (standalone [Packwright](https://github.com/KRDucky/xdcc-core), with its own WebUI and API). Curator may discover/score XDCC releases and dispatch them through a future external download-client adapter; no embedded IRC, CTCP or DCC engine, bot queue, transfer worker or IRC credentials/settings. The legacy XDCC mockups are superseded on this boundary.
 - Mockup data is sample data. Don't hard-code it.
 - Container defaults: PUID 1000, PGID 1500. Default web port 5500 (5000 is often taken on home servers).
 
@@ -47,7 +47,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 8. FileFlows round trip.
 9. Sonarr-compatible API subset that Bazarr needs; Radarr-compatible subset.
 10. Web UI: build the shared app shell first (sidebar + top bar, identical on every screen in `design/source/`), then the screens in the order above.
-Later: remaining clients, debrid, XDCC, import lists, collections, categories, users/OIDC, tsnet, migration importers.
+Later: remaining external clients, debrid, optional Packwright API adapter (after core gates and a verified service contract), import lists, collections, categories, users/OIDC, tsnet, migration importers.
 
 ## Testing
 - Parser and CF matching: table-driven tests over a release-name corpus (`testdata/parser/`). Names and scores must match what TRaSH-Guides (first) and Dictionarry (second) intend; real Sonarr/Radarr are the baseline in the CI compatibility suite, and a deliberate difference is recorded in the corpus with the upstream result and why (Ian, 2026-12-16).

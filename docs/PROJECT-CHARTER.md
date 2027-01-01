@@ -38,7 +38,7 @@ Claude Design and Figma can explore a distinctive visual language and materially
 
 ## Scope and sequencing
 
-Curator owns media management decisions, library/file lifecycle and integration orchestration. It does not own general-purpose downloading, encoding, subtitle acquisition, indexer management or media playback. A useful companion service should be independently deployable and useful outside Curator.
+Curator owns media management decisions, library/file lifecycle and integration orchestration. It does not own general-purpose downloading, encoding, subtitle acquisition, indexer management or media playback. A useful companion service should be independently deployable and useful outside Curator. In particular, [Packwright](https://github.com/KRDucky/xdcc-core) is the standalone Go IRC/XDCC download application (its own WebUI, API, queue, and deployment), analogous to Weaver for Usenet. Curator owns release discovery, scoring, dispatch, status reconciliation and library import; it must not embed the XDCC protocol or transfer engine. XDCC integration is an optional follow-on, not a core replacement gate.
 
 The [architectural scope guardrails](SCOPE-GUARDRAILS.md) define the release gates, external service boundary and contributor rules. The [design spec](DESIGN.md) remains the technical source for approved architecture, and the [build plan](BUILD-PLAN.md) governs milestone execution and ownership. This charter does not declare any incomplete feature shipped, change the approved stack, or authorize a new milestone.
 

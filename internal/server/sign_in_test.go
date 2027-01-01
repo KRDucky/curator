@@ -85,8 +85,33 @@ func TestSignInForLocalAddresses(t *testing.T) {
 	if code := save(lan, `"noPassword":true,"proxies":["nginx"],"hosts":[],`+pw, true); code != 422 {
 		t.Error("bad proxy", code)
 	}
-	if code := save(lan, all+","+pw, true); code != 200 {
-		t.Fatal("save", code)
+	// An unlisted proxy can make the internet look local, so the user lists it
+	// or says that there is none.
+	const noList = `"noPassword":true,"proxies":[],"hosts":[],`
+	if code, body := call(lan, "POST", "sign-in", "{"+noList+pw+"}", true); code != 422 || !strings.Contains(body, "reverse proxy") {
+		t.Error("switched on without a word about proxies", code, body)
+	}
+	if got := who(lan); got.Local {
+		t.Error("in after a refused change")
+	}
+	if code, body := call(lan, "GET", "sign-in", "", true); code != 200 || !strings.Contains(body, `"noProxy":false`) || !strings.Contains(body, `"local":true`) {
+		t.Error("what the setting would do for this visitor", code, body)
+	}
+	if code, body := call(lan, "POST", "sign-in", "{"+noList+`"noProxy":true,`+pw+"}", true); code != 200 || !strings.Contains(body, `"noProxy":true`) {
+		t.Error("the user said there is no proxy", code, body)
+	}
+	if got := who(lan); !got.Local {
+		t.Error("the password is still needed", got)
+	}
+	if got := who(proxied); got.Local {
+		t.Error("an unlisted proxy got in", got)
+	}
+	if code := save(lan, `"noPassword":false,"proxies":[],"hosts":[],`+pw, true); code != 200 {
+		t.Error("switching it off needs no word about proxies", code)
+	}
+	// A listed proxy takes the word back.
+	if code, body := call(lan, "POST", "sign-in", "{"+all+`,"noProxy":true,`+pw+"}", true); code != 200 || !strings.Contains(body, `"noProxy":false`) {
+		t.Fatal("save", code, body)
 	}
 	for _, v := range []visitor{lan, proxied} {
 		if got := who(v); got.Username != "manager" || !got.Local {
@@ -123,6 +148,18 @@ func TestSignInForLocalAddresses(t *testing.T) {
 	if code := save(proxied, `"noPassword":true,"proxies":[],"hosts":[],`+pw, false); code != 422 {
 		t.Error("dropped the proxy in use", code)
 	}
+	// Trusting the address behind the proxy would refuse every later request.
+	for _, list := range []string{`"172.18.0.5","192.168.1.0/24"`, `"172.18.0.5","192.168.1.20"`} {
+		if code := save(proxied, `"noPassword":true,"hosts":["curator.example.com"],"proxies":[`+list+`],`+pw, false); code != 422 {
+			t.Error("trusted the proxied user's own address as a proxy", list, code)
+		}
+		if code, body := call(proxied, "GET", "session", "", false); code != 200 || !strings.Contains(body, "manager") {
+			t.Fatal("the next request after a refused change", code, body)
+		}
+		if code, body := call(proxied, "GET", "sign-in", "", false); code != 200 || !strings.Contains(body, `"proxies":["172.18.0.5/32"]`) {
+			t.Error("a refused change was saved", code, body)
+		}
+	}
 	if code := save(proxied, `"noPassword":false,"proxies":["172.18.0.5"],"hosts":[],`+pw, false); code != 200 {
 		t.Error("off", code)
 	}
@@ -140,6 +177,24 @@ func TestSignInForLocalAddresses(t *testing.T) {
 	}
 	if code := save(lan, `"noPassword":true,"proxies":["10.9.0.2/32"],"hosts":[],`+pw, true); code != 200 {
 		t.Error("the rest can still be saved", code)
+	}
+	// Without that list, nothing says any more that no proxy is missing.
+	if _, err := app.db.Bun.ExecContext(t.Context(), `UPDATE settings SET value = value || '{"proxies":[]}' WHERE key = 'access'`); err != nil {
+		t.Fatal(err)
+	}
+	if got := who(lan); !got.Local {
+		t.Error("the environment's list counts as one", got)
+	}
+	// Word given beside the environment's list isn't kept for later.
+	if code := save(lan, `"noPassword":true,"proxies":["10.9.0.2/32"],"hosts":[],"noProxy":true,`+pw, true); code != 200 {
+		t.Error("save beside the environment's list", code)
+	}
+	app.TrustedProxies = nil
+	if got := who(lan); got.Local {
+		t.Error("open without a list", got)
+	}
+	if code, body := call(lan, "GET", "sign-in", "", true); code != 200 || !strings.Contains(body, `"local":false`) || !strings.Contains(body, "reverse proxy") {
+		t.Error("the reason isn't shown", code, body)
 	}
 }
 
