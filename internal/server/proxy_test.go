@@ -44,8 +44,8 @@ func TestProxySetup(t *testing.T) {
 	}
 }
 
-// nginx adds no header by default and asks for the address it was given, so
-// only the old HTTP version tells it from a browser.
+// nginx adds no header by default and asks for the address it was given.
+// Before 1.29.7 the old HTTP version still tells it from a browser.
 func TestHTTP10IsAProxy(t *testing.T) {
 	r := httptest.NewRequest("GET", "http://nas:5500/", nil)
 	if proxyHeaders(r) {

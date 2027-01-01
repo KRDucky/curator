@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/KRDucky/curator/internal/config"
@@ -20,7 +21,7 @@ import (
 type Access struct {
 	NoPassword bool     `json:"noPassword"` // for local addresses
 	Proxies    []string `json:"proxies"`    // IPs or networks
-	Hosts      []string `json:"hosts"`      // the names Curator is opened at
+	Hosts      []string `json:"hosts"`      // the names Curator is opened at through them
 }
 
 // Visit is where a request comes from.
@@ -127,20 +128,21 @@ func (a Access) PasswordNeeded(v Visit) string {
 	}
 	if h := hostname(v.Host); h == "" {
 		return "The address that Curator was opened at has no name"
-	} else if !a.knows(h) {
+	} else if slices.Contains(a.Hosts, h) {
+		// Only a listed proxy says who really asks for that name.
+		if !v.Proxied && !localName(h) {
+			return "Curator was opened as " + h + ", but this didn't come through a proxy in the list"
+		}
+	} else if !localName(h) {
 		return "Curator was opened as " + h + ", which isn't in the list of its names"
 	}
 	return ""
 }
 
-// knows reports whether a name is one of Curator's. A website can have its
-// own name lead to a local address, and so use a visitor's browser to get in.
-func (a Access) knows(h string) bool {
-	for _, own := range a.Hosts {
-		if h == own {
-			return true
-		}
-	}
+// localName reports whether a name can only be one in the local network. A
+// website can have its own name lead to a local address, and so use a
+// visitor's browser to get in.
+func localName(h string) bool {
 	if ip, err := netip.ParseAddr(h); err == nil {
 		return ip.Unmap().IsPrivate() || ip.Unmap().IsLinkLocalUnicast()
 	}

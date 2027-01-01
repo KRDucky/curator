@@ -69,7 +69,8 @@ func (a *Application) browserRequest(r *http.Request) (*http.Request, bool) {
 }
 
 // proxyHeaders reports whether something on the way says that it's a proxy.
-// Browsers don't use HTTP/1.0, but nginx does unless told otherwise.
+// Browsers don't use HTTP/1.0, but nginx before 1.29.7 does unless told
+// otherwise.
 func proxyHeaders(r *http.Request) bool {
 	if !r.ProtoAtLeast(1, 1) {
 		return true

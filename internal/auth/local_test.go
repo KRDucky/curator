@@ -42,6 +42,7 @@ func TestLocal(t *testing.T) {
 		{"name not listed", "192.168.1.20", "evil.example.net", false, false, "evil.example.net"},
 		{"name not listed, through the proxy", "192.168.1.20", "evil.example.net", true, false, "evil.example.net"},
 		{"public address", "192.168.1.20", "203.0.113.1:5500", false, false, "203.0.113.1"},
+		{"listed name without the proxy", "192.168.1.20", "curator.example.com", false, false, "didn't come through"},
 		{"no name", "192.168.1.20", "", false, false, "name"},
 	} {
 		v := Visit{Client: netip.MustParseAddr(c.client), Host: c.host, Proxied: c.proxied, Hint: c.hint}
