@@ -2,7 +2,7 @@
 
 Owner: Claude. Branch `anidb`, on top of `claude/glass-ui` 6cf9625. Migration 00029. Gate G1 (library and metadata). Approved by Ian, 2026-12-31. The rules are in DESIGN.md "AniDB".
 
-Registered by Ian as `curatorclient`, version 1, HTTP API (`Client` and `ClientVersion` in `internal/metadata/anidb/anidb.go`). **It hasn't run against AniDB yet**, so watch the first real run. Every Curator at one address shares AniDB's limits but not this queue: run only one with AniDB switched on. Tests that start the whole app empty the client name (`TestMain` in `cmd/curator`, `-ldflags -X` in `web/tests`); without it nothing is queued or sent, and Settings says so.
+Registered by Ian as `curatorclient`, version 1, HTTP API (`Client` and `ClientVersion` in `internal/metadata/anidb/anidb.go`). First real run: 2027-01-01, on Ian's test install, 25 requests, all answered. Every Curator at one address shares AniDB's limits but not this queue: run only one with AniDB switched on. Tests that start the whole app empty the client name (`TestMain` in `cmd/curator`, `-ldflags -X` in `web/tests`); without it nothing is queued or sent, and Settings says so.
 
 ## What it does
 
@@ -30,7 +30,7 @@ Registered by Ian as `curatorclient`, version 1, HTTP API (`Client` and `ClientV
 
 ## Limits
 
-- **Not tried against AniDB.** Its wiki couldn't be read, so these come from other programs' documentation: the episode types (1 regular, 2 special), the image address, the address of the title list, and the error texts. An unknown error text counts as a failure and waits.
+- AniDB's wiki couldn't be read. The first real run confirmed the episode types (1 regular, 2 special), the image address and the title list, and showed that `1970-01-01` means an unknown date. The error texts, a ban included, are still unconfirmed: an unknown one counts as a failure and waits.
 - AniDB films give details and artwork, not a source to pick. AniDB isn't in the provider order.
 - A season that starts halfway through a TVDB season is numbered as season 1.
 - An anime the lists don't link to AniDB gets no episodes from it.

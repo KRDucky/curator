@@ -202,6 +202,9 @@ func (s *Service) Want(ctx context.Context, ids []metadata.ID, refresh bool) err
 }
 
 func date(s string) (t time.Time, whole bool) {
+	if strings.TrimSpace(s) == "1970-01-01" { // what AniDB sends for an unknown date
+		return time.Time{}, false
+	}
 	for _, l := range []string{"2006-01-02", "2006-01", "2006"} {
 		if t, err := time.Parse(l, strings.TrimSpace(s)); err == nil {
 			return t, l == "2006-01-02"

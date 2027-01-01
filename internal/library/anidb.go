@@ -177,6 +177,17 @@ func (s *Service) syncAniDB(ctx context.Context, t Title) (n int, note string, e
 	var res SyncResult
 	err = s.store.HoldFiles(ctx, t.ID, func(ctx context.Context) error {
 		return s.store.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+			// The link is held until the episodes are in, so it can't be removed
+			// in between. It comes before the title, as in a merge of two items.
+			var linked uuid.UUID
+			err := tx.NewRaw("SELECT item_id FROM metadata_ids WHERE item_id = ? AND kind = ? AND provider = ? AND provider_id = ? FOR SHARE",
+				t.ItemID, string(metadata.Series), string(id.Provider), id.Value).Scan(ctx, &linked)
+			if db.IsNoRows(err) {
+				return refuse("its link to AniDB was removed meanwhile")
+			}
+			if err != nil {
+				return err
+			}
 			var now Title
 			if err := tx.NewSelect().Model(&now).Where("id = ?", t.ID).For("UPDATE").Scan(ctx); err != nil {
 				return err

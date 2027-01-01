@@ -235,6 +235,46 @@ func TestAniDBRemovedLinkIsNotUsed(t *testing.T) {
 }
 
 // "Only future episodes" still holds when the list comes days later.
+// unlinkAtLookup removes the link while the title is being looked up.
+type unlinkAtLookup struct {
+	Metadata
+	unlink func()
+}
+
+func (u unlinkAtLookup) Get(ctx context.Context, k metadata.Kind, id metadata.ID) (metadata.Item, metadata.Title, error) {
+	u.unlink()
+	return u.Metadata.Get(ctx, k, id)
+}
+
+// Found in review: a link removed after it was checked still gave episodes.
+func TestAniDBLinkRemovedMeanwhile(t *testing.T) {
+	f, a := newAniDBFixture(t)
+	r := f.adopt(t, f.anime, "Solo [anilist-1600]", "Solo - S01E01.mkv")
+	if err := f.svc.store.trackLate(f.ctx, r.Title.ID, TrackNone); err != nil {
+		t.Fatal(err)
+	}
+	state := func() (out string) {
+		if err := f.db.Bun.NewRaw(`SELECT (SELECT count(*) || ' confirmed' FROM episodes WHERE title_id = ?0 AND NOT pending) ||
+			', ' || (SELECT count(*) || ' all' FROM episodes WHERE title_id = ?0) || ', ' || (SELECT string_agg(track, '') FROM late_episodes WHERE title_id = ?0)`, r.Title.ID).Scan(f.ctx, &out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	before := state()
+	a.anime["600"] = entry(3)
+	f.svc.meta = unlinkAtLookup{f.svc.meta, func() {
+		if err := metadata.NewStore(f.db).Unlink(f.ctx, metadata.Series, anidb("600"), "wrong entry"); err != nil {
+			t.Fatal(err)
+		}
+	}}
+	if _, _, err := f.svc.syncAniDB(f.ctx, *r.Title); err == nil || !strings.Contains(err.Error(), "removed meanwhile") {
+		t.Errorf("error %v", err)
+	}
+	if after := state(); after != before {
+		t.Errorf("before %q, after %q", before, after)
+	}
+}
+
 func TestLateEpisodesKeepTheTrackChoice(t *testing.T) {
 	f, a := newAniDBFixture(t)
 	rfs, err := f.lib.RootFolders(f.ctx, metadata.LibraryAnime)

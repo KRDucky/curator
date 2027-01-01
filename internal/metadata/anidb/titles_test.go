@@ -129,6 +129,19 @@ func TestAnimeDetails(t *testing.T) {
 	}
 }
 
+// AniDB really answers 1970-01-01 for a date it doesn't know (anime 18741).
+func TestUnknownDatesAreNot1970(t *testing.T) {
+	a, err := parseAnime([]byte(`<anime id="5"><type>TV Series</type><startdate>1970-01-01</startdate><enddate>1970-01-01</enddate>
+		<titles><title type="main">x</title></titles>
+		<episodes><episode id="1"><epno type="1">1</epno><airdate>1970-01-01</airdate></episode></episodes></anime>`), 5, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.Year != 0 || !a.FirstAired.IsZero() || a.Status != metadata.StatusUpcoming || !a.Seasons[0].Episodes[0].Aired.IsZero() {
+		t.Errorf("year %d, first aired %v, %s, episode %v", a.Year, a.FirstAired, a.Status, a.Seasons[0].Episodes[0].Aired)
+	}
+}
+
 func TestAWrongAnswerIsNotStored(t *testing.T) {
 	s, f := setup(t)
 	f.set(say(fullAnime)) // anime 42, whatever was asked
