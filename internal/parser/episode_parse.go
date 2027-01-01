@@ -802,7 +802,9 @@ func parseTitle(title string, opts Options) *EpisodeInfo {
 		result.Quality = quality.ParseSeries(title)
 
 		result.ReleaseGroup = ParseReleaseGroup(releaseTitle)
-		if sub := matches[0].Group("subgroup"); strings.TrimSpace(sub) != "" {
+		// Curator: a subgroup that runs over several brackets is a list of media
+		// details ("[WEBDL-1080p][EAC3 5.1][h265]"), not a group.
+		if sub := matches[0].Group("subgroup"); strings.TrimSpace(sub) != "" && !strings.Contains(sub, "][") {
 			result.ReleaseGroup = sub
 		} else if result.ReleaseGroup != "" && result.ReleaseGroup == strings.Trim(result.SeriesTitle, "[]") {
 			// Curator: a bracketed title ("【推しの子】 第11話") isn't a release group.

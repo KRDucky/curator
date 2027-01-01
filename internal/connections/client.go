@@ -139,7 +139,8 @@ func (d Destination) send(ctx context.Context, e Event, test bool) error {
 	case "ntfy":
 		body = text
 	case "webhook":
-		if !test && len(e.Payload) > 0 {
+		// A nil RawMessage round-trips through the job queue as JSON null.
+		if !test && len(e.Payload) > 0 && !bytes.Equal(bytes.TrimSpace(e.Payload), []byte("null")) {
 			body = e.Payload
 			break
 		}

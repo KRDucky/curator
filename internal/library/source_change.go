@@ -86,10 +86,12 @@ type SourcePlan struct {
 
 // SourceChange applies a preview.
 type SourceChange struct {
-	Title    uuid.UUID   `json:"title"`
-	To       metadata.ID `json:"to"`
-	Ordering string      `json:"ordering,omitempty"`
-	Token    string      `json:"token"`
+	// Renamed queues refresh jobs in the same transaction as the new folder.
+	Renamed  func(context.Context, bun.Tx, Title, Title) error `json:"-"`
+	Title    uuid.UUID                                         `json:"title"`
+	To       metadata.ID                                       `json:"to"`
+	Ordering string                                            `json:"ordering,omitempty"`
+	Token    string                                            `json:"token"`
 	// Place puts files on episodes of the new source by hand, as season and
 	// number. A file that needs you and isn't here stays recorded without an
 	// episode, and is listed under Needs you.
@@ -380,6 +382,13 @@ func (s *Service) changeSource(ctx context.Context, c SourceChange) error {
 	if open {
 		return refuse("Curator is still merging or restoring season folders of this title; change the source once that's done")
 	}
+	open, err = s.store.db.NewSelect().Table("rename_titles").Where("title_id = ? AND state IN ('moving', 'undoing')", c.Title).Exists(ctx)
+	if err != nil {
+		return err
+	}
+	if open {
+		return refuse("Curator is still renaming files of this title; change the source once that's done")
+	}
 	p, err := s.planSource(ctx, c.Title, c.To, c.Ordering)
 	if err != nil {
 		return err
@@ -434,6 +443,7 @@ func (s *Service) changeSource(ctx context.Context, c SourceChange) error {
 		if state != p.state {
 			return changed
 		}
+		before := t
 		t.SourceProvider, t.SourceID, t.Ordering = c.To.Provider, c.To.Value, c.Ordering
 		if p.Name != "" {
 			t.Name, t.SortName = p.Name, SortName(p.Name)
@@ -456,6 +466,11 @@ func (s *Service) changeSource(ctx context.Context, c SourceChange) error {
 			return err
 		}
 		t.Path = p.NewFolder
+		if c.Renamed != nil {
+			if err := c.Renamed(ctx, tx, before, t); err != nil {
+				return fmt.Errorf("queue folder refresh: %w", err)
+			}
+		}
 		// The disk comes last: whatever fails before leaves it alone.
 		renamed, err = moveFolder(conf, p.Folder, p.NewFolder, files, p.folder)
 		return err

@@ -15,6 +15,7 @@ import (
 
 	"github.com/KRDucky/curator/internal/metadata"
 	"github.com/KRDucky/curator/internal/parser"
+	"github.com/KRDucky/curator/internal/transfer"
 )
 
 // The ID in a title folder's name says which provider the title gets its
@@ -130,8 +131,11 @@ func moveFolder(conf *Confiner, from, to string, files []MediaFile, was string) 
 			return false, refuse(fmt.Sprintf("%s holds the root folder %s, so it can't be renamed", from, r))
 		}
 	}
+	if err := transfer.Settle(parent, filepath.Base(from)); err != nil {
+		return false, err
+	}
 	at := from
-	if _, err := os.Lstat(from); errors.Is(err, fs.ErrNotExist) {
+	if _, err := os.Lstat(from); errors.Is(err, fs.ErrNotExist) || transfer.OnlyCase(parent, filepath.Base(to), filepath.Base(from)) {
 		at = to
 	}
 	is, known, err := folderIdentity(at, from, files)
@@ -229,5 +233,8 @@ func recordMove(ctx context.Context, tx bun.Tx, from, to string) error {
 			return fmt.Errorf("move the recorded %s: %w", c[0], err)
 		}
 	}
-	return nil
+	// A torrent that still seeds is looked for at its import's target.
+	_, err := tx.ExecContext(ctx, `UPDATE import_files SET target = substr(?1 || substr(root || '/' || target, length(?0) + 1), length(root) + 2)
+		WHERE starts_with(root || '/' || target, ?0 || '/') AND starts_with(?1, root || '/')`, from, to)
+	return err
 }

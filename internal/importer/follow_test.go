@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -63,6 +64,7 @@ func (c *client) Remove(_ context.Context, _ uuid.UUID, id string, files bool) e
 }
 
 type world struct {
+	seasonName func(context.Context, library.Title, int) (string, error) // nil: Season 01
 	*testing.T
 	*Service
 	ctx    context.Context
@@ -128,7 +130,13 @@ func newWorld(t *testing.T) *world {
 			}
 		}
 	}
-	w.Service = NewService(Config{DB: d, Downloads: search.NewStore(d, keys), Clients: w.client, Decisions: ds, Library: w.lib, Now: now})
+	w.Service = NewService(Config{DB: d, Downloads: search.NewStore(d, keys), Clients: w.client, Decisions: ds, Library: w.lib, Now: now,
+		SeasonFolder: func(ctx context.Context, t library.Title, n int) (string, error) {
+			if w.seasonName == nil {
+				return fmt.Sprintf("Season %02d", n), nil
+			}
+			return w.seasonName(ctx, t, n)
+		}})
 	return w
 }
 

@@ -1,7 +1,9 @@
 package library
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -9,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/metadata"
@@ -537,4 +540,34 @@ func TestSourceChangeRefusesAnUnlinkedLookalike(t *testing.T) {
 	ti := *f.mustAdopt(t, f.tv, "Winter Letter {tvdb-8001}", tvdb("8001"), "x - S01E01.mkv").Title
 	_, err := f.svc.PreviewSource(f.ctx, ti.ID, tmdb("8801"), "")
 	wantRefused(t, err, "nothing says that's the same title")
+}
+
+func TestSourceChangeQueueFailureKeepsOriginalFolder(t *testing.T) {
+	f := newEvidenceFixture(t)
+	ti := f.splitTitle(t, "Season 01/a - S01E01.mkv")
+	pv := f.plan(t, ti, tmdb("6600"))
+	failed := errors.New("cannot queue")
+	err := f.svc.ChangeSource(f.ctx, SourceChange{Title: ti.ID, To: tmdb("6600"), Token: pv.Token, Renamed: func(ctx context.Context, tx bun.Tx, old, next Title) error {
+		if old.Path != pv.Folder || next.Path != pv.NewFolder || old.Path == next.Path {
+			t.Fatal(old.Path, next.Path)
+		}
+		var stored string
+		if err := tx.NewRaw("SELECT path FROM titles WHERE id=?", ti.ID).Scan(ctx, &stored); err != nil || stored != next.Path {
+			t.Fatal(stored, err)
+		}
+		return failed
+	}})
+	if !errors.Is(err, failed) {
+		t.Fatal(err)
+	}
+	got, err := f.svc.Store().Title(f.ctx, ti.ID)
+	if err != nil || got.Path != pv.Folder || got.Source() != ti.Source() {
+		t.Fatal(got, err)
+	}
+	if _, err := os.Stat(pv.Folder); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(pv.NewFolder); !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
 }

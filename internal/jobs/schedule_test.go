@@ -152,3 +152,35 @@ func TestEnqueueOnce(t *testing.T) {
 	again()
 	count(3)
 }
+
+// A run can still be going when the next one starts. If that one counted the
+// first as its successor, the job would never run again.
+func TestScheduleNextWhileAnEarlierRunIsStillGoing(t *testing.T) {
+	d := dbtest.Migrated(t)
+	ctx := context.Background()
+	claim := func() *Job {
+		t.Helper()
+		j, err := claimNext(ctx, d.Bun, []string{"test.slow"}, "w", time.Minute)
+		if err != nil || j == nil {
+			t.Fatal(j, err)
+		}
+		return j
+	}
+	if err := EnsureScheduled(ctx, d.Bun, "test.slow", time.Now().Add(-time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	first := claim()
+	if err := ScheduleNext(ctx, d.Bun, first, time.Now().Add(-time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	second := claim()                         // first is still running
+	for _, j := range []*Job{second, first} { // a retry of the first adds none
+		if err := ScheduleNext(ctx, d.Bun, j, time.Now().Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var n int
+	if err := d.Bun.NewRaw("SELECT count(*) FROM jobs WHERE kind = 'test.slow' AND state = 'pending'").Scan(ctx, &n); err != nil || n != 1 {
+		t.Errorf("%d runs to come, want 1 (%v)", n, err)
+	}
+}
