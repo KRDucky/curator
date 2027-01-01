@@ -24,4 +24,4 @@ Owner: Claude. Branch `local-sign-in`, on `main`. No migration: it's the row `ac
 - A listed name counts only through a listed proxy. Whoever opens that name directly needs the password.
 - Tailscale visitors need the password, over IPv4 and IPv6.
 - Only the IPv4 default gateway is read; others are known by their address ending in 1.
-- The page isn't built. Service keys (#82) are not affected.
+- The page (Settings → Remote access) is built in #102. Service keys (#82) are not affected.
