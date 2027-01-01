@@ -45,6 +45,18 @@ function providerLink(id, kind) {
   return link;
 }
 
+/** Every backdrop the linked sources have, then AniList's wide banners. */
+function backdrops(sources) {
+  const of = (s, kind) => (s.Artwork || []).filter((a) => a.Type === kind).map((a) => a.URL);
+  return [
+    ...sources.flatMap((s) => of(s, 'background')),
+    ...sources.filter((s) => s.Source === 'anilist').flatMap((s) => of(s, 'banner'))
+  ];
+}
+
+// Titles whose linked providers were asked for a backdrop since the page loaded.
+const askedForArt = new Set();
+
 /** Fill the three parts of a title page that come from its metadata. */
 async function showMetadata({ art, info, more }, title, path) {
   const box = info;
@@ -180,9 +192,13 @@ async function showMetadata({ art, info, more }, title, path) {
       const options = sources.flatMap((s) =>
         (s.Artwork || []).filter((a) => a.Type === kind).map((a) => ({ ...a, source: s.Source }))
       );
-      if (!options.length) continue;
+      if (!options.length) {
+        const wide = kind === 'background' ? backdrops(sources) : [];
+        if (wide.length) images.push(artwork(wide, 'art-background'));
+        continue;
+      }
       const selected = data.Selected?.[kind];
-      const urls = options.map((a) => a.URL);
+      const urls = kind === 'background' ? backdrops(sources) : options.map((a) => a.URL);
       if (urls.includes(selected)) urls.unshift(selected);
       images.push(artwork(urls, 'art-' + kind));
       if (kind === 'poster') light(urls[0]);
@@ -216,6 +232,24 @@ async function showMetadata({ art, info, more }, title, path) {
     more.replaceChildren(source, facts);
   }
   render();
+  // A title identified by one provider can still use pictures from the others
+  // it is linked to. This reads them; the title's source and details stay.
+  const settle = () => art.parentElement?.classList.add('settled');
+  const unread = (data.IDs || []).some((id) => ['tmdb', 'tvdb'].includes(id.Provider) &&
+    !(data.Sources || []).some((s) => s.Source === id.Provider));
+  const hasArt = () => (data.Sources || []).some((s) => (s.Artwork || []).some((a) => a.Type === 'background'));
+  if (!hasArt() && unread && !askedForArt.has(title.ID)) {
+    askedForArt.add(title.ID);
+    api(path + '/source', { action: 'check' })
+      .then(() => api(endpoint))
+      .then((fresh) => {
+        if (!box.isConnected) return;
+        data = fresh;
+        if (hasArt()) render();
+      })
+      .catch(() => { /* pictures are optional; Check linked providers says why */ })
+      .finally(settle);
+  } else settle();
   return {
     get Seasons() { return data.Seasons; },
     get episodeCount() {
@@ -303,15 +337,18 @@ function sourcePreview(plan, title, path, preview) {
   );
 }
 
-function missingEpisodeList(title, path, count) {
-  const box = element('div', null, 'stack');
+function missingEpisodeList(title, path, count, fromFiles) {
+  const box = element('div', null, 'stack noEpisodes');
   const result = element('div', null, 'stack');
   result.setAttribute('role','status');
   const source = title.SourceProvider === 'anilist' ? 'AniList' : title.SourceProvider.toUpperCase();
-  if (count > 0) box.append(element('p', source + ' reports ' + count + (count === 1 ? ' episode.' : ' episodes.')));
-  box.append(element('p', title.SourceProvider === 'anilist'
-    ? 'Curator uses AniList for title details. Episode names, numbers and air dates need a linked TVDB or TMDB listing.'
-    : 'The episode list is unavailable. This does not tell us how many episodes aired.'),
+  box.append(element('p', [
+    count > 0 && source + ' reports ' + count + (count === 1 ? ' episode.' : ' episodes.'),
+    title.SourceProvider === 'anilist'
+      ? 'Names and air dates need a linked TVDB or TMDB listing.'
+      : 'The episode list is unavailable, so we can’t tell how many aired.',
+    fromFiles && 'For now, the episodes below come from your files.'
+  ].filter(Boolean).join(' ')),
     action('Find episode listing', async () => {
       result.replaceChildren(element('p','Checking episode providers…'));
       try {

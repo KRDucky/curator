@@ -77,6 +77,28 @@ function fileTags(file) {
   return tags;
 }
 
+/** On phones and tablets only the first two tags show. The rest wait behind a count. */
+function foldTags(box, inSummary) {
+  const extra = [...box.children].slice(2);
+  if (extra.length < 2) return box;
+  for (const t of extra) t.classList.add('extra');
+  if (inSummary) { // opening the file shows them
+    box.append(element('span', '+' + extra.length, 'tag quiet tagCount'));
+    return box;
+  }
+  const button = element('button', null, 'tag tagCount');
+  const fold = (shut) => {
+    box.classList.toggle('unfolded', !shut);
+    button.textContent = shut ? '+' + extra.length : 'Less';
+    button.setAttribute('aria-label', shut ? '+' + extra.length + ' more file details' : 'Less file detail');
+    button.setAttribute('aria-expanded', String(!shut));
+  };
+  button.onclick = () => fold(box.classList.contains('unfolded'));
+  fold(true);
+  box.append(button);
+  return box;
+}
+
 /** Everything that is known about a file, for when the tags aren't enough. */
 function fileFacts(file) {
   const box = element('div', null, 'facts');
@@ -121,7 +143,7 @@ function mediaFileRow(file, folder = '') {
   const inside = folder && file.Path.startsWith(folder + '/') ? file.Path.slice(folder.length + 1) : file.Path.split('/').pop();
   const tags = element('span', null, 'tags');
   tags.append(...fileTags(file));
-  head.append(element('b', inside), tags);
+  head.append(element('b', inside), foldTags(tags, true));
   const state = fileState(file);
   if (state) head.append(element('span', state, file.Missing || file.ProbeError ? 'state warn' : 'state'));
   row.append(head, fileFacts(file));
@@ -295,8 +317,7 @@ function drawSeasons(box, title, path, listing, files, presentation) {
     box.append(notice);
     presentation.then((metadata) => {
       if (!notice.isConnected) return;
-      notice.append(missingEpisodeList(title, path, metadata?.episodeCount));
-      if (seasons.size) notice.append(element('p', 'The entries below are pending identification from local files.'));
+      notice.append(missingEpisodeList(title, path, metadata?.episodeCount, seasons.size > 0));
     });
   }
   // The newest season first, specials last, as Sonarr has it.
@@ -370,6 +391,7 @@ function episodeRow(title, path, ep, listing, files) {
   if (day) name.append(element('small', displayDate(day.day, false, day.clock ? display.Zone : '')));
   const tags = element('div', null, 'tags');
   for (const file of files) tags.append(...fileTags(file));
+  foldTags(tags);
   const problem = files.map(fileState).find(Boolean);
   const [kind, word] = linked ? ['', 'Linked film']
     : listing.present[ep.ID] ? ['ok', 'On disk']
