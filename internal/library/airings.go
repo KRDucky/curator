@@ -19,7 +19,8 @@ const airingTitles = `SELECT t.id,t.name,t.library,t.sort_name,i.provider_id
  AND (CASE WHEN t.source_provider='anilist' THEN i.provider_id=t.source_id
  ELSE NOT EXISTS (SELECT 1 FROM metadata_ids other WHERE other.item_id=t.item_id
  AND other.provider='anilist' AND other.provider_id<>i.provider_id) END)
- AND NOT EXISTS (SELECT 1 FROM episodes e WHERE e.title_id=t.id AND NOT e.pending)`
+ AND NOT EXISTS (SELECT 1 FROM episodes e WHERE e.title_id=t.id AND NOT e.pending
+ AND (t.source_provider<>'anilist' OR e.source_id NOT LIKE 'anilist-%'))`
 
 const airingCache = `metadata_cache c ON c.provider='anilist' AND c.resource='airing_schedule'
  AND c.language='' AND c.key=t.provider_id`

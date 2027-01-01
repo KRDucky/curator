@@ -96,7 +96,6 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await p.getByText('AniList reports 2 episodes.').waitFor();
     await button('Find episode listing').click();
     await p.getByText(/TVDB lists 2 episodes/).waitFor();
-    assert.equal(await p.getByText('Season 1', {exact:true}).count(), 0);
     p.once('dialog', d => d.accept());
     await button('Apply source change').click();
     await p.getByText('Metadata source · TVDB').waitFor();
@@ -114,6 +113,34 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await button('Save provider order').click();
     await p.getByText('Provider order saved.').waitFor();
     assert.equal(await firstProvider.inputValue(), provider);
+    await p.getByText(/0 of 200 requests used in the last 24 hours · 2 titles waiting/).waitFor();
+    await p.getByText(/^Paused until .+ Test pause\./).waitFor();
+    await p.getByText(/no AniDB client registration yet/).waitFor();
+    const aniCap = p.getByLabel('Requests a day');
+    await aniCap.fill('150');
+    await aniCap.press('Tab');
+    await p.getByText(/0 of 150 requests used/).waitFor();
+    await aniCap.fill('500');
+    await aniCap.press('Tab');
+    await p.getByText('Choose between 1 and 200 requests a day.').waitFor();
+    assert.equal(await aniCap.inputValue(), '150');
+    await p.getByLabel('Use AniDB for anime').uncheck();
+    await p.locator('#notice').getByText(/^Saved/).waitFor();
+    assert.equal(await p.getByLabel('Use AniDB for anime').isChecked(), false);
+    await p.getByText(/^Paused until/).waitFor();
+    await p.getByLabel('Your AniDB client (optional)').fill('My client');
+    await p.getByLabel('Client version').fill('2');
+    await button('Save client').click();
+    await p.getByText(/^Enter the client name and version you registered/).waitFor();
+    await p.getByLabel('Your AniDB client (optional)').fill('myclient');
+    await button('Save client').click();
+    await p.getByText(/no AniDB client registration yet/).waitFor({ state: 'detached' });
+    await p.getByText(/^Paused until/).waitFor();
+    assert.equal(await p.getByLabel('Your AniDB client (optional)').inputValue(), 'myclient');
+    await p.getByLabel('Your AniDB client (optional)').fill('');
+    await button('Save client').click();
+    await p.getByText(/no AniDB client registration yet/).waitFor();
+    console.log('AniDB settings, queue, pause and own client shown and saved OK');
     await p.locator('#close').click();
     console.log('Library sorting and provider priority saved OK');
     await button('Library settings').click();
@@ -177,6 +204,8 @@ if (out) fs.mkdirSync(out, { recursive: true });
         assert.deepEqual(overflow, [], name + ' overflow ' + JSON.stringify(overflow));
         if (process.env.CURATOR_AXE) {
           const issues = await p.evaluate(async () => {
+            // A window that is still fading in has too little contrast.
+            await Promise.all(document.getAnimations().filter((x) => x.effect.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => {})));
             const result = await axe.run(document, {
               runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }
             });

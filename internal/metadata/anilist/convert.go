@@ -51,6 +51,11 @@ type searchMedia struct {
 	} `json:"coverImage"`
 }
 
+type airing struct {
+	Episode int   `json:"episode"`
+	At      int64 `json:"airingAt"`
+}
+
 type media struct {
 	ID          int       `json:"id"`
 	IDMal       int       `json:"idMal"`
@@ -63,8 +68,17 @@ type media struct {
 	StartDate   fuzzyDate `json:"startDate"`
 	Episodes    int       `json:"episodes"`
 	Duration    int       `json:"duration"`
-	Genres      []string  `json:"genres"`
-	Tags        []struct {
+	// Dates and names. Older shows have no schedule, and only its first 50
+	// episodes are asked for.
+	NextAiring *airing `json:"nextAiringEpisode"`
+	Schedule   struct {
+		Nodes []airing `json:"nodes"`
+	} `json:"airingSchedule"`
+	Streaming []struct {
+		Title string `json:"title"`
+	} `json:"streamingEpisodes"`
+	Genres []string `json:"genres"`
+	Tags   []struct {
 		Name             string `json:"name"`
 		Rank             int    `json:"rank"`
 		IsGeneralSpoiler bool   `json:"isGeneralSpoiler"`
@@ -217,6 +231,9 @@ func (m media) title() (metadata.Title, bool) {
 	}
 	if m.Duration > 0 && m.Duration < 10000 {
 		t.Runtime = m.Duration
+	}
+	if t.Kind == metadata.Series {
+		t.Seasons = m.episodes(t.Runtime)
 	}
 	if m.UpdatedAt > 0 {
 		t.UpdatedAt = time.Unix(m.UpdatedAt, 0).UTC()

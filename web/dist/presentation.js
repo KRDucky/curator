@@ -8,7 +8,7 @@ function artwork(images, cls, alt = '') {
   const urls = [
     ...new Set(
       images.filter((url) =>
-        /^https:\/\/(image\.tmdb\.org|artworks\.thetvdb\.com|s4?\.anilist\.co)\//.test(url)
+        /^https:\/\/(image\.tmdb\.org|artworks\.thetvdb\.com|s4?\.anilist\.co|cdn\.anidb\.net)\//.test(url)
       )
     )
   ];
@@ -264,7 +264,7 @@ function sourceActions(title, data, path, redraw) {
   box.append(
     element('p', 'This title uses ' + title.SourceProvider.toUpperCase() + ' ' + title.SourceID + '.'),
     action('Check linked providers', async () => {
-      const result = await api(path + '/source', { action: 'check' });
+      const result = await api(path + '/source', { action: 'check', refresh: true });
       if (!box.isConnected) return;
       await redraw();
       $('notice').textContent = result.notes?.join(' ') || 'Linked provider details checked.';
@@ -296,7 +296,7 @@ function sourceActions(title, data, path, redraw) {
     );
   } else {
     box.append(element('p', 'No other verified source is linked. Check linked providers to look for alternatives.' +
-      (title.Kind === 'series' ? ' Episodes require a TVDB or TMDB listing.' : '')));
+      (title.Kind === 'series' ? ' Episodes come from TVDB or TMDB, or from AniDB for anime.' : '')));
   }
   return box;
 }
@@ -345,7 +345,7 @@ function missingEpisodeList(title, path, count, fromFiles) {
   box.append(element('p', [
     count > 0 && source + ' reports ' + count + (count === 1 ? ' episode.' : ' episodes.'),
     title.SourceProvider === 'anilist'
-      ? 'Names and air dates need a linked TVDB or TMDB listing.'
+      ? 'Names and air dates come from AniDB, or from a linked TVDB or TMDB listing.'
       : 'The episode list is unavailable, so we can’t tell how many aired.',
     fromFiles && 'For now, the episodes below come from your files.'
   ].filter(Boolean).join(' ')),

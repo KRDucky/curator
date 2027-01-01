@@ -2,6 +2,7 @@ package anilist
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -44,29 +45,24 @@ func (c *Client) Airings(ctx context.Context, ids []string) (map[string][]Airing
 			fmt.Fprintf(&query, "%s:Page(page:$page,perPage:50){pageInfo{hasNextPage} airingSchedules(mediaId:%d,airingAt_greater:$from,sort:TIME){mediaId episode airingAt}}\n", alias, n)
 		}
 		query.WriteString("}")
-		var data map[string]struct {
-			PageInfo        *struct{ HasNextPage bool }
-			AiringSchedules []Airing
-		}
+		var data map[string]json.RawMessage
 		if err := c.query(ctx, query.String(), map[string]any{"from": from, "page": page}, &data); err != nil {
 			return nil, err
 		}
 		for alias, id := range pending {
-			m := data[alias]
-			if m.PageInfo == nil || m.AiringSchedules == nil {
-				return nil, c.badResponse("missing schedule page")
-			}
 			key := strconv.Itoa(id)
+			rows, more, ok := schedulePage(data[alias], id)
+			if !ok {
+				// Only this title must retry. Drop its earlier pages too.
+				delete(out, key)
+				delete(pending, alias)
+				continue
+			}
 			if page == 1 {
 				out[key] = []Airing{}
 			}
-			for _, a := range m.AiringSchedules {
-				if a.MediaID != id || a.Episode <= 0 || a.At <= 0 || a.At > 2147483647 {
-					return nil, c.badResponse("invalid airing")
-				}
-				out[key] = append(out[key], a)
-			}
-			if !m.PageInfo.HasNextPage {
+			out[key] = append(out[key], rows...)
+			if !more {
 				delete(pending, alias)
 			}
 		}
@@ -74,5 +70,24 @@ func (c *Client) Airings(ctx context.Context, ids []string) (map[string][]Airing
 	for _, id := range pending {
 		delete(out, strconv.Itoa(id))
 	}
+	if len(ids) > 0 && len(out) == 0 {
+		return nil, c.badResponse("no complete schedule pages")
+	}
 	return out, nil
+}
+
+func schedulePage(raw json.RawMessage, id int) ([]Airing, bool, bool) {
+	var m struct {
+		PageInfo        *struct{ HasNextPage *bool }
+		AiringSchedules []Airing
+	}
+	if json.Unmarshal(raw, &m) != nil || m.PageInfo == nil || m.PageInfo.HasNextPage == nil || m.AiringSchedules == nil {
+		return nil, false, false
+	}
+	for _, a := range m.AiringSchedules {
+		if a.MediaID != id || a.Episode <= 0 || a.At <= 0 || a.At > 2147483647 {
+			return nil, false, false
+		}
+	}
+	return m.AiringSchedules, *m.PageInfo.HasNextPage, true
 }

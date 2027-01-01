@@ -70,3 +70,20 @@ func TestAiringsSharesBudgetWithMetadata(t *testing.T) {
 		t.Fatalf("expected shared budget pause, calls=%d err=%v", requests.Load(), err)
 	}
 }
+
+func TestAiringsKeepsCompleteTitlesAfterPartialAnswer(t *testing.T) {
+	c, _ := newTest(t, func(r gqlRequest) (int, string, string) {
+		if r.Variables["page"] == float64(1) {
+			return 200, "", `{"data":{
+ "m21":{"pageInfo":{"hasNextPage":true},"airingSchedules":[{"mediaId":21,"episode":1,"airingAt":1806840000}]},
+ "m22":{"pageInfo":{"hasNextPage":false},"airingSchedules":[]},
+ "m23":{"pageInfo":{"hasNextPage":false},"airingSchedules":[{"mediaId":24,"episode":2,"airingAt":1806840000}]}
+ }}`
+		}
+		return 200, "", `{"data":{"m21":null}}`
+	})
+	got, err := c.Airings(context.Background(), []string{"21", "22", "23"})
+	if err != nil || len(got) != 1 || got["22"] == nil {
+		t.Fatal(got, err)
+	}
+}

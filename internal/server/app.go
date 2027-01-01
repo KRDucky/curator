@@ -22,6 +22,7 @@ import (
 	"github.com/KRDucky/curator/internal/importer"
 	"github.com/KRDucky/curator/internal/indexer"
 	"github.com/KRDucky/curator/internal/library"
+	"github.com/KRDucky/curator/internal/metadata/anidb"
 	"github.com/KRDucky/curator/internal/migrate"
 	"github.com/KRDucky/curator/internal/profile"
 	"github.com/KRDucky/curator/internal/rename"
@@ -37,6 +38,7 @@ type Application struct {
 	Renames   *rename.Service
 	Meta      library.Metadata
 	Keys      *secrets.Store
+	AniDB     *anidb.Service
 	db        *db.DB
 	auth      *auth.Store
 	lib       *library.Service
@@ -206,6 +208,8 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 	route("GET /api/v1/migration", false, a.importProgress)
 	route("GET /api/v1/providers", false, a.providers)
 	route("POST /api/v1/providers", false, a.providers)
+	route("GET /api/v1/anidb", false, a.anidb)
+	route("POST /api/v1/anidb", false, a.anidb)
 	route("GET /api/v1/unmatched", false, a.unmatched)
 	route("POST /api/v1/unmatched", false, a.unmatched)
 	route("GET /api/v1/profiles", false, a.qualityProfiles)

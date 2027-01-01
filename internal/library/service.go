@@ -35,6 +35,7 @@ type Service struct {
 	meta   Metadata
 	items  Items
 	anime  AnimeLists
+	anidb  AniDB
 	now    func() time.Time
 	log    *slog.Logger
 	prober Prober
@@ -56,6 +57,9 @@ type ServiceConfig struct {
 	Items Items
 	// Anime gives the anime mapping lists; nil: they aren't used.
 	Anime AnimeLists
+	// AniDB gives episodes for AniList titles and names for folders no
+	// provider's search finds; nil: it isn't used.
+	AniDB AniDB
 	Now   func() time.Time
 	Log   *slog.Logger
 	// Prober reads files; nil: ffprobe does.
@@ -70,7 +74,7 @@ func NewService(cfg ServiceConfig) (*Service, error) {
 	if cfg.Store == nil || cfg.Metadata == nil {
 		return nil, errors.New("library: Store and Metadata are required")
 	}
-	s := &Service{store: cfg.Store, meta: cfg.Metadata, items: cfg.Items, anime: cfg.Anime, now: cfg.Now, log: cfg.Log}
+	s := &Service{store: cfg.Store, meta: cfg.Metadata, items: cfg.Items, anime: cfg.Anime, anidb: cfg.AniDB, now: cfg.Now, log: cfg.Log}
 	if s.now == nil {
 		s.now = time.Now
 	}
@@ -173,6 +177,25 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 		if mode == "" {
 			mode = TrackAll
 		}
+		if t.SourceProvider == metadata.AniList {
+			if mode != TrackAll && mode != TrackNone {
+				if err := s.store.trackLate(ctx, t.ID, mode); err != nil {
+					return out, err
+				}
+			}
+			if r.Folder != "" {
+				// The files in it say how the episodes are numbered, so they're
+				// read first (adopt, RescanTitle).
+				return out, nil
+			}
+			n, note, err := s.syncAniList(ctx, t)
+			if err != nil {
+				return out, err
+			}
+			out.Episodes.Added = n
+			out.Notes = append(out.Notes, note)
+			return out, nil
+		}
 		if !listsEpisodes(t.SourceProvider) {
 			s.log.Warn("episode listing unavailable for new title", "title", t.Name, "provider", t.SourceProvider)
 			out.Notes = append(out.Notes, t.SourceProvider.Name()+" does not provide an episode list. Open Episodes to check linked TVDB or TMDB listings.")
@@ -207,6 +230,10 @@ func (s *Service) Refresh(ctx context.Context, id uuid.UUID) (SyncResult, []stri
 		var notes []string
 		s.queueAutomaticNFO(ctx, t, &notes)
 		return SyncResult{}, notes, nil
+	}
+	if t.SourceProvider == metadata.AniList {
+		n, note, err := s.syncAniList(ctx, t)
+		return SyncResult{Added: n}, s.noteBetterSource(ctx, t, []string{note}), err
 	}
 	res, notes, err := s.syncEpisodes(ctx, t, "")
 	notes = s.noteBetterSource(ctx, t, notes)

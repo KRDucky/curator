@@ -39,7 +39,10 @@ func (s *Store) PresentEpisodes(ctx context.Context, title uuid.UUID) (map[uuid.
 const broadcasts = ` FROM (` + airingTitles + `) t JOIN ` + airingCache + `
  CROSS JOIN LATERAL jsonb_to_recordset(c.payload) AS a("mediaId" bigint,episode integer,"airingAt" bigint)
  WHERE c.expires_at>? AND a."mediaId"::text=t.provider_id AND a.episode>0
- AND to_timestamp(a."airingAt")>=?`
+ AND to_timestamp(a."airingAt")>=?
+ AND NOT EXISTS (SELECT 1 FROM episodes e WHERE e.title_id=t.id
+ AND e.source_id='anilist-'||t.provider_id||'-'||a.episode::text
+ AND (e.aired IS NOT NULL OR NOT e.tracked OR ` + episodePresent + `))`
 
 // Agenda keeps the original endpoint contract for older callers.
 func (s *Store) Agenda(ctx context.Context, now time.Time, lib, view string, offset int) ([]Airing, error) {

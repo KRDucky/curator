@@ -121,6 +121,7 @@ async function preferencesPage(section) {
   } else if (section === 'Metadata providers') {
     box.append(action('Provider keys', () => $('providers').click()));
     libraryPreferences(box, true);
+    anidbSettings(box);
   } else if (section === 'Custom formats & guides') {
     const guide = choice('Default guide', { trash: 'TRaSH-Guides', dictionarry: 'Dictionarry' }, data.guide);
     note('Changing the default leaves existing profile scores intact.');
@@ -238,7 +239,7 @@ function libraryPreferences(box, providers) {
         body.append(
           element(
             'p',
-            'Used for new titles. Existing titles keep their selected source. TV and anime episodes need a TVDB or TMDB listing.'
+            'Used for new titles. Existing titles keep their selected source. Episodes come from TVDB or TMDB. Anime added from AniList gets them from AniDB, or numbered by AniList until AniDB has them.'
           )
         );
         const inputs = data.available.map((p, i) => {
@@ -315,4 +316,74 @@ function libraryPreferences(box, providers) {
   }
   picker.select.onchange = show;
   show();
+}
+
+/** AniDB allows few requests, so its queue and pauses are shown here. */
+async function anidbSettings(box) {
+  const body = element('div', null, 'stack');
+  box.append(element('h3', 'AniDB'), body);
+  const state = element('div', null, 'stack');
+  state.setAttribute('role', 'status');
+  const on = field('Use AniDB for anime', 'checkbox');
+  const cap = field('Requests a day', 'number');
+  cap.input.min = 1;
+  cap.input.step = 1;
+  const client = field('Your AniDB client (optional)', 'text', 'Curator’s own');
+  client.input.maxLength = 32;
+  const version = field('Client version', 'number');
+  version.input.min = 1;
+  version.input.step = 1;
+  let saved;
+  function show(data) {
+    saved = data;
+    on.input.checked = data.Enabled;
+    cap.input.max = data.MaxCap;
+    cap.input.value = data.DailyCap;
+    client.input.value = data.Client;
+    version.input.value = data.ClientVersion || '';
+    const lines = [data.Used + ' of ' + data.DailyCap + ' requests used in the last 24 hours',
+      data.Waiting + (data.Waiting === 1 ? ' title' : ' titles') + ' waiting',
+      data.Titles
+        ? 'Title list from ' + displayDate(data.Titles, true) + ', ' + data.Entries + ' anime'
+        : 'Title list not downloaded yet'];
+    state.replaceChildren(element('p', lines.join(' · ')));
+    if (!data.Ready) state.append(element('p', 'AniDB can’t be asked: ' + data.Problem + '.', 'warning'));
+    if (data.PausedUntil) {
+      state.append(element('p', 'Paused until ' + displayDate(data.PausedUntil, true) + '. ' + data.PauseReason + '.', 'warning'));
+    } else if (data.FullUntil) {
+      state.append(element('p', 'Daily limit reached. The next request can go out on ' + displayDate(data.FullUntil, true) + '.'));
+    }
+  }
+  async function save(input, change) {
+    input.disabled = true;
+    try {
+      show(await api('anidb', change));
+      if (box.isConnected) $('notice').textContent = 'Saved · ' + displayDate(Date.now(), true);
+    } catch (e) {
+      show(saved);
+      if (box.isConnected) $('notice').textContent = e.message;
+    } finally {
+      input.disabled = false;
+    }
+  }
+  on.input.onchange = () => save(on.input, { enabled: on.input.checked });
+  cap.input.onchange = () => save(cap.input, { dailyCap: Math.trunc(Number(cap.input.value)) });
+  try {
+    show(await api('anidb'));
+  } catch (e) {
+    body.append(element('p', 'AniDB settings unavailable. ' + e.message, 'bad'));
+    return;
+  }
+  const own = action('Save client', async () => {
+    show(await api('anidb', { client: client.input.value, clientVersion: Math.trunc(Number(version.input.value)) }));
+    if (box.isConnected) $('notice').textContent = 'Saved · ' + displayDate(Date.now(), true);
+  });
+  const why = element('p', 'If you registered an HTTP client at AniDB, its name and version can be used in place of Curator’s. Curator’s limits and any pause stay the same. AniDB needs no login for this.');
+  const site = element('a', 'AniDB');
+  site.href = 'https://anidb.net/';
+  site.target = '_blank';
+  site.rel = 'noreferrer';
+  const credit = element('p', 'Anime names, episodes and artwork from ');
+  credit.append(site, '. It answers few requests, at most ' + saved.MaxCap + ' a day and one every 5 minutes for titles you haven’t opened, so new details can take a day or more.');
+  body.append(credit, on.label, cap.label, state, client.label, version.label, why, own);
 }

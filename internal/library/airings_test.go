@@ -168,3 +168,46 @@ func TestScheduleBatchFailureYieldsToNextTitles(t *testing.T) {
 		t.Fatal(batches, err)
 	}
 }
+
+func TestCalendarSupplementsUndatedAniListNumbers(t *testing.T) {
+	f := newFixture(t)
+	root := t.TempDir()
+	if _, err := f.lib.AddRootFolder(f.ctx, metadata.LibraryAnime, root, true); err != nil {
+		t.Fatal(err)
+	}
+	id := anilist("123")
+	show, err := f.lib.AddTitle(f.ctx, NewTitle{Library: metadata.LibraryAnime, Item: f.item(t, metadata.Series, id), Source: id, Name: "Long series", Path: filepath.Join(root, "Long series"), Track: TrackAll})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC().Truncate(time.Second)
+	seasons := al.Episodes("123", 52, 24)
+	seasons[0].Episodes[49].Aired = now.Add(time.Hour)
+	if _, err := f.lib.SyncEpisodes(f.ctx, show, seasons, TrackAll, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.db.Bun.ExecContext(f.ctx, "UPDATE episodes SET tracked=false WHERE title_id=? AND number=52", show.ID); err != nil {
+		t.Fatal(err)
+	}
+	svc := Service{store: f.lib, now: func() time.Time { return now }, airings: func(_ context.Context, ids []string) (map[string][]al.Airing, error) {
+		if !slices.Equal(ids, []string{"123"}) {
+			t.Fatalf("%v", ids)
+		}
+		return map[string][]al.Airing{"123": {
+			{MediaID: 123, Episode: 50, At: now.Add(time.Hour).Unix()},
+			{MediaID: 123, Episode: 51, At: now.Add(2 * time.Hour).Unix()},
+			{MediaID: 123, Episode: 52, At: now.Add(3 * time.Hour).Unix()},
+		}}, nil
+	}}
+	if err := svc.refreshAirings(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := f.lib.Calendar(f.ctx, now, now.Add(4*time.Hour), "anime")
+	if err != nil || len(rows) != 2 || rows[0].Number != 50 || rows[0].ScheduleOnly || rows[1].Number != 51 || !rows[1].ScheduleOnly {
+		t.Fatal(rows, err)
+	}
+	eps, err := f.lib.Episodes(f.ctx, show.ID)
+	if err != nil || len(eps) != 52 || !eps[50].Aired.IsZero() {
+		t.Fatal(len(eps), err)
+	}
+}

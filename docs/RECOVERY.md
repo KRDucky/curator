@@ -1,6 +1,9 @@
 # Back up and restore the Compose installation
 
 For existing installations using the earlier Alpine PostgreSQL image, keep that image and data directory together while exporting. The bundled database image remains unchanged for existing installations. A separate fresh installation can use Debian PostgreSQL 18. Restore the logical dump into a fresh data directory when changing images to avoid ownership and locale differences.
+
+**Curator needs PostgreSQL 18 or newer.** On an older external server, dump the database, move the server to 18 and restore it before updating Curator. An older one is refused at startup and not changed.
+
 Use this before importing or upgrading. These commands assume the bundled Compose file, a local Docker default context, Bash, GNU coreutils and the standard config mount. Run them as a user who can read the mounted secret.key. For an external database use your PostgreSQL backup tools and preserve the matching config volume.
 
 ## Save a checkpoint
