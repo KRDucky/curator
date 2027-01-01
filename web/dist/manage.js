@@ -125,9 +125,9 @@ $('addTitle').onclick = async () => {
 
 // Providers without airtimes use midnight UTC. Preserve that calendar day
 // even west of UTC. The stored value cannot distinguish exact midnight.
-function airingDate(value) {
+function airingDate(value, exactTime = false) {
   const stamp = new Date(value);
-  const dateOnly = stamp.toISOString().endsWith('T00:00:00.000Z');
+  const dateOnly = !exactTime && stamp.toISOString().endsWith('T00:00:00.000Z');
   const day = dateOnly ? new Date(stamp.getUTCFullYear(),stamp.getUTCMonth(),stamp.getUTCDate()) : stamp;
   const clock = dateOnly ? '' : displayClock(day) + ' · ';
   return {day,clock};
@@ -290,7 +290,7 @@ $('agenda').onclick = () => {
         list.append(nav);
       }
       let last;
-      const dates = rows.map(row => ({row,...airingDate(row.Aired)}));
+      const dates = rows.map(row => ({row,...airingDate(row.Aired, row.ScheduleOnly)}));
       const direction = view.value === 'upcoming' ? 1 : -1;
       dates.sort((a,b) => direction * (a.day - b.day));
       for (const {row,day:when,clock} of dates) {
@@ -298,6 +298,12 @@ $('agenda').onclick = () => {
         if (last !== day) list.append(element('h3',day));
         last = day;
         const entry = element('div',null,'line');
+        if (row.ScheduleOnly) {
+          entry.append(element('small',clock+libraries[row.Library]+' · AniList schedule'),
+            action(row.Name,() => detail(row)),element('p','Episode '+row.Number));
+          list.append(entry);
+          continue;
+        }
         const code = 'S'+String(row.Season).padStart(2,'0')+'E'+String(row.Number).padStart(2,'0');
         entry.append(element('small',clock+libraries[row.Library]+' · '+(row.Present ? 'On disk' : 'No file')),
           action(row.Name,() => detail(row)),element('p',code+' '+row.Episode));

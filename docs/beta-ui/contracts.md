@@ -59,3 +59,9 @@ Guide mode posts preview-wizard to the same endpoint with a wizard object contai
 ### Missing episode listings
 
 On a series with no confirmed episode rows, Episodes shows the selected provider’s summary count when available. Pending file placeholders remain visible. Find episode listing posts action `recover-episodes` to the title source endpoint. A successful retry on the current provider saves the listing. A linked alternative returns a preview only. Preserve the folder and file impact review, confirmation and revision check before changing source. If no unique usable link exists, show the returned notes. Never generate episodes from a count or match by title text.
+
+### AniList in Upcoming
+
+The agenda endpoint calls Store.Calendar. The upcoming view merges confirmed episode dates and AniList broadcasts before sorting and pagination. Rows with `ScheduleOnly: true` carry a title ID, episode number and exact broadcast time, including midnight UTC. Label them “AniList schedule”. Do not display season, file availability or episode actions for them. Selecting the title opens the existing detail page. Recent and missing views use the normal episode records only.
+
+The library job checks up to 25 due tracked anime each minute. It uses the existing rate-limited AniList client, the selected AniList ID or a unique linked ID, and the PostgreSQL metadata cache. Successful answers, including empty schedules, refresh after six hours. Failed or omitted entries retry after 15 minutes and cannot extend a cached answer past 24 hours. Untracking, disabling AniList in the library order or acquiring a confirmed episode list immediately hides the fallback. No source, file or episode writes are made by this job.

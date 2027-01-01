@@ -202,7 +202,7 @@ func (a *Application) agenda(w http.ResponseWriter, r *http.Request) error {
 		problem(w, 400, "Choose an episode view and library.")
 		return nil
 	}
-	rows, err := library.NewStore(a.db).Agenda(r.Context(), time.Now(), lib, view, offset)
+	rows, err := library.NewStore(a.db).Calendar(r.Context(), time.Now(), lib, view, offset)
 	if err != nil {
 		return err
 	}

@@ -15,6 +15,7 @@ type Airing struct {
 	Season, Number         int
 	Aired                  time.Time
 	Present                bool
+	ScheduleOnly           bool `json:",omitempty"`
 	Total                  int
 }
 
@@ -34,10 +35,18 @@ func (s *Store) PresentEpisodes(ctx context.Context, title uuid.UUID) (map[uuid.
 	return out, nil
 }
 
+// Agenda keeps the original endpoint contract for older callers.
 func (s *Store) Agenda(ctx context.Context, now time.Time, lib, view string, offset int) ([]Airing, error) {
+	return s.Calendar(ctx, now, lib, view, offset)
+}
+
+// Calendar combines tracked episodes and schedule-only notices before counting
+// and paging. A broadcast notice never implies that a file is missing.
+func (s *Store) Calendar(ctx context.Context, now time.Time, lib, view string, offset int) ([]Airing, error) {
 	var rows []Airing
 	where, order := "e.aired>=? AND e.aired<?", "ASC"
-	args := []any{lib, lib, now, now.Add(7 * 24 * time.Hour)}
+	until := now.Add(7 * 24 * time.Hour)
+	args := []any{lib, lib, now, until}
 	switch view {
 	case "recent":
 		args[2], args[3] = now.Add(-7*24*time.Hour), now
@@ -46,11 +55,28 @@ func (s *Store) Agenda(ctx context.Context, now time.Time, lib, view string, off
 		where, order = "e.aired<? AND NOT "+episodePresent, "DESC"
 		args = args[:3]
 	}
-	err := s.db.NewRaw(`SELECT t.id,t.name,t.library,e.name AS episode,e.season,e.number,e.aired,
- `+episodePresent+` AS present,count(*) OVER() AS total
+	query := `SELECT t.id,t.name,t.library,t.sort_name,e.name AS episode,e.season,e.number,e.aired,
+ ` + episodePresent + ` AS present,false AS schedule_only
  FROM episodes e JOIN titles t ON e.title_id=t.id
  WHERE t.tracked AND e.tracked AND NOT e.pending AND (?='' OR t.library=?)
  AND NOT EXISTS(SELECT 1 FROM linked_films l WHERE l.episode_id=e.id AND l.linked)
- AND `+where+` ORDER BY e.aired `+order+`,t.sort_name,t.id,e.season,e.number LIMIT 100 OFFSET ?`, append(args, offset)...).Scan(ctx, &rows)
+ AND ` + where
+	if view == "upcoming" && (lib == "" || lib == "anime") {
+		enabled, err := s.schedulesEnabled(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if enabled {
+			query += ` UNION ALL
+ SELECT DISTINCT t.id,t.name,t.library,t.sort_name,'',0,a.episode,to_timestamp(a."airingAt"),false,true
+ FROM (` + airingTitles + `) t JOIN ` + airingCache + `
+ CROSS JOIN LATERAL jsonb_to_recordset(c.payload) AS a("mediaId" bigint,episode integer,"airingAt" bigint)
+ WHERE c.expires_at>? AND a."mediaId"::text=t.provider_id AND a.episode>0
+ AND to_timestamp(a."airingAt")>=? AND to_timestamp(a."airingAt")<?`
+			args = append(args, now, now, until)
+		}
+	}
+	err := s.db.NewRaw(`SELECT id,name,library,episode,season,number,aired,present,schedule_only,count(*) OVER() AS total
+ FROM (`+query+`) notices ORDER BY aired `+order+`,sort_name,id,season,number LIMIT 100 OFFSET ?`, append(args, offset)...).Scan(ctx, &rows)
 	return rows, err
 }
