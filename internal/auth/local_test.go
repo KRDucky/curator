@@ -13,7 +13,7 @@ func TestLocal(t *testing.T) {
 	was := gateways
 	gateways = func() []netip.Addr { return []netip.Addr{netip.MustParseAddr("192.168.1.254")} }
 	defer func() { gateways = was }()
-	on := Access{NoPassword: true, Hosts: []string{"curator.example.com"}}
+	on := Access{NoPassword: true, Proxies: []string{"172.18.0.5/32"}, Hosts: []string{"curator.example.com"}}
 	for _, c := range []struct {
 		name, client, host string
 		proxied, hint      bool
@@ -30,6 +30,9 @@ func TestLocal(t *testing.T) {
 		{"internet through the proxy", "203.0.113.9", "curator.example.com", true, false, "internet"},
 		{"internet IPv6", "2001:db8::5", "nas", false, false, "internet"},
 		{"provider's shared range", "100.64.3.2", "nas", false, false, "internet"},
+		{"Tailscale", "100.101.102.103", "nas", false, false, "internet"},
+		{"Tailscale IPv6", "fd7a:115c:a1e0::ab12:4843", "[fd7a:115c:a1e0::1:2]:5500", false, false, "Tailscale"},
+		{"Tailscale IPv6 through the proxy", "fd7a:115c:a1e0:ab12::7", "curator.example.com", true, false, "Tailscale"},
 		{"unknown proxy", "192.168.1.20", "nas", false, true, "isn't in the list"},
 		{"same machine", "127.0.0.1", "localhost:5500", false, false, "own machine"},
 		{"Docker gateway", "172.18.0.1", "nas", false, false, "router"},
@@ -39,6 +42,7 @@ func TestLocal(t *testing.T) {
 		{"name not listed", "192.168.1.20", "evil.example.net", false, false, "evil.example.net"},
 		{"name not listed, through the proxy", "192.168.1.20", "evil.example.net", true, false, "evil.example.net"},
 		{"public address", "192.168.1.20", "203.0.113.1:5500", false, false, "203.0.113.1"},
+		{"listed name without the proxy", "192.168.1.20", "curator.example.com", false, false, "didn't come through"},
 		{"no name", "192.168.1.20", "", false, false, "name"},
 	} {
 		v := Visit{Client: netip.MustParseAddr(c.client), Host: c.host, Proxied: c.proxied, Hint: c.hint}
@@ -48,6 +52,13 @@ func TestLocal(t *testing.T) {
 	}
 	if (Access{}).PasswordNeeded(Visit{Client: netip.MustParseAddr("192.168.1.20"), Host: "nas"}) == "" {
 		t.Error("no password without the setting")
+	}
+	lan := Visit{Client: netip.MustParseAddr("192.168.1.20"), Host: "nas"}
+	if why := (Access{NoPassword: true}).PasswordNeeded(lan); !strings.Contains(why, "reverse proxy") {
+		t.Errorf("neither a proxy nor word that there is none: %q", why)
+	}
+	if why := (Access{NoPassword: true, NoProxy: true}).PasswordNeeded(lan); why != "" {
+		t.Errorf("the user said there is no proxy: %q", why)
 	}
 	if on.PasswordNeeded(Visit{Host: "nas"}) == "" {
 		t.Error("no password for no address")
