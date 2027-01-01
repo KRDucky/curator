@@ -11,7 +11,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 - **TrueNAS SCALE 25** (Ian, 2026-12-16) is a second target: the same image as a TrueNAS catalog app, defined in `deploy/truenas/curator/`. See DESIGN.md "Docker first".
 - **HexOS** (Ian, 2026-12-16) is a third target: an install script in `deploy/hexos/` that installs Curator's TrueNAS catalog app with HexOS's folders. See DESIGN.md "Docker first".
 - Go, single binary, UI embedded.
-- PostgreSQL only (15 or newer), via `DATABASE_URL`; no SQLite (Ian, 2026-12-15). Versioned goose migrations tested in CI.
+- PostgreSQL only (18 or newer; Ian, 2027-01-01), via `DATABASE_URL`; no SQLite (Ian, 2026-12-15). Versioned goose migrations tested in CI.
 - `uptrace/bun` as the query layer (`pgdialect`). Env settings use the `CURATOR_` prefix.
 - `dlclark/regexp2` for all release/custom-format regex (.NET semantics, case-insensitive by default).
 - ffprobe/ffmpeg run as external processes (bundled BtbN FFmpeg-Builds GPL build, path override). Container images are Debian-based, no Alpine (Ian, 2026-12-16).
@@ -74,7 +74,7 @@ Later: remaining clients, debrid, XDCC, import lists, collections, categories, u
 
 ### Key Decisions
 - Decision: security baseline section in DESIGN.md — LAN app, sign-in by default, only WAN feature reverse-proxy support — Reason: owner wants safe, not paranoid
-- Decision: CI GitHub Actions, actions pinned by commit SHA, read-only token, staticcheck 2026.2.2 + govulncheck v1.11.0 by version, tests on PG 15 and 18 services, design tool tests, image build without push — Reason: task 7 + supply-chain hygiene
+- Decision: CI GitHub Actions, actions pinned by commit SHA, read-only token, staticcheck 2026.2.2 + govulncheck v1.11.0 by version, tests on a PG 18 service, design tool tests, image build without push — Reason: task 7 + supply-chain hygiene
 - Decision: go.mod toolchain go1.27.5 — Reason: govulncheck found GO-2026-7052 (http2) and GO-2026-7038 (encoding/json) in 1.27.4
 - Decision: all Docker stages Debian (golang:1.27.5-trixie, debian:trixie-20261123-slim), pinned by digest — Reason: owner banned Alpine 2026-12-16; BtbN binaries need glibc anyway
 - Decision: ffmpeg AND ffprobe from BtbN FFmpeg-Builds GPL n9.1, dated autobuild-2026-12-15-12-47, sha256 per arch, ffplay dropped; FFMPEG_MIRROR build arg for local copy — Reason: owner wants all codec support and ffmpeg available even if unused
