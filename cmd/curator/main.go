@@ -380,6 +380,7 @@ func metadataServices(ctx context.Context, d *db.DB, keys *secrets.Store, log *s
 			f, err := rename.ReadSettings(ctx, d, l)
 			return f.Folder, err
 		},
+		Airings: al.Airings,
 	})
 	if err != nil {
 		return nil, nil, nil, nil, err
