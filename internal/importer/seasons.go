@@ -139,7 +139,7 @@ func (s *Service) mergeSeasons(ctx context.Context, title uuid.UUID, seasons []i
 	return s.exclusive(ctx, search.Download{TitleID: &title}, true, func(ctx context.Context) error {
 		return s.library.HoldFiles(ctx, title, func(ctx context.Context) error {
 			t, err := s.library.Title(ctx, title)
-			if errors.Is(err, library.ErrNoTitle) {
+			if errors.Is(err, library.ErrNoTitle) || err == nil && t.Staged {
 				return nil
 			}
 			if err != nil {
@@ -810,6 +810,9 @@ func (s *Service) UndoMerge(ctx context.Context, id uuid.UUID) error {
 		}
 		t, err := s.library.Title(ctx, m.TitleID)
 		if err != nil {
+			return err
+		}
+		if err := t.Live(); err != nil {
 			return err
 		}
 		if !m.in(t) {

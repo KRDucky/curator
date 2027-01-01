@@ -375,6 +375,9 @@ func (s *Store) rememberNFOExport(ctx context.Context, t Title, e NFOExportEntry
 // media ownership or metadata link changes if an export fails.
 func (s *Service) ExportNFO(ctx context.Context, req NFOExportRequest) (out NFOExportResult, err error) {
 	err = s.store.HoldFiles(ctx, req.Title, func(ctx context.Context) error {
+		if err := Live(ctx, s.store.db, req.Title); err != nil {
+			return err
+		}
 		out, err = s.exportNFO(ctx, req)
 		return err
 	})

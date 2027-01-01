@@ -43,6 +43,106 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await p.reload();
     await title.waitFor();
     const button = (name) => p.getByRole('button', { name, exact: true });
+    const sort = p.getByLabel('Sort titles');
+    const firstTitle = p.locator('#list .row b').first();
+    await sort.selectOption('name-desc');
+    await p.waitForFunction(() => document.querySelector('#list .row b')?.textContent.startsWith('Northern Lights'));
+    await sort.selectOption('release');
+    await title.waitFor();
+    await p.waitForFunction(() => document.querySelector('#list .row b')?.textContent.startsWith('The Glass Harbor'));
+    assert.match(await firstTitle.innerText(), /2024/);
+    const release = await p.evaluate(() => {
+      const saved = display;
+      display = {Date:'day',Zone:'America/Los_Angeles'};
+      try {
+        return row({Name:'Example', Library:'movies', SortDate:'2024-06-03'}).querySelector('small').textContent;
+      } finally { display = saved; }
+    });
+    assert.equal(release, '03/06/2024');
+    await sort.selectOption('episode');
+    await p.getByText('No known air date').first().waitFor();
+    const dates = await p.evaluate(() => {
+      const saved = display;
+      display = {Date:'iso',Zone:'America/Los_Angeles'};
+      try {
+        return ['2024-06-03T00:00:00Z','2024-06-03T03:00:00Z'].map(SortDate =>
+          row({Name:'Example', Library:'tv', SortDate}).querySelector('small').textContent);
+      } finally { display = saved; }
+    });
+    assert.deepEqual(dates, ['Last aired 2024-06-03','Last aired 2024-06-02']);
+    await sort.selectOption('name');
+    await p.getByText('Moonlit Echo').first().click();
+    await button('Episodes').click();
+    await p.getByText('AniList reports 2 episodes.').waitFor();
+    await button('Find episode listing').click();
+    await p.getByText(/TVDB lists 2 episodes/).waitFor();
+    assert.equal(await p.getByText('Season 1', {exact:true}).count(), 0);
+    p.once('dialog', d => d.accept());
+    await button('Apply source change').click();
+    await p.getByText('Metadata source · TVDB').waitFor();
+    await button('Episodes').click();
+    await p.getByText('Season 1', {exact:true}).first().click();
+    await p.getByText(/The lost signal/).waitFor();
+    await p.getByText(/The reply/).waitFor();
+    await p.locator('#close').click();
+    console.log('Anime episode listing recovery with linked provider and confirmation OK');
+    await button('Library settings').click();
+    await button('Metadata providers').click();
+    const firstProvider = p.getByLabel('First choice');
+    await firstProvider.waitFor();
+    const provider = (await firstProvider.inputValue()) === 'tvdb' ? 'tmdb' : 'tvdb';
+    await firstProvider.selectOption(provider);
+    await button('Save provider order').click();
+    await p.getByText('Provider order saved.').waitFor();
+    assert.equal(await firstProvider.inputValue(), provider);
+    await p.locator('#close').click();
+    console.log('Library sorting and provider priority saved OK');
+    await button('Library settings').click();
+    await p.locator('#content').getByRole('button', {name:'Quality profiles'}).click();
+    await button('Profile wizard').click();
+    await p.getByLabel('Profile name').fill('Japanese WEB');
+    assert.equal(await p.getByLabel('Start from').inputValue(), 'local');
+    await p.getByLabel('Start from').selectOption('trash');
+    await p.getByText(/No templates from this guide/).waitFor();
+    await button('Continue').click();
+    await button('Preview profile').click();
+    await p.getByText(/No suitable accepted/).waitFor();
+    await button('Back').click();
+    await button('Back').click();
+    await p.getByLabel('Start from').selectOption('local');
+    await button('Continue').click();
+    const source = p.getByLabel('Allowed sources');
+    await source.selectOption('remux');
+    await p.getByRole('combobox', {name:'Resolution', exact:true}).selectOption('720p');
+    assert.equal(await source.inputValue(),'');
+    assert(await source.locator('option[value=remux]').isDisabled());
+    await button('Preview profile').click();
+    await p.getByText('Choose an allowed source for this resolution.').waitFor();
+    await p.getByRole('combobox', {name:'Resolution', exact:true}).selectOption('1080p');
+    await source.selectOption('web');
+    await p.getByLabel('Spoken language').selectOption('japanese');
+    assert.match(await p.getByLabel('Spoken language').locator('option:checked').innerText(), /ja.*jpn/);
+    await button('Preview profile').click();
+    await p.getByText(/Best first · webdl-1080p/).waitFor();
+    await p.route('**/profiles?*', route => route.fulfill({status:409, json:{
+      error:'Preview again.', conflicts:[{text:'Guide changed during save.'}]
+    }}), {times:1});
+    await button('Create profile').click();
+    await p.getByText('Guide changed during save.').waitFor();
+    assert.equal(await button('Create profile').count(),0);
+    await button('Back').click();
+    await button('Preview profile').click();
+    await button('Create profile').click();
+    await p.getByText('Profile saved.').waitFor();
+    await button('Save profile').waitFor();
+    assert.equal(await p.getByLabel('Spoken language').inputValue(),'japanese');
+    await p.getByLabel('Spoken language').selectOption('english');
+    const saved = p.waitForResponse(r=>r.url().includes('/profiles?') && r.request().method()==='GET');
+    await button('Save profile').click();
+    await saved;
+    await p.waitForFunction(()=>document.querySelector('#content select option[value=english]:checked'));
+    await p.locator('#close').click();
+    console.log('Profile wizard, missing guide, ISO language and saved edits OK');
     for (const [width, height] of [
       [1440, 960],
       [800, 1024],
@@ -72,6 +172,19 @@ if (out) fs.mkdirSync(out, { recursive: true });
         await p.locator('#settingsHome').click();
         await p.getByLabel('Find a setting').waitFor();
       }
+      await screen('library-controls');
+      await button('Library settings').click();
+      await p.locator('#content').getByRole('button', {name:'Quality profiles'}).click();
+      await button('Profile wizard').click();
+      await p.getByLabel('Profile name').fill('Review only');
+      await p.getByLabel('Start from').selectOption('local');
+      await button('Continue').focus();
+      await p.keyboard.press('Enter');
+      await p.getByLabel('Spoken language').waitFor();
+      await screen('profile-wizard');
+      await button('Cancel wizard').click();
+      await button('Profile wizard').waitFor();
+      await p.locator('#close').click();
       await settings();
       await screen('settings');
       await p.getByLabel('Find a setting').fill('general');
@@ -95,6 +208,17 @@ if (out) fs.mkdirSync(out, { recursive: true });
       await p.keyboard.press('Escape');
       await title.click();
       await p.getByText('Verified movie overview.').waitFor();
+      await p.getByText('Metadata source · TMDB').click();
+      await p.getByText(/No other verified source/).waitFor();
+      await button('Check linked providers').waitFor();
+      if (width === 1440) {
+        // Only the external provider lookup is simulated. Reload the real presentation.
+        await p.route('**/titles/*/source', r => r.fulfill({json:{notes:['Test lookup complete']}}), {times:1});
+        await button('Check linked providers').click();
+        await p.getByText('Test lookup complete').waitFor();
+        assert(await button('Check linked providers').isVisible());
+      }
+      await p.getByText('Metadata source · TMDB').click();
       await p.getByText('Metadata & artwork').click();
       await p.getByText(/Maria Shore/).waitFor();
       await p.waitForFunction(() => document.querySelector('.art-poster')?.naturalWidth === 200);

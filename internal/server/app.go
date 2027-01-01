@@ -54,6 +54,15 @@ func problem(w http.ResponseWriter, status int, message string) {
 	writeJSON(w, status, map[string]string{"error": message})
 }
 
+// staged answers a request that has to wait until a staged library is applied.
+func staged(w http.ResponseWriter, err error) bool {
+	if !library.IsStaged(err) {
+		return false
+	}
+	writeJSON(w, 409, map[string]any{"error": err.Error() + ".", "staged": true})
+	return true
+}
+
 func input(w http.ResponseWriter, r *http.Request, v any) bool {
 	return limitedInput(w, r, v, 8192)
 }
@@ -188,6 +197,8 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 	route("POST /api/v1/preferences", false, a.preferences)
 	route("GET /api/v1/naming", false, a.naming)
 	route("POST /api/v1/naming", false, a.naming)
+	route("GET /api/v1/staging", false, a.staging)
+	route("POST /api/v1/staging", false, a.staging)
 	route("GET /api/v1/indexers", false, a.indexers)
 	route("POST /api/v1/indexers", false, a.indexers)
 	route("POST /api/v1/migration", false, a.migration)
@@ -240,7 +251,11 @@ func (a *Application) list(w http.ResponseWriter, r *http.Request) error {
 		problem(w, 400, "Invalid search.")
 		return nil
 	}
-	rows, err := library.NewStore(a.db).Browse(r.Context(), q.Get("library"), q.Get("search"), q.Get("tracked"), q.Get("files"), offset)
+	rows, err := library.NewStore(a.db).BrowseSorted(r.Context(), q.Get("library"), q.Get("search"), q.Get("tracked"), q.Get("files"), offset, q.Get("sort"))
+	if err == library.ErrTitleSort {
+		problem(w, 400, "Choose a supported title order.")
+		return nil
+	}
 	if err != nil {
 		return err
 	}
@@ -372,6 +387,9 @@ func (a *Application) edit(w http.ResponseWriter, r *http.Request) error {
 			return nil
 		}
 		err = a.Importer.UndoMerge(ctx, in.Merge)
+		if staged(w, err) {
+			return nil
+		}
 		var refused *decision.Refused
 		if errors.As(err, &refused) {
 			problem(w, 422, refused.Error())

@@ -41,3 +41,21 @@ Import and replacement notifications are queued after the import is recorded. A 
 Kodi scans the mapped directories after a rename. A stale entry can remain until the next Kodi library clean. Curator never starts a whole-library clean.
 
 Rename webhooks contain the original container folder in `previousPath` and the new folder under the movie or series. Media servers receive separate targeted refresh jobs for both locations. Jellyfin and Emby receive Modified updates at both paths so a delayed rename cannot delete a replacement. A server may retain stale entries until its next scan.
+
+## Library controls
+
+Use GET /api/v1/titles with the existing filters and an optional sort parameter. Supported values are name, name-desc, release, release-asc, episode and episode-asc. The default is name. Dates are newest first unless the user chooses oldest. Reset the offset when changing sort. The server sorts the entire filtered result before pagination. SortDate is optional. Release uses the selected provider's cached first air or release date, falling back to the title year. Episode uses the last recorded air time up to now. Missing dates come last. Movies have no episode sort in their own libraries.
+
+Keep Library settings reachable from each shelf. Provider order applies to new titles. Changing a specific title requires a verified linked provider, a preview and explicit confirmation. Keep the episode mapping, folder change and recovery warnings visible. Never apply a library preference retroactively.
+
+## Quality profile wizard
+
+GET /api/v1/profiles?library=tv (or anime, movies, anime_movies) supplies profiles, available quality keys, questions, default guide and languages. Display language names and ISO 639 codes. Submit the stable Key as the spoken language. Preserve saved choices and keep original and any distinct.
+
+The local wizard uses the existing create action and needs no accepted guide. A local profile allows just the selected resolution and listed sources at creation. The editor lets users change quality order, cutoffs and custom format scores afterward. Saving a profile and assigning a library default are separate actions.
+
+Guide mode posts preview-wizard to the same endpoint with a wizard object containing guide, name and answers keyed by question ID with arrays of choice IDs. Include the existing profile id to rerun it. Only show questions for the active library and supported choices for the selected guide. Show conflicts without a save action. Otherwise display effective settings, scores, reasons and any changes. Submit save-wizard with the same input and the returned preview token inside wizard. A 409 requires another preview. The server recomputes the recommendation and saves through guide sync. Do not submit generated scores as manual overrides.
+
+### Missing episode listings
+
+On a series with no confirmed episode rows, Episodes shows the selected provider’s summary count when available. Pending file placeholders remain visible. Find episode listing posts action `recover-episodes` to the title source endpoint. A successful retry on the current provider saves the listing. A linked alternative returns a preview only. Preserve the folder and file impact review, confirmation and revision check before changing source. If no unique usable link exists, show the returned notes. Never generate episodes from a count or match by title text.

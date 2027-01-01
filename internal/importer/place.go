@@ -100,7 +100,16 @@ func (s *Service) bring(ctx context.Context, id uuid.UUID) error {
 				return err
 			}
 		}
-		err := s.advance(ctx, &d)
+		err := s.live(ctx, d)
+		if library.IsStaged(err) {
+			if d.InLibrary {
+				return nil // it's queued again soon
+			}
+			err = blocked(err.Error())
+		}
+		if err == nil {
+			err = s.advance(ctx, &d)
+		}
 		var b blocked
 		if errors.As(err, &b) {
 			d.State, d.Reason, d.Note = search.Blocked, string(b), ""
@@ -109,6 +118,19 @@ func (s *Service) bring(ctx context.Context, id uuid.UUID) error {
 		}
 		return err
 	})
+}
+
+// live returns a *library.Staged while the files of a download's title have to
+// stay as they are.
+func (s *Service) live(ctx context.Context, d search.Download) error {
+	if d.TitleID == nil {
+		return nil
+	}
+	err := library.Live(ctx, s.db.Bun, *d.TitleID)
+	if errors.Is(err, library.ErrNoTitle) {
+		return nil // what is done with it then is for the caller
+	}
+	return err
 }
 
 // exclusive does something with a download while nobody else imports or
@@ -682,6 +704,9 @@ func (s *Service) Retry(ctx context.Context, id uuid.UUID) error {
 		if d.State != search.Blocked || d.Path == "" || d.ClientState == downloadclient.Blocked {
 			return search.ErrNotFound
 		}
+		if err := s.live(ctx, d); err != nil {
+			return err
+		}
 		rows, err := s.files(ctx, id)
 		if err != nil {
 			return err
@@ -706,6 +731,9 @@ func (s *Service) ImportNow(ctx context.Context, id uuid.UUID) error {
 	}
 	if d.State != search.Seeding || d.Path == "" {
 		return search.ErrNotFound
+	}
+	if err := s.live(ctx, d); err != nil {
+		return err
 	}
 	d.State, d.ImportNow, d.Note = search.Importing, true, ""
 	return s.start(ctx, d, search.Seeding)
@@ -742,6 +770,11 @@ func (s *Service) Remove(ctx context.Context, id uuid.UUID, o RemoveOptions) err
 		}
 		if !slices.Contains([]search.DownloadState{search.Downloading, search.Unclear, search.Seeding, search.Blocked}, d.State) {
 			return search.ErrNotFound
+		}
+		if o.Files {
+			if err := s.live(ctx, d); err != nil {
+				return err
+			}
 		}
 		if err := s.drop(ctx, d, o.Files); err != nil {
 			return err

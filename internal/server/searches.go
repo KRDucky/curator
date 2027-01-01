@@ -52,6 +52,9 @@ func (a *Application) searches(w http.ResponseWriter, r *http.Request) error {
 	fail := func(err error) error {
 		var refused *decision.Refused
 		var clientErr *downloadclient.Error
+		if staged(w, err) {
+			return nil
+		}
 		switch {
 		case errors.As(err, &clientErr):
 			problem(w, 422, clientErr.Reason)

@@ -139,11 +139,15 @@ func (s Store) Renamed(ctx context.Context, old, updated library.Title) error {
 
 // RenamedTx queues jobs in the transaction recording a completed rename or undo.
 // A file-only rename needs one refresh of the unchanged title folder.
+// Nobody hears of it while the title is staged before and after.
 func (s Store) RenamedTx(ctx context.Context, tx bun.Tx, old, updated library.Title) error {
+	if old.Staged && updated.Staged {
+		return nil
+	}
 	if old.Path == updated.Path {
 		return s.queueChange(ctx, tx, updated, "Renamed", uuid.Nil, old.Path)
 	}
-	if err := s.changed(ctx, tx, old, "Removed", uuid.Nil); err != nil {
+	if err := s.queueChange(ctx, tx, old, "Removed", uuid.Nil, ""); err != nil {
 		return err
 	}
 	return s.queueChange(ctx, tx, updated, "Renamed", uuid.Nil, old.Path)
@@ -155,6 +159,9 @@ func (s Store) Changed(ctx context.Context, t library.Title, change string) erro
 	return s.DB.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error { return s.changed(ctx, tx, t, change, uuid.Nil) })
 }
 func (s Store) changed(ctx context.Context, tx bun.Tx, t library.Title, change string, download uuid.UUID) error {
+	if t.Staged {
+		return nil
+	}
 	return s.queueChange(ctx, tx, t, change, download, "")
 }
 func (s Store) queueChange(ctx context.Context, tx bun.Tx, t library.Title, change string, download uuid.UUID, oldPath string) error {

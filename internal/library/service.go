@@ -156,6 +156,7 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 	t, err := s.store.AddTitle(ctx, NewTitle{
 		Library: r.Library, Item: item, Source: r.ID, Ordering: r.Ordering,
 		Name: m.Name, Year: m.Year, Path: folder, Track: r.Track, TrackNew: r.TrackNew, review: r.review,
+		Existing: r.Folder != "",
 	})
 	if err != nil {
 		return out, err
@@ -165,6 +166,11 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 		mode := r.Track
 		if mode == "" {
 			mode = TrackAll
+		}
+		if !listsEpisodes(t.SourceProvider) {
+			s.log.Warn("episode listing unavailable for new title", "title", t.Name, "provider", t.SourceProvider)
+			out.Notes = append(out.Notes, t.SourceProvider.Name()+" does not provide an episode list. Open Episodes to check linked TVDB or TMDB listings.")
+			return out, nil
 		}
 		res, notes, err := s.syncEpisodes(ctx, t, mode)
 		out.Episodes, out.Notes = res, append(out.Notes, notes...)

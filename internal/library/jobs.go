@@ -171,12 +171,18 @@ func (s *Service) QueueNFOExport(ctx context.Context, req NFOExportRequest) (uui
 	if req.Title == uuid.Nil {
 		return uuid.Nil, refuse("choose a title for NFO export")
 	}
+	if err := Live(ctx, s.store.db, req.Title); err != nil {
+		return uuid.Nil, err
+	}
 	return jobs.Enqueue(ctx, s.store.db, JobNFOExport, req)
 }
 
 // queueAutomaticNFO is deliberately separate from the media transaction.
 // Failure to queue a sidecar never rolls back a successful media operation.
 func (s *Service) queueAutomaticNFO(ctx context.Context, t Title, notes *[]string) {
+	if t.Staged {
+		return
+	}
 	cfg, err := s.store.NFOSettings(ctx, t.Library)
 	if err == nil && !cfg.AutoWrite {
 		return
@@ -201,6 +207,9 @@ func (s *Service) QueueNFOExportLibrary(ctx context.Context, lib metadata.Librar
 	}
 	var ids []uuid.UUID
 	for _, title := range titles {
+		if title.Staged {
+			continue
+		}
 		id, err := s.QueueNFOExport(ctx, NFOExportRequest{Title: title.ID, Regenerate: regenerate})
 		if err != nil {
 			return ids, err

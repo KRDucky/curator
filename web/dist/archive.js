@@ -25,7 +25,10 @@ async function api(path, body) {
   const data = await response.json();
   if (!response.ok) {
     if (response.status === 401 && !$('library').hidden) location.reload();
-    throw new Error(data.error || 'Request failed.');
+    const error = new Error(data.error || 'Request failed.');
+    error.status = response.status;
+    if (Array.isArray(data.conflicts)) error.conflicts = data.conflicts;
+    throw error;
   }
   return data;
 }
@@ -120,7 +123,15 @@ for (const tab of $('tabs').children) {
 function row(t) {
   const button = element('button', null, 'row');
   const name = element('b', t.Name);
-  if (t.Year) name.append(element('small', t.Year));
+  const sort = $('titleSort').value;
+  if (sort.startsWith('episode')) {
+    if (t.SortDate) {
+      const {day, clock} = airingDate(t.SortDate);
+      name.append(element('small', 'Last aired ' + displayDate(day, false, clock ? display.Zone : '')));
+    } else if (['tv','anime'].includes(t.Library)) name.append(element('small','No known air date'));
+  } else if (sort.startsWith('release') && t.SortDate?.length === 10) {
+    name.append(element('small', displayDate(t.SortDate, false, 'UTC')));
+  } else if (t.Year) name.append(element('small', t.Year));
   button.append(name, element('span', libraries[t.Library]),
     element('span', t.Files + (t.Files === 1 ? ' file' : ' files') + (t.Missing ? ' · ' + t.Missing + ' missing' : ''), t.Missing ? 'bad' : ''),
     element('span', t.Tracked ? 'Tracked' : 'Not tracked', t.Tracked ? 'good' : ''),
@@ -176,7 +187,11 @@ async function load() {
     tab.setAttribute('aria-current', tab.dataset.library === library ? 'page' : 'false');
   }
   const search = $('search').value.trim(), tracked = $('tracked').value;
-  const query = new URLSearchParams({library, search, tracked, files: $("fileFilter").value, offset});
+  const movies = ['movies','anime_movies'].includes(library);
+  const sort = $('titleSort');
+  for (const option of sort.options) if (option.value.startsWith('episode')) option.hidden = option.disabled = movies;
+  if (movies && sort.value.startsWith('episode')) sort.value = 'name';
+  const query = new URLSearchParams({library, search, tracked, sort:sort.value, files: $("fileFilter").value, offset});
   $('count').textContent = 'Loading…';
   error();
   try {
@@ -223,7 +238,7 @@ async function load() {
 
 $('prev').onclick = () => { offset -= 60; load(); };
 $('next').onclick = () => { offset += 60; load(); };
-$('tracked').onchange = () => { offset = 0; load(); };
+$('titleSort').onchange = $('tracked').onchange = () => { offset = 0; load(); };
 $('search').oninput = () => {
   clearTimeout(timer);
   offset = 0;
