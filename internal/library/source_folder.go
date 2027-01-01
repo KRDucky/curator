@@ -81,8 +81,11 @@ func folderForSource(base string, kind metadata.Kind, from, to metadata.ID) stri
 			continue
 		}
 		start, end := t.start, t.end
-		if start > 0 && end < len(out) && strings.Contains("[] {} ()", out[start-1:start]+out[end:end+1]) {
-			start, end = start-1, end+1
+		if start > 0 && end < len(out) {
+			switch out[start-1:start] + out[end:end+1] {
+			case "[]", "{}", "()":
+				start, end = start-1, end+1
+			}
 		}
 		out = strings.TrimSpace(strings.TrimRight(out[:start], " ") + out[end:])
 	}

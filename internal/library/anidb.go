@@ -75,12 +75,10 @@ func (s *Service) Opened(ctx context.Context, t Title, refresh bool) error {
 // AniDBLinks lists the AniDB entries the library's episodes come from: one for
 // each series from AniList or AniDB itself.
 func (s *Service) AniDBLinks(ctx context.Context) ([]anidbapi.Link, error) {
-	if s.anime == nil {
-		return nil, nil
-	}
-	ix, _ := s.anime.Index()
-	if ix == nil {
-		return nil, nil
+	// Only titles from AniList need the lists.
+	var ix *animelists.Index
+	if s.anime != nil {
+		ix, _ = s.anime.Index()
 	}
 	var rows []struct {
 		SourceProvider metadata.Provider
@@ -108,6 +106,9 @@ func (s *Service) AniDBLinks(ctx context.Context) ([]anidbapi.Link, error) {
 		id := metadata.ID{Provider: metadata.AniDB, Value: r.ProviderID}
 		if r.SourceProvider == metadata.AniDB {
 			out = append(out, anidbapi.Link{ID: id, Airing: r.Airing})
+			continue
+		}
+		if ix == nil {
 			continue
 		}
 		found := ix.Lookup(metadata.Series, metadata.ID{Provider: metadata.AniList, Value: r.SourceID})

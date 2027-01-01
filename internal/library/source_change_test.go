@@ -417,6 +417,9 @@ func TestSourceChangeFolderNames(t *testing.T) {
 		{"Show [anilistid-3]", "Show [tvdbid-1]", anilist("3"), tvdb("1")},
 		{"Show [tvdbid-1] [anidb-7]", "Show [anidb-7]", tvdb("1"), anidb("7")},
 		{"Show [tvdbid-1] [anidb-7]", "Show [anilist-3] [anidb-7]", tvdb("1"), anilist("3")},
+		// Only the brackets around the tag go with it.
+		{"Show [x]tvdbid-1 (2020) [tmdbid-2]", "Show [x] (2020) [tmdbid-2]", tvdb("1"), tmdb("2")},
+		{"Show tvdbid-1(2020) [tmdbid-2]", "Show(2020) [tmdbid-2]", tvdb("1"), tmdb("2")},
 	} {
 		if got := folderForSource(c.in, metadata.Series, c.from, c.to); got != c.out {
 			t.Errorf("%s from %s to %s: %s; want %s", c.in, c.from, c.to, got, c.out)

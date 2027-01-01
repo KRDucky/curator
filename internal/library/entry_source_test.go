@@ -197,3 +197,40 @@ func TestSourceChangeToAniDB(t *testing.T) {
 		t.Errorf("%d jobs for the answer", n)
 	}
 }
+
+// AniDB's details can be missing for a day or more. Neither that nor missing
+// anime lists holds up what doesn't need them.
+func TestAniDBTitleWithoutItsDetailsOrTheLists(t *testing.T) {
+	f := newEvidenceFixture(t)
+	a := &fakeAniDB{anime: map[string]metadata.Title{"400": {Kind: metadata.Series, Source: metadata.AniDB, SourceID: "400", Name: "Split Show", Year: 2018,
+		Seasons: seasons(run("db", 1, 2, date(2018, 4, 1))...)}}}
+	f.svc.anidb = a
+	ti := *f.mustAdopt(t, f.anime, "Split Show TV (2018) [tvdbid-6000]", tvdb("6000"), "x - S01E01.mkv").Title
+	f.link(t, anilist("1400"))
+	f.changeTo(t, ti, anidb("400"))
+
+	lists := f.svc.anime
+	f.svc.anime = nil
+	if links, err := f.svc.AniDBLinks(f.ctx); err != nil || len(links) != 1 || links[0].ID != anidb("400") {
+		t.Errorf("links without the lists: %v, %v", links, err)
+	}
+	f.svc.anime = lists
+
+	f.takeEpisodes(t, f.title(t, ti.ID), tvdb("6000"))
+	delete(a.anime, "400")
+	all := f.meta.episodes[tvdb("6000")]
+	all = append(all[:len(all):len(all)], seasons(run("s3", 3, 1, now.AddDate(0, 0, -7))...)...)
+	f.meta.episodes[tvdb("6000")] = all
+	got := f.refresh(t, ti.ID)
+	if c := f.codes(t, got); !strings.Contains(c, "S03E01") || got.SourceIssue != "" {
+		t.Errorf("%s, %q", c, got.SourceWarning)
+	}
+	f.meta.episodes[tvdb("6000")] = nil
+	if got := f.refresh(t, ti.ID); got.SourceIssue != IssueEpisodes {
+		t.Errorf("the lost list wasn't noticed: %q", got.SourceWarning)
+	}
+	f.meta.episodes[tvdb("6000")] = all
+	if got := f.refresh(t, ti.ID); got.SourceIssue != "" || got.SourceWarning != "" {
+		t.Errorf("the old warning stayed: %q", got.SourceWarning)
+	}
+}

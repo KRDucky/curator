@@ -242,7 +242,7 @@ func (s *Service) Refresh(ctx context.Context, id uuid.UUID) (SyncResult, []stri
 	if err != nil {
 		return SyncResult{}, nil, err
 	}
-	if err := s.store.UpdateTitleInfo(ctx, t.ID, m); err != nil {
+	if err := s.store.UpdateTitleInfo(ctx, t, m); err != nil {
 		return SyncResult{}, nil, err
 	}
 	if t.Kind != metadata.Series {

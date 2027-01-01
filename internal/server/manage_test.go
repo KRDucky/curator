@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -62,5 +63,14 @@ func TestManageLibrary(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), `"Year":0`) {
 		t.Fatal(rec.Body)
+	}
+	// The list's filters are also those of its letters.
+	for _, files := range []string{"", "empty", "present", "missing", "source"} {
+		for path, h := range map[string]func(http.ResponseWriter, *http.Request) error{"titles": app.list, "letters": app.letters} {
+			rec := httptest.NewRecorder()
+			if err := h(rec, httptest.NewRequest("GET", "/api/v1/"+path+"?files="+files, nil)); err != nil || rec.Code != 200 {
+				t.Errorf("%s with files=%s: %d, %v", path, files, rec.Code, err)
+			}
+		}
 	}
 }

@@ -50,14 +50,17 @@ func (s *Service) refreshTitle(ctx context.Context, id uuid.UUID) error {
 	}
 	if issue != t.SourceIssue || warning != t.SourceWarning {
 		// Only if the source is still the one that was asked.
-		_, err = s.store.db.NewRaw(`UPDATE titles SET source_issue = ?, source_warning = ?, updated_at = now()
+		res, err := s.store.db.NewRaw(`UPDATE titles SET source_issue = ?, source_warning = ?, updated_at = now()
 			WHERE id = ? AND (source_provider, source_id, episode_provider, episode_id) = (?, ?, ?, ?)`,
 			string(issue), warning, t.ID, string(t.SourceProvider), t.SourceID, string(t.EpisodeProvider), t.EpisodeID).Exec(ctx)
-		if err == nil && warning != "" {
+		if err != nil {
+			return err
+		}
+		if n, err := res.RowsAffected(); err == nil && n > 0 && warning != "" {
 			s.log.Warn("a title's metadata source needs attention", "title", t.Name, "reason", warning)
 		}
 	}
-	return err
+	return nil
 }
 
 func (s *Service) refreshed(ctx context.Context, t Title) (SourceIssue, string, error) {
@@ -71,7 +74,7 @@ func (s *Service) refreshed(ctx context.Context, t Title) (SourceIssue, string, 
 		return "", "", ctx.Err()
 	}
 	if getErr == nil {
-		if err := s.store.UpdateTitleInfo(ctx, t.ID, m); err != nil {
+		if err := s.store.UpdateTitleInfo(ctx, t, m); err != nil {
 			return "", "", err
 		}
 	}
@@ -82,10 +85,14 @@ func (s *Service) refreshed(ctx context.Context, t Title) (SourceIssue, string, 
 		return issue, warning, err
 	}
 	if getErr != nil {
-		if _, ok := IsRefused(getErr); ok { // AniDB is off, or its answer isn't here yet
+		if _, ok := IsRefused(getErr); !ok {
+			return "", "", getErr
+		}
+		// AniDB is off, or its answer isn't here yet. Another provider's
+		// episodes don't wait for that.
+		if !listsEpisodes(t.EpisodeSource().Provider) {
 			return t.SourceIssue, t.SourceWarning, nil
 		}
-		return "", "", getErr
 	}
 	if t.Kind != metadata.Series || entrySource(t.EpisodeSource().Provider) {
 		return "", "", nil // the jobs for AniList and AniDB bring the episodes
@@ -142,14 +149,14 @@ func (s *Service) takeList(ctx context.Context, t Title, seasons []metadata.Seas
 	if err != nil {
 		return err
 	}
-	if _, err := s.findFilms(ctx, t, seasons); err != nil {
-		return err
-	}
+	_, err = s.findFilms(ctx, t, seasons)
+	// The list is in place whatever became of the films, and a retry would find
+	// nothing new in it.
 	if res.Added+res.Updated+res.Filled+res.Removed > 0 {
 		var notes []string
 		s.queueAutomaticNFO(ctx, t, &notes)
 	}
-	return nil
+	return err
 }
 
 // AcceptEpisodeList uses a list that was held back because it lost episodes.

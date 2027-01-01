@@ -305,15 +305,16 @@ func (s *Store) AddPendingEpisode(ctx context.Context, title uuid.UUID, season, 
 }
 
 // UpdateTitleInfo copies the metadata's name and year to the title, for
-// sorting and lists.
-func (s *Store) UpdateTitleInfo(ctx context.Context, id uuid.UUID, m metadata.Title) error {
+// sorting and lists, unless the title has another source by now.
+func (s *Store) UpdateTitleInfo(ctx context.Context, t Title, m metadata.Title) error {
 	if m.Name == "" {
 		return nil
 	}
 	_, err := s.db.NewUpdate().Model((*Title)(nil)).
 		Set("name = ?, sort_name = ?, year = ?, updated_at = now()", m.Name, SortName(m.Name), nullYear(m.Year)).
-		Where("id = ? AND (name, sort_name) IS DISTINCT FROM (?, ?) OR id = ? AND year IS DISTINCT FROM ?::integer",
-			id, m.Name, SortName(m.Name), id, nullYear(m.Year)).Exec(ctx)
+		Where("id = ? AND (source_provider, source_id) = (?, ?)", t.ID, string(t.SourceProvider), t.SourceID).
+		Where("(name, sort_name) IS DISTINCT FROM (?, ?) OR year IS DISTINCT FROM ?::integer",
+			m.Name, SortName(m.Name), nullYear(m.Year)).Exec(ctx)
 	return err
 }
 

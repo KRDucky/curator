@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/KRDucky/curator/internal/library/nfo"
 	"github.com/KRDucky/curator/internal/metadata"
 )
 
@@ -256,5 +257,49 @@ func TestSourceChangeToALaterEntryTracksItsFirstSeason(t *testing.T) {
 	}
 	if got := entryTrack(TrackFuture, anilist("1400")); got != TrackFuture {
 		t.Error(got)
+	}
+}
+
+// A refresh that was still asking the old source doesn't bring its name back.
+func TestRefreshLeavesANewSourcesName(t *testing.T) {
+	for what, refresh := range map[string]func(*evidenceFixture, uuid.UUID) error{
+		"daily":   func(f *evidenceFixture, id uuid.UUID) error { return f.svc.refreshTitle(f.ctx, id) },
+		"by hand": func(f *evidenceFixture, id uuid.UUID) error { _, _, err := f.svc.Refresh(f.ctx, id); return err },
+	} {
+		t.Run(what, func(t *testing.T) {
+			f := newEvidenceFixture(t)
+			ti := f.tvShow(t, "x - S01E01.mkv")
+			f.counts("1400", 4)
+			f.link(t, anilist("1400"))
+			f.meta.onGet = func(id metadata.ID) {
+				if id == tvdb("6000") {
+					f.meta.onGet = nil
+					f.changeTo(t, ti, anilist("1400"))
+				}
+			}
+			_ = refresh(f, ti.ID) // it may say that the source changed
+			if now := f.title(t, ti.ID); now.Source() != anilist("1400") || now.Name != "Split Show" {
+				t.Errorf("%s from %s", now.Name, now.Source())
+			}
+		})
+	}
+}
+
+func TestRefreshWritesSidecarsWhenTheFilmsFail(t *testing.T) {
+	f := newEvidenceFixture(t)
+	ti := f.tvShow(t, "x - S01E01.mkv")
+	if err := f.lib.SetNFOSettings(f.ctx, metadata.LibraryAnime, NFOSettings{Read: true, AutoWrite: true, Detail: nfo.IdentificationOnly}); err != nil {
+		t.Fatal(err)
+	}
+	before := f.queued(t, JobNFOExport)
+	f.meta.episodes[tvdb("6000")] = append(f.meta.episodes[tvdb("6000")], seasons(run("s3", 3, 1, now.AddDate(0, 0, -7))...)...)
+	if _, err := f.db.Bun.Exec("ALTER TABLE linked_films RENAME TO films_away"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.refreshTitle(f.ctx, ti.ID); err == nil {
+		t.Error("the failure wasn't reported")
+	}
+	if n := f.queued(t, JobNFOExport) - before; n != 1 {
+		t.Errorf("%d exports queued", n)
 	}
 }

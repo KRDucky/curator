@@ -81,9 +81,9 @@ func (s *Store) Letters(ctx context.Context, lib, search, tracked, files string)
    SELECT CASE WHEN upper(left(t.sort_name,1)) ~ '^[A-Z]$' THEN upper(left(t.sort_name,1)) ELSE '#' END AS letter,
    row_number() OVER (ORDER BY t.sort_name,t.id) AS n
    FROM titles t WHERE (?='' OR t.library=?) AND strpos(lower(t.name),lower(?))>0 AND (?='' OR t.tracked::text=?)
-   AND (?='' OR (?='empty' AND NOT EXISTS(SELECT 1 FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NULL))
+   AND (?='' OR (?='source' AND t.source_issue<>'') OR (?='empty' AND NOT EXISTS(SELECT 1 FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NULL))
    OR (?='missing' AND EXISTS(SELECT 1 FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NOT NULL))
    OR (?='present' AND EXISTS(SELECT 1 FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NULL)))
- ) x GROUP BY letter ORDER BY 2`, lib, lib, search, tracked, tracked, files, files, files, files).Scan(ctx, &rows)
+ ) x GROUP BY letter ORDER BY 2`, lib, lib, search, tracked, tracked, files, files, files, files, files).Scan(ctx, &rows)
 	return rows, err
 }
