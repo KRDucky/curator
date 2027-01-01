@@ -22,6 +22,10 @@ type Access struct {
 	NoPassword bool     `json:"noPassword"` // for local addresses
 	Proxies    []string `json:"proxies"`    // IPs or networks
 	Hosts      []string `json:"hosts"`      // the names Curator is opened at through them
+	// NoProxy is the user's word that no reverse proxy leads to Curator. One
+	// that isn't listed can look like a local visitor, so without a list
+	// nobody gets in without a password until the user says so.
+	NoProxy bool `json:"noProxy"`
 }
 
 // Visit is where a request comes from.
@@ -90,6 +94,7 @@ func (a *Access) Tidy() error {
 		hosts = append(hosts, h)
 	}
 	a.Proxies, a.Hosts = proxies, hosts
+	a.NoProxy = a.NoProxy && len(proxies) == 0
 	return nil
 }
 
@@ -115,6 +120,8 @@ func (a Access) PasswordNeeded(v Visit) string {
 		return "Everybody signs in with a password"
 	case v.Hint:
 		return "This came through a reverse proxy that isn't in the list, so Curator can't tell from where"
+	case len(a.Proxies) == 0 && !a.NoProxy:
+		return "Curator hasn't been told whether a reverse proxy leads to it"
 	case !ip.IsValid():
 		return "Curator can't tell where this comes from"
 	case ip.IsLoopback():

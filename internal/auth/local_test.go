@@ -13,7 +13,7 @@ func TestLocal(t *testing.T) {
 	was := gateways
 	gateways = func() []netip.Addr { return []netip.Addr{netip.MustParseAddr("192.168.1.254")} }
 	defer func() { gateways = was }()
-	on := Access{NoPassword: true, Hosts: []string{"curator.example.com"}}
+	on := Access{NoPassword: true, Proxies: []string{"172.18.0.5/32"}, Hosts: []string{"curator.example.com"}}
 	for _, c := range []struct {
 		name, client, host string
 		proxied, hint      bool
@@ -52,6 +52,13 @@ func TestLocal(t *testing.T) {
 	}
 	if (Access{}).PasswordNeeded(Visit{Client: netip.MustParseAddr("192.168.1.20"), Host: "nas"}) == "" {
 		t.Error("no password without the setting")
+	}
+	lan := Visit{Client: netip.MustParseAddr("192.168.1.20"), Host: "nas"}
+	if why := (Access{NoPassword: true}).PasswordNeeded(lan); !strings.Contains(why, "reverse proxy") {
+		t.Errorf("neither a proxy nor word that there is none: %q", why)
+	}
+	if why := (Access{NoPassword: true, NoProxy: true}).PasswordNeeded(lan); why != "" {
+		t.Errorf("the user said there is no proxy: %q", why)
 	}
 	if on.PasswordNeeded(Visit{Host: "nas"}) == "" {
 		t.Error("no password for no address")

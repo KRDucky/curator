@@ -93,7 +93,7 @@ func (a *Application) signIn(w http.ResponseWriter, r *http.Request) error {
 			if err != nil {
 				return err
 			}
-			in.Proxies = saved.Proxies
+			in.Proxies, in.NoProxy = saved.Proxies, false
 		} else {
 			// Saving either of these would shut the user out at once.
 			check := in.Access
@@ -104,6 +104,10 @@ func (a *Application) signIn(w http.ResponseWriter, r *http.Request) error {
 				}
 				if check.Trusts(v.Client) {
 					problem(w, 422, v.Client.Unmap().String()+" is the address you are using now, not a proxy. List only the reverse proxy.")
+					return nil
+				}
+				if check.NoPassword && len(check.Proxies) == 0 && !check.NoProxy {
+					problem(w, 422, "List your reverse proxy, or confirm that no reverse proxy leads to Curator. Through one that isn't listed, visitors from the internet may get in without a password.")
 					return nil
 				}
 			}
@@ -127,10 +131,12 @@ func (a *Application) signIn(w http.ResponseWriter, r *http.Request) error {
 	}
 	// What the setting does for this visitor, also while it's off.
 	on := s
-	on.NoPassword = true
+	if !s.NoPassword {
+		on.NoPassword, on.NoProxy = true, true // it can't be on without one of them
+	}
 	why := on.PasswordNeeded(v.Visit)
 	writeJSON(w, 200, map[string]any{
-		"noPassword": s.NoPassword, "proxies": some(s.Proxies), "proxiesFrom": from, "hosts": some(s.Hosts),
+		"noPassword": s.NoPassword, "proxies": some(s.Proxies), "proxiesFrom": from, "hosts": some(s.Hosts), "noProxy": s.NoProxy,
 		"you": map[string]any{"address": v.Client.Unmap().String(), "proxied": v.Proxied, "local": why == "", "reason": why},
 	})
 	return nil
