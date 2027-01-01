@@ -25,7 +25,10 @@ async function api(path, body) {
   const data = await response.json();
   if (!response.ok) {
     if (response.status === 401 && !$('library').hidden) location.reload();
-    throw new Error(data.error || 'Request failed.');
+    const error = new Error(data.error || 'Request failed.');
+    error.status = response.status;
+    if (Array.isArray(data.conflicts)) error.conflicts = data.conflicts;
+    throw error;
   }
   return data;
 }
