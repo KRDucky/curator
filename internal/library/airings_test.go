@@ -211,3 +211,32 @@ func TestCalendarSupplementsUndatedAniListNumbers(t *testing.T) {
 		t.Fatal(len(eps), err)
 	}
 }
+
+func TestCalendarKeepsCompleteScheduleOnPartialFailure(t *testing.T) {
+	f := newFixture(t)
+	root := t.TempDir()
+	if _, err := f.lib.AddRootFolder(f.ctx, metadata.LibraryAnime, root, true); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"21", "22"} {
+		id := anilist(key)
+		if _, err := f.lib.AddTitle(f.ctx, NewTitle{Library: metadata.LibraryAnime, Item: f.item(t, metadata.Series, id), Source: id, Name: key, Path: filepath.Join(root, key), Track: TrackAll}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now := time.Now().UTC().Truncate(time.Second)
+	failure := errors.New("second page unavailable")
+	svc := &Service{store: f.lib, now: func() time.Time { return now }, airings: func(_ context.Context, ids []string) (map[string][]al.Airing, error) {
+		if len(ids) != 2 {
+			t.Fatal(ids)
+		}
+		return map[string][]al.Airing{"22": {{MediaID: 22, Episode: 3, At: now.Add(time.Hour).Unix()}}}, failure
+	}}
+	if err := svc.refreshAirings(f.ctx); !errors.Is(err, failure) {
+		t.Fatal(err)
+	}
+	rows, err := f.lib.Calendar(f.ctx, now, now.Add(24*time.Hour), "anime")
+	if err != nil || len(rows) != 1 || rows[0].Name != "22" || rows[0].Number != 3 || !rows[0].ScheduleOnly {
+		t.Fatalf("calendar after partial failure: %+v, %v", rows, err)
+	}
+}
