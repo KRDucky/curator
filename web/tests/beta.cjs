@@ -43,6 +43,45 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await p.reload();
     await title.waitFor();
     const button = (name) => p.getByRole('button', { name, exact: true });
+    const sort = p.getByLabel('Sort titles');
+    const firstTitle = p.locator('#list .row b').first();
+    await sort.selectOption('name-desc');
+    await p.waitForFunction(() => document.querySelector('#list .row b')?.textContent.startsWith('Northern Lights'));
+    await sort.selectOption('release');
+    await title.waitFor();
+    await p.waitForFunction(() => document.querySelector('#list .row b')?.textContent.startsWith('The Glass Harbor'));
+    assert.match(await firstTitle.innerText(), /2024/);
+    const release = await p.evaluate(() => {
+      const saved = display;
+      display = {Date:'day',Zone:'America/Los_Angeles'};
+      try {
+        return row({Name:'Example', Library:'movies', SortDate:'2024-06-03'}).querySelector('small').textContent;
+      } finally { display = saved; }
+    });
+    assert.equal(release, '03/06/2024');
+    await sort.selectOption('episode');
+    await p.getByText('No known air date').waitFor();
+    const dates = await p.evaluate(() => {
+      const saved = display;
+      display = {Date:'iso',Zone:'America/Los_Angeles'};
+      try {
+        return ['2024-06-03T00:00:00Z','2024-06-03T03:00:00Z'].map(SortDate =>
+          row({Name:'Example', Library:'tv', SortDate}).querySelector('small').textContent);
+      } finally { display = saved; }
+    });
+    assert.deepEqual(dates, ['Last aired 2024-06-03','Last aired 2024-06-02']);
+    await sort.selectOption('name');
+    await button('Library settings').click();
+    await button('Metadata providers').click();
+    const firstProvider = p.getByLabel('First choice');
+    await firstProvider.waitFor();
+    const provider = (await firstProvider.inputValue()) === 'tvdb' ? 'tmdb' : 'tvdb';
+    await firstProvider.selectOption(provider);
+    await button('Save provider order').click();
+    await p.getByText('Provider order saved.').waitFor();
+    assert.equal(await firstProvider.inputValue(), provider);
+    await p.locator('#close').click();
+    console.log('Library sorting and provider priority saved OK');
     for (const [width, height] of [
       [1440, 960],
       [800, 1024],
@@ -95,6 +134,17 @@ if (out) fs.mkdirSync(out, { recursive: true });
       await p.keyboard.press('Escape');
       await title.click();
       await p.getByText('Verified movie overview.').waitFor();
+      await p.getByText('Metadata source · TMDB').click();
+      await p.getByText(/No other verified source/).waitFor();
+      await button('Check linked providers').waitFor();
+      if (width === 1440) {
+        // Only the external provider lookup is simulated. Reload the real presentation.
+        await p.route('**/titles/*/source', r => r.fulfill({json:{notes:['Test lookup complete']}}), {times:1});
+        await button('Check linked providers').click();
+        await p.getByText('Test lookup complete').waitFor();
+        assert(await button('Check linked providers').isVisible());
+      }
+      await p.getByText('Metadata source · TMDB').click();
       await p.getByText('Metadata & artwork').click();
       await p.getByText(/Maria Shore/).waitFor();
       await p.waitForFunction(() => document.querySelector('.art-poster')?.naturalWidth === 200);
