@@ -372,6 +372,67 @@ func TestAgenda(t *testing.T) {
 	}
 }
 
+// The calendar shows what is tracked or on disk, movies too, and names the
+// series that it can't place.
+func TestCalendar(t *testing.T) {
+	f := newFixture(t)
+	show := f.series(t, "Example", tvdb("101"), TrackAll)
+	bare := f.series(t, "No dates", tvdb("102"), TrackAll)
+	day := time.Now().UTC().Truncate(24 * time.Hour)
+	date := func(number, days int, tracked bool) Episode {
+		e := Episode{ID: db.NewID(), TitleID: show.ID, Season: 1, Number: number, SourceID: fmt.Sprint(number), Tracked: tracked, Aired: day.AddDate(0, 0, days)}
+		if _, err := f.db.Bun.NewInsert().Model(&e).Exec(f.ctx); err != nil {
+			t.Fatal(err)
+		}
+		return e
+	}
+	date(1, -3, true)
+	held := date(2, -2, false)
+	date(3, -1, false)
+	date(4, 2, true)
+	date(5, 40, true)
+	f.file(t, show, "e2.mkv", held.ID)
+	pending := Episode{ID: db.NewID(), TitleID: bare.ID, Season: 1, Number: 1, Pending: true}
+	if _, err := f.db.Bun.NewInsert().Model(&pending).Exec(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	got := func(lib string) (out []string) {
+		t.Helper()
+		rows, err := f.lib.Calendar(f.ctx, day.AddDate(0, 0, -7), day.AddDate(0, 0, 7), lib)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, r := range rows {
+			out = append(out, fmt.Sprint(r.Name, " ", r.Number, " ", r.Present))
+		}
+		return out
+	}
+	if rows := got("tv"); !slices.Equal(rows, []string{"Example 1 false", "Example 2 true", "Example 4 false"}) {
+		t.Fatal(rows)
+	}
+	if rows := got("anime"); len(rows) != 0 {
+		t.Fatal(rows)
+	}
+	id := metadata.ID{Provider: metadata.TMDB, Value: "7"}
+	film, err := f.lib.AddTitle(f.ctx, NewTitle{Library: metadata.LibraryMovies, Item: f.item(t, metadata.Movie, id), Source: id,
+		Name: "A film", Year: day.Year(), Path: filepath.Join(f.mov, "A film"), Track: TrackAll})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.db.Bun.ExecContext(f.ctx, `INSERT INTO metadata_cache(provider,resource,key,payload,fetched_at,refresh_after,expires_at)
+ VALUES('tmdb','movie','7',?::jsonb,now(),now()+interval '1 day',now()+interval '2 days')`,
+		`{"Kind":"movie","FirstAired":"`+day.AddDate(0, 0, 3).Format(time.RFC3339)+`"}`); err != nil {
+		t.Fatal(err)
+	}
+	if rows := got(""); len(rows) != 4 || rows[3] != "A film 0 false" {
+		t.Fatal(film.ID, rows)
+	}
+	undated, err := f.lib.Undated(f.ctx, "")
+	if err != nil || len(undated) != 1 || undated[0].Name != "No dates" {
+		t.Fatal(undated, err)
+	}
+}
+
 func TestImportFile(t *testing.T) {
 	f := newFixture(t)
 	show := f.series(t, "Show", tvdb("1"), TrackAll)
