@@ -235,6 +235,13 @@ func (s *Service) ApplyStaged(ctx context.Context, c Choice) (uuid.UUID, error) 
 				return &NotWritable{why}
 			}
 		}
+		if c.Names != keepNames {
+			if why, err := movesWritable(ctx, tx, ids); err != nil {
+				return err
+			} else if why != "" {
+				return &NotWritable{why}
+			}
+		}
 		run := renameRow{ID: id, Library: rf.Library, State: renaming, Message: "Waiting to start", Formats: p.Formats, RootFolderID: &rf.ID, Names: c.Names}
 		if _, err := tx.NewInsert().Model(&run).Exec(ctx); err != nil {
 			return busy(err)
@@ -269,6 +276,37 @@ func (s *Service) ApplyStaged(ctx context.Context, c Choice) (uuid.UUID, error) 
 		return uuid.Nil, err
 	}
 	return id, nil
+}
+
+// movesWritable says why Curator can't write to a folder that files are going
+// to leave or go into, or "". Folders that aren't there yet are made in others.
+func movesWritable(ctx context.Context, tx bun.Tx, rows []uuid.UUID) (string, error) {
+	if len(rows) == 0 {
+		return "", nil
+	}
+	var moves []struct{ Folder, Was, Path string }
+	err := tx.NewRaw(`SELECT t.folder, m.was, m.path FROM rename_moves m JOIN rename_titles t ON t.id = m.rename_title_id
+		WHERE t.id IN (?) AND m.problem = '' ORDER BY m.id`, bun.List(rows)).Scan(ctx, &moves)
+	if err != nil {
+		return "", err
+	}
+	seen := map[string]bool{}
+	for _, m := range moves {
+		for _, file := range []string{m.Was, m.Path} {
+			dir := filepath.Dir(filepath.Join(m.Folder, file))
+			if seen[dir] {
+				continue
+			}
+			seen[dir] = true
+			if _, err := os.Lstat(dir); errors.Is(err, fs.ErrNotExist) {
+				continue
+			}
+			if why := Writable(dir); why != "" {
+				return why, nil
+			}
+		}
+	}
+	return "", nil
 }
 
 // StopStaged ends an apply before its next title. A *decision.Refused says that
