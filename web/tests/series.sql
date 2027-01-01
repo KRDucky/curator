@@ -20,3 +20,9 @@ INSERT INTO metadata_cache(provider,resource,key,language,payload,fetched_at,ref
  ('anilist','media','9900123','','{"Source":"anilist","SourceID":"9900123","Kind":"series","Name":"Moonlit Echo","Year":2006,"EpisodeCount":2}',now(),now()+interval '1 day',now()+interval '2 days'),
  ('tvdb','series','9900124','en','{"Source":"tvdb","SourceID":"9900124","Kind":"series","Name":"Moonlit Echo","Year":2006,"EpisodeCount":2}',now(),now()+interval '1 day',now()+interval '2 days'),
  ('tvdb','series_episodes','9900124/default','en','[{"Number":1,"Episodes":[{"Season":1,"Number":1,"SourceID":"9900125","Name":"The lost signal","Aired":"2006-07-09T00:00:00Z"},{"Season":1,"Number":2,"SourceID":"9900126","Name":"The reply","Aired":"2006-07-16T00:00:00Z"}]}]',now(),now()+interval '1 day',now()+interval '2 days');
+
+-- An exact broadcast timestamp, including midnight, is not a date-only episode.
+INSERT INTO metadata_cache(provider,resource,key,payload,fetched_at,refresh_after,expires_at)
+ VALUES ('anilist','airing_schedule','9900123',jsonb_build_array(jsonb_build_object(
+ 'mediaId',9900123,'episode',2,'airingAt',extract(epoch FROM date_trunc('day',now(),'UTC')+interval '2 days')::bigint)),
+ now(),now()+interval '6 hours',now()+interval '1 day');

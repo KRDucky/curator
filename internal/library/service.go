@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/KRDucky/curator/internal/metadata"
+	al "github.com/KRDucky/curator/internal/metadata/anilist"
 	"github.com/KRDucky/curator/internal/naming"
 	"github.com/KRDucky/curator/internal/probe"
 )
@@ -41,10 +42,14 @@ type Service struct {
 	format func(context.Context, metadata.Library) (string, error)
 
 	probing sync.Mutex // held while files are read
+
+	airingLock sync.Mutex
+	airings    func(context.Context, []string) (map[string][]al.Airing, error)
 }
 
 // ServiceConfig builds a Service.
 type ServiceConfig struct {
+	Airings  func(context.Context, []string) (map[string][]al.Airing, error)
 	Store    *Store   // required
 	Metadata Metadata // required
 	// Items resolves film IDs for linked films; nil: specials aren't
@@ -73,6 +78,7 @@ func NewService(cfg ServiceConfig) (*Service, error) {
 	if s.now == nil {
 		s.now = time.Now
 	}
+	s.airings = cfg.Airings
 	if s.prober = cfg.Prober; s.prober == nil {
 		s.prober = probe.Prober{}
 	}

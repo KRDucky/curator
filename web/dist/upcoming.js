@@ -4,8 +4,8 @@
 
 const dayKey = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 /** The calendar day of a moment in the time zone of General settings. */
-function dayOf(value) {
-  const { day, clock } = airingDate(value);
+function dayOf(value, exactTime = false) {
+  const { day, clock } = airingDate(value, exactTime);
   if (!clock) return { key: dayKey(day), clock };
   return { key: day.toLocaleDateString('sv-SE', { timeZone: browserZone(display.Zone) }), clock: clock.replace(' · ', '') };
 }
@@ -17,9 +17,10 @@ function firstWeekday() {
     return (locale.weekInfo || locale.getWeekInfo()).firstDay % 7;
   } catch { return 0; }
 }
-const episodeCode = (row) => (row.Movie ? 'Release' : 'S' + String(row.Season).padStart(2, '0') + 'E' + String(row.Number).padStart(2, '0'));
+const episodeCode = (row) => (row.ScheduleOnly ? 'AniList · Episode ' + row.Number : row.Movie ? 'Release' : 'S' + String(row.Season).padStart(2, '0') + 'E' + String(row.Number).padStart(2, '0'));
 /** On disk, still to come, or aired and not here. */
 function placeOf(row, key, today) {
+  if (row.ScheduleOnly) return ['act', 'Scheduled'];
   return row.Present ? ['ok', 'On disk'] : key > today || (key === today && new Date(row.Aired) > new Date()) ? ['act', 'Upcoming']
     : key === today ? ['act', row.Movie ? 'Out today' : 'Airs today'] : ['warn', 'Missing'];
 }
@@ -171,7 +172,7 @@ $('agenda').onclick = () => {
     const box = element('details', null, 'undated'), airing = list.filter((t) => t.Airing).length;
     box.append(element('summary', (list.length === 1 ? '1 tracked series has' : list.length + ' tracked series have') + ' no air dates, so ' + (list.length === 1 ? 'it' : 'they') + ' can’t be shown here' +
       (airing ? ' · ' + airing + ' still airing' : '')),
-      element('p', 'AniList doesn’t have a date for every episode. Open a title and use Find episode listing to link it to TVDB or TMDB.'));
+      element('p', 'No broadcast dates are available yet. Open a title and use Find episode listing to check linked providers.'));
     const links = element('div', null, 'links');
     for (const t of list.slice(0, 200)) {
       const button = element('button', t.Name);
@@ -221,7 +222,7 @@ $('agenda').onclick = () => {
       const to = view === 'month' ? plusDays(weekOf(new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0)), 7) : plusDays(from, view === 'week' ? 7 : 21);
       const data = await api('agenda?' + new URLSearchParams({ view: 'calendar', library: lib.select.value, from: dayKey(from), to: dayKey(to) }));
       if (!page.isConnected || n !== seq) return;
-      const rows = (data.rows || []).map((r) => ({ ...r, ...dayOf(r.Aired) })).filter((r) => r.key >= dayKey(from) && r.key < dayKey(to));
+      const rows = (data.rows || []).map((r) => ({ ...r, ...dayOf(r.Aired, r.ScheduleOnly) })).filter((r) => r.key >= dayKey(from) && r.key < dayKey(to));
       const short = { day: 'numeric', month: 'short' };
       span.textContent = view === 'month' ? anchor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
         : from.toLocaleDateString(undefined, short) + ' – ' + plusDays(to, -1).toLocaleDateString(undefined, { ...short, year: 'numeric' });

@@ -125,9 +125,9 @@ $('addTitle').onclick = async () => {
 
 // Providers without airtimes use midnight UTC. Preserve that calendar day
 // even west of UTC. The stored value cannot distinguish exact midnight.
-function airingDate(value) {
+function airingDate(value, exactTime = false) {
   const stamp = new Date(value);
-  const dateOnly = stamp.toISOString().endsWith('T00:00:00.000Z');
+  const dateOnly = !exactTime && stamp.toISOString().endsWith('T00:00:00.000Z');
   const day = dateOnly ? new Date(stamp.getUTCFullYear(),stamp.getUTCMonth(),stamp.getUTCDate()) : stamp;
   const clock = dateOnly ? '' : displayClock(day) + ' · ';
   return {day,clock};
