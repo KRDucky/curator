@@ -303,3 +303,40 @@ func TestRefreshWritesSidecarsWhenTheFilmsFail(t *testing.T) {
 		t.Errorf("%d exports queued", n)
 	}
 }
+
+func TestRefreshedNameStaysOnItsTitle(t *testing.T) {
+	f := newFixture(t)
+	a, b := f.series(t, "One", tvdb("1"), TrackAll), f.series(t, "Two", tvdb("2"), TrackAll)
+	if err := f.lib.UpdateTitleInfo(f.ctx, a, metadata.Title{Name: "New", Year: 1999}); err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[uuid.UUID]string{a.ID: "New", b.ID: "Two"} {
+		if got, err := f.lib.Title(f.ctx, id); err != nil || got.Name != want {
+			t.Errorf("%s, want %s (%v)", got.Name, want, err)
+		}
+	}
+}
+
+func TestAnEmptyListLosesEveryKindOfEpisode(t *testing.T) {
+	now := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	listed := []metadata.Episode{{Season: 1, Number: 1}}
+	for name, c := range map[string]struct {
+		have Episode
+		in   []metadata.Episode
+		lost bool
+	}{
+		"undated":                 {Episode{Season: 1, Number: 1}, nil, true},
+		"upcoming":                {Episode{Season: 1, Number: 1, Aired: now.AddDate(0, 1, 0)}, nil, true},
+		"special":                 {Episode{Season: 0, Number: 1, Aired: now.AddDate(-1, 0, 0)}, nil, true},
+		"not from the list":       {Episode{Season: 1, Number: 1, Pending: true}, nil, false},
+		"undated, others listed":  {Episode{Season: 1, Number: 2}, listed, false},
+		"undated and still there": {Episode{Season: 1, Number: 1}, listed, false},
+	} {
+		if got := lostEpisodes([]Episode{c.have}, c.in, now); (got != "") != c.lost {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+	if got := lostEpisodes(nil, nil, now); got != "" {
+		t.Errorf("nothing to lose: %q", got)
+	}
+}

@@ -192,16 +192,21 @@ func (s *Service) settled(ctx context.Context, t Title) error {
 
 // lostEpisodes says what a new list lost of the aired episodes a title has, if
 // that's too much for a correction: a whole season, or more than half. One
-// that only moved to another number isn't lost.
+// that only moved to another number isn't lost. An empty list loses every
+// episode, aired or not.
 func lostEpisodes(have []Episode, in []metadata.Episode, now time.Time) string {
 	byID, slots := map[string]bool{}, map[[2]int]bool{}
 	for _, e := range in {
 		byID[e.SourceID], slots[[2]int{e.Season, e.Number}] = true, true
 	}
-	all, left := 0, 0
+	all, left, listed := 0, 0, false
 	was, still := map[int]int{}, map[int]int{}
 	for _, e := range have {
-		if e.Pending || e.Note != "" || e.Season == 0 || e.Aired.IsZero() || e.Aired.After(now) {
+		if e.Pending || e.Note != "" {
+			continue
+		}
+		listed = true
+		if e.Season == 0 || e.Aired.IsZero() || e.Aired.After(now) {
 			continue
 		}
 		all++
@@ -212,10 +217,10 @@ func lostEpisodes(have []Episode, in []metadata.Episode, now time.Time) string {
 		}
 	}
 	switch {
-	case all == 0 || left == all:
-		return ""
-	case len(in) == 0:
+	case listed && len(in) == 0:
 		return "lists no episodes for this title any more"
+	case left == all:
+		return ""
 	case left*2 < all:
 		return fmt.Sprintf("now lists only %d of this title's %d aired episodes", left, all)
 	}
