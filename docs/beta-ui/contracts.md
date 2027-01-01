@@ -59,3 +59,11 @@ Guide mode posts preview-wizard to the same endpoint with a wizard object contai
 ### Missing episode listings
 
 On a series with no confirmed episode rows, Episodes shows the selected provider’s summary count when available. Pending file placeholders remain visible. Find episode listing posts action `recover-episodes` to the title source endpoint. A successful retry on the current provider saves the listing. A linked alternative returns a preview only. Preserve the folder and file impact review, confirmation and revision check before changing source. If no unique usable link exists, show the returned notes. Never generate episodes from a count or match by title text.
+
+### Seasons and episodes from another provider
+
+A series can take its seasons and episodes from TVDB or TMDB while its name, folder and details stay with its own source. `EpisodeProvider` and `EpisodeID` on a title say where they come from and are empty when that's the title's own source. Show that provider wherever the page explains episode numbers.
+
+Post `episodes: true` with the actions `preview` and `change` of the title source endpoint. The plan then has `Episodes` set and the same folder before and after. "Find episode listing" returns such a plan too, so post its change with `episodes: true`.
+
+GET and POST /api/v1/library-preferences carry `episodes`, the library's choice for new titles. Post it on its own; `[]` means each title's own source. For titles already there, GET /api/v1/episode-source?library= lists the last preview, and POST takes `action` `preview` or `apply`. Poll while a title's `State` is `waiting` or `applying`. Applying leaves out titles in `review`; show their `Reason` and link to the title.
