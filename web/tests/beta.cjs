@@ -331,6 +331,20 @@ if (out) fs.mkdirSync(out, { recursive: true });
       await p.getByText('Season 1', { exact: true }).first().waitFor();
       await p.getByText('A winter expedition begins.').waitFor();
       await screen('episodes');
+      if (width === 1440) {
+        // The change is saved before the list is read again. If only that reading fails, the
+        // button still shows what was saved. If the saving fails, it stays and says why.
+        await button('Stop tracking S1E2').waitFor();
+        await p.route('**/titles/*/episodes', r => r.fulfill({ status: 500, json: { error: 'List failed.' } }), { times: 1 });
+        await button('Stop tracking S1E2').click();
+        await button('Track S1E2').waitFor();
+        assert.equal(await p.locator('#notice').textContent(), '');
+        await p.route('**/titles/*', r => r.fulfill({ status: 500, json: { error: 'Save failed.' } }), { times: 1 });
+        await button('Track S1E2').click();
+        await p.locator('#notice').getByText('Save failed.').waitFor();
+        await button('Track S1E2').click();
+        await button('Stop tracking S1E2').waitFor();
+      }
       await p.locator('#close').click();
       console.log(width, 'settings, keyboard, folder navigation, metadata OK');
     }

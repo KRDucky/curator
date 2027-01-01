@@ -25,6 +25,13 @@ module.exports = async function pendingContracts(p) {
   assert(!probeChecks[1].includes('hevc'));
   assert.match(probeChecks[1], /Media details pending/);
   assert.match(await p.evaluate(() => mediaFileRow({ Path: '/movie.mkv', Size: 1, ProbeNeeded: true }).textContent), /probing unavailable/);
+  // One tag for each spoken language, but tracks without one aren't the same track.
+  const audioTags = await p.evaluate(() => ['', 'und', undefined, 'jpn'].map((language) => {
+    const audio = ['5.1', '2.0', '2.0', '1.0'].map((channels) => ({ codec: 'aac', channels, language }));
+    return fileTags({ Probe: { audio } }).map((t) => t.textContent);
+  }));
+  for (const tags of audioTags.slice(0, 3)) assert.deepEqual(tags, ['Unknown AAC 5.1', 'Unknown AAC 2.0', 'Unknown AAC 2.0', '+1 audio']);
+  assert.deepEqual(audioTags[3], ['Japanese AAC 5.1']);
   await p.route('**/api/v1/features', (r) => r.fulfill({ json: { naming: true, 'manual-import': true } }));
   let applied, correction, scans = 0, impacts = 0, importRevision = 'r1';
   await p.route('**/api/v1/manual-import*', (r) => {

@@ -63,7 +63,11 @@ function fileTags(file) {
     const { video, audio, subtitles } = file.Probe;
     videoTags(video).forEach((text, i) => tags.push(tag(text, '', i ? '' : 'strong')));
     const spoken = new Map();
-    for (const a of audio || []) if (!a.comment && !spoken.has(a.language)) spoken.set(a.language, a);
+    for (const a of audio || []) {
+      // One for each language. Tracks without one can be anything, so each of them counts.
+      const key = a.language && a.language !== 'und' ? a.language : a;
+      if (!a.comment && !spoken.has(key)) spoken.set(key, a);
+    }
     const list = [...spoken.values()];
     for (const a of list.slice(0, 3))
       tags.push(tag([language(a.language), codecName(a.codec), a.channels].filter(Boolean).join(' '), 'Audio'));
@@ -408,11 +412,13 @@ function episodeRow(title, path, ep, listing, files) {
   if (!linked) {
     const words = () => (ep.Tracked ? ['tracked', 'Stop tracking ' + code] : ['untracked', 'Track ' + code]);
     buttons.append(iconButton(...words(), async (toggle) => {
-      await api(path, { action: 'episodes', episodes: [ep.ID], tracked: !ep.Tracked });
-      const current = await api(path + '/episodes');
-      const saved = current.episodes?.find((e) => e.ID === ep.ID);
-      if (!saved || current.linked?.[ep.ID] || saved.Tracked === ep.Tracked) throw new Error('Episode changed. Reopen this title to refresh.');
-      ep.Tracked = saved.Tracked;
+      const tracked = !ep.Tracked;
+      await api(path, { action: 'episodes', episodes: [ep.ID], tracked });
+      // It is saved now. Only a list that says otherwise is a problem, not one that can't be read.
+      const current = await api(path + '/episodes').catch(() => null);
+      const saved = current?.episodes?.find((e) => e.ID === ep.ID);
+      if (current && (!saved || current.linked?.[ep.ID] || saved.Tracked !== tracked)) throw new Error('Episode changed. Reopen this title to refresh.');
+      ep.Tracked = tracked;
       face(toggle, ...words());
     }), iconButton('search', 'Find release for ' + code, () => releaseSearch(title, { episodes: [ep.ID], description: code })));
   }

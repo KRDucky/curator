@@ -93,10 +93,8 @@ func (s *Service) get(ctx context.Context, u string, limit int64) ([]byte, error
 	}
 	defer resp.Body.Close()
 	body, readErr := unpack(resp.Body, limit)
-	if ctx.Err() != nil {
-		return nil, ctx.Err()
-	}
-	// A ban counts whatever the status, and even if the rest is broken.
+	// A ban counts whatever the status, even if the rest is broken or Curator
+	// stopped while reading it.
 	if m := errorRe.FindSubmatch(body); m != nil {
 		text := strings.Join(strings.Fields(string(m[1])), " ")
 		switch low := strings.ToLower(text); {
@@ -109,6 +107,9 @@ func (s *Service) get(ctx context.Context, u string, limit int64) ([]byte, error
 	}
 	if len(body) < 2048 && !bytes.Contains(body, []byte("<anime")) && bytes.Contains(bytes.ToLower(body), []byte("banned")) {
 		return nil, errBanned
+	}
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
 	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("AniDB answered with status %d", resp.StatusCode)
