@@ -144,7 +144,8 @@ function titleActions(panel,title,path,presentation) {
   if (title.Kind === 'series') group.append(action('Episodes',async button => {
     if (episodes.children.length) { episodes.replaceChildren(); button.textContent = 'Episodes'; return; }
     const data = await api(path + '/episodes');
-    const extras = new Map(((await presentation)?.Seasons || []).map(s=>[s.Number,s]));
+    const metadata = await presentation;
+    const extras = new Map((metadata?.Seasons || []).map(s=>[s.Number,s]));
     const seasons = new Map();
     for (const ep of data.episodes || []) {
       if (!seasons.has(ep.Season)) {
@@ -176,7 +177,10 @@ function titleActions(panel,title,path,presentation) {
       episodeExtras(extras.get(ep.Season),ep,line);
       seasons.get(ep.Season).append(line);
     }
-    if (!seasons.size) episodes.append(element('p','No episodes recorded.'));
+    if (!(data.episodes || []).some(ep => !ep.Pending)) {
+      episodes.prepend(missingEpisodeList(title, path, metadata?.episodeCount));
+      if (seasons.size) episodes.prepend(element('p','The entries below are pending identification from local files.'));
+    }
     button.textContent = 'Hide episodes';
   }));
   group.append(action("Search releases",() => releaseSearch(title)));
