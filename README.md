@@ -4,6 +4,8 @@ A self-hosted media manager for **TV, Anime, Movies and Anime Movies**: one app 
 
 **In development.** You can [preview and import an existing library](docs/MIGRATE.md) from Sonarr, Radarr or Scryer in the browser or using the container command. The interim browser interface supports local admin setup, sign-in, library search, title tracking, profile selection, file and history inspection, and release testing. Curator can search indexers, send releases to SABnzbd or qBittorrent, follow downloads and import completed files. Automatic searching starts off. [Test one download before switching managers](docs/MIGRATE.md#switch-managers).
 
+**Planned XDCC support:** [XDCC Core](https://github.com/KRDucky/xdcc-core) is a separate Go download client with its own WebUI, API and deployment. Curator will integrate with it as an optional external download client, not embed an IRC/DCC engine. The adapter is not implemented yet. See the [integration boundary](docs/SCOPE-GUARDRAILS.md#external-xdcc-client-contract); legacy IRC/XDCC prototype screens predate this decision.
+
 - [Project charter](docs/PROJECT-CHARTER.md) and [architectural scope guardrails](docs/SCOPE-GUARDRAILS.md)
 - [Functional beta UI](docs/beta-ui/README.md) and [service access and mount configuration](docs/beta-ui/contracts.md)
 - `docs/DESIGN.md`: architecture and feature spec
