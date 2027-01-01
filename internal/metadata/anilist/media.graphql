@@ -10,6 +10,9 @@ fragment media on Media {
   startDate { year month day }
   episodes
   duration
+  nextAiringEpisode { episode airingAt }
+  airingSchedule(page: 1, perPage: 50) { nodes { episode airingAt } }
+  streamingEpisodes { title }
   genres
   tags { name rank isGeneralSpoiler isMediaSpoiler }
   countryOfOrigin

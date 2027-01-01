@@ -145,7 +145,7 @@ func TestAniListTitleGetsAniDBEpisodesOnUpcoming(t *testing.T) {
 	if n := f.queued(t, JobAniDBEpisodes); n != 1 {
 		t.Fatalf("%d titles queued", n)
 	}
-	n, note, err := f.svc.syncAniDB(f.ctx, *r.Title)
+	n, note, err := f.svc.syncAniList(f.ctx, *r.Title)
 	if err != nil || n != 4 || !strings.Contains(note, "anidb-600") {
 		t.Fatal(n, note, err)
 	}
@@ -168,7 +168,7 @@ func TestAniListTitleGetsAniDBEpisodesOnUpcoming(t *testing.T) {
 	}
 	// Running it again changes nothing.
 	before := f.codes(t, *r.Title)
-	if _, _, err := f.svc.syncAniDB(f.ctx, *r.Title); err != nil || f.codes(t, *r.Title) != before {
+	if _, _, err := f.svc.syncAniList(f.ctx, *r.Title); err != nil || f.codes(t, *r.Title) != before {
 		t.Error("second sync changed the episodes", err)
 	}
 }
@@ -187,7 +187,7 @@ func TestAniDBSeasonNumbers(t *testing.T) {
 				t.Fatalf("%+v", r)
 			}
 			for range 2 { // and it stays that way
-				if _, _, err := f.svc.syncAniDB(f.ctx, *r.Title); err != nil {
+				if _, _, err := f.svc.syncAniList(f.ctx, *r.Title); err != nil {
 					t.Fatal(err)
 				}
 				if got := f.codes(t, *r.Title); got != c.want {
@@ -207,8 +207,8 @@ func TestAniDBEpisodesThatDisagreeAreNotUsed(t *testing.T) {
 		r := f.adopt(t, f.anime, "Solo [anilist-1600]", "Solo - S01E01.mkv")
 		if r.Title == nil || !strings.Contains(strings.Join(r.Notes, " "), want) {
 			t.Errorf("%s: %+v", want, r)
-		} else if got := f.codes(t, *r.Title); got != "S01E01?" {
-			t.Errorf("%s: episodes %q", want, got)
+		} else if got := f.codes(t, *r.Title); strings.Contains(got, "S00") || strings.Contains(got, "S01E13") || !strings.Contains(got, "S01E12+") {
+			t.Errorf("%s: episodes %q, want the 12 AniList counts", want, got)
 		}
 	}
 }
@@ -231,12 +231,11 @@ func TestAniDBRemovedLinkIsNotUsed(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.anime["600"] = entry(3)
-	if n, note, err := f.svc.syncAniDB(f.ctx, *r.Title); err != nil || n != 0 || !strings.Contains(note, "isn't one of this title's IDs") {
+	if n, note, err := f.svc.syncAniList(f.ctx, *r.Title); err != nil || n != 12 || !strings.Contains(note, "isn't one of this title's IDs") {
 		t.Error(n, note, err)
 	}
 }
 
-// "Only future episodes" still holds when the list comes days later.
 // unlinkAtLookup removes the link while the title is being looked up.
 type unlinkAtLookup struct {
 	Metadata
@@ -269,7 +268,7 @@ func TestAniDBLinkRemovedMeanwhile(t *testing.T) {
 			t.Fatal(err)
 		}
 	}}
-	if _, _, err := f.svc.syncAniDB(f.ctx, *r.Title); err == nil || !strings.Contains(err.Error(), "removed meanwhile") {
+	if _, _, err := f.svc.syncAniList(f.ctx, *r.Title); err == nil || !strings.Contains(err.Error(), "removed meanwhile") {
 		t.Errorf("error %v", err)
 	}
 	if after := state(); after != before {
@@ -277,6 +276,7 @@ func TestAniDBLinkRemovedMeanwhile(t *testing.T) {
 	}
 }
 
+// "Only future episodes" still holds when the list comes days later.
 func TestLateEpisodesKeepTheTrackChoice(t *testing.T) {
 	f, a := newAniDBFixture(t)
 	rfs, err := f.lib.RootFolders(f.ctx, metadata.LibraryAnime)
@@ -292,7 +292,7 @@ func TestLateEpisodesKeepTheTrackChoice(t *testing.T) {
 			t.Fatal(err)
 		}
 		a.anime["600"] = entry(3)
-		if _, _, err := f.svc.syncAniDB(f.ctx, added.Title); err != nil {
+		if _, _, err := f.svc.syncAniList(f.ctx, added.Title); err != nil {
 			t.Fatal(err)
 		}
 		if got := f.codes(t, added.Title); got != want {
@@ -315,7 +315,7 @@ func TestAniDBJobSkipsAChangedSource(t *testing.T) {
 		t.Fatal(err)
 	}
 	// r.Title is what the job read before the user changed the source.
-	if _, _, err := f.svc.syncAniDB(f.ctx, *r.Title); err == nil || !jobs.IsPermanent(jobError(err)) {
+	if _, _, err := f.svc.syncAniList(f.ctx, *r.Title); err == nil || !jobs.IsPermanent(jobError(err)) {
 		t.Errorf("err = %v", err)
 	}
 	if got := f.codes(t, *r.Title); got != "" {
@@ -355,7 +355,7 @@ func TestOnlyTheEntryATitleUsesIsAsked(t *testing.T) {
 	}
 	// Adding or refreshing many titles doesn't put them before opened ones.
 	a.asked = nil
-	if _, _, err := f.svc.syncAniDB(f.ctx, *solo.Title); err != nil || fmt.Sprint(a.asked) != "[600 2 false]" {
+	if _, _, err := f.svc.syncAniList(f.ctx, *solo.Title); err != nil || fmt.Sprint(a.asked) != "[600 2 false]" {
 		t.Error(a.asked, err)
 	}
 }
@@ -498,7 +498,7 @@ func TestAniDBEpisodesQueueSidecars(t *testing.T) {
 	before := f.queued(t, JobNFOExport)
 	a.anime["600"] = entry(12)
 	for i := range 2 {
-		if _, _, err := f.svc.syncAniDB(f.ctx, *r.Title); err != nil {
+		if _, _, err := f.svc.syncAniList(f.ctx, *r.Title); err != nil {
 			t.Fatal(err)
 		}
 		if n := f.queued(t, JobNFOExport) - before; n != 1 {
@@ -519,11 +519,11 @@ func TestAniDBEpisodesWaitForAniList(t *testing.T) {
 	k := nsKey{metadata.Series, anilist("1600")}
 	ti := f.meta.titles[k]
 	delete(f.meta.titles, k)
-	if _, _, err := f.svc.syncAniDB(f.ctx, *r.Title); err == nil || jobs.IsPermanent(jobError(err)) {
+	if _, _, err := f.svc.syncAniList(f.ctx, *r.Title); err == nil || jobs.IsPermanent(jobError(err)) {
 		t.Errorf("%v; want an error that is tried again", err)
 	}
 	f.meta.err = &provider.Error{Provider: "AniList", Kind: provider.NotFound}
-	if n, note, err := f.svc.syncAniDB(f.ctx, *r.Title); err != nil || n != 0 || !strings.Contains(note, "no longer has") {
+	if n, note, err := f.svc.syncAniList(f.ctx, *r.Title); err != nil || n != 0 || !strings.Contains(note, "no longer has") {
 		t.Errorf("%d %q %v", n, note, err)
 	}
 	f.meta.err = nil
@@ -532,7 +532,7 @@ func TestAniDBEpisodesWaitForAniList(t *testing.T) {
 	}
 	f.meta.titles[k] = ti
 	a.anime["600"] = entry(12)
-	if n, _, err := f.svc.syncAniDB(f.ctx, *r.Title); err != nil || n != 13 {
+	if n, _, err := f.svc.syncAniList(f.ctx, *r.Title); err != nil || n != 13 {
 		t.Errorf("%d, %v", n, err)
 	}
 }
@@ -546,7 +546,7 @@ func TestAdoptionGoesOnWithoutAniListsAnswer(t *testing.T) {
 	}
 	a.anime["600"] = entry(12)
 	delete(f.meta.titles, nsKey{metadata.Series, anilist("1600")})
-	n, note, err := f.svc.syncAniDBOrLater(f.ctx, *r.Title)
+	n, note, err := f.svc.syncAniListOrLater(f.ctx, *r.Title, true)
 	if err != nil || n != 0 || !strings.Contains(note, "tries again") || f.queued(t, JobAniDBEpisodes) != 1 {
 		t.Errorf("%d %q %v, %d jobs", n, note, err, f.queued(t, JobAniDBEpisodes))
 	}

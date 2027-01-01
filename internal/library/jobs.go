@@ -21,9 +21,14 @@ const (
 	JobRescanLibrary  = "library.rescan-library" // every title in a library
 	JobChangeSource   = "library.change-source"  // another metadata source, with its folder rename
 	JobProbe          = "library.probe"          // reads what files hold, every half minute
-	JobAniDBEpisodes  = "library.anidb-episodes" // one title's episodes from an answer of AniDB
+	JobAniDBEpisodes  = "library.anidb-episodes" // one AniList title's episodes, from AniDB or AniList
+	JobAniList        = "library.anilist"        // queues the AniList series that may have new episodes
 	JobNFOExport      = "library.nfo-export"     // write enabled or explicitly requested sidecars
 )
+
+// aniListEvery is how often AniList series are looked at again. Their details
+// are kept for days, so most runs ask AniList nothing.
+const aniListEvery = 6 * time.Hour
 
 type adoptPayload struct {
 	Path    string           `json:"path"`
@@ -42,8 +47,11 @@ type rescanLibraryPayload struct {
 	Library metadata.Library `json:"library"`
 }
 
-// ScheduleJobs queues the recurring job, unless it is already.
+// ScheduleJobs queues the recurring jobs, unless they are already.
 func (s *Service) ScheduleJobs(ctx context.Context) error {
+	if err := jobs.EnsureScheduled(ctx, s.store.db, JobAniList, time.Now()); err != nil {
+		return err
+	}
 	return jobs.EnsureScheduled(ctx, s.store.db, JobProbe, time.Now())
 }
 
@@ -55,6 +63,12 @@ func (s *Service) RegisterJobs(r *jobs.Runner) {
 			return err
 		}
 		return s.probeFiles(ctx, probeFor)
+	})
+	r.Register(JobAniList, func(ctx context.Context, job *jobs.Job) error {
+		if err := jobs.ScheduleNext(ctx, s.store.db, job, time.Now().Add(aniListEvery)); err != nil {
+			return err
+		}
+		return s.queueAniList(ctx)
 	})
 	r.Register(JobRetryUnmatched, func(ctx context.Context, job *jobs.Job) error {
 		var p retryPayload
@@ -110,9 +124,9 @@ func (s *Service) RegisterJobs(r *jobs.Runner) {
 		if err != nil {
 			return err
 		}
-		_, note, err := s.syncAniDB(ctx, t)
+		_, note, err := s.syncAniList(ctx, t)
 		if err == nil {
-			s.log.Info("episodes from AniDB", "title", t.Name, "result", note)
+			s.log.Info("episodes of an AniList series", "title", t.Name, "result", note)
 		}
 		return jobError(err)
 	})

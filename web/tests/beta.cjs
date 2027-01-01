@@ -81,7 +81,6 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await p.getByText('AniList reports 2 episodes.').waitFor();
     await button('Find episode listing').click();
     await p.getByText(/TVDB lists 2 episodes/).waitFor();
-    assert.equal(await p.getByText('Season 1', {exact:true}).count(), 0);
     p.once('dialog', d => d.accept());
     await button('Apply source change').click();
     await p.getByText('Metadata source · TVDB').waitFor();

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
@@ -15,6 +16,7 @@ import (
 	"github.com/KRDucky/curator/internal/jobs"
 	"github.com/KRDucky/curator/internal/metadata"
 	anidbapi "github.com/KRDucky/curator/internal/metadata/anidb"
+	al "github.com/KRDucky/curator/internal/metadata/anilist"
 	"github.com/KRDucky/curator/internal/metadata/animelists"
 	"github.com/KRDucky/curator/internal/metadata/provider"
 )
@@ -89,6 +91,10 @@ func (s *Service) AniDBLinks(ctx context.Context) ([]anidbapi.Link, error) {
 			AND c.payload ->> 'Status' IN ('airing', 'upcoming')) AS airing
 		FROM titles t JOIN metadata_ids m ON m.item_id = t.item_id
 		WHERE t.library = 'anime' AND t.source_provider = 'anilist' AND m.provider = 'anidb'
+		-- An ended one whose episodes all have a name and a date needs nothing more.
+		AND (COALESCE((SELECT c.payload ->> 'Status' FROM metadata_cache c WHERE c.provider = 'anilist' AND c.resource = 'media' AND c.key = t.source_id LIMIT 1), '') <> 'ended'
+			OR NOT EXISTS (SELECT 1 FROM episodes e WHERE e.title_id = t.id AND NOT e.pending)
+			OR EXISTS (SELECT 1 FROM episodes e WHERE e.title_id = t.id AND NOT e.pending AND (e.name = '' OR e.aired IS NULL)))
 		ORDER BY t.added_at, t.id, m.provider_id`).Scan(ctx, &rows)
 	if err != nil {
 		return nil, fmt.Errorf("list AniDB links: %w", err)
@@ -117,6 +123,22 @@ func (s *Service) AniDBAnswered(ctx context.Context, id metadata.ID) error {
 		}
 	}
 	return nil
+}
+
+// Prefix the requested tracking mode until the first successful folder read.
+const waitingForFiles = "await-files:"
+
+func (s *Store) waitingOnFolder(ctx context.Context, id uuid.UUID) (bool, error) {
+	var waiting bool
+	if err := s.db.NewRaw("SELECT EXISTS (SELECT FROM late_episodes WHERE title_id = ? AND track LIKE ?)", id, waitingForFiles+"%").Scan(ctx, &waiting); err != nil {
+		return false, err
+	}
+	return waiting, nil
+}
+
+func (s *Store) filesRead(ctx context.Context, id uuid.UUID) error {
+	_, err := s.db.NewRaw("UPDATE late_episodes SET track = substr(track, ?) WHERE title_id = ? AND track LIKE ?", len(waitingForFiles)+1, id, waitingForFiles+"%").Exec(ctx)
+	return err
 }
 
 // trackLate remembers how to track a title's episodes once they're known.
@@ -150,39 +172,29 @@ func (s *Service) entryOf(ctx context.Context, t Title) (m animelists.Match, why
 	return m, "", nil
 }
 
-// syncAniDB gives an AniList title the episodes of the AniDB entry its ID is
-// linked to, from the stored answer. Without one it asks for it and says so.
-// n is how many episodes AniDB lists; note is always set.
-func (s *Service) syncAniDB(ctx context.Context, t Title) (n int, note string, err error) {
+// syncAniList gives an AniList title its episodes. AniDB's list is the better
+// one and is used once it's there; until then AniList's own count numbers them.
+// n is how many episodes the title has from it; note is always set.
+func (s *Service) syncAniList(ctx context.Context, t Title) (n int, note string, err error) {
+	return s.syncAniListFrom(ctx, t, true)
+}
+
+// syncAniListFrom only uses AniList's count if count is set.
+func (s *Service) syncAniListFrom(ctx context.Context, t Title, count bool) (n int, note string, err error) {
 	if t.Kind != metadata.Series || t.SourceProvider != metadata.AniList {
-		return 0, "Its episodes don't come from AniDB.", nil
+		return 0, "Its episodes don't come from AniList.", nil
 	}
-	m, why, err := s.entryOf(ctx, t)
+	waiting, err := s.store.waitingOnFolder(ctx, t.ID)
 	if err != nil {
 		return 0, "", err
 	}
-	if why != "" {
-		return 0, "AniDB has no episodes for it: " + why + ".", nil
+	if waiting {
+		return 0, "Rescan the title folder before numbering its episodes.", nil
 	}
-	id := metadata.ID{Provider: metadata.AniDB, Value: strconv.Itoa(m.AniDBID)}
-	a, err := s.anidb.Anime(ctx, id)
-	if errors.Is(err, metadata.ErrNotCached) {
-		why, err := s.anidb.Unavailable(ctx)
-		if err != nil {
-			return 0, "", err
-		}
-		if why != "" {
-			return 0, "AniList does not provide an episode list, and AniDB can't be asked: " + why + ". Open Episodes to check linked TVDB or TMDB listings.", nil
-		}
-		if err := s.anidb.Want(ctx, []metadata.ID{id}, anidbapi.Rest, false); err != nil {
-			return 0, "", err
-		}
-		return 0, "Its episodes come from AniDB, which Curator asks slowly, so it can take a day or more. They appear by themselves; Settings shows the queue.", nil
-	}
+	m, noLink, err := s.entryOf(ctx, t)
 	if err != nil {
 		return 0, "", err
 	}
-	// The link is one list's word, so the two records have to fit.
 	_, b, err := s.meta.Get(ctx, t.Kind, t.Source())
 	if errors.Is(err, provider.ErrNotFound) {
 		return 0, "AniList no longer has this title, so AniDB's episodes can't be checked against it. They weren't used.", nil
@@ -193,6 +205,61 @@ func (s *Service) syncAniDB(ctx context.Context, t Title) (n int, note string, e
 		}
 		return 0, "", uncheckedError{err}
 	}
+	id := metadata.ID{Provider: metadata.AniDB, Value: strconv.Itoa(m.AniDBID)}
+	var seasons []metadata.Season
+	why := "AniDB has no episodes for it: " + noLink + "."
+	if noLink == "" {
+		if seasons, why, err = s.aniDBSeasons(ctx, id, b); err != nil {
+			return 0, "", err
+		}
+	}
+	if seasons != nil {
+		n, _, err := s.saveAniList(ctx, t, m, seasons, &id, b)
+		return n, fmt.Sprintf("Its episodes come from %s at AniDB.", tagText(id)), err
+	}
+	if !count {
+		return 0, why, nil
+	}
+	if seasons = b.Seasons; len(flatten(seasons)) == 0 { // stored before Curator read them
+		seasons = al.Episodes(t.SourceID, b.EpisodeCount, b.Runtime)
+	}
+	if len(seasons) == 0 {
+		return 0, "AniList doesn't say how many episodes it has. " + why, nil
+	}
+	n, kept, err := s.saveAniList(ctx, t, m, seasons, nil, b)
+	if err != nil {
+		return 0, "", err
+	}
+	if kept != "" {
+		return n, kept + " " + why, nil
+	}
+	return n, "Its episodes are numbered by AniList, which doesn't always have names and air dates. " + why, nil
+}
+
+// aniDBSeasons is the stored list of an AniDB entry, if it fits what AniList
+// says; b is that. Without one it asks for it. why says why there's none.
+func (s *Service) aniDBSeasons(ctx context.Context, id metadata.ID, b metadata.Title) (seasons []metadata.Season, why string, err error) {
+	if s.anidb == nil {
+		return nil, "AniDB isn't used here.", nil
+	}
+	a, err := s.anidb.Anime(ctx, id)
+	if errors.Is(err, metadata.ErrNotCached) {
+		why, err := s.anidb.Unavailable(ctx)
+		if err != nil {
+			return nil, "", err
+		}
+		if why != "" {
+			return nil, "AniDB can't be asked for more: " + why + ".", nil
+		}
+		if err := s.anidb.Want(ctx, []metadata.ID{id}, anidbapi.Rest, false); err != nil {
+			return nil, "", err
+		}
+		return nil, "More may come from AniDB, which Curator asks slowly, so it can take a day or more; Settings shows the queue.", nil
+	}
+	if err != nil {
+		return nil, "", err
+	}
+	// The link is one list's word, so the two records have to fit.
 	regular := 0
 	for _, e := range flatten(a.Seasons) {
 		if e.Season == 1 {
@@ -201,25 +268,34 @@ func (s *Service) syncAniDB(ctx context.Context, t Title) (n int, note string, e
 	}
 	switch {
 	case !yearsFit(a, b):
-		return 0, fmt.Sprintf("The linked %s is %s, which doesn't look like %s. Its episodes weren't used.", tagText(id), nameYear(a), nameYear(b)), nil
+		return nil, fmt.Sprintf("The linked %s is %s, which doesn't look like %s. Its episodes weren't used.", tagText(id), nameYear(a), nameYear(b)), nil
 	case b.EpisodeCount > 0 && regular > b.EpisodeCount:
-		return 0, fmt.Sprintf("%s lists %d episodes and AniList %d, so they count differently. AniDB's episodes weren't used.", tagText(id), regular, b.EpisodeCount), nil
+		return nil, fmt.Sprintf("%s lists %d episodes and AniList %d, so they count differently. AniDB's episodes weren't used.", tagText(id), regular, b.EpisodeCount), nil
 	case regular == 0:
-		return 0, "AniDB lists no episodes for it yet.", nil
+		return nil, "AniDB lists no episodes for it yet.", nil
 	}
+	return a.Seasons, "", nil
+}
+
+// saveAniList stores an AniList title's episodes. from is the AniDB entry they
+// come from; nil means AniList's own count, which is only used if the title
+// has no better list and the files don't number it otherwise. kept says so.
+func (s *Service) saveAniList(ctx context.Context, t Title, m animelists.Match, seasons []metadata.Season, from *metadata.ID, b metadata.Title) (n int, kept string, err error) {
 	var res SyncResult
 	err = s.store.HoldFiles(ctx, t.ID, func(ctx context.Context) error {
 		return s.store.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
-			// The link is held until the episodes are in, so it can't be removed
-			// in between. It comes before the title, as in a merge of two items.
-			var linked uuid.UUID
-			err := tx.NewRaw("SELECT item_id FROM metadata_ids WHERE item_id = ? AND kind = ? AND provider = ? AND provider_id = ? FOR SHARE",
-				t.ItemID, string(metadata.Series), string(id.Provider), id.Value).Scan(ctx, &linked)
-			if db.IsNoRows(err) {
-				return refuse("its link to AniDB was removed meanwhile")
-			}
-			if err != nil {
-				return err
+			if from != nil {
+				// The link is held until the episodes are in, so it can't be removed
+				// in between. It comes before the title, as in a merge of two items.
+				var linked uuid.UUID
+				err := tx.NewRaw("SELECT item_id FROM metadata_ids WHERE item_id = ? AND kind = ? AND provider = ? AND provider_id = ? FOR SHARE",
+					t.ItemID, string(metadata.Series), string(from.Provider), from.Value).Scan(ctx, &linked)
+				if db.IsNoRows(err) {
+					return refuse("its link to AniDB was removed meanwhile")
+				}
+				if err != nil {
+					return err
+				}
 			}
 			var now Title
 			if err := tx.NewSelect().Model(&now).Where("id = ?", t.ID).For("UPDATE").Scan(ctx); err != nil {
@@ -236,6 +312,22 @@ func (s *Service) syncAniDB(ctx context.Context, t Title) (n int, note string, e
 			if err != nil {
 				return err
 			}
+			season := seasonFor(m, have, withFile)
+			if from == nil {
+				if n, kept = keepsList(have, withFile, season, len(seasons[0].Episodes)); kept != "" {
+					return nil
+				}
+				if b.Status == metadata.StatusAiring && !slices.ContainsFunc(seasons[0].Episodes, func(e metadata.Episode) bool { return !e.Aired.IsZero() }) {
+					var future bool
+					if err := tx.NewRaw("SELECT EXISTS (SELECT 1 FROM late_episodes WHERE title_id = ? AND track = ?)", t.ID, string(TrackFuture)).Scan(ctx, &future); err != nil {
+						return err
+					}
+					if future {
+						kept = "You chose future episodes only, and AniList has no air dates yet, so its episodes wait for them."
+						return nil
+					}
+				}
+			}
 			var mode TrackMode
 			if err := tx.NewRaw("DELETE FROM late_episodes WHERE title_id = ? RETURNING track", t.ID).Scan(ctx, &mode); err != nil && !db.IsNoRows(err) {
 				return err
@@ -243,12 +335,24 @@ func (s *Service) syncAniDB(ctx context.Context, t Title) (n int, note string, e
 			if mode == TrackFirstSeason {
 				mode = TrackAll // an entry is one season
 			}
-			res, err = syncEpisodes(ctx, tx, now, inSeason(a.Seasons, seasonFor(m, have, withFile)), mode, s.now())
+			placed := inSeason(seasons, season)
+			if res, err = syncEpisodes(ctx, tx, now, placed, mode, s.now()); err != nil {
+				return err
+			}
+			if err := trackFirstList(ctx, tx, now, have, placed, mode, s.now()); err != nil {
+				return err
+			}
+			n = len(flatten(seasons))
+			if from == nil && mode == TrackFuture {
+				// An episode without a date isn't a future one if later ones aired.
+				_, err = tx.NewRaw("UPDATE episodes SET tracked = false WHERE title_id = ? AND season = ? AND aired IS NULL AND NOT pending AND number <= ?",
+					t.ID, season, airedUpTo(seasons[0].Episodes, b.Status, s.now())).Exec(ctx)
+			}
 			return err
 		})
 	})
-	if err != nil {
-		return 0, "", err
+	if err != nil || kept != "" {
+		return n, kept, err
 	}
 	if res.Added+res.Filled > 0 {
 		// Files that only had an absolute number can be placed now.
@@ -257,10 +361,100 @@ func (s *Service) syncAniDB(ctx context.Context, t Title) (n int, note string, e
 		}
 	}
 	if res.Added+res.Updated+res.Filled+res.Removed > 0 {
-		var notes []string // logged there
+		var notes []string
 		s.queueAutomaticNFO(ctx, t, &notes)
 	}
-	return len(flatten(a.Seasons)), fmt.Sprintf("Its episodes come from %s at AniDB.", tagText(id)), nil
+	return n, "", nil
+}
+
+// trackFirstList tracks the episodes made for files before there was a list, as
+// if they had come with it. Until then they're untracked.
+func trackFirstList(ctx context.Context, tx bun.IDB, t Title, had []Episode, seasons []metadata.Season, mode TrackMode, now time.Time) error {
+	made := map[[2]int]uuid.UUID{}
+	for _, e := range had {
+		if !e.Pending {
+			return nil // not the first list
+		}
+		made[[2]int{e.Season, e.Number}] = e.ID
+	}
+	var ids []uuid.UUID
+	for _, e := range flatten(seasons) {
+		if id, ok := made[[2]int{e.Season, e.Number}]; ok && trackNew(t, mode, e, now) {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	_, err := tx.NewUpdate().Model((*Episode)(nil)).Set("tracked = true").Where("id IN (?)", bun.List(ids)).Exec(ctx)
+	return err
+}
+
+// counted reports whether an episode comes from AniList's count, and not from a
+// list of episodes.
+func (e Episode) counted() bool { return !e.Pending && strings.HasPrefix(e.SourceID, "anilist-") }
+
+// keepsList says why AniList's count of episodes isn't used for a title, and
+// how many listed episodes it has already.
+func keepsList(have []Episode, withFile map[uuid.UUID]bool, season, count int) (n int, why string) {
+	filed, fits := false, false
+	for _, e := range have {
+		if !e.Pending && e.Note == "" && e.SourceID != "" && !e.counted() {
+			n++
+		}
+		if e.Season > 0 && (e.Pending || withFile[e.ID]) {
+			filed = true
+			fits = fits || e.Season == season && e.Number <= count
+		}
+	}
+	if n > 0 {
+		return n, "Its episodes stay as they are, from the list it got before."
+	}
+	if filed && !fits {
+		return 0, fmt.Sprintf("AniList counts episodes 1 to %d, but the files are numbered otherwise, so its episodes weren't used.", count)
+	}
+	return 0, ""
+}
+
+// airedUpTo is the number of the last episode known to have aired.
+func airedUpTo(eps []metadata.Episode, st metadata.Status, now time.Time) int {
+	if st == metadata.StatusEnded {
+		return len(eps)
+	}
+	last := 0
+	for _, e := range eps {
+		switch {
+		case e.Aired.IsZero():
+		case e.Aired.After(now):
+			return max(last, e.Number-1)
+		default:
+			last = e.Number
+		}
+	}
+	return last
+}
+
+// queueAniList queues the AniList series whose episodes may have something
+// new: those without any, those still airing, and those whose details were
+// stored before Curator read AniList's dates and names.
+func (s *Service) queueAniList(ctx context.Context) error {
+	var titles []uuid.UUID
+	err := s.store.db.NewRaw(`SELECT t.id FROM titles t
+		LEFT JOIN metadata_cache c ON c.provider = 'anilist' AND c.resource = 'media' AND c.key = t.source_id AND c.language = ''
+		WHERE t.kind = 'series' AND t.source_provider = 'anilist' AND (
+			NOT EXISTS (SELECT 1 FROM episodes e WHERE e.title_id = t.id AND NOT e.pending)
+			OR c.payload ->> 'Status' IN ('airing', 'upcoming')
+			OR jsonb_typeof(c.payload -> 'Seasons') IS DISTINCT FROM 'array' AND (c.payload ->> 'EpisodeCount')::int > 0)
+		ORDER BY t.added_at, t.id`).Scan(ctx, &titles)
+	if err != nil {
+		return fmt.Errorf("find AniList series: %w", err)
+	}
+	for _, t := range titles {
+		if err := jobs.EnqueueOnce(ctx, s.store.db, JobAniDBEpisodes, rescanTitlePayload{Title: t}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // uncheckedError: AniDB's episodes are there, but AniList couldn't be read to
@@ -272,10 +466,10 @@ func (e uncheckedError) Error() string {
 }
 func (e uncheckedError) Unwrap() error { return e.err }
 
-// syncAniDBOrLater is syncAniDB for work that shouldn't fail because AniList
+// syncAniListOrLater is syncAniListFrom for work that shouldn't fail because AniList
 // can't be read right now: a job tries again.
-func (s *Service) syncAniDBOrLater(ctx context.Context, t Title) (int, string, error) {
-	n, note, err := s.syncAniDB(ctx, t)
+func (s *Service) syncAniListOrLater(ctx context.Context, t Title, count bool) (int, string, error) {
+	n, note, err := s.syncAniListFrom(ctx, t, count)
 	if later := (uncheckedError{}); errors.As(err, &later) {
 		s.log.Warn("episodes from AniDB not checked yet", "title", t.Name, "error", err)
 		return 0, "AniList can't be read right now, so AniDB's episodes couldn't be checked. Curator tries again.",

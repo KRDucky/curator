@@ -77,6 +77,19 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	}
 	if t, err := s.store.TitleByPath(ctx, dir); err == nil {
 		res.Title, res.Existing = &t, true
+		// A previous adoption may have stopped between adding the title
+		// and reading the folder. Resume only that unfinished scan.
+		if t.Kind == metadata.Series && t.SourceProvider == metadata.AniList {
+			waiting, err := s.store.waitingOnFolder(ctx, t.ID)
+			if err != nil {
+				return res, err
+			}
+			if waiting {
+				scan, err := s.RescanTitle(ctx, t.ID)
+				res.FileCounts, res.Notes = scan.FileCounts, scan.Notes
+				return res, err
+			}
+		}
 		return res, nil
 	} else if !errors.Is(err, ErrNoTitle) {
 		return res, err
@@ -131,11 +144,16 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	if err := s.recordFiles(ctx, conf, rf, added.Title, &res); err != nil {
 		return res, err
 	}
-	if s.anidb != nil && added.Title.Kind == metadata.Series && added.Title.SourceProvider == metadata.AniList {
-		// Now that the files are known, they can say which season it is.
-		if _, _, err := s.syncAniDBOrLater(ctx, added.Title); err != nil {
+	if added.Title.Kind == metadata.Series && added.Title.SourceProvider == metadata.AniList {
+		if err := s.store.filesRead(ctx, added.Title.ID); err != nil {
 			return res, err
 		}
+		// Now that the files are known, they can say which season it is.
+		_, note, err := s.syncAniListOrLater(ctx, added.Title, true)
+		if err != nil {
+			return res, err
+		}
+		res.Notes = append(res.Notes, note)
 	}
 	s.queueAutomaticNFO(ctx, added.Title, &res.Notes)
 	s.log.Info("folder adopted", "path", dir, "title", added.Title.Name, "matched_by", by,

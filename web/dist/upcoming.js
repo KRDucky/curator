@@ -127,12 +127,20 @@ $('agenda').onclick = () => {
       cell.append(element('b', d.getDate(), 'date'));
       const list = bundles(byDay.get(key) || []);
       const add = (bundle) => {
-        const row = bundle[0], last = bundle.at(-1), many = bundle.length > 1;
+        const row = bundle[0], many = bundle.length > 1;
         const here = bundle.filter((r) => r.Present).length;
         const places = bundle.map((r) => placeOf(r, key, today));
         const [kind, one] = places.find(([k]) => k === 'warn') || places.find(([k]) => k === 'act') || places[0];
         const word = many && here && here < bundle.length ? here + ' of ' + bundle.length + ' on disk' : one;
-        const code = many ? episodeCode(row) + '–E' + String(last.Number).padStart(2, '0') + ' · ' + bundle.length + ' episodes' : episodeCode(row);
+        let code = episodeCode(row);
+        if (many) {
+          const ordered = bundle.toSorted((a, b) => a.Number - b.Number);
+          const first = ordered[0], last = ordered.at(-1);
+          code = last.Number - first.Number === ordered.length - 1
+            ? episodeCode(first) + '–E' + String(last.Number).padStart(2, '0')
+            : ordered.map(episodeCode).join(', ');
+          code += ' · ' + ordered.length + ' episodes';
+        }
         const button = element('button', null, 'event ' + kind);
         button.append(element('span', row.Name, 'state ' + kind), element('small', [row.clock, code].filter(Boolean).join(' · ')));
         if (week && !many && row.Episode) button.append(element('small', row.Episode));
@@ -163,7 +171,7 @@ $('agenda').onclick = () => {
     const box = element('details', null, 'undated'), airing = list.filter((t) => t.Airing).length;
     box.append(element('summary', (list.length === 1 ? '1 tracked series has' : list.length + ' tracked series have') + ' no air dates, so ' + (list.length === 1 ? 'it' : 'they') + ' can’t be shown here' +
       (airing ? ' · ' + airing + ' still airing' : '')),
-      element('p', 'AniList has no episode lists. Open a title and use Find episode listing to link it to TVDB or TMDB.'));
+      element('p', 'AniList doesn’t have a date for every episode. Open a title and use Find episode listing to link it to TVDB or TMDB.'));
     const links = element('div', null, 'links');
     for (const t of list.slice(0, 200)) {
       const button = element('button', t.Name);
