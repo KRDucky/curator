@@ -150,12 +150,16 @@ if (out) fs.mkdirSync(out, { recursive: true });
     // Going to another library stops asking about the first one's preview.
     let asked = 0;
     await p.route(/episode-source\?library=anime/, (r) => {
-      asked++;
+      // One refresh that fails doesn't end the updates.
+      if (++asked === 2) return r.fulfill({ status: 500, json: { error: 'Test refresh failure' } });
       return r.fulfill({ json: { titles: [{ Name: 'Northern Lights', State: 'waiting', Provider: '', Files: 0, Moved: 0, Reason: '' }] } });
     });
     const shelf = p.locator('label', { hasText: /^Library/ }).locator('select');
     await shelf.selectOption('tv');
     await shelf.selectOption('anime');
+    await p.getByText('0 of 1 titles done.').waitFor();
+    await p.getByText('Test refresh failure').waitFor();
+    await p.getByText('Test refresh failure').waitFor({ state: 'detached' });
     await p.getByText('0 of 1 titles done.').waitFor();
     await shelf.selectOption('tv');
     await episodesFrom.waitFor();
