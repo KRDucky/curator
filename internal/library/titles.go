@@ -30,22 +30,42 @@ type Title struct {
 	Library        metadata.Library  `bun:"library"`
 	SourceProvider metadata.Provider `bun:"source_provider"`
 	SourceID       string            `bun:"source_id"`
-	Ordering       string            `bun:"ordering"`
-	Name           string            `bun:"name"`
-	SortName       string            `bun:"sort_name"`
-	Year           int               `bun:"year,nullzero"`
-	Path           string            `bun:"path"`
-	RootFolderID   uuid.UUID         `bun:"root_folder_id,type:uuid"`
-	Tracked        bool              `bun:"tracked"`
-	TrackNew       bool              `bun:"track_new"`
-	Staged         bool              `bun:"staged"` // see Live
-	AddedAt        time.Time         `bun:"added_at,nullzero,default:current_timestamp"`
-	UpdatedAt      time.Time         `bun:"updated_at,nullzero,default:current_timestamp"`
+	// EpisodeProvider and EpisodeID are set when the episodes come from
+	// another provider than the details: see EpisodeSource.
+	EpisodeProvider metadata.Provider `bun:"episode_provider"`
+	EpisodeID       string            `bun:"episode_id"`
+	Ordering        string            `bun:"ordering"` // in the episode source
+	Name            string            `bun:"name"`
+	SortName        string            `bun:"sort_name"`
+	Year            int               `bun:"year,nullzero"`
+	Path            string            `bun:"path"`
+	RootFolderID    uuid.UUID         `bun:"root_folder_id,type:uuid"`
+	Tracked         bool              `bun:"tracked"`
+	TrackNew        bool              `bun:"track_new"`
+	Staged          bool              `bun:"staged"` // see Live
+	AddedAt         time.Time         `bun:"added_at,nullzero,default:current_timestamp"`
+	UpdatedAt       time.Time         `bun:"updated_at,nullzero,default:current_timestamp"`
 }
 
 // Source is the provider ID the title's metadata comes from.
 func (t Title) Source() metadata.ID {
 	return metadata.ID{Provider: t.SourceProvider, Value: t.SourceID}
+}
+
+// EpisodeSource is the provider ID a series' seasons, episode numbers and
+// episode IDs come from. It's the title's source unless the user chose another.
+func (t Title) EpisodeSource() metadata.ID {
+	if t.EpisodeProvider == "" {
+		return t.Source()
+	}
+	return metadata.ID{Provider: t.EpisodeProvider, Value: t.EpisodeID}
+}
+
+// numberAt makes id the provider that numbers the episodes.
+func (t *Title) numberAt(id metadata.ID) {
+	if t.EpisodeProvider, t.EpisodeID = id.Provider, id.Value; id == t.Source() {
+		t.EpisodeProvider, t.EpisodeID = "", ""
+	}
 }
 
 // TrackMode is the Track choice when a title is added.
@@ -72,6 +92,7 @@ type NewTitle struct {
 	Library  metadata.Library
 	Item     metadata.Item
 	Source   metadata.ID // the provider the metadata comes from
+	Episodes metadata.ID // series only; where the episodes come from, if elsewhere
 	Ordering string      // series only; "" for the provider's aired order
 	Name     string
 	Year     int
@@ -134,6 +155,12 @@ func (s *Store) addTitle(ctx context.Context, n NewTitle, finish func(context.Co
 		Path:           p,
 		Tracked:        n.Track != TrackNone,
 		TrackNew:       n.Track == TrackAll || n.Track == TrackFuture,
+	}
+	if n.Episodes.Value != "" {
+		if t.Kind != metadata.Series || !listsEpisodes(n.Episodes.Provider) {
+			return Title{}, errors.New("add title: episodes can't come from there")
+		}
+		t.numberAt(n.Episodes)
 	}
 	if n.TrackNew != nil && t.Kind == metadata.Series {
 		t.TrackNew = *n.TrackNew

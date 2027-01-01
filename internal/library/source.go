@@ -394,8 +394,8 @@ func (s *Service) suggestSource(ctx context.Context, t Title) (metadata.ID, []st
 	if t.Kind != metadata.Series || t.Ordering != "" {
 		return metadata.ID{}, nil, false, nil
 	}
-	id, why, err := s.chooseSource(ctx, t.Library, t.Source(), nil, t.Source())
-	if err != nil || id == t.Source() {
+	id, why, err := s.chooseSource(ctx, t.Library, t.EpisodeSource(), nil, t.EpisodeSource())
+	if err != nil || id == t.EpisodeSource() {
 		return metadata.ID{}, nil, false, err
 	}
 	return id, why, true, nil

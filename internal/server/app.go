@@ -192,6 +192,8 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 	route("GET /api/v1/preferences", false, a.preferences)
 	route("GET /api/v1/library-preferences", false, a.libraryPreferences)
 	route("POST /api/v1/library-preferences", false, a.libraryPreferences)
+	route("GET /api/v1/episode-source", false, a.episodeSource)
+	route("POST /api/v1/episode-source", false, a.episodeSource)
 	route("GET /api/v1/access", false, a.access)
 	route("GET /api/v1/connections", false, a.connections)
 	route("POST /api/v1/connections", false, a.connections)

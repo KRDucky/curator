@@ -254,7 +254,7 @@ func TestEpisodeRecoveryPrefersAListingToTheCount(t *testing.T) {
 	if err != nil || r.Preview == nil || r.Preview.To != tvdb("6000") {
 		t.Fatalf("%+v, %v", r, err)
 	}
-	if err := f.svc.ChangeSource(f.ctx, SourceChange{Title: ti.ID, To: r.Preview.To, Token: r.Preview.Token}); err != nil {
+	if err := f.svc.ChangeSource(f.ctx, SourceChange{Title: ti.ID, To: r.Preview.To, Episodes: true, Token: r.Preview.Token}); err != nil {
 		t.Fatal(err)
 	}
 	eps, err := f.lib.Episodes(f.ctx, ti.ID)

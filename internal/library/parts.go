@@ -131,7 +131,7 @@ func wrongPart(ix *animelists.Index, t Title, eps []Episode, ev []Evidence, on [
 		for _, e := range file {
 			ids = append(ids, e.ID)
 		}
-		if c := OtherPart(ix, t.Source(), ids, slots); c != nil {
+		if c := OtherPart(ix, t.EpisodeSource(), ids, slots); c != nil {
 			i := slices.IndexFunc(file, func(e Evidence) bool { return e.ID == c.ID })
 			return explain(file[i], c.Lacks, c.Whole)
 		}
@@ -149,9 +149,9 @@ func wrongPart(ix *animelists.Index, t Title, eps []Episode, ev []Evidence, on [
 		start, listed := firstOf(eps, slot.Season, whole)
 		fits, sure := len(folder) == 0, Evidence{}
 		for _, e := range folder {
-			has, known := ix.Holds(e.ID, t.Source(), slot)
+			has, known := ix.Holds(e.ID, t.EpisodeSource(), slot)
 			if !has && known && listed {
-				has, _ = ix.Holds(e.ID, t.Source(), start)
+				has, _ = ix.Holds(e.ID, t.EpisodeSource(), start)
 			}
 			if has || !known {
 				fits = true

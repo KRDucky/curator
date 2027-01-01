@@ -131,7 +131,7 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	if err := s.recordFiles(ctx, conf, rf, added.Title, &res); err != nil {
 		return res, err
 	}
-	if added.Title.Kind == metadata.Series && added.Title.SourceProvider == metadata.AniList {
+	if added.Title.Kind == metadata.Series && added.Title.EpisodeSource().Provider == metadata.AniList {
 		// Now that the files are known, they can say which season it is.
 		_, note, err := s.syncAniList(ctx, added.Title)
 		if err != nil {
@@ -600,7 +600,7 @@ func (s *Service) addFiles(ctx context.Context, rf RootFolder, t Title, files []
 			}
 			parsed, problem = sf.Parsed, sf.Problem
 			if problem == "" {
-				episodes, pending, problem = placeEpisodes(eps, parsed, t.SourceProvider)
+				episodes, pending, problem = placeEpisodes(eps, parsed, t.EpisodeSource().Provider)
 				if parsed.Season == nil {
 					episodes, problem = s.settleCour(t, eps, ev, parsed.Absolute, episodes, problem)
 				}

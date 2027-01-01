@@ -59,7 +59,7 @@ func monitoring(ctx context.Context, store *library.Store, title library.Title, 
 	byID := map[string]library.Episode{}
 	byNumber := map[[2]int]library.Episode{}
 	for _, ep := range episodes {
-		if title.SourceProvider == metadata.TVDB && ep.SourceID != "" {
+		if title.EpisodeSource().Provider == metadata.TVDB && ep.SourceID != "" {
 			byID[ep.SourceID] = ep
 		}
 		byNumber[[2]int{ep.Season, ep.Number}] = ep
@@ -69,7 +69,7 @@ func monitoring(ctx context.Context, store *library.Store, title library.Title, 
 	missed := 0
 	for _, ep := range source {
 		dst, ok := byNumber[[2]int{ep.SeasonNumber, ep.EpisodeNumber}]
-		if title.SourceProvider == metadata.TVDB && ep.TvdbID > 0 {
+		if title.EpisodeSource().Provider == metadata.TVDB && ep.TvdbID > 0 {
 			dst, ok = byID[strconv.Itoa(ep.TvdbID)]
 		}
 		if !ok {

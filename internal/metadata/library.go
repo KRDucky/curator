@@ -181,6 +181,55 @@ func (s *Store) SetPriority(ctx context.Context, pr Priority) error {
 	})
 }
 
+// settingEpisodes is the settings key for where series get their episodes.
+const settingEpisodes = "metadata.episodes"
+
+// EpisodeProviders are the providers a library's new series take their seasons
+// and episodes from, in order. Empty: from each title's own source.
+func (s *Store) EpisodeProviders(ctx context.Context, l Library) ([]Provider, error) {
+	stored := map[Library][]Provider{}
+	if _, err := getSetting(ctx, s.db, settingEpisodes, &stored); err != nil {
+		return nil, err
+	}
+	if checkEpisodeProviders(l, stored[l]) != nil {
+		return nil, nil
+	}
+	return stored[l], nil
+}
+
+// SetEpisodeProviders stores them. Titles in the library don't change.
+func (s *Store) SetEpisodeProviders(ctx context.Context, l Library, list []Provider) error {
+	if err := checkEpisodeProviders(l, list); err != nil {
+		return err
+	}
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(?)", int64(settingsLock)); err != nil {
+			return err
+		}
+		stored := map[Library][]Provider{}
+		if _, err := getSetting(ctx, tx, settingEpisodes, &stored); err != nil {
+			return err
+		}
+		stored[l] = list
+		return putSetting(ctx, tx, settingEpisodes, stored)
+	})
+}
+
+func checkEpisodeProviders(l Library, list []Provider) error {
+	if !l.valid() || l.Kind() != Series {
+		return fmt.Errorf("%q has no episodes", l)
+	}
+	for i, p := range list {
+		if p != TVDB && p != TMDB {
+			return fmt.Errorf("%s has no episode lists", p.Name())
+		}
+		if slices.Index(list, p) != i {
+			return fmt.Errorf("%s is listed twice", p.Name())
+		}
+	}
+	return nil
+}
+
 // settingsLock serialises read-modify-write of one settings row.
 const settingsLock = 0x63757261746f7202 // "curator" + 2
 

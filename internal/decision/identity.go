@@ -372,7 +372,7 @@ func (t *Title) otherSeason(ids []IDTrace, placed []uuid.UUID, anime *animelists
 			slots, at = append(slots, animelists.Slot{Season: ep.Season, Number: ep.Number, Absolute: ep.Absolute}), append(at, ep.ID)
 		}
 	}
-	c := library.OtherPart(anime, t.Source(), stated, slots)
+	c := library.OtherPart(anime, t.EpisodeSource(), stated, slots)
 	if c == nil {
 		return ""
 	}
@@ -391,7 +391,7 @@ func (t *Title) otherSeason(ids []IDTrace, placed []uuid.UUID, anime *animelists
 // by the film a special is linked to.
 func (t *Title) episode(id metadata.ID) (library.Episode, bool) {
 	for _, ep := range t.Episodes {
-		if id.Provider == t.SourceProvider && ep.SourceID != "" && ep.SourceID == id.Value {
+		if id.Provider == t.EpisodeSource().Provider && ep.SourceID != "" && ep.SourceID == id.Value {
 			return ep, true
 		}
 		for _, f := range t.Films {
@@ -460,7 +460,7 @@ func (e *Engine) episodes(in Input, r reading, title CheckOutcome, id IdentityTr
 		reason += fmt.Sprintf("; %s was looked for too, and isn't in it", codes(c.Missing))
 	}
 	if len(c.Unlisted) > 0 {
-		reason += fmt.Sprintf("; %s isn't listed at %s", strings.Join(c.Unlisted, ", "), t.SourceProvider.Name())
+		reason += fmt.Sprintf("; %s isn't listed at %s", strings.Join(c.Unlisted, ", "), t.EpisodeSource().Provider.Name())
 	}
 	return eps, c, Passed, reason
 }

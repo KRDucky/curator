@@ -18,7 +18,7 @@ func (a *Application) presentation(w http.ResponseWriter, r *http.Request) error
 		return err
 	}
 	ctx := r.Context()
-	p, err := metadata.NewStore(a.db).Presentation(ctx, t.ItemID, t.Source(), t.Ordering, t.Library)
+	p, err := metadata.NewStore(a.db).Presentation(ctx, t.ItemID, t.Source(), t.EpisodeSource(), t.Ordering, t.Library)
 	if err != nil {
 		return err
 	}
@@ -60,7 +60,7 @@ func (a *Application) presentation(w http.ResponseWriter, r *http.Request) error
 // Episode order identifiers are scoped to the metadata provider.
 func sourceOrdering(t library.Title, to metadata.ID) string {
 	// TMDB episode groups are also specific to an individual series.
-	if t.SourceProvider == to.Provider && (to.Provider != metadata.TMDB || t.SourceID == to.Value) {
+	if at := t.EpisodeSource(); at.Provider == to.Provider && (to.Provider != metadata.TMDB || at.Value == to.Value) {
 		return t.Ordering
 	}
 	return ""
@@ -75,6 +75,7 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 	var in struct {
 		Action, Token string
 		To            metadata.ID
+		Episodes      bool // preview, change: only where seasons and episodes come from
 		Refresh       bool // check: ask AniDB again too, when its limits allow
 	}
 	if !input(w, r, &in) {
@@ -104,13 +105,17 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 		}
 		result = map[string]any{"notes": notes}
 	case "preview":
-		result, err = a.lib.PreviewSource(ctx, t.ID, in.To, ordering)
+		if in.Episodes {
+			result, err = a.lib.PreviewEpisodeSource(ctx, t.ID, in.To, ordering)
+		} else {
+			result, err = a.lib.PreviewSource(ctx, t.ID, in.To, ordering)
+		}
 	case "change":
 		if in.Token == "" {
 			problem(w, 400, "Preview the change first.")
 			return nil
 		}
-		change := library.SourceChange{Title: t.ID, To: in.To, Ordering: ordering, Token: in.Token}
+		change := library.SourceChange{Title: t.ID, To: in.To, Episodes: in.Episodes, Ordering: ordering, Token: in.Token}
 		if a.Keys != nil {
 			store := connections.Store{DB: a.db, Keys: a.Keys}
 			change.Renamed = store.RenamedTx

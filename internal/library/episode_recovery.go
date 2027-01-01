@@ -30,8 +30,8 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 	if slices.ContainsFunc(have, func(e Episode) bool { return !e.Pending && !e.counted() }) {
 		return out, refuse("The episode list has changed. Reopen the title.")
 	}
-	if listsEpisodes(t.SourceProvider) {
-		seasons, stale, err := s.meta.Episodes(ctx, t.Source(), t.Ordering)
+	if listsEpisodes(t.EpisodeSource().Provider) {
+		seasons, stale, err := s.meta.Episodes(ctx, t.EpisodeSource(), t.Ordering)
 		if err == nil && len(flatten(seasons)) > 0 {
 			if stale != "" {
 				out.Notes = append(out.Notes, "Using the cached episode list.")
@@ -48,7 +48,7 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 					if err != nil {
 						return err
 					}
-					if listed || now.Source() != t.Source() || now.Ordering != t.Ordering || now.ItemID != t.ItemID {
+					if listed || now.EpisodeSource() != t.EpisodeSource() || now.Ordering != t.Ordering || now.ItemID != t.ItemID {
 						return refuse("The title changed. Reopen it before retrying.")
 					}
 					_, err = syncEpisodes(ctx, tx, now, seasons, "", s.now())
@@ -67,9 +67,9 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 			}
 			return out, nil
 		}
-		out.Notes = append(out.Notes, t.SourceProvider.Name()+" did not return a usable episode list.")
+		out.Notes = append(out.Notes, t.EpisodeSource().Provider.Name()+" did not return a usable episode list.")
 	}
-	if t.SourceProvider == metadata.AniList {
+	if t.EpisodeSource().Provider == metadata.AniList {
 		n, note, err := s.syncAniListFrom(ctx, t, false)
 		if err != nil {
 			return out, err
@@ -99,7 +99,7 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 		return out, err
 	}
 	for _, provider := range lookup.prio {
-		if provider == t.SourceProvider || !listsEpisodes(provider) {
+		if provider == t.EpisodeSource().Provider || !listsEpisodes(provider) {
 			continue
 		}
 		value, ok := item.Get(provider)
@@ -109,7 +109,8 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 		id := metadata.ID{Provider: provider, Value: value}
 		// PreviewSource resolves the alternative ID, checks the same item and
 		// corroborates one-to-one providers again before exposing a plan.
-		plan, err := s.PreviewSource(ctx, t.ID, id, "")
+		// Only the episodes change, so the title and its folder stay as they are.
+		plan, err := s.PreviewEpisodeSource(ctx, t.ID, id, "")
 		if err != nil {
 			if ctx.Err() != nil {
 				return out, ctx.Err()
@@ -121,7 +122,7 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 		out.Count = len(plan.incoming)
 		return out, nil
 	}
-	if t.SourceProvider == metadata.AniList {
+	if t.EpisodeSource().Provider == metadata.AniList {
 		n, note, err := s.syncAniList(ctx, t)
 		if err != nil {
 			return out, err

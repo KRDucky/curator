@@ -261,8 +261,11 @@ async function showMetadata({ art, info, more }, title, path) {
 function sourceActions(title, data, path, redraw) {
   const box = element('div', null, 'stack');
   const plan = element('div');
+  const name = (p) => (p === 'anilist' ? 'AniList' : p.toUpperCase());
+  const numbered = title.EpisodeProvider || title.SourceProvider;
   box.append(
-    element('p', 'This title uses ' + title.SourceProvider.toUpperCase() + ' ' + title.SourceID + '.'),
+    element('p', 'This title uses ' + title.SourceProvider.toUpperCase() + ' ' + title.SourceID + '.' +
+      (title.EpisodeProvider ? ' Its seasons and episodes come from ' + name(numbered) + ' ' + title.EpisodeID + '.' : '')),
     action('Check linked providers', async () => {
       const result = await api(path + '/source', { action: 'check', refresh: true });
       if (!box.isConnected) return;
@@ -298,12 +301,37 @@ function sourceActions(title, data, path, redraw) {
     box.append(element('p', 'No other verified source is linked. Check linked providers to look for alternatives.' +
       (title.Kind === 'series' ? ' Episodes come from TVDB or TMDB, or from AniDB for anime.' : '')));
   }
+  const listings = title.Kind === 'series'
+    ? (data.IDs || []).filter((id) => ['tvdb', 'tmdb'].includes(id.Provider) && id.Provider !== numbered)
+    : [];
+  if (listings.length) {
+    const plan = element('div');
+    const select = choice('Seasons and episodes from', Object.fromEntries(listings.map((id, i) => [i, name(id.Provider) + ' ' + id.Value])), '0');
+    select.select.onchange = () => plan.replaceChildren();
+    box.append(
+      select.label,
+      element('p', 'Changes only how episodes are numbered, named and dated. The title, its folder and its artwork stay as they are.'),
+      action('Preview episode change', async () => {
+        plan.replaceChildren();
+        const to = listings[select.select.value];
+        const preview = await api(path + '/source', { action: 'preview', episodes: true, to });
+        if (to === listings[select.select.value]) sourcePreview(plan, title, path, preview);
+      }),
+      plan
+    );
+  }
   return box;
+}
+
+function numberedByAniList(title) {
+  return title.SourceProvider === 'anilist' && !title.EpisodeProvider;
 }
 
 function sourcePreview(plan, title, path, preview) {
   const to = preview.To;
   plan.append(element('h3', preview.Name), element('code', preview.Folder));
+  if (preview.Episodes && numberedByAniList(title))
+    plan.append(element('p', 'Once applied, this title can’t go back to AniList’s own episode numbers.', 'warning'));
   if (title.Ordering && !preview.Ordering)
     plan.append(element('p', 'The new provider will use its default episode order. Check the episode mapping before applying.', 'warning'));
   if (preview.Folder !== preview.NewFolder)
@@ -319,14 +347,16 @@ function sourcePreview(plan, title, path, preview) {
     );
   }
   plan.append(
-    action('Apply source change', async () => {
+    action(preview.Episodes ? 'Apply episode change' : 'Apply source change', async () => {
       if (
         !confirm(
-          'Apply these metadata and folder changes? Files marked needs_you will require manual review.'
+          preview.Episodes
+            ? 'Take seasons and episodes from ' + to.Provider.toUpperCase() + '? Files marked needs_you will require manual review.'
+            : 'Apply these metadata and folder changes? Files marked needs_you will require manual review.'
         )
       )
         return;
-      const next = await api(path + '/source', { action: 'change', to, token: preview.Token });
+      const next = await api(path + '/source', { action: 'change', episodes: preview.Episodes, to, token: preview.Token });
       if (plan.isConnected) {
         if (next.Name) await detail(next);
         else $('content').replaceChildren(action('Reload title', () => detail(title)));
@@ -359,7 +389,7 @@ function missingEpisodeList(title, path, count, fromFiles) {
         if (report.Preview) {
           const preview = report.Preview;
           result.append(element('p', preview.To.Provider.toUpperCase() + ' lists ' + report.Count +
-            ' episodes including specials. Review this source change before applying it.'));
+            ' episodes including specials. Review this change before applying it. The title and its folder stay as they are.'));
           sourcePreview(result, title, path, preview);
         } else if (report.Count > 0) {
           await detail(title);

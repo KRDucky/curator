@@ -222,6 +222,74 @@ document.addEventListener('DOMContentLoaded', () => {
   $('settingsHome').onclick = settingsHome;
 });
 
+// Where a library's series get their seasons and episodes, apart from their
+// other details. Titles already there change only through the preview.
+function episodeSource(box, path, library, saved) {
+  const pick = choice('Seasons and episodes from', {
+    '': 'Each title’s own provider',
+    'tvdb,tmdb': 'TVDB, then TMDB',
+    'tmdb,tvdb': 'TMDB, then TVDB',
+    tvdb: 'TVDB only',
+    tmdb: 'TMDB only'
+  }, saved.join(','));
+  const list = element('div', null, 'stack');
+  list.setAttribute('role', 'status');
+  const url = 'episode-source?library=' + library;
+  const states = { waiting: 'Checking', ready: 'Ready', review: 'Needs you', applying: 'Applying', applied: 'Applied' };
+  let timer;
+  function render(titles) {
+    clearTimeout(timer);
+    if (!box.isConnected) return;
+    list.replaceChildren();
+    if (!titles.length) return;
+    const count = (state) => titles.filter((t) => t.State === state).length;
+    const busy = count('waiting') + count('applying');
+    list.append(element('p', busy
+      ? (titles.length - busy) + ' of ' + titles.length + ' titles done.'
+      : count('ready') + ' ready, ' + count('applied') + ' applied, ' + count('review') + (count('review') === 1 ? ' needs you.' : ' need you.')));
+    if (!busy && count('ready')) {
+      const ready = count('ready') + (count('ready') === 1 ? ' title' : ' titles');
+      list.append(action('Apply to ' + ready, async () => {
+        if (!confirm('Take seasons and episodes for ' + ready + ' from the chosen provider? Names and folders stay as they are. ' +
+          'Titles from AniList can’t go back to its own episode numbers.')) return;
+        render((await api(url, { action: 'apply' })).titles);
+      }));
+    }
+    for (const t of titles.filter((t) => t.State !== 'waiting')) {
+      list.append(element('p', [
+        t.Name, t.Provider.toUpperCase(), states[t.State],
+        t.Files > 0 && t.Files + (t.Files === 1 ? ' file' : ' files') + (t.Moved ? ', ' + t.Moved + ' renumbered' : ''),
+        t.Reason
+      ].filter(Boolean).join(' · '), t.State === 'review' ? 'bad' : 'line'));
+    }
+    if (busy) timer = setTimeout(load, 3000);
+  }
+  async function load() {
+    try { render((await api(url)).titles); } catch (e) {
+      if (box.isConnected) list.replaceChildren(element('p', e.message, 'bad'));
+    }
+  }
+  const save = async () => {
+    const episodes = pick.select.value ? pick.select.value.split(',') : [];
+    await api(path, { episodes });
+  };
+  box.append(
+    element('h3', 'Seasons and episodes'),
+    element('p', 'One provider can describe a title while another numbers, names and dates its episodes. Only linked providers are used. Folders keep their names and tags.'),
+    pick.label,
+    action('Save episode source', async () => {
+      await save();
+      if (box.isConnected) $('notice').textContent = 'Episode source saved. It applies to new titles.';
+    }),
+    action('Preview for existing titles', async () => {
+      await save();
+      render((await api(url, { action: 'preview' })).titles);
+    }),
+    list
+  );
+  load();
+}
+
 function libraryPreferences(box, providers) {
   const picker = libraryPicker();
   const body = element('div', null, 'stack');
@@ -271,6 +339,7 @@ function libraryPreferences(box, providers) {
             }
           })
         );
+        if (['tv', 'anime'].includes(picker.select.value)) episodeSource(body, path, picker.select.value, data.episodes);
       } else {
         const read = field('Read NFO files', 'checkbox');
         const write = field('Write NFO files automatically', 'checkbox');

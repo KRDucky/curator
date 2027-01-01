@@ -39,7 +39,7 @@ func (s Store) Membership(ctx context.Context, connection, title uuid.UUID, appr
 	if !ok {
 		return empty, errors.New("movie outside the mapped root")
 	}
-	p, err := metadata.NewStore(s.DB).Presentation(ctx, t.ItemID, t.Source(), t.Ordering, t.Library)
+	p, err := metadata.NewStore(s.DB).Presentation(ctx, t.ItemID, t.Source(), t.EpisodeSource(), t.Ordering, t.Library)
 	if err != nil {
 		return empty, errors.New("cannot read movie metadata")
 	}

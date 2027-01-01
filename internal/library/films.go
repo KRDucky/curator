@@ -236,7 +236,7 @@ func (s *Service) findFilms(ctx context.Context, t Title, seasons []metadata.Sea
 		return filmLink{episode: id, movie: item.ID, film: film, source: source}, true
 	}
 
-	if t.SourceProvider == metadata.TVDB {
+	if t.EpisodeSource().Provider == metadata.TVDB {
 		var found []filmLink
 		for _, se := range seasons {
 			for _, e := range se.Episodes {
@@ -254,7 +254,7 @@ func (s *Service) findFilms(ctx context.Context, t Title, seasons []metadata.Sea
 	}
 
 	// The lists place films in the source's default order only.
-	if s.anime != nil && t.Ordering == "" && (t.SourceProvider == metadata.TVDB || t.SourceProvider == metadata.TMDB) {
+	if s.anime != nil && t.Ordering == "" && (t.EpisodeSource().Provider == metadata.TVDB || t.EpisodeSource().Provider == metadata.TMDB) {
 		ix, why := s.anime.Index()
 		if ix == nil {
 			s.log.Debug("anime lists not used for linked films", "title", t.Name, "reason", why)
@@ -262,11 +262,11 @@ func (s *Service) findFilms(ctx context.Context, t Title, seasons []metadata.Sea
 		}
 		var found []filmLink
 		taken := map[int]bool{}
-		for _, m := range ix.Lookup(metadata.Series, t.Source()) {
+		for _, m := range ix.Lookup(metadata.Series, t.EpisodeSource()) {
 			if len(m.TMDBMovies) != 1 || m.Type == "TV" {
 				continue // not a film, or an entry covering several
 			}
-			at, ok := ix.MapEpisode(t.SourceProvider, m.AniDBID, 1, 1)
+			at, ok := ix.MapEpisode(t.EpisodeSource().Provider, m.AniDBID, 1, 1)
 			if !ok || at.Season != 0 || taken[at.Number] {
 				continue
 			}

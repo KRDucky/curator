@@ -20,6 +20,7 @@ import (
 	"github.com/uptrace/bun"
 
 	"github.com/KRDucky/curator/internal/db"
+	"github.com/KRDucky/curator/internal/jobs"
 	"github.com/KRDucky/curator/internal/metadata"
 	"github.com/KRDucky/curator/internal/metadata/animelists"
 )
@@ -58,7 +59,10 @@ type FilmMove struct {
 
 // SourcePlan is the preview of a change of source.
 type SourcePlan struct {
-	Title    uuid.UUID
+	Title uuid.UUID
+	// Episodes: only the seasons and episodes come from To. The title's name,
+	// folder and details stay, and so does their source.
+	Episodes bool
 	From, To metadata.ID
 	Ordering string
 	Name     string // the title's name and year at the new source
@@ -72,6 +76,7 @@ type SourcePlan struct {
 	// Token goes into SourceChange.
 	Token string
 
+	numbered metadata.ID // where the episodes came from before
 	seasons  []metadata.Season
 	incoming []metadata.Episode
 	have     []Episode
@@ -90,6 +95,7 @@ type SourceChange struct {
 	Renamed  func(context.Context, bun.Tx, Title, Title) error `json:"-"`
 	Title    uuid.UUID                                         `json:"title"`
 	To       metadata.ID                                       `json:"to"`
+	Episodes bool                                              `json:"episodes,omitempty"` // as in SourcePlan
 	Ordering string                                            `json:"ordering,omitempty"`
 	Token    string                                            `json:"token"`
 	// Place puts files on episodes of the new source by hand, as season and
@@ -107,7 +113,7 @@ type move struct {
 // PreviewSource shows what changing a title's metadata source, or its episode
 // order, would do. The new ID has to be known as the same title's.
 func (s *Service) PreviewSource(ctx context.Context, title uuid.UUID, to metadata.ID, ordering string) (SourcePlan, error) {
-	p, err := s.planSource(ctx, title, to, ordering)
+	p, err := s.planSource(ctx, title, to, ordering, false)
 	if err == nil && p.renamed {
 		// Only a change that was cut short can say that this is its folder.
 		return SourcePlan{Title: title, To: to, Ordering: ordering}, notThatFolder(p.NewFolder, p.Folder)
@@ -115,16 +121,31 @@ func (s *Service) PreviewSource(ctx context.Context, title uuid.UUID, to metadat
 	return p, err
 }
 
+// PreviewEpisodeSource shows what taking only a series' seasons and episodes
+// from another provider would do.
+func (s *Service) PreviewEpisodeSource(ctx context.Context, title uuid.UUID, to metadata.ID, ordering string) (SourcePlan, error) {
+	return s.planSource(ctx, title, to, ordering, true)
+}
+
 // planSource makes the preview. It also accepts a folder that already has its
 // new name, which only a token from before the rename can vouch for.
-func (s *Service) planSource(ctx context.Context, title uuid.UUID, to metadata.ID, ordering string) (SourcePlan, error) {
-	p := SourcePlan{Title: title, To: to, Ordering: ordering}
+func (s *Service) planSource(ctx context.Context, title uuid.UUID, to metadata.ID, ordering string, episodes bool) (SourcePlan, error) {
+	p := SourcePlan{Title: title, To: to, Ordering: ordering, Episodes: episodes}
 	t, err := s.store.Title(ctx, title)
 	if err != nil {
 		return p, err
 	}
-	p.From = t.Source()
-	if to == t.Source() && ordering == t.Ordering {
+	p.From, p.numbered = t.Source(), t.EpisodeSource()
+	if episodes {
+		p.From = p.numbered
+		if t.Kind != metadata.Series {
+			return p, refuse("only series have episodes")
+		}
+		if to == p.From && ordering == t.Ordering {
+			return p, refuse(fmt.Sprintf("%s already gets its episodes from there", t.Name))
+		}
+	}
+	if !episodes && to == t.Source() && ordering == t.Ordering {
 		return p, refuse(fmt.Sprintf("%s already gets its metadata from there", t.Name))
 	}
 	if t.Kind == metadata.Series && !listsEpisodes(to.Provider) {
@@ -143,20 +164,23 @@ func (s *Service) planSource(ctx context.Context, title uuid.UUID, to metadata.I
 	}
 	// An ID can be linked by a provider's mistake. The folder is renamed after
 	// it, so the two have to look like one title.
-	if t.SourceProvider.OnePerTitle(t.Kind) && to.Provider.OnePerTitle(t.Kind) {
+	if p.From.Provider.OnePerTitle(t.Kind) && to.Provider.OnePerTitle(t.Kind) {
 		was := metadata.Title{Name: t.Name, Year: t.Year}
-		if _, m, err := s.meta.Get(ctx, t.Kind, t.Source()); err == nil {
+		if _, m, err := s.meta.Get(ctx, t.Kind, p.From); err == nil {
 			was = m
 		} else if ctx.Err() != nil {
 			return p, ctx.Err()
 		}
-		if !corroborated(t.Kind, t.Source(), was, to, m) {
+		if !corroborated(t.Kind, p.From, was, to, m) {
 			return p, refuse(fmt.Sprintf("%s is linked to %s but is %s there, which doesn't look like the same title; remove the link if it's wrong",
 				tagText(to), nameYear(was), nameYear(m)))
 		}
 	}
 	p.Name, p.Year = m.Name, m.Year
 	p.Folder, p.NewFolder = t.Path, newFolder(t, to)
+	if episodes {
+		p.Name, p.Year, p.NewFolder = t.Name, t.Year, t.Path
+	}
 	if p.NewFolder != p.Folder {
 		if err := t.Live(); err != nil {
 			return p, err
@@ -199,7 +223,7 @@ func (s *Service) planSource(ctx context.Context, title uuid.UUID, to metadata.I
 	if s.anime != nil && t.Ordering == "" && ordering == "" {
 		ix, _ = s.anime.Index()
 	}
-	p.moves = mapEpisodes(ix, t.Source(), to, p.have, p.incoming)
+	p.moves = mapEpisodes(ix, p.numbered, to, p.have, p.incoming)
 
 	code := map[uuid.UUID]string{}
 	for _, e := range p.have {
@@ -225,6 +249,11 @@ func (s *Service) planSource(ctx context.Context, title uuid.UUID, to metadata.I
 			fm.To = p.code(m.to[0])
 		}
 		p.Films = append(p.Films, fm)
+	}
+	if episodes {
+		if n := p.leftUntracked(t, s.now()); n > 0 {
+			p.Notes = append(p.Notes, fmt.Sprintf("%d aired episodes are in seasons this title has nothing of yet. They're added without being tracked, so nothing is downloaded for them.", n))
+		}
 	}
 	p.Token, err = p.token()
 	return p, err
@@ -359,7 +388,7 @@ func (p *SourcePlan) moveFile(f MediaFile, code map[uuid.UUID]string) FileMove {
 func titleState(ctx context.Context, idb bun.IDB, title uuid.UUID) (string, error) {
 	var out string
 	err := idb.NewRaw(`SELECT concat_ws('|',
-		(SELECT concat_ws(',', item_id, source_provider, source_id, ordering, path) FROM titles WHERE id = ?0),
+		(SELECT concat_ws(',', item_id, source_provider, source_id, episode_provider, episode_id, ordering, path) FROM titles WHERE id = ?0),
 		(SELECT string_agg(concat_ws(',', id, season, number, absolute, source_id, name, aired), ';' ORDER BY id) FROM episodes WHERE title_id = ?0),
 		(SELECT string_agg(concat_ws(',', file_id, episode_id), ';' ORDER BY file_id, episode_id) FROM episode_files WHERE title_id = ?0),
 		(SELECT string_agg(concat_ws(',', episode_id, movie_item_id, linked), ';' ORDER BY episode_id) FROM linked_films WHERE title_id = ?0),
@@ -405,7 +434,7 @@ func (s *Service) changeSource(ctx context.Context, c SourceChange) error {
 	if open {
 		return refuse("Curator is still renaming files of this title; change the source once that's done")
 	}
-	p, err := s.planSource(ctx, c.Title, c.To, c.Ordering)
+	p, err := s.planSource(ctx, c.Title, c.To, c.Ordering, c.Episodes)
 	if err != nil {
 		return err
 	}
@@ -460,20 +489,34 @@ func (s *Service) changeSource(ctx context.Context, c SourceChange) error {
 			return changed
 		}
 		before := t
-		t.SourceProvider, t.SourceID, t.Ordering = c.To.Provider, c.To.Value, c.Ordering
+		var mode TrackMode
+		if c.Episodes {
+			// What the user chose when there was no list yet.
+			if err := tx.NewRaw("DELETE FROM late_episodes WHERE title_id = ? RETURNING track", t.ID).Scan(ctx, &mode); err != nil && !db.IsNoRows(err) {
+				return err
+			}
+		} else {
+			t.SourceProvider, t.SourceID = c.To.Provider, c.To.Value
+		}
+		t.numberAt(c.To)
+		t.Ordering = c.Ordering
 		if p.Name != "" {
 			t.Name, t.SortName = p.Name, SortName(p.Name)
 		}
 		if _, err := tx.NewUpdate().Model((*Title)(nil)).
-			Set("source_provider = ?, source_id = ?, ordering = ?, name = ?, sort_name = ?, year = ?, updated_at = now()",
-				t.SourceProvider, t.SourceID, t.Ordering, t.Name, t.SortName, nullYear(p.Year)).
+			Set("source_provider = ?, source_id = ?, episode_provider = ?, episode_id = ?, ordering = ?, name = ?, sort_name = ?, year = ?, updated_at = now()",
+				t.SourceProvider, t.SourceID, t.EpisodeProvider, t.EpisodeID, t.Ordering, t.Name, t.SortName, nullYear(p.Year)).
 			Where("id = ?", t.ID).Exec(ctx); err != nil {
 			return err
 		}
 		if t.Kind == metadata.Series {
-			if err := p.apply(ctx, tx, t, files, place, s.now()); err != nil {
+			if err := p.apply(ctx, tx, t, files, place, mode, s.now()); err != nil {
 				return err
 			}
+		}
+		if c.Episodes {
+			// Files that had no episode may have one now.
+			return jobs.EnqueueOnce(ctx, tx, JobRescanTitle, rescanTitlePayload{Title: t.ID})
 		}
 		if p.NewFolder == p.Folder {
 			return nil
@@ -499,7 +542,7 @@ func (s *Service) changeSource(ctx context.Context, c SourceChange) error {
 			return err
 		}
 	}
-	s.log.Info("metadata source changed", "title", t.Name, "from", p.From.String(), "to", c.To.String())
+	s.log.Info("metadata source changed", "title", t.Name, "episodes_only", c.Episodes, "from", p.From.String(), "to", c.To.String())
 	if t.Kind == metadata.Series {
 		if _, err := s.findFilms(ctx, t, p.seasons); err != nil {
 			s.log.Warn("linked films not updated after a change of source", "title", t.Name, "error", err)
@@ -545,8 +588,34 @@ func (s *Service) undoMove(ctx context.Context, p SourcePlan, cause error) error
 	return cause
 }
 
+// usedSeasons says whether an episode is in a season the title has something
+// of, or is still to come. A title without any episodes yet uses all.
+func (p *SourcePlan) usedSeasons() func(metadata.Episode, time.Time) bool {
+	seasons := map[int]bool{}
+	for _, m := range p.moves {
+		for _, i := range m.to {
+			seasons[p.incoming[i].Season] = true
+		}
+	}
+	return func(e metadata.Episode, now time.Time) bool {
+		return len(p.have) == 0 || seasons[e.Season] || e.Aired.After(now)
+	}
+}
+
+// leftUntracked counts the episodes that would be tracked if the title used
+// their season.
+func (p *SourcePlan) leftUntracked(t Title, now time.Time) int {
+	n, used := 0, p.usedSeasons()
+	for _, e := range p.incoming {
+		if trackNew(t, "", e, now) && !used(e, now) {
+			n++
+		}
+	}
+	return n
+}
+
 // apply rewrites a series' episodes and what hangs on them.
-func (p *SourcePlan) apply(ctx context.Context, tx bun.Tx, t Title, files []MediaFile, place map[uuid.UUID][]int, now time.Time) error {
+func (p *SourcePlan) apply(ctx context.Context, tx bun.Tx, t Title, files []MediaFile, place map[uuid.UUID][]int, mode TrackMode, now time.Time) error {
 	// An episode that has a place keeps its row, and with it its Tracked
 	// choice and linked film.
 	rows := make([]uuid.UUID, len(p.incoming))
@@ -573,19 +642,27 @@ func (p *SourcePlan) apply(ctx context.Context, tx bun.Tx, t Title, files []Medi
 	if _, err := tx.NewUpdate().Model((*Episode)(nil)).Set("number = number + ?", renumberOffset).Where("title_id = ?", t.ID).Exec(ctx); err != nil {
 		return err
 	}
+	pending := map[uuid.UUID]bool{}
+	for _, e := range p.have {
+		pending[e.ID] = e.Pending
+	}
+	used := p.usedSeasons()
 	var added []Episode
 	for i, in := range p.incoming {
 		e := Episode{ID: rows[i], TitleID: t.ID, Season: in.Season, Number: in.Number, Absolute: in.Absolute,
 			SourceID: in.SourceID, Name: in.Name, Aired: in.Aired, Runtime: in.Runtime}
 		if e.ID == uuid.Nil {
-			e.ID, e.Tracked = db.NewID(), trackNew(t, "", in, now)
+			e.ID, e.Tracked = db.NewID(), trackNew(t, mode, in, now) && (!p.Episodes || used(in, now))
 			rows[i] = e.ID
 			added = append(added, e)
 			continue
 		}
-		if _, err := tx.NewUpdate().Model(&e).
-			Column("season", "number", "absolute", "source_id", "name", "aired", "runtime", "pending", "note").
-			Set("updated_at = now()").WherePK().Exec(ctx); err != nil {
+		q := tx.NewUpdate().Model(&e).
+			Column("season", "number", "absolute", "source_id", "name", "aired", "runtime", "pending", "note")
+		if p.Episodes && pending[e.ID] && trackNew(t, mode, in, now) {
+			q = q.Set("tracked = true") // it was only made for a file
+		}
+		if _, err := q.Set("updated_at = now()").WherePK().Exec(ctx); err != nil {
 			return fmt.Errorf("update %s: %w", e.Code(), err)
 		}
 	}
@@ -630,7 +707,7 @@ func (p *SourcePlan) apply(ctx context.Context, tx bun.Tx, t Title, files []Medi
 		if err := putUnmatched(ctx, tx, &Unmatched{
 			Path: f.Path, Kind: UnmatchedFile, Library: t.Library, RootFolderID: t.RootFolderID, TitleID: t.ID, Size: &size, Parsed: f.Parsed,
 			Reason: fmt.Sprintf("it was %s at %s, and has no sure place at %s: %s; pick the episode",
-				joinCodes(m.From), p.From.Provider.Name(), p.To.Provider.Name(), m.Reason),
+				joinCodes(m.From), p.numbered.Provider.Name(), p.To.Provider.Name(), m.Reason),
 		}); err != nil {
 			return err
 		}
@@ -713,7 +790,9 @@ func mapEpisodes(ix *animelists.Index, from, to metadata.ID, have []Episode, in 
 			out[e.ID] = move{reason: fmt.Sprintf("%s aired on another date at %s, and has another name", e.Code(), name)}
 		case was != "" && is != "" && was != is:
 			out[e.ID] = move{reason: fmt.Sprintf("%s is %q, but %q at %s", e.Code(), e.Name, in[i].Name, name)}
-		case sameSeason[e.Season] || !listed:
+		case sameSeason[e.Season] || !listed || e.Pending && !from.Provider.OnePerTitle(metadata.Series):
+			// A season's own entry says nothing about the files of other seasons;
+			// those go by the number in their name, as in any series.
 			out[e.ID] = move{to: []int{i}}
 		default:
 			out[e.ID] = move{reason: fmt.Sprintf("there's no air date or name to tell whether %s is the same episode at %s", e.Code(), name)}
@@ -742,7 +821,18 @@ func mapEpisodes(ix *animelists.Index, from, to metadata.ID, have []Episode, in 
 
 // translated asks the anime lists where an episode is.
 func translated(ix *animelists.Index, from, to metadata.ID, e Episode, slot map[[2]int]int, abs map[int][]int) []int {
-	at, ok := ix.Translate(from, to, e.slot())
+	s := e.slot()
+	if !from.Provider.OnePerTitle(metadata.Series) {
+		// Such an entry is one season, and its episodes count from 1 whatever
+		// season they were given here (seasonFor).
+		if !e.Pending && s.Season > 0 {
+			s.Season = 1
+		}
+		if s.Season > 1 {
+			return nil
+		}
+	}
+	at, ok := ix.Translate(from, to, s)
 	if !ok {
 		return nil
 	}
