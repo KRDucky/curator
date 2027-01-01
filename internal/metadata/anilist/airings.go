@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
+	"time"
 )
 
 // ScheduleBatch bounds both the GraphQL cost and the work done by one job.
@@ -16,82 +18,61 @@ type Airing struct {
 	At      int64 `json:"airingAt"`
 }
 
-const scheduleQuery = `query ($ids: [Int], $page: Int) {
- Page(page: 1, perPage: 25) {
-  media(id_in: $ids, type: ANIME) {
-   id
-   airingSchedule(notYetAired: true, page: $page, perPage: 50) {
-    pageInfo { hasNextPage }
-    nodes { mediaId episode airingAt }
-   }
-  }
- }
-}`
-
-// Airings uses the same limiter, quota headers and retry policy as title lookups.
-// An absent ID differs from a title with a confirmed empty schedule.
+// Use a fixed lower bound across pages. A moving notYetAired filter can
+// drop a row from the next page as the first broadcast starts. Only validated
+// numeric IDs enter the aliases. All titles on a page share one HTTP call.
 func (c *Client) Airings(ctx context.Context, ids []string) (map[string][]Airing, error) {
 	if len(ids) > ScheduleBatch {
 		return nil, fmt.Errorf("AniList: at most %d schedules per request", ScheduleBatch)
 	}
-	out := make(map[string][]Airing)
-	pending := make([]int, 0, len(ids))
+	pending := make(map[string]int)
 	for _, id := range ids {
 		n, err := parseID(id)
 		if err != nil || n > 2147483647 || strconv.Itoa(n) != id {
 			return nil, fmt.Errorf("invalid AniList schedule ID %q", id)
 		}
-		pending = append(pending, n)
+		pending["m"+id] = n
 	}
-	for page := 1; len(pending) > 0; page++ {
-		if page > 4 {
-			return nil, c.badResponse("too many schedule pages")
+	out := make(map[string][]Airing)
+	from := time.Now().Unix() - 1
+	// AniList permits a maximum depth of 5,000 entries. Incomplete
+	// schedules keep their previous cache without blocking the other titles.
+	for page := 1; len(pending) > 0 && page <= 100; page++ {
+		var query strings.Builder
+		query.WriteString("query($from:Int,$page:Int){")
+		for alias, n := range pending {
+			fmt.Fprintf(&query, "%s:Page(page:$page,perPage:50){pageInfo{hasNextPage} airingSchedules(mediaId:%d,airingAt_greater:$from,sort:TIME){mediaId episode airingAt}}\n", alias, n)
 		}
-		var data struct {
-			Page *struct {
-				Media []struct {
-					ID             int
-					AiringSchedule *struct {
-						PageInfo *struct{ HasNextPage bool }
-						Nodes    []Airing
-					}
-				}
-			}
+		query.WriteString("}")
+		var data map[string]struct {
+			PageInfo        *struct{ HasNextPage bool }
+			AiringSchedules []Airing
 		}
-		if err := c.query(ctx, scheduleQuery, map[string]any{"ids": pending, "page": page}, &data); err != nil {
+		if err := c.query(ctx, query.String(), map[string]any{"from": from, "page": page}, &data); err != nil {
 			return nil, err
 		}
-		if data.Page == nil || data.Page.Media == nil {
-			return nil, c.badResponse("missing schedule page")
-		}
-		requested := make(map[int]bool)
-		for _, n := range pending {
-			requested[n] = true
-		}
-		pending = nil
-		for _, m := range data.Page.Media {
-			s := m.AiringSchedule
-			if !requested[m.ID] || s == nil || s.PageInfo == nil || s.Nodes == nil {
-				return nil, c.badResponse("invalid media schedule")
+		for alias, id := range pending {
+			m := data[alias]
+			if m.PageInfo == nil || m.AiringSchedules == nil {
+				return nil, c.badResponse("missing schedule page")
 			}
-			delete(requested, m.ID)
-			key := strconv.Itoa(m.ID)
+			key := strconv.Itoa(id)
 			if page == 1 {
 				out[key] = []Airing{}
 			}
-			for _, a := range s.Nodes {
-				if a.MediaID != m.ID || a.Episode <= 0 || a.At <= 0 || a.At > 2147483647 {
+			for _, a := range m.AiringSchedules {
+				if a.MediaID != id || a.Episode <= 0 || a.At <= 0 || a.At > 2147483647 {
 					return nil, c.badResponse("invalid airing")
 				}
 				out[key] = append(out[key], a)
 			}
-			if s.PageInfo.HasNextPage {
-				pending = append(pending, m.ID)
+			if !m.PageInfo.HasNextPage {
+				delete(pending, alias)
 			}
 		}
-		if page > 1 && len(requested) > 0 {
-			return nil, c.badResponse("incomplete schedule")
-		}
+	}
+	for _, id := range pending {
+		delete(out, strconv.Itoa(id))
 	}
 	return out, nil
 }

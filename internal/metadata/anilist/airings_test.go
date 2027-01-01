@@ -2,6 +2,7 @@ package anilist
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,29 +12,34 @@ import (
 )
 
 func TestAiringsBatchesAndPages(t *testing.T) {
+	var first any
 	c, _ := newTest(t, func(r gqlRequest) (int, string, string) {
-		if !strings.Contains(r.Query, "notYetAired: true") {
-			t.Error(r.Query)
+		page := int(r.Variables["page"].(float64))
+		if page == 1 {
+			first = r.Variables["from"]
 		}
-		if r.Variables["page"] == float64(1) {
-			return 200, "", `{"data":{"Page":{"media":[{"id":21,"airingSchedule":{"pageInfo":{"hasNextPage":true},"nodes":[{"mediaId":21,"episode":1,"airingAt":1806840000}]}},{"id":22,"airingSchedule":{"pageInfo":{"hasNextPage":false},"nodes":[]}}]}}}`
+		if first != r.Variables["from"] || !strings.Contains(r.Query, "airingAt_greater:$from") {
+			t.Error(r)
 		}
-		if len(r.Variables["ids"].([]any)) != 1 {
-			t.Error(r.Variables)
+		other := ""
+		if page == 1 {
+			other = `,"m22":{"pageInfo":{"hasNextPage":false},"airingSchedules":[]}`
+		} else if strings.Contains(r.Query, "m22:") {
+			t.Error("refetched completed title")
 		}
-		return 200, "", `{"data":{"Page":{"media":[{"id":21,"airingSchedule":{"pageInfo":{"hasNextPage":false},"nodes":[{"mediaId":21,"episode":2,"airingAt":1807444800}]}}]}}}`
+		return 200, "", fmt.Sprintf(`{"data":{"m21":{"pageInfo":{"hasNextPage":%t},"airingSchedules":[{"mediaId":21,"episode":%d,"airingAt":1806840000}]}%s}}`, page < 5, page, other)
 	})
 	got, err := c.Airings(context.Background(), []string{"21", "22"})
-	if err != nil || len(got["21"]) != 2 || got["21"][1].Episode != 2 || got["22"] == nil {
+	if err != nil || len(got["21"]) != 5 || got["21"][4].Episode != 5 || got["22"] == nil {
 		t.Fatal(got, err)
 	}
 }
 
 func TestAiringsRejectsWrongMediaAndMalformedPages(t *testing.T) {
 	for _, body := range []string{
-		`{"data":{"Page":{"media":[{"id":21,"airingSchedule":{"pageInfo":{"hasNextPage":false},"nodes":[{"mediaId":22,"episode":1,"airingAt":1806840000}]}}]}}}`,
-		`{"data":{"Page":null}}`,
-		`{"data":{"Page":{"media":[{"id":21,"airingSchedule":null}]}}}`,
+		`{"data":{"m21":{"pageInfo":{"hasNextPage":false},"airingSchedules":[{"mediaId":22,"episode":1,"airingAt":1806840000}]}}}`,
+		`{"data":{"m21":null}}`,
+		`{"data":{"m21":{"pageInfo":{"hasNextPage":false},"airingSchedules":null}}}`,
 	} {
 		c, _ := newTest(t, func(gqlRequest) (int, string, string) { return 200, "", body })
 		if _, err := c.Airings(context.Background(), []string{"21"}); err == nil {
@@ -48,7 +54,7 @@ func TestAiringsSharesBudgetWithMetadata(t *testing.T) {
 		requests.Add(1)
 		w.Header().Set("X-RateLimit-Remaining", "1")
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"data":{"Page":{"media":[]}}}`))
+		_, _ = w.Write([]byte(`{"data":{"m21":{"pageInfo":{"hasNextPage":false},"airingSchedules":[]}}}`))
 	}))
 	defer server.Close()
 	c, err := New(Config{BaseURL: server.URL, HTTP: server.Client()})

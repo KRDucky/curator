@@ -71,11 +71,19 @@ func TestCalendarAniListScheduleOnly(t *testing.T) {
 	}
 	check := func(lib, view string, want int) []Airing {
 		t.Helper()
-		rows, err := f.lib.Calendar(f.ctx, now, lib, view, 0)
+		rows, err := f.lib.Agenda(f.ctx, now, lib, view, 0)
 		if err != nil || len(rows) != want {
 			t.Fatalf("%s %s got %+v %v", lib, view, rows, err)
 		}
 		return rows
+	}
+	calendar, err := f.lib.Calendar(f.ctx, start, start.Add(7*24*time.Hour), "anime")
+	if err != nil || len(calendar) != 2 || calendar[0].ID != linked.ID || !calendar[0].ScheduleOnly || calendar[1].Number != 2 {
+		t.Fatal(calendar, err)
+	}
+	undated, err := f.lib.Undated(f.ctx, "anime")
+	if err != nil || len(undated) != 1 || undated[0].ID != listed.ID {
+		t.Fatal(undated, err)
 	}
 	rows := check("", "upcoming", 3)
 	if rows[0].ID != show.ID || !rows[0].ScheduleOnly || rows[0].Total != 3 || rows[1].ID != linked.ID || rows[2].Number != 2 {

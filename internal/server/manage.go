@@ -197,12 +197,32 @@ func (a *Application) unmatched(w http.ResponseWriter, r *http.Request) error {
 func (a *Application) agenda(w http.ResponseWriter, r *http.Request) error {
 	q := r.URL.Query()
 	view, lib := q.Get("view"), q.Get("library")
+	if view == "calendar" {
+		from, err1 := time.Parse(time.DateOnly, q.Get("from"))
+		to, err2 := time.Parse(time.DateOnly, q.Get("to"))
+		if err1 != nil || err2 != nil || !to.After(from) || to.Sub(from) > 100*24*time.Hour || (lib != "" && !slices.Contains(metadata.Libraries, metadata.Library(lib))) {
+			problem(w, 400, "Choose dates at most 100 days apart.")
+			return nil
+		}
+		store := library.NewStore(a.db)
+		// A day more on both sides: the browser knows the time zone.
+		rows, err := store.Calendar(r.Context(), from.AddDate(0, 0, -1), to.AddDate(0, 0, 1), lib)
+		if err != nil {
+			return err
+		}
+		undated, err := store.Undated(r.Context(), lib)
+		if err != nil {
+			return err
+		}
+		writeJSON(w, 200, map[string]any{"rows": rows, "more": len(rows) == library.MaxScheduled, "undated": undated})
+		return nil
+	}
 	offset, err := strconv.Atoi(q.Get("offset"))
 	if (q.Get("offset") != "" && err != nil) || offset < 0 || offset > 10000000 || !slices.Contains([]string{"upcoming", "recent", "missing"}, view) || (lib != "" && lib != "tv" && lib != "anime") {
 		problem(w, 400, "Choose an episode view and library.")
 		return nil
 	}
-	rows, err := library.NewStore(a.db).Calendar(r.Context(), time.Now(), lib, view, offset)
+	rows, err := library.NewStore(a.db).Agenda(r.Context(), time.Now(), lib, view, offset)
 	if err != nil {
 		return err
 	}
