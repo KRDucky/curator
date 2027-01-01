@@ -30,8 +30,9 @@ func EnsureScheduled(ctx context.Context, idb bun.IDB, kind string, runAt time.T
 }
 
 // ScheduleNext is EnsureScheduled for a running recurring job: it queues
-// the next run of job's kind at runAt, ignoring job itself. A retry of the
-// same run finds the next one already queued and adds nothing.
+// the next run of job's kind at runAt, unless one is waiting already, such as
+// after a retry of the same run. Another run that is still going doesn't
+// count: it queued its next one when it started, and that is this one.
 func ScheduleNext(ctx context.Context, idb bun.IDB, job *Job, runAt time.Time) error {
 	_, err := ensure(ctx, idb, job.Kind, runAt, job.ID)
 	return err
@@ -59,9 +60,13 @@ func ensure(ctx context.Context, idb bun.IDB, kind string, runAt time.Time, self
 		if _, err := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(?)", scheduleLock(kind)); err != nil {
 			return err
 		}
-		exists, err := tx.NewSelect().Table("jobs").
-			Where("kind = ? AND state IN ('pending', 'running') AND id <> ?", kind, self).
-			Exists(ctx)
+		q := tx.NewSelect().Table("jobs").Where("kind = ? AND id <> ?", kind, self)
+		if self == uuid.Nil {
+			q = q.Where("state IN ('pending', 'running')")
+		} else {
+			q = q.Where("state = 'pending'")
+		}
+		exists, err := q.Exists(ctx)
 		if err != nil || exists {
 			return err
 		}

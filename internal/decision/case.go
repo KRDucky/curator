@@ -123,7 +123,7 @@ type Finder struct {
 	byItem map[uuid.UUID]uuid.UUID
 }
 
-// Finder reads the names of all tracked titles.
+// Finder reads the names of all tracked titles that aren't staged.
 func (s *Service) Finder(ctx context.Context) (*Finder, error) {
 	f := &Finder{s: s, byName: map[metadata.Library]map[string][]uuid.UUID{}, byItem: map[uuid.UUID]uuid.UUID{}}
 	var anime *animelists.Index
@@ -136,7 +136,7 @@ func (s *Service) Finder(ctx context.Context) (*Finder, error) {
 			return nil, err
 		}
 		for _, row := range titles {
-			if !row.Tracked {
+			if !row.Tracked || row.Staged {
 				continue
 			}
 			t := &Title{Title: row}

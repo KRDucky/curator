@@ -6,6 +6,8 @@ The UI is fully mocked up. See `design/prototype.html` (open in a browser), `des
 
 ## Scope
 
+See the [project charter](PROJECT-CHARTER.md) and [architectural scope guardrails](SCOPE-GUARDRAILS.md) for product boundaries, acceptance gates and contributor requirements. They do not replace the implementation details below. In particular, FFmpeg availability does not authorize built-in transcoding; external processing stays optional.
+
 **In scope:** library management, metadata, release search and decisions, download clients, import and rename, external-processing handoff, import lists, collections, categories, notifications, users.
 
 **Out of scope, on purpose:**
@@ -21,7 +23,7 @@ Keep it that way. Scope creep into encoding is the main reason for not using Scr
 |---|---|---|
 | Language | **Go** | Single static binary, good concurrency for many clients/providers at once, fast to learn |
 | Regex | **`github.com/dlclark/regexp2`** | Port of the .NET regex engine. TRaSH-Guides custom formats are written for Sonarr/Radarr (C#/.NET), so matching must behave exactly like .NET, case-insensitive by default. Go's RE2 can't do lookarounds. |
-| Database | **PostgreSQL** only, 15 or newer (Ian, 2026-12-15) | `DATABASE_URL=postgres://…`, required. SQLite was dropped: one engine means native types (`uuid`, `jsonb`, `timestamptz`), `SKIP LOCKED` queues and one test matrix. |
+| Database | **PostgreSQL** only, 18 or newer (Ian, 2027-01-01; it was 15) | `DATABASE_URL=postgres://…`, required. SQLite was dropped: one engine means native types (`uuid`, `jsonb`, `timestamptz`), `SKIP LOCKED` queues and one test matrix. |
 | Migrations | goose, versioned SQL embedded in the binary, run at startup under an advisory lock; CI runs every file up and down | |
 | Queries | **bun** with `pgdialect`. Primary keys are `uuid` (UUIDv7 made by Curator), timestamps `timestamptz`, structured data `jsonb`. | |
 | Job queue | Table in the DB, claimed with `FOR UPDATE SKIP LOCKED` | Crash-safe, restartable searches and imports, no Redis |
@@ -101,8 +103,25 @@ A special under a TV or Anime series that is actually a movie belongs in **Movie
 - Each category: auto / suggest / off; rule with conditions; can add a tag, root folder, quality profile, media-server collection. Unclear cases go to a review list.
 - Used everywhere: library filters and group-by, Add title search, Wanted filters, user access (Kids-only accounts).
 
+## What a file holds
+ffprobe says what a file really is; its name only says what someone claimed.
+- **Read in the background**, newest file first, once per file. A file is read again when a rescan sees another size or modified time. The result is in PostgreSQL (`media_files.probe`): container, duration, the main video (codec, profile, size, bit depth, HDR, Dolby Vision profile, interlacing, frame rate), and every audio and subtitle track.
+- **What ffprobe saw wins over the name** for codec and resolution when Curator compares a release with the file that's there. A result from before the file changed never counts.
+- **Failures have a reason.** A damaged file is left alone until it changes. Anything else (no permission, too slow, changing at that moment) is tried again after an hour. If ffprobe itself can't start, no file is blamed.
+- **Only files in the library are read**, never through a link that leads out of it. ffprobe gets the path as an argument after `--`, can't use the network and reads only the formats that hold video. So a playlist (DASH, concat, HLS) named `.mkv` can't make it open other files.
+- **HDR names are those of Sonarr's token**, with one deliberate difference: a file marked as 10-bit BT.2020 (`bt2020-10`) isn't HDR here. Sonarr calls it HLG, but it's an SDR curve.
+
 ## Naming and import
 - Token engine: superset of Sonarr's syntax (paste existing formats unchanged), plus MediaInfo tokens from ffprobe (codec, bit depth, HDR type, Dolby Vision profile, audio codec/channels/languages), IDs (`{tvdb-}`, `{tmdb-}`, `{imdb-}`, `{anidb-}`, `{anilist-}`), modifiers (case, padding, truncation, fallback `{X|default}`), segments that disappear when empty. TRaSH naming presets.
+- **Rules of the engine** (`internal/naming`). A file name says which episodes or film it holds, a folder name has the title, and a season folder has its number; other formats are refused when saved. So is an unknown token, with its name.
+  - A name has at most 255 bytes with its extension. The episode title is shortened first, then the longest other value. What still doesn't fit is an error, never a cut-off number.
+  - An episode without an absolute number or air date gets `S01E02` in its place. A file with episodes of two seasons names each with its own season.
+  - When a value is empty, the brackets and separators around it go too, but the dash of `-Group` stays.
+  - A file that hasn't been read yet has no media tokens, so it isn't renamed by a format that needs them.
+- **Tagged folders are the default** (Ian, 2026-12-30): `Show Name (2024) [tvdbid-000000]`. The tag is that of the provider the title gets its metadata from, because the tag is what chooses it; Curator's own token `{Source Id}` writes it. The formats that always name one provider (TRaSH's for Plex, Jellyfin and Emby) are there as presets.
+  - A title added without a folder gets its name from the library's format. If a folder `Show Name (2024)` is there and no other title's, that one is used, untagged as it is.
+  - Folders already in the library keep their names until the user has them renamed.
+- **Differences from Sonarr and Radarr, on purpose:** names never start with a dot (it hides the file); commentary tracks don't count as the file's sound; provider tags work for every provider Curator knows; a missing group isn't replaced by the word "Sonarr"; lengths count characters.
 - **Reverse parsing on import:** understands any naming scheme (Sonarr, Medusa, Plex `{tvdb-}` folders, scene, fansub). Validated provider IDs from local NFO metadata and path tags take precedence over title matching. Conflicting IDs require review, not a guess.
 - Normalised comparison (Unicode folding, case, punctuation, "The", year) so differently named folders resolve to the same title. Match existing folders anywhere in the root folders before creating one.
 - **Adopt in place**: record files where they are, rename later in bulk. The one exception is duplicate season folders, which are merged (below).
@@ -117,6 +136,7 @@ A special under a TV or Anime series that is actually a movie belongs in **Movie
     - Files a download client is still seeding from there wait until seeding ends. If the folders can't be changed (read-only, no permission), the show is still adopted where it is, with the reason.
   - If the new name belongs to another title, or the folder holds more than one title, nothing is renamed and the reason is shown. A name that differs only in capitals is still a rename on file systems that ignore case.
   - An interrupted rename is finished or undone at the next start, from what the job recorded in the database, so disk and database never stay out of step. Undo restores the old names.
+  - **Nothing is renamed without a preview.** Saving formats changes no file. A rename does exactly what the preview showed: a title whose folder has changed since is skipped, and if one of a title's names can't be given, that title gets all its old names back.
 - Duplicate check by episode identity + quality/score, not filename.
 - Release parsing must be backed by a large test corpus of real release names.
 - **Parser origin** (Ian, 2026-12-16): ported from Sonarr and Radarr (GPL-3.0, credited in `NOTICE`), then improved where they misparse. The goal is the correct parse, not bug-for-bug parity: every deliberate difference is a corpus case recording what upstream returns and why Curator differs (`testdata/parser/README.md`).
@@ -192,13 +212,19 @@ Three ways in, usable together; every indexer, however it arrived, can be limite
 - Two copies are one tracker when they come from different places, use the same protocol and have the same site, or the same name when a site isn't known. Two feeds you added by hand are never taken for copies.
 
 ## Download clients
-- Usenet: SABnzbd, NZBGet. Torrent: qBittorrent, ruTorrent/rTorrent, Deluge, Transmission. Debrid: Real-Debrid, AllDebrid, Premiumize, TorBox, plus rdt-client/Decypharr as qBittorrent stand-ins. XDCC: built in.
+- Usenet: SABnzbd, NZBGet (18 or newer), Weaver. Torrent: qBittorrent, ruTorrent/rTorrent, Deluge, Transmission. Debrid: Real-Debrid, AllDebrid, Premiumize, TorBox, plus rdt-client/Decypharr as qBittorrent stand-ins. XDCC: built in.
 - All clients: categories per library, priority, tags, remote path mappings.
-- A release goes to the first client of its protocol that is up, in priority order. Before sending, Curator checks that the client answers and has the library's category. Once a release was sent, no other client gets it, whatever the answer, so nothing is downloaded twice.
-- Curator creates missing categories in qBittorrent. SABnzbd puts an unknown category under its default without a word, so there Curator refuses and says which one to add.
+- A release goes to the first client of its protocol that is up, in priority order. Before sending, Curator checks that the client answers and has the library's category. Once a release was sent, no other client gets it, whatever the answer, so nothing is downloaded twice. One release goes to one client in one step at a time, also with two titles or two Curators asking at once.
+- Curator creates missing categories in qBittorrent. SABnzbd puts an unknown category under its default without a word, so there Curator refuses and says which one to add. NZBGet and Weaver make a folder for one they don't know.
+- **NZBGet and Weaver are one kind of client**, because Weaver answers NZBGet's API. Where they differ, Curator goes by the version it reports:
+  - Both count their jobs, and a new installation starts over. So Curator sends each NZB with a mark made from its content, and only takes a job for its own if the number and the mark fit.
+  - Before sending, and after a lost answer, it looks for that mark. So an NZB that is there already isn't sent twice, also after a restart. One that failed is.
+  - It never uses `HistoryDelete`: with it, Weaver deletes the files of a finished download and NZBGet doesn't. `HistoryFinalDelete` keeps them in both. For an unsuccessful download both delete what is left, so Curator refuses if you want to keep the files.
+  - NZBGet puts jobs with one name into one folder. Then Curator leaves the files, and says so.
 - A torrent the user added is never taken over: one that qBittorrent already has outside Curator's category is refused with the reason.
 - Curator decides when seeding ends. Except with **Copy**, it turns off qBittorrent's own limits for its torrents, because a "remove torrent and files" rule would delete them before the import. New clients start with ratio 1 or 72 hours, whichever comes first.
 - Failures wait 1, 5, 15, then 30 minutes; a refused sign-in waits an hour, because qBittorrent blocks an address after five. A paused client gets nothing new, but its downloads are still followed.
+- A client's URL may be `http://`, as is usual on a home network. Then its password or API key crosses that network readable, with every client. Use `https://` if others are on it.
 - Passwords and API keys are kept encrypted and never put in a URL. Moving a client to another server asks for its password again. Redirects aren't followed.
 - **Every client needs a path mapping for its download folder**, even if Curator sees that folder at the same path. Curator imports from and deletes in mapped folders only, whatever path a client reports. The longest mapping that holds the path applies.
 - **Default import method: move.** Torrents: **move after seeding** (ratio/time goal), while seeding the episode counts as downloaded so nothing else is grabbed. Options: hardlink now + clean up after seeding; stop and move now; copy.
@@ -211,7 +237,7 @@ Three ways in, usable together; every indexer, however it arrived, can be limite
 - What an import will do is stored before anything on disk changes, so one that was interrupted is finished afterwards. Nothing is ever overwritten.
 - **A replaced file moves to `.curator-recycle` in its root folder**, under the date. Nothing there is deleted automatically.
 - Hardlinks need one filesystem and one mount. If a link can't be made, the torrent moves after seeding instead, and says so.
-- Curator has a client delete files only when each video is recorded and on disk, nothing was left out, no other download needs them, and the client still has them where they were. SABnzbd doesn't delete the files of finished jobs, so Curator deletes what it reports itself: one file, or a folder with the job's name. Any other folder may be shared, and stays.
+- Curator has a client delete files only when each video is recorded and on disk, nothing was left out, no other download needs them, and the client still has them where they were. SABnzbd, NZBGet and Weaver don't delete the files of finished jobs, so Curator deletes what they report itself: one file, or a folder with the job's name. Any other folder may be shared, and stays.
 - A download folder must be outside every library folder. Curator doesn't follow links in it.
 
 ## Search and RSS
@@ -291,6 +317,14 @@ Importers for Sonarr, Radarr (API), Medusa (`main.db`), Scryer: titles, provider
 - **One order:** titles are sorted by the source's own ID before anything else looks at them, so that an interrupted import continues with the right title.
 - **The user chooses a library for every mapped root.** "Use source library" is one of the choices, never a silent default.
 - **Titles in the source that share a provider ID or a folder all need review.** None of them is imported by itself.
+
+### Staging (Ian, 2026-12-30)
+An imported library is staged first: a virtual library the user can look through and correct before Curator changes a single file.
+- **A staged root folder is read-only to Curator.** Its titles, files, identification and media details are recorded in the database, and nothing on disk is changed: no rename, import, upgrade, recycle, season merge or NFO. Automatic searches and downloads for its titles wait too, and media servers aren't told of it. Everything that changes a title's files asks first whether the title is live (`library.Live`), and a refusal says that it's staged. This is a check of its own: confining paths is for reading as well. A root folder is staged if an import created it. One that is live already stays live, and so do the titles imported into it.
+- **It shows the library as it will be:** each title with the ID it was matched by, and each file's present and new path. What needs the user comes first: unmatched files, conflicts, and names that collide or can't be made. Files whose media details haven't been read yet are counted. After corrections or format changes the user looks again, and gets a new preview.
+- **Apply does what was shown.** It has the revision of what the user looked at and is refused if files, titles or formats have changed since. The user can apply the new names, or keep the names as they are and only make the library live. Titles that still need the user stay staged unless they are picked one by one; the rest don't wait for them. What was picked becomes a rename of its own, and the rest of the preview stays valid.
+- **Apply first checks that every folder can be written to**, season folders included. Curator can't change how a folder is mounted. If the container has it read-only, nothing begins, and the message names the compose lines to change (`read_only: true` or `:ro`). The staged library is in the database, so it's still there after the container is recreated.
+- **Progress is a job in the database:** a bar with the titles and files done, the one in hand, what was skipped and why. It can be stopped between titles and continues after a restart. A title goes live in the same transaction that ends its rename. Undo takes back the group that was applied last: its old names return and its titles are staged again. It's refused once one of them has got other files, a download or another rename.
 
 ## UI notes
 - **Identity: "Archive"** (chosen 2026-12-14): a warm, collector's-shelf dark theme, so Curator doesn't look like another cool-grey dev dashboard.

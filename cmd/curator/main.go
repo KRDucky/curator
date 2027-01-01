@@ -35,6 +35,7 @@ import (
 	"github.com/KRDucky/curator/internal/metadata/mappings"
 	"github.com/KRDucky/curator/internal/metadata/tmdb"
 	"github.com/KRDucky/curator/internal/metadata/tvdb"
+	"github.com/KRDucky/curator/internal/rename"
 	"github.com/KRDucky/curator/internal/search"
 	"github.com/KRDucky/curator/internal/secrets"
 	"github.com/KRDucky/curator/internal/server"
@@ -213,6 +214,9 @@ func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *j
 	maps.RegisterJobs(runner)
 	svc.RegisterJobs(runner)
 	lib.RegisterJobs(runner)
+	if err := lib.ScheduleJobs(ctx); err != nil {
+		return nil, err
+	}
 	if err := maps.ScheduleJobs(ctx); err != nil {
 		return nil, err
 	}
@@ -235,9 +239,16 @@ func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *j
 	destinations := connections.Store{DB: d, Keys: keys}
 	destinations.Register(runner)
 	app.Importer = importer.NewService(importer.Config{DB: d, Downloads: searches, Clients: importer.ClientsOf(app.Clients), Decisions: decisions,
-		Library: library.NewStore(d), Imported: lib.FilesImported, Notify: destinations.AfterImport, Failed: app.Searches.AfterFailure, Log: log})
+		Library: library.NewStore(d), SeasonFolder: func(ctx context.Context, t library.Title, season int) (string, error) {
+			return rename.SeasonFolder(ctx, d, decisions, t, season)
+		}, Imported: lib.FilesImported, Notify: destinations.AfterImport, Failed: app.Searches.AfterFailure, Log: log})
 	app.Importer.RegisterJobs(runner)
 	if err := app.Importer.ScheduleJobs(ctx); err != nil {
+		return nil, err
+	}
+	app.Renames = rename.NewService(rename.Config{DB: d, Decisions: decisions, Titles: app.Importer, Renamed: destinations.RenamedTx, Log: log})
+	app.Renames.RegisterJobs(runner)
+	if err := app.Renames.Resume(ctx); err != nil {
 		return nil, err
 	}
 	app.Meta = svc
@@ -353,6 +364,10 @@ func metadataServices(ctx context.Context, d *db.DB, keys *secrets.Store, log *s
 	}
 	lib, err := library.NewService(library.ServiceConfig{
 		Store: libStore, Metadata: svc, Items: metaStore, Anime: maps, Log: log,
+		FolderFormat: func(ctx context.Context, l metadata.Library) (string, error) {
+			f, err := rename.ReadSettings(ctx, d, l)
+			return f.Folder, err
+		},
 	})
 	if err != nil {
 		return nil, nil, nil, err

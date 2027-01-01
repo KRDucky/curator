@@ -32,6 +32,9 @@ func (s Store) Membership(ctx context.Context, connection, title uuid.UUID, appr
 	if err != nil || t.Kind != metadata.Movie || string(t.Library) != d.Library {
 		return empty, errors.New("choose a movie from this library")
 	}
+	if err := t.Live(); err != nil {
+		return empty, err
+	}
 	folder, ok := d.mapped(t.Path)
 	if !ok {
 		return empty, errors.New("movie outside the mapped root")

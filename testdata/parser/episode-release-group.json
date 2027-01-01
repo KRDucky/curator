@@ -165,5 +165,6 @@
   {"name": "Series Future S05 EXTRAS DVDRip XviD RUNNER[www.allstate.net]", "from": "sonarr:UrlFixture", "func": "release_group", "release_group": null},
   {"name": "Series.Title.S03.EXTRAS.DVDRip.XviD-RUNNER[www.ally.io]", "from": "sonarr:UrlFixture", "func": "release_group", "release_group": "RUNNER"},
   {"name": "2022.Series.2013.12.02.PDTV.XviD-C4TV[rarbg.to]", "from": "sonarr:UrlFixture", "func": "release_group", "release_group": "C4TV"},
-  {"name": "/C/Test/Doctor.Series.2005.s01e01.internal.bdrip.x264-archivist.mkv", "from": "sonarr:ReleaseGroupParserFixture", "func": "path", "release_group": "archivist"}
+  {"name": "/C/Test/Doctor.Series.2005.s01e01.internal.bdrip.x264-archivist.mkv", "from": "sonarr:ReleaseGroupParserFixture", "func": "path", "release_group": "archivist"},
+  {"name": "Series Title (2023) - S01E02-E03 - 002-003 - Episode Title [WEBDL-1080p][EAC3 5.1][JA+EN][HDR10][h265 10bit].mkv", "from": "curator", "series_title": "Series Title (2023)", "season_numbers": [1], "episode_numbers": [2, 3], "release_group": null, "upstream": {"sonarr": {"release_group": "WEBDL-][EAC3 5.1][JA+EN][HDR10][ "}}, "why": "Sonarr takes a list of media details in brackets, as TRaSH's anime format writes them, for the group"}
 ]

@@ -302,3 +302,30 @@ func TestDecisionTesterHasNoPersistenceSideEffects(t *testing.T) {
 		t.Error("a stored decision went unnoticed")
 	}
 }
+
+// What ffprobe found in a file counts, not what its name says.
+func TestDecisionServiceUsesStoredProbes(t *testing.T) {
+	for _, c := range []struct {
+		name, file, probe string
+		needed            bool // by ffprobe, still
+		verdict           Verdict
+		reason            string
+	}{
+		{"AV1 under another name", strings.Replace(goodName, "H.264", "HEVC", 1), `{"video":{"codec":"av1","width":1920,"height":1080}}`, false, NotNeeded, "100 is not higher than 100"},
+		{"not read yet", strings.Replace(goodName, "H.264", "HEVC", 1), "", true, Grabbed, "100 is higher than the 0"},
+		{"read before it changed", strings.Replace(goodName, "H.264", "HEVC", 1), `{"video":{"codec":"av1","width":1920,"height":1080}}`, true, Grabbed, "100 is higher than the 0"},
+		{"not AV1 as the name says", av1Name, `{"video":{"codec":"hevc","width":1920,"height":1080}}`, false, Grabbed, "100 is higher than the 0"},
+		{"no video", av1Name, `{"video":null}`, false, NotNeeded, "100 is not higher than 100"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.profile(noAV1, scored{"H.264", `h\.?264`, 100})
+			f := w.file(c.file, "webdl-1080p", 0)
+			if c.probe != "" {
+				_, err := w.db.SQL.ExecContext(w.ctx, "UPDATE media_files SET probe = $1::jsonb, probe_needed = $2 WHERE id = $3", c.probe, c.needed, f.ID)
+				w.must(err)
+			}
+			want(t, one(t, w.service(), w, rel(goodName)).Decision, c.verdict, CheckUpgrade, map[Verdict]CheckOutcome{Grabbed: Passed, NotNeeded: Failed}[c.verdict], c.reason)
+		})
+	}
+}

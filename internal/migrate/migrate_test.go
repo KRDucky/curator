@@ -2,6 +2,7 @@ package migrate
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -304,11 +305,38 @@ func TestWantedTitleWithoutFolder(t *testing.T) {
 	if !title.Tracked {
 		t.Fatal("wanted title should be tracked")
 	}
+	roots, err := lib.Store().RootFolders(ctx)
+	must(t, err)
+	if len(roots) != 1 || !roots[0].Staged || !title.Staged {
+		t.Fatal("the import didn't stage what it brought", roots, title)
+	}
 	if _, err = os.Stat(planned.Folder); !os.IsNotExist(err) {
 		t.Fatal("folder created", err)
 	}
 	must(t, os.Symlink(filepath.Join(root, "missing"), planned.Folder))
 	plan(entry, false)
+}
+
+// A root folder that was there before stays as it is, and so do its titles.
+func TestImportIntoLiveRoot(t *testing.T) {
+	ctx := t.Context()
+	d := dbtest.Migrated(t)
+	catalog := movieCatalog{store: metadata.NewStore(d)}
+	lib, err := library.NewService(library.ServiceConfig{Store: library.NewStore(d), Metadata: catalog, Items: catalog.store})
+	must(t, err)
+	root := t.TempDir()
+	_, err = lib.Store().AddRootFolder(ctx, metadata.LibraryMovies, root, false)
+	must(t, err)
+	rows := []Entry{{Name: "Example", Monitored: true, NoFiles: true, SourcePath: "/movies/Example", Library: metadata.LibraryMovies, IDs: []metadata.ID{{Provider: metadata.TMDB, Value: "42"}}}}
+	must(t, Plan(Source{App: "radarr", Library: metadata.LibraryMovies, IncludeWanted: true, Roots: map[string]string{"/movies": root}}, rows))
+	if out := Apply(ctx, lib, catalog, rows[0]); !out.Added || out.Problem != "" {
+		t.Fatal(out)
+	}
+	title, err := lib.Store().TitleByPath(ctx, rows[0].Folder)
+	must(t, err)
+	if title.Staged {
+		t.Fatal("staged in a live root folder")
+	}
 }
 
 func TestDiscoverRoots(t *testing.T) {
@@ -421,5 +449,39 @@ func TestSourceEpisodeIdentities(t *testing.T) {
 		if (err == nil) != (body == "[]") {
 			t.Errorf("body %s, error %v", body, err)
 		}
+	}
+}
+
+// The report names the root folders that wait to be applied.
+func TestReportNamesStagedRoots(t *testing.T) {
+	ctx := t.Context()
+	d := dbtest.Migrated(t)
+	catalog := movieCatalog{store: metadata.NewStore(d)}
+	lib, err := library.NewService(library.ServiceConfig{Store: library.NewStore(d), Metadata: catalog, Items: catalog.store})
+	must(t, err)
+	rows := []Entry{{Name: "Example", Monitored: true, NoFiles: true, SourcePath: "/movies/Example", Library: metadata.LibraryMovies, IDs: []metadata.ID{{Provider: metadata.TMDB, Value: "42"}}}}
+	must(t, Plan(Source{App: "radarr", Library: metadata.LibraryMovies, IncludeWanted: true, Roots: map[string]string{"/movies": t.TempDir()}}, rows))
+	out := Apply(ctx, lib, catalog, rows[0])
+	if !out.Added {
+		t.Fatal(out)
+	}
+	raw, err := json.Marshal(out)
+	must(t, err)
+	run := uuid.New()
+	_, err = d.Bun.ExecContext(ctx, "INSERT INTO library_imports (id, source, revision, total) VALUES (?, '{}', 'r', 1)", run)
+	must(t, err)
+	_, err = d.Bun.ExecContext(ctx, "INSERT INTO library_import_rows (run_id, position, outcome) VALUES (?, 0, ?::jsonb)", run, string(raw))
+	must(t, err)
+	roots, err := lib.Store().RootFolders(ctx)
+	must(t, err)
+	q := Queue{DB: d}
+	p, err := q.Progress(ctx, run, 0)
+	if err != nil || len(p.StagedRoots) != 1 || p.StagedRoots[0] != roots[0].ID {
+		t.Fatal(p.StagedRoots, err)
+	}
+	_, err = d.Bun.ExecContext(ctx, "UPDATE titles SET staged = false")
+	must(t, err)
+	if p, err = q.Progress(ctx, run, 0); err != nil || p.StagedRoots == nil || len(p.StagedRoots) != 0 {
+		t.Fatal(p.StagedRoots, err)
 	}
 }

@@ -4,9 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -14,6 +17,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/KRDucky/curator/internal/metadata"
+	"github.com/KRDucky/curator/internal/naming"
+	"github.com/KRDucky/curator/internal/probe"
 )
 
 // Metadata is what the library needs from *metadata.Service.
@@ -25,12 +30,16 @@ type Metadata interface {
 
 // Service adds titles and keeps their episodes in step with the metadata.
 type Service struct {
-	store *Store
-	meta  Metadata
-	items Items
-	anime AnimeLists
-	now   func() time.Time
-	log   *slog.Logger
+	store  *Store
+	meta   Metadata
+	items  Items
+	anime  AnimeLists
+	now    func() time.Time
+	log    *slog.Logger
+	prober Prober
+	format func(context.Context, metadata.Library) (string, error)
+
+	probing sync.Mutex // held while files are read
 }
 
 // ServiceConfig builds a Service.
@@ -44,6 +53,11 @@ type ServiceConfig struct {
 	Anime AnimeLists
 	Now   func() time.Time
 	Log   *slog.Logger
+	// Prober reads files; nil: ffprobe does.
+	Prober Prober
+	// FolderFormat gives the naming format of a library's title folders;
+	// nil: they have the default one.
+	FolderFormat func(context.Context, metadata.Library) (string, error)
 }
 
 // NewService returns a Service.
@@ -54,6 +68,14 @@ func NewService(cfg ServiceConfig) (*Service, error) {
 	s := &Service{store: cfg.Store, meta: cfg.Metadata, items: cfg.Items, anime: cfg.Anime, now: cfg.Now, log: cfg.Log}
 	if s.now == nil {
 		s.now = time.Now
+	}
+	if s.prober = cfg.Prober; s.prober == nil {
+		s.prober = probe.Prober{}
+	}
+	if s.format = cfg.FolderFormat; s.format == nil {
+		s.format = func(_ context.Context, lib metadata.Library) (string, error) {
+			return naming.Presets(lib)[0].Folder, nil
+		}
 	}
 	if s.log == nil {
 		s.log = slog.New(slog.DiscardHandler)
@@ -127,11 +149,14 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 		if root == "" {
 			return out, refuse("pick a root folder for the title")
 		}
-		folder = filepath.Join(root, TitleFolder(m.Name, m.Year))
+		if folder, err = s.newTitleFolder(ctx, root, r, item, m); err != nil {
+			return out, err
+		}
 	}
 	t, err := s.store.AddTitle(ctx, NewTitle{
 		Library: r.Library, Item: item, Source: r.ID, Ordering: r.Ordering,
 		Name: m.Name, Year: m.Year, Path: folder, Track: r.Track, TrackNew: r.TrackNew, review: r.review,
+		Existing: r.Folder != "",
 	})
 	if err != nil {
 		return out, err
@@ -197,10 +222,73 @@ func (s *Service) syncEpisodes(ctx context.Context, t Title, mode TrackMode) (Sy
 	return res, append(notes, more...), err
 }
 
-// TitleFolder is a title's default folder name, "Name (Year)", made safe
+// newTitleFolder is where a title without a folder goes: what the library's
+// format says. If that isn't there, but a folder with its plain name is and
+// it's no other title's, it's that one. A title never gets a second folder.
+func (s *Service) newTitleFolder(ctx context.Context, root string, r AddRequest, item metadata.Item, m metadata.Title) (string, error) {
+	plain := filepath.Join(root, TitleFolder(m.Name, m.Year))
+	format, err := s.format(ctx, r.Library)
+	if err != nil {
+		return "", err
+	}
+	t := naming.Title{Movie: r.Library.Kind() == metadata.Movie, Anime: r.Library.Anime(), Name: m.Name, Year: m.Year, Original: m.OriginalName, Source: r.ID.Provider, IDs: map[metadata.Provider]string{}}
+	for _, id := range item.IDs {
+		if t.IDs[id.Provider] == "" {
+			t.IDs[id.Provider] = id.Value
+		}
+	}
+	t.IDs[r.ID.Provider] = r.ID.Value
+	if m.Collection != nil {
+		t.Collection = m.Collection.Name
+	}
+	if len(m.Networks) > 0 {
+		t.Network = m.Networks[0]
+	}
+	name, err := naming.FolderName(format, t, naming.Options{})
+	if err != nil {
+		s.log.Warn("the folder format can't name this title, so its folder has the plain name", "title", m.Name, "error", err)
+		name = filepath.Base(plain)
+	}
+	folder := filepath.Join(root, name)
+	if there, err := realFolder(folder); err != nil || there {
+		return folder, err // AddTitle refuses it if it's another title's
+	}
+	_, err = s.store.TitleByPath(ctx, plain)
+	if err == nil {
+		return folder, nil
+	}
+	if !errors.Is(err, ErrNoTitle) {
+		return "", err
+	}
+	if st, err := os.Lstat(plain); err == nil && !st.Mode().IsRegular() {
+		there, err := realFolder(plain)
+		if err != nil || there {
+			return plain, err
+		}
+	}
+	return folder, nil
+}
+
+// realFolder reports whether a folder is there. A file is refused, and so is
+// a link: a scan doesn't go into it, and it may lead to another title's folder.
+func realFolder(p string) (bool, error) {
+	st, err := os.Lstat(p)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return false, nil
+	case err != nil:
+		return false, err
+	case st.Mode()&fs.ModeSymlink != 0:
+		return false, refuse(fmt.Sprintf("%s is a link, and a title needs a real folder; put the folder itself there", p))
+	case !st.IsDir():
+		return false, refuse(fmt.Sprintf("%s is there already and isn't a folder", p))
+	}
+	return true, nil
+}
+
+// TitleFolder is a title's plain folder name, "Name (Year)", made safe
 // for a file system: no path separators, control characters, or
-// characters Windows shares can't hold, and never "." or "..". The naming
-// engine (build step 7) replaces this with the library's format.
+// characters Windows shares can't hold, and never "." or "..".
 func TitleFolder(name string, year int) string {
 	var b strings.Builder
 	for _, r := range name {

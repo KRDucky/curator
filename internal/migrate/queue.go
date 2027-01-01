@@ -70,6 +70,9 @@ type Progress struct {
 	Problem string
 	Summary *Summary
 	Rows    []json.RawMessage
+	// StagedRoots are the root folders with titles of this import that the
+	// user hasn't applied yet.
+	StagedRoots []uuid.UUID `json:"stagedRoots"`
 }
 
 // Progress returns at most one page. A nil ID selects the newest report.
@@ -80,6 +83,10 @@ func (q Queue) Progress(ctx context.Context, id uuid.UUID, offset int) (Progress
 		return Progress{}, nil
 	}
 	if err != nil {
+		return p, err
+	}
+	p.StagedRoots = []uuid.UUID{}
+	if err := q.DB.Bun.NewRaw(`SELECT DISTINCT t.root_folder_id FROM library_import_rows r JOIN titles t ON t.id::text = r.outcome->>'TitleID' WHERE r.run_id = ? AND t.staged ORDER BY 1`, p.ID).Scan(ctx, &p.StagedRoots); err != nil {
 		return p, err
 	}
 	var rows []struct{ Outcome json.RawMessage }
