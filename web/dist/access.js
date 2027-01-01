@@ -2,7 +2,6 @@
 async function apiAccess() {
   openPanel('API access');
   const box = element('div', null, 'stack');
-  box.append(action('All settings', settingsHome));
   $('content').append(box);
   const name = field('Service name', 'text', 'e.g. Bazarr');
   name.input.maxLength = 80;

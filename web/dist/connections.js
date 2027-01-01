@@ -29,7 +29,7 @@ async function connectionsPage() {
     dynamic,
     enabled.label
   );
-  box.append(action('All settings', settingsHome), list, form, status);
+  box.append(list, form, status);
   let fields;
   function configure() {
     const kind = type.select.value;

@@ -280,6 +280,12 @@ $('search').oninput = () => {
 // A title is a page beside the rail. Everything else opens on top of it as a
 // panel, and closing the panel goes back to the title.
 let page = null, under = null;
+// Every page that belongs to Settings leads back to it from the window's header.
+const settingsPages = new Set(['General', 'Users & security', 'Remote access', 'API access', 'Files & folders',
+  'Root folders', 'Library settings', 'Naming', 'Metadata providers', 'Quality profiles', 'Custom formats & guides',
+  'Indexers', 'Download clients', 'Connections & notifications', 'Provider keys', 'Migration checks', 'Migrate']);
+$('allSettings').onclick = () => settingsHome();
+
 function openPanel(name, wide = false) {
   if (page) {
     under = page;
@@ -289,6 +295,7 @@ function openPanel(name, wide = false) {
   dialog.classList.toggle('wide', wide);
   light('');
   $('detailName').textContent = name;
+  $('allSettings').hidden = !settingsPages.has(name);
   $('notice').textContent = '';
   $('content').replaceChildren();
   if (!dialog.open) dialog.showModal();
@@ -303,6 +310,7 @@ function openPage(t) {
   page = t;
   $('library').inert = true;
   $('detailName').textContent = t.Name;
+  $('allSettings').hidden = true;
   $('notice').textContent = '';
   $('content').replaceChildren();
   if (!dialog.open) dialog.show();
