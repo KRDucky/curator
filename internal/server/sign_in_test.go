@@ -185,6 +185,10 @@ func TestSignInForLocalAddresses(t *testing.T) {
 	if got := who(lan); !got.Local {
 		t.Error("the environment's list counts as one", got)
 	}
+	// Word given beside the environment's list isn't kept for later.
+	if code := save(lan, `"noPassword":true,"proxies":["10.9.0.2/32"],"hosts":[],"noProxy":true,`+pw, true); code != 200 {
+		t.Error("save beside the environment's list", code)
+	}
 	app.TrustedProxies = nil
 	if got := who(lan); got.Local {
 		t.Error("open without a list", got)
