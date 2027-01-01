@@ -25,12 +25,11 @@ import (
 )
 
 // Client and ClientVersion are Curator's registration at AniDB, which every
-// request has to carry. Until both are filled in, Curator never contacts
-// AniDB and says why.
-const (
-	Client        = ""
-	ClientVersion = 0
-)
+// request has to carry. Client is a variable only so that tests which start
+// the whole app can empty it: without it Curator never contacts AniDB.
+var Client = "curatorclient"
+
+const ClientVersion = 1
 
 const (
 	apiURL    = "http://api.anidb.net:9001/httpapi" // AniDB offers the API over plain HTTP only

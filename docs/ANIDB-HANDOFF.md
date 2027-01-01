@@ -2,7 +2,7 @@
 
 Owner: Claude. Branch `anidb`, on top of `claude/glass-ui` 6cf9625. Migration 00029. Gate G1 (library and metadata). Approved by Ian, 2026-12-31. The rules are in DESIGN.md "AniDB".
 
-**It doesn't contact AniDB yet.** `Client` and `ClientVersion` in `internal/metadata/anidb/anidb.go` are empty until Ian gives the registered name and version. Until then nothing is queued or sent, and Settings says so.
+Registered by Ian as `curatorclient`, version 1, HTTP API (`Client` and `ClientVersion` in `internal/metadata/anidb/anidb.go`). **It hasn't run against AniDB yet**, so watch the first real run. Every Curator at one address shares AniDB's limits but not this queue: run only one with AniDB switched on. Tests that start the whole app empty the client name (`TestMain` in `cmd/curator`, `-ldflags -X` in `web/tests`); without it nothing is queued or sent, and Settings says so.
 
 ## What it does
 
