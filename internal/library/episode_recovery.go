@@ -127,12 +127,12 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 		if err != nil {
 			return out, err
 		}
+		// The fallback may repeat the initial AniDB explanation.
+		if len(out.Notes) > 0 && strings.Contains(note, out.Notes[0]) {
+			out.Notes = out.Notes[1:]
+		}
+		out.Notes = append(out.Notes, note)
 		if n > 0 {
-			// The fallback may repeat the initial AniDB explanation.
-			if len(out.Notes) > 0 && strings.Contains(note, out.Notes[0]) {
-				out.Notes = out.Notes[1:]
-			}
-			out.Notes = append(out.Notes, note)
 			if !slices.ContainsFunc(have, Episode.counted) { // else they were there already
 				out.Count = n
 			}

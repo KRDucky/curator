@@ -77,6 +77,19 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	}
 	if t, err := s.store.TitleByPath(ctx, dir); err == nil {
 		res.Title, res.Existing = &t, true
+		// A previous adoption may have stopped between adding the title
+		// and reading the folder. Resume only that unfinished scan.
+		if t.Kind == metadata.Series && t.EpisodeSource().Provider == metadata.AniList {
+			waiting, err := s.store.waitingOnFolder(ctx, t.ID)
+			if err != nil {
+				return res, err
+			}
+			if waiting {
+				scan, err := s.RescanTitle(ctx, t.ID)
+				res.FileCounts, res.Notes = scan.FileCounts, scan.Notes
+				return res, err
+			}
+		}
 		return res, nil
 	} else if !errors.Is(err, ErrNoTitle) {
 		return res, err
