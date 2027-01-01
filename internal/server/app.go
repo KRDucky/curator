@@ -22,6 +22,7 @@ import (
 	"github.com/KRDucky/curator/internal/importer"
 	"github.com/KRDucky/curator/internal/indexer"
 	"github.com/KRDucky/curator/internal/library"
+	"github.com/KRDucky/curator/internal/logging"
 	"github.com/KRDucky/curator/internal/metadata/anidb"
 	"github.com/KRDucky/curator/internal/migrate"
 	"github.com/KRDucky/curator/internal/profile"
@@ -38,6 +39,7 @@ type Application struct {
 	Renames   *rename.Service
 	Meta      library.Metadata
 	Keys      *secrets.Store
+	LogFormat *logging.Format
 	AniDB     *anidb.Service
 	db        *db.DB
 	auth      *auth.Store

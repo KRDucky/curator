@@ -250,6 +250,44 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await p.waitForFunction(()=>document.querySelector('#content select option[value=english]:checked'));
     await p.locator('#close').click();
     console.log('Profile wizard, missing guide, ISO language and saved edits OK');
+    await p.evaluate(() => preferencesPage('General'));
+    await p.getByLabel('Log format').selectOption('json');
+    await p.locator('#notice').getByText(/^Saved/).waitFor();
+    await p.evaluate(() => preferencesPage('Remote access'));
+    await p.getByText(/^From here a password is always needed\. This comes from Curator's own machine/).waitFor();
+    const noProxy = p.getByLabel('No reverse proxy leads to Curator');
+    const own = p.getByLabel('Your password');
+    assert.equal(await noProxy.isVisible(), false);
+    await p.getByLabel('No password for local addresses').check();
+    assert.equal(await noProxy.isChecked(), false);
+    await own.fill('not the password');
+    await button('Save').click();
+    await p.getByText('Enter your password to change this.').waitFor();
+    // A wrong password keeps the form.
+    assert.equal(await p.getByLabel('No password for local addresses').isChecked(), true);
+    await own.fill('disposable test account');
+    await button('Save').click();
+    await p.locator('#notice').getByText(/^List your reverse proxy, or confirm/).waitFor();
+    await p.getByLabel(/^Reverse proxies/).fill('nginx');
+    assert.equal(await noProxy.isVisible(), false);
+    await button('Save').click();
+    await p.getByText(/^Enter each proxy as an IP address/).waitFor();
+    await p.getByLabel(/^Reverse proxies/).fill('172.18.0.5, 10.1.0.0/24');
+    await p.getByLabel(/^Names Curator/).fill('curator.example.com');
+    await button('Save').click();
+    await p.locator('#notice').getByText(/^Saved/).waitFor();
+    assert.equal(await own.inputValue(), '');
+    await p.evaluate(() => preferencesPage('Remote access'));
+    await p.getByText(/^You are at/).waitFor();
+    assert.equal(await p.getByLabel(/^Reverse proxies/).inputValue(), '172.18.0.5/32, 10.1.0.0/24');
+    await p.getByLabel(/^Reverse proxies/).fill('');
+    await noProxy.check();
+    await own.fill('disposable test account');
+    await button('Save').click();
+    await p.locator('#notice').getByText(/^Saved/).waitFor();
+    assert.equal(await noProxy.isChecked(), true);
+    await p.locator('#close').click();
+    console.log('Trusted proxies, local addresses and log format saved OK');
     for (const [width, height] of [
       [1440, 960],
       [800, 1024],
@@ -303,6 +341,10 @@ if (out) fs.mkdirSync(out, { recursive: true });
       await p.getByLabel('Date format').selectOption('iso');
       await p.locator('#notice').getByText(/Saved/).waitFor();
       await screen('general');
+      await button('All settings').click();
+      await p.locator('.settings-area button').filter({ hasText: 'Remote access' }).click();
+      await p.getByLabel('No reverse proxy leads to Curator').waitFor();
+      await screen('remote-access');
       await button('All settings').click();
       // Every page that Settings links to, and every one in the sidebar, leads back.
       const areas = p.locator('.settings-area button:enabled');

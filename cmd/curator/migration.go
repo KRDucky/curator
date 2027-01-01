@@ -11,6 +11,7 @@ import (
 	"github.com/KRDucky/curator/internal/config"
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/library"
+	"github.com/KRDucky/curator/internal/logging"
 	"github.com/KRDucky/curator/internal/metadata"
 	"github.com/KRDucky/curator/internal/migrate"
 
@@ -62,7 +63,8 @@ func migrateLibrary(ctx context.Context, path string, apply bool, w, stderr io.W
 		if err != nil {
 			return err
 		}
-		meta, lib, _, _, err = metadataServices(ctx, d, keys, newLogger(cfg.LogFormat, stderr))
+		log, _ := logging.New(stderr, cfg.LogFormat, true)
+		meta, lib, _, _, err = metadataServices(ctx, d, keys, log)
 		if err != nil {
 			return err
 		}
