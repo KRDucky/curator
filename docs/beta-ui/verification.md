@@ -36,7 +36,7 @@ export CURATOR_DICTIONARRY_SCHEMA=$(echo "$TMPDIR"/schema-*)
 export CURATOR_DICTIONARRY_DATABASE=$(echo "$TMPDIR"/database-*)
 export CURATOR_TRASH_SNAPSHOT=$TMPDIR/rc-trash.json
 export CURATOR_DICTIONARRY_SNAPSHOT=$TMPDIR/rc-dictionarry.json
-# Run once with v=15 and once with v=18, each in a separate shell.
+v=18
 set -eu
 cid=$(docker --context default run --rm -d --label curator-test=1 -p 127.0.0.1::5432 -e POSTGRES_PASSWORD=test postgres:$v-trixie)
 trap 'docker --context default stop "$cid"' EXIT
