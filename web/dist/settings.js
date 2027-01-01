@@ -540,6 +540,6 @@ async function signInSettings(box) {
     form.append(element('p', 'List only your own reverse proxy, as an IP address or a network such as 172.18.0.0/16. Curator believes what it says about where visitors come from.'));
   }
   form.append(hosts.label, open.label,
-    element('p', 'Anyone on your network then gets in as the administrator. Visitors from the internet always need the password.'),
+    element('p', 'Anyone on your network then gets in as the administrator. That can include devices that join it through a VPN.'),
     none.label, risk, password.label, save);
 }
