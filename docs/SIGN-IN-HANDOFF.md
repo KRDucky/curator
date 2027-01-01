@@ -18,6 +18,7 @@ Owner: Claude. Branch `local-sign-in`, on `main`. No migration: it's the row `ac
 
 - On Docker Desktop, rootless Docker, or behind a published port that hides addresses, everybody looks like the gateway, so everybody needs the password.
 - LAN devices that use a public IPv6 address need the password.
-- An unlisted proxy that sends no headers and also hides the name it was asked for can't be told from a local visitor.
+- An unlisted proxy that sends no headers, uses HTTP/1.1 and also hides the name it was asked for can't be told from a local visitor.
+- Tailscale visitors need the password, over IPv4 and IPv6.
 - Only the IPv4 default gateway is read; others are known by their address ending in 1.
 - The page isn't built. Service keys (#82) are not affected.

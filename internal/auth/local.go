@@ -102,6 +102,9 @@ func (a Access) Trusts(ip netip.Addr) bool {
 	return false
 }
 
+// tailscale is the IPv6 range of every tailnet. Its IPv4 range isn't private.
+var tailscale = netip.MustParsePrefix("fd7a:115c:a1e0::/48")
+
 // PasswordNeeded says why a visitor has to sign in, or "". Wherever a visitor
 // from the internet can look like a local one, the answer is a reason.
 func (a Access) PasswordNeeded(v Visit) string {
@@ -117,6 +120,8 @@ func (a Access) PasswordNeeded(v Visit) string {
 		return "This comes from Curator's own machine, where a proxy or tunnel may stand for anybody"
 	case !ip.IsPrivate() && !ip.IsLinkLocalUnicast():
 		return ip.String() + " is an internet address"
+	case tailscale.Contains(ip):
+		return ip.String() + " is a Tailscale address, which can come from anywhere"
 	case gateway(ip):
 		return ip.String() + " looks like a router or a Docker network's gateway, which may stand for anybody"
 	}
