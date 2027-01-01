@@ -6,6 +6,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"sync"
 	"sync/atomic"
 )
 
@@ -20,7 +21,20 @@ type Format struct {
 func New(w io.Writer, format string, fixed bool) (*slog.Logger, *Format) {
 	f := &Format{fixed: fixed}
 	f.Set(format)
+	w = &turns{w: w}
 	return slog.New(handler{f, slog.NewTextHandler(w, nil), slog.NewJSONHandler(w, nil)}), f
+}
+
+// turns keeps records apart: each handler locks only its own writes.
+type turns struct {
+	mu sync.Mutex
+	w  io.Writer
+}
+
+func (t *turns) Write(b []byte) (int, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.w.Write(b)
 }
 
 // Valid reports whether there is such a format.

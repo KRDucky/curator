@@ -281,7 +281,9 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await p.getByText(/^You are at/).waitFor();
     assert.equal(await p.getByLabel(/^Reverse proxies/).inputValue(), '172.18.0.5/32, 10.1.0.0/24');
     await p.getByLabel(/^Reverse proxies/).fill('');
+    await p.getByText(/^List your reverse proxy above/).waitFor();
     await noProxy.check();
+    assert.equal(await p.getByText(/^List your reverse proxy above/).isVisible(), false);
     await own.fill('disposable test account');
     await button('Save').click();
     await p.locator('#notice').getByText(/^Saved/).waitFor();
@@ -344,6 +346,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
       await button('All settings').click();
       await p.locator('.settings-area button').filter({ hasText: 'Remote access' }).click();
       await p.getByLabel('No reverse proxy leads to Curator').waitFor();
+      await p.getByLabel('No reverse proxy leads to Curator').uncheck();
       await screen('remote-access');
       await button('All settings').click();
       // Every page that Settings links to, and every one in the sidebar, leads back.

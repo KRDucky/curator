@@ -491,7 +491,8 @@ async function signInSettings(box) {
   let saved;
   function draw() {
     const fixed = saved.proxiesFrom === 'environment';
-    none.label.hidden = risk.hidden = fixed || !open.input.checked || split(proxies.input).length > 0;
+    none.label.hidden = fixed || !open.input.checked || split(proxies.input).length > 0;
+    risk.hidden = none.label.hidden || none.input.checked;
   }
   function show(data) {
     saved = data;
@@ -513,7 +514,7 @@ async function signInSettings(box) {
     form.append(element('p', 'Sign-in settings unavailable. ' + e.message, 'bad'));
     return;
   }
-  proxies.input.oninput = open.input.onchange = draw;
+  proxies.input.oninput = open.input.onchange = none.input.onchange = draw;
   const save = element('button', 'Save', 'primary');
   form.onsubmit = async (event) => {
     event.preventDefault();

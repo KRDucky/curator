@@ -3,7 +3,9 @@ package logging
 import (
 	"bytes"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 func TestFormatChangesWhileRunning(t *testing.T) {
@@ -29,4 +31,34 @@ func TestFormatChangesWhileRunning(t *testing.T) {
 	if got := last(); !strings.Contains(got, "msg=three") {
 		t.Error("back to text:", got)
 	}
+}
+
+// overlap notices a Write that starts before another has ended.
+type overlap struct {
+	busy sync.Mutex
+	t    *testing.T
+}
+
+func (o *overlap) Write(b []byte) (int, error) {
+	if !o.busy.TryLock() {
+		o.t.Error("two records were written at once")
+		return len(b), nil
+	}
+	defer o.busy.Unlock()
+	time.Sleep(100 * time.Microsecond)
+	return len(b), nil
+}
+
+func TestBothFormatsTakeTurns(t *testing.T) {
+	log, format := New(&overlap{t: t}, "text", false)
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Go(func() {
+			for i := range 50 {
+				format.Set([]string{"text", "json"}[i%2])
+				log.Info("x")
+			}
+		})
+	}
+	wg.Wait()
 }
