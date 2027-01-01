@@ -496,6 +496,19 @@ func (s *Service) changeSource(ctx context.Context, c SourceChange) error {
 	if err != nil {
 		return err
 	}
+	// Other episodes don't bring back details that were dropped.
+	now, err := s.store.Title(ctx, c.Title)
+	if err != nil {
+		return err
+	}
+	sources := []metadata.ID{c.To}
+	if c.Episodes {
+		sources = append(sources, now.Source())
+	}
+	issue, warning, err := s.dropped(ctx, now.Kind, sources...)
+	if err != nil {
+		return err
+	}
 	var t Title
 	renamed := false
 	err = s.store.db.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
@@ -521,6 +534,7 @@ func (s *Service) changeSource(ctx context.Context, c SourceChange) error {
 		if err := tx.NewRaw("DELETE FROM late_episodes WHERE title_id = ? RETURNING track", t.ID).Scan(ctx, &mode); err != nil && !db.IsNoRows(err) {
 			return err
 		}
+		mode = entryTrack(mode, c.To)
 		if !c.Episodes {
 			t.SourceProvider, t.SourceID = c.To.Provider, c.To.Value
 		}
@@ -530,8 +544,8 @@ func (s *Service) changeSource(ctx context.Context, c SourceChange) error {
 			t.Name, t.SortName = p.Name, SortName(p.Name)
 		}
 		if _, err := tx.NewUpdate().Model((*Title)(nil)).
-			Set("source_provider = ?, source_id = ?, episode_provider = ?, episode_id = ?, ordering = ?, name = ?, sort_name = ?, year = ?, source_issue = '', source_warning = '', updated_at = now()",
-				t.SourceProvider, t.SourceID, t.EpisodeProvider, t.EpisodeID, t.Ordering, t.Name, t.SortName, nullYear(p.Year)).
+			Set("source_provider = ?, source_id = ?, episode_provider = ?, episode_id = ?, ordering = ?, name = ?, sort_name = ?, year = ?, source_issue = ?, source_warning = ?, updated_at = now()",
+				t.SourceProvider, t.SourceID, t.EpisodeProvider, t.EpisodeID, t.Ordering, t.Name, t.SortName, nullYear(p.Year), string(issue), warning).
 			Where("id = ?", t.ID).Exec(ctx); err != nil {
 			return err
 		}
@@ -990,4 +1004,13 @@ func episodeName(s string) string {
 		return ""
 	}
 	return key
+}
+
+// entryTrack is the track choice for a title's first list from id: an anime
+// entry is one season, whichever number that has.
+func entryTrack(mode TrackMode, id metadata.ID) TrackMode {
+	if mode == TrackFirstSeason && entrySource(id.Provider) {
+		return TrackAll
+	}
+	return mode
 }

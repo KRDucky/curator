@@ -190,3 +190,71 @@ func TestRefreshWithoutNewsLeavesTheTitle(t *testing.T) {
 		t.Error("the title was written again")
 	}
 }
+
+// Other episodes don't bring back a dropped title.
+func TestEpisodeChangeKeepsADroppedSourcesWarning(t *testing.T) {
+	f := newEvidenceFixture(t)
+	f.counts("1400", 4)
+	ti := f.split(t, "a - S01E01.mkv")
+	f.drop(t, anilist("1400"))
+	before := f.refresh(t, ti.ID)
+	if before.SourceIssue != IssueDropped {
+		t.Fatalf("%+v", before)
+	}
+	f.takeEpisodes(t, before, tvdb("6000"))
+	if got := f.title(t, ti.ID); got.SourceIssue != IssueDropped || got.SourceWarning != before.SourceWarning {
+		t.Errorf("%q %q", got.SourceIssue, got.SourceWarning)
+	}
+}
+
+// What a refresh noticed, or a change of source, while a list was being
+// accepted isn't undone by it.
+func TestAcceptingAListLeavesNewerNews(t *testing.T) {
+	f := newEvidenceFixture(t)
+	ti := f.tvShow(t, "x - S01E01.mkv", "x - S02E01.mkv")
+	all := f.meta.episodes[tvdb("6000")]
+	f.meta.episodes[tvdb("6000")] = seasons(run("s1", 1, 4, date(2018, 4, 1))...)
+	seen := f.refresh(t, ti.ID)
+	if seen.SourceIssue != IssueEpisodes {
+		t.Fatalf("%+v", seen)
+	}
+	set := func(issue SourceIssue, warning string) {
+		t.Helper()
+		if _, err := f.db.Bun.NewRaw("UPDATE titles SET source_issue = ?, source_warning = ? WHERE id = ?", string(issue), warning, ti.ID).Exec(f.ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set(IssueDropped, "newer")
+	if err := f.svc.settled(f.ctx, seen); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.title(t, ti.ID); got.SourceIssue != IssueDropped || got.SourceWarning != "newer" {
+		t.Errorf("%q %q", got.SourceIssue, got.SourceWarning)
+	}
+	set(seen.SourceIssue, seen.SourceWarning)
+	if err := f.svc.settled(f.ctx, seen); err != nil || f.title(t, ti.ID).SourceIssue != "" {
+		t.Errorf("%v, %+v", err, f.title(t, ti.ID))
+	}
+
+	f.meta.episodes[tvdb("6000")] = all
+	f.counts("1400", 4)
+	f.link(t, anilist("1400"))
+	f.changeTo(t, ti, anilist("1400"))
+	before := f.codes(t, ti)
+	if _, ok := IsRefused(f.svc.takeList(f.ctx, seen, all)); !ok || f.codes(t, ti) != before {
+		t.Errorf("TVDB's list was used for AniList: %s, before %s", f.codes(t, ti), before)
+	}
+}
+
+// An entry is one season, whichever number it has.
+func TestSourceChangeToALaterEntryTracksItsFirstSeason(t *testing.T) {
+	if got := entryTrack(TrackFirstSeason, anilist("1400")); got != TrackAll {
+		t.Error(got)
+	}
+	if got := entryTrack(TrackFirstSeason, tvdb("6000")); got != TrackFirstSeason {
+		t.Error(got)
+	}
+	if got := entryTrack(TrackFuture, anilist("1400")); got != TrackFuture {
+		t.Error(got)
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 
 	"github.com/KRDucky/curator/internal/jobs"
 	"github.com/KRDucky/curator/internal/metadata"
@@ -77,16 +78,8 @@ func (s *Service) refreshed(ctx context.Context, t Title) (SourceIssue, string, 
 	// A provider that has dropped the title is noticed when it's asked, just
 	// now or by the metadata service's own refresh. A copy of its answer may
 	// still be there, so that alone is no failure.
-	meta := metadata.NewStore(s.store.pool)
-	for _, id := range []metadata.ID{t.Source(), t.EpisodeSource()} {
-		why, err := meta.DroppedReason(ctx, t.Kind, id)
-		if err != nil {
-			return "", "", err
-		}
-		if why != "" {
-			s.log.Info("a title's provider dropped it", "title", t.Name, "reason", why)
-			return IssueDropped, id.Provider.Name() + " no longer has this title. Nothing was removed; choose another source for it.", nil
-		}
+	if issue, warning, err := s.dropped(ctx, t.Kind, t.Source(), t.EpisodeSource()); err != nil || issue != "" {
+		return issue, warning, err
 	}
 	if getErr != nil {
 		if _, ok := IsRefused(getErr); ok { // AniDB is off, or its answer isn't here yet
@@ -114,10 +107,38 @@ func (s *Service) refreshed(ctx context.Context, t Title) (SourceIssue, string, 
 	return "", "", s.takeList(ctx, t, seasons)
 }
 
+// dropped says which of a title's sources no longer has it, if one doesn't.
+func (s *Service) dropped(ctx context.Context, kind metadata.Kind, sources ...metadata.ID) (SourceIssue, string, error) {
+	meta := metadata.NewStore(s.store.pool)
+	for _, id := range sources {
+		why, err := meta.DroppedReason(ctx, kind, id)
+		if err != nil {
+			return "", "", err
+		}
+		if why != "" {
+			s.log.Info("a title's provider dropped it", "source", id.String(), "reason", why)
+			return IssueDropped, id.Provider.Name() + " no longer has this title. Nothing was removed; choose another source for it.", nil
+		}
+	}
+	return "", "", nil
+}
+
 // takeList puts a list in place, and has sidecars written if that changed
-// anything.
+// anything. It refuses if the title has another source by now.
 func (s *Service) takeList(ctx context.Context, t Title, seasons []metadata.Season) error {
-	res, err := s.store.SyncEpisodes(ctx, t, seasons, "", s.now())
+	var res SyncResult
+	err := s.store.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		var now Title
+		if err := tx.NewSelect().Model(&now).Where("id = ?", t.ID).For("UPDATE").Scan(ctx); err != nil {
+			return err
+		}
+		if now.EpisodeSource() != t.EpisodeSource() || now.Ordering != t.Ordering {
+			return refuse("the title's metadata source changed meanwhile")
+		}
+		var err error
+		res, err = syncEpisodes(ctx, tx, now, seasons, "", s.now())
+		return err
+	})
 	if err != nil {
 		return err
 	}
@@ -150,7 +171,15 @@ func (s *Service) AcceptEpisodeList(ctx context.Context, id uuid.UUID) error {
 	if err := s.takeList(ctx, t, seasons); err != nil {
 		return err
 	}
-	_, err = s.store.db.NewRaw("UPDATE titles SET source_issue = '', source_warning = '', updated_at = now() WHERE id = ?", t.ID).Exec(ctx)
+	return s.settled(ctx, t)
+}
+
+// settled clears the warning t has, unless there's a newer one or another
+// source.
+func (s *Service) settled(ctx context.Context, t Title) error {
+	_, err := s.store.db.NewRaw(`UPDATE titles SET source_issue = '', source_warning = '', updated_at = now()
+		WHERE id = ? AND (source_provider, source_id, episode_provider, episode_id, source_issue, source_warning) = (?, ?, ?, ?, ?, ?)`,
+		t.ID, string(t.SourceProvider), t.SourceID, string(t.EpisodeProvider), t.EpisodeID, string(t.SourceIssue), t.SourceWarning).Exec(ctx)
 	return err
 }
 
