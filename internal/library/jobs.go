@@ -14,6 +14,7 @@ import (
 
 // Job kinds. Work on folders and files runs only as jobs (CLAUDE.md).
 const (
+	JobAirings        = "library.anilist-airings"
 	JobRetryUnmatched = "library.retry-unmatched"
 	JobAdopt          = "library.adopt"          // one folder
 	JobScan           = "library.scan"           // a root folder: adopt every folder no title owns
@@ -49,8 +50,13 @@ type rescanLibraryPayload struct {
 	Library metadata.Library `json:"library"`
 }
 
-// ScheduleJobs queues the recurring jobs, unless they are already.
+// ScheduleJobs queues each recurring job once.
 func (s *Service) ScheduleJobs(ctx context.Context) error {
+	if s.airings != nil {
+		if err := jobs.EnsureScheduled(ctx, s.store.db, JobAirings, time.Now()); err != nil {
+			return err
+		}
+	}
 	if err := jobs.EnsureScheduled(ctx, s.store.db, JobAniList, time.Now()); err != nil {
 		return err
 	}
@@ -59,6 +65,14 @@ func (s *Service) ScheduleJobs(ctx context.Context) error {
 
 // RegisterJobs registers the library's job handlers.
 func (s *Service) RegisterJobs(r *jobs.Runner) {
+	if s.airings != nil {
+		r.Register(JobAirings, func(ctx context.Context, job *jobs.Job) error {
+			if err := jobs.ScheduleNext(ctx, s.store.db, job, time.Now().Add(time.Minute)); err != nil {
+				return err
+			}
+			return s.refreshAirings(ctx)
+		})
+	}
 	r.Register(JobProbe, func(ctx context.Context, job *jobs.Job) error {
 		// The next run comes first, so that a failing one doesn't end them.
 		if err := jobs.ScheduleNext(ctx, s.store.db, job, time.Now().Add(probeEvery)); err != nil {
