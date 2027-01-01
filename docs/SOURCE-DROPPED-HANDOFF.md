@@ -24,4 +24,13 @@ The migration's Down drops the two columns. Titles already changed to AniDB need
 - Adopting a folder tagged `[anilist-…]` may still choose TVDB or TMDB as the source, as before.
 - A library's "Seasons and episodes from" choice has no AniList or AniDB option; that's per title.
 - `library.Service.Refresh` still has no caller outside tests; the jobs use `refreshTitle`.
+- A show with several seasons can have many linked AniList and AniDB IDs, and the picker lists them without names. The preview shows the name, and refuses an entry none of the files belong to.
 - Automated tests use fake providers. It hasn't run against the real TVDB, TMDB, AniList or AniDB.
+
+## Tested at 639e8c4
+Later commits only change documentation and the time limit of GitHub's test job.
+- `go test -race ./...` on PostgreSQL 18, with vet, tidy, gofmt, staticcheck, govulncheck and parity: 6,082 passed, 0 failed, 22 skipped.
+- `web/tests/beta.sh` with axe, NZBGet and Weaver, at three widths: passed.
+- 24 rules broken on purpose: the tests caught all 24.
+- An isolated copy of a real library (264 anime series, read-only media, no internet): migrations applied; the refresh of all 264 titles changed no source, name or folder and flagged none; of four previews to AniDB, three placed every file and one was refused, correctly, as another season; one title was changed to AniDB and its files kept their episodes.
+- Not tested there: renaming a folder's tag, since the media is read-only. Automated tests cover it on real temporary folders.
