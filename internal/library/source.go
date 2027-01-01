@@ -18,7 +18,7 @@ import (
 // first provider in the library's order that can do the job. For a series that
 // means listing its episodes, without holes. AniList and the other anime sites
 // say which anime it is but don't list episodes, so those come from the TVDB
-// or TMDB series the ID leads to.
+// or TMDB series the ID leads to. Without one, see syncAniList.
 
 const (
 	// endLag is how much later another provider's last episode has to be before
@@ -266,7 +266,7 @@ func (p *picker) series(ctx context.Context, cands []metadata.ID) (metadata.ID, 
 		}
 	}
 	if len(ls) == 0 {
-		return p.id, []string{fmt.Sprintf("%s has no episode lists, and nothing links %s to a provider of this library that has",
+		return p.id, []string{fmt.Sprintf("%s has no full episode lists, and nothing links %s to a provider of this library that has",
 			p.id.Provider.Name(), nameYear(p.base))}, nil
 	}
 	var notes []string
@@ -394,8 +394,8 @@ func (s *Service) suggestSource(ctx context.Context, t Title) (metadata.ID, []st
 	if t.Kind != metadata.Series || t.Ordering != "" {
 		return metadata.ID{}, nil, false, nil
 	}
-	id, why, err := s.chooseSource(ctx, t.Library, t.Source(), nil, t.Source())
-	if err != nil || id == t.Source() {
+	id, why, err := s.chooseSource(ctx, t.Library, t.EpisodeSource(), nil, t.EpisodeSource())
+	if err != nil || id == t.EpisodeSource() {
 		return metadata.ID{}, nil, false, err
 	}
 	return id, why, true, nil
@@ -412,9 +412,17 @@ func (s *Service) noteBetterSource(ctx context.Context, t Title, notes []string)
 	if !ok {
 		return notes
 	}
+	return append(notes, betterSourceText(t, id, why))
+}
+
+func betterSourceText(t Title, id metadata.ID, why []string) string {
 	text := fmt.Sprintf("%s could serve %s better", id.Provider.Name(), t.Name)
 	if len(why) > 0 {
 		text += " (" + strings.Join(why, "; ") + ")"
 	}
-	return append(notes, text+". Nothing was changed: preview the change of metadata source first")
+	what := "metadata source"
+	if t.EpisodeProvider != "" {
+		what = "its episode source"
+	}
+	return text + ". Nothing was changed: preview the change of " + what + " first"
 }

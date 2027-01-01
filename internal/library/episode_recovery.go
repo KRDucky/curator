@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"slices"
+	"strings"
 
 	"github.com/KRDucky/curator/internal/metadata"
 	"github.com/uptrace/bun"
@@ -26,11 +27,12 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 	if err != nil {
 		return out, err
 	}
-	if slices.ContainsFunc(have, func(e Episode) bool { return !e.Pending }) {
+	// AniList's count is only a stopgap, so a fuller list can still be looked for.
+	if slices.ContainsFunc(have, func(e Episode) bool { return !e.Pending && !e.counted() }) {
 		return out, refuse("The episode list has changed. Reopen the title.")
 	}
-	if listsEpisodes(t.SourceProvider) {
-		seasons, stale, err := s.meta.Episodes(ctx, t.Source(), t.Ordering)
+	if listsEpisodes(t.EpisodeSource().Provider) {
+		seasons, stale, err := s.meta.Episodes(ctx, t.EpisodeSource(), t.Ordering)
 		if err == nil && len(flatten(seasons)) > 0 {
 			if stale != "" {
 				out.Notes = append(out.Notes, "Using the cached episode list.")
@@ -47,7 +49,7 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 					if err != nil {
 						return err
 					}
-					if listed || now.Source() != t.Source() || now.Ordering != t.Ordering || now.ItemID != t.ItemID {
+					if listed || now.EpisodeSource() != t.EpisodeSource() || now.Ordering != t.Ordering || now.ItemID != t.ItemID {
 						return refuse("The title changed. Reopen it before retrying.")
 					}
 					_, err = syncEpisodes(ctx, tx, now, seasons, "", s.now())
@@ -66,7 +68,18 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 			}
 			return out, nil
 		}
-		out.Notes = append(out.Notes, t.SourceProvider.Name()+" did not return a usable episode list.")
+		out.Notes = append(out.Notes, t.EpisodeSource().Provider.Name()+" did not return a usable episode list.")
+	}
+	if t.EpisodeSource().Provider == metadata.AniList {
+		n, note, err := s.syncAniListOrLater(ctx, t, false)
+		if err != nil {
+			return out, err
+		}
+		out.Notes = append(out.Notes, note)
+		if n > 0 {
+			out.Count = n
+			return out, nil
+		}
 	}
 	// Refresh the selected ID's mapping, including anime lists that may have
 	// arrived after adoption. Never search by name or use a different item.
@@ -86,7 +99,7 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 		return out, err
 	}
 	for _, provider := range lookup.prio {
-		if provider == t.SourceProvider || !listsEpisodes(provider) {
+		if provider == t.EpisodeSource().Provider || !listsEpisodes(provider) {
 			continue
 		}
 		value, ok := item.Get(provider)
@@ -96,7 +109,8 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 		id := metadata.ID{Provider: provider, Value: value}
 		// PreviewSource resolves the alternative ID, checks the same item and
 		// corroborates one-to-one providers again before exposing a plan.
-		plan, err := s.PreviewSource(ctx, t.ID, id, "")
+		// Only the episodes change, so the title and its folder stay as they are.
+		plan, err := s.PreviewEpisodeSource(ctx, t.ID, id, "")
 		if err != nil {
 			if ctx.Err() != nil {
 				return out, ctx.Err()
@@ -107,6 +121,23 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 		out.Preview = &plan
 		out.Count = len(plan.incoming)
 		return out, nil
+	}
+	if t.EpisodeSource().Provider == metadata.AniList {
+		n, note, err := s.syncAniListOrLater(ctx, t, true)
+		if err != nil {
+			return out, err
+		}
+		// The fallback may repeat the initial AniDB explanation.
+		if len(out.Notes) > 0 && strings.Contains(note, out.Notes[0]) {
+			out.Notes = out.Notes[1:]
+		}
+		out.Notes = append(out.Notes, note)
+		if n > 0 {
+			if !slices.ContainsFunc(have, Episode.counted) { // else they were there already
+				out.Count = n
+			}
+			return out, nil
+		}
 	}
 	out.Notes = append(out.Notes, "No usable linked episode listing. Check TVDB or TMDB access, library provider order and the title’s linked IDs.")
 	return out, nil

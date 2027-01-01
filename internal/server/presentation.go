@@ -18,9 +18,15 @@ func (a *Application) presentation(w http.ResponseWriter, r *http.Request) error
 		return err
 	}
 	ctx := r.Context()
-	p, err := metadata.NewStore(a.db).Presentation(ctx, t.ItemID, t.Source(), t.Ordering, t.Library)
+	p, err := metadata.NewStore(a.db).Presentation(ctx, t.ItemID, t.Source(), t.EpisodeSource(), t.Ordering, t.Library)
 	if err != nil {
 		return err
+	}
+	if r.Method == "GET" {
+		// Opening a title puts it first in AniDB's queue; the page doesn't wait.
+		if err := a.lib.Opened(ctx, t, false); err != nil {
+			slog.Warn("AniDB details not queued", "title", t.ID, "error", err)
+		}
 	}
 	if r.Method == "POST" {
 		var in struct{ Kind, URL string }
@@ -54,7 +60,7 @@ func (a *Application) presentation(w http.ResponseWriter, r *http.Request) error
 // Episode order identifiers are scoped to the metadata provider.
 func sourceOrdering(t library.Title, to metadata.ID) string {
 	// TMDB episode groups are also specific to an individual series.
-	if t.SourceProvider == to.Provider && (to.Provider != metadata.TMDB || t.SourceID == to.Value) {
+	if at := t.EpisodeSource(); at.Provider == to.Provider && (to.Provider != metadata.TMDB || at.Value == to.Value) {
 		return t.Ordering
 	}
 	return ""
@@ -69,6 +75,8 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 	var in struct {
 		Action, Token string
 		To            metadata.ID
+		Episodes      bool // preview, change: only where seasons and episodes come from
+		Refresh       bool // check: ask AniDB again too, when its limits allow
 	}
 	if !input(w, r, &in) {
 		return nil
@@ -90,15 +98,24 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 		if err != nil {
 			return err
 		}
+		if in.Refresh {
+			if err := a.lib.Opened(ctx, t, true); err != nil {
+				return err
+			}
+		}
 		result = map[string]any{"notes": notes}
 	case "preview":
-		result, err = a.lib.PreviewSource(ctx, t.ID, in.To, ordering)
+		if in.Episodes {
+			result, err = a.lib.PreviewEpisodeSource(ctx, t.ID, in.To, ordering)
+		} else {
+			result, err = a.lib.PreviewSource(ctx, t.ID, in.To, ordering)
+		}
 	case "change":
 		if in.Token == "" {
 			problem(w, 400, "Preview the change first.")
 			return nil
 		}
-		change := library.SourceChange{Title: t.ID, To: in.To, Ordering: ordering, Token: in.Token}
+		change := library.SourceChange{Title: t.ID, To: in.To, Episodes: in.Episodes, Ordering: ordering, Token: in.Token}
 		if a.Keys != nil {
 			store := connections.Store{DB: a.db, Keys: a.Keys}
 			change.Renamed = store.RenamedTx

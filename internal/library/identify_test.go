@@ -37,10 +37,20 @@ type nsMeta struct {
 	names    map[string][]metadata.SearchResult
 	asked    map[string]int
 	epErr    map[metadata.ID]error
+	err      error             // the answer for a title that isn't in titles
+	once     error             // the answer to the next Get only
+	onList   func(metadata.ID) // called before a list of episodes is given
 }
 
 func (m *nsMeta) Get(ctx context.Context, kind metadata.Kind, id metadata.ID) (metadata.Item, metadata.Title, error) {
+	if err := m.once; err != nil {
+		m.once = nil
+		return metadata.Item{}, metadata.Title{}, err
+	}
 	t, ok := m.titles[nsKey{kind, id}]
+	if !ok && m.err != nil {
+		return metadata.Item{}, metadata.Title{}, m.err
+	}
 	if !ok {
 		return metadata.Item{}, metadata.Title{}, errors.New(id.Provider.Name() + " has no " + string(kind) + " " + id.Value)
 	}
@@ -92,6 +102,9 @@ func (m *nsMeta) Search(ctx context.Context, lib metadata.Library, query string,
 }
 
 func (m *nsMeta) Episodes(_ context.Context, id metadata.ID, _ string) ([]metadata.Season, string, error) {
+	if m.onList != nil {
+		m.onList(id)
+	}
 	if err := m.epErr[id]; err != nil {
 		return nil, "", err
 	}

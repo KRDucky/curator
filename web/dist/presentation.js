@@ -8,7 +8,7 @@ function artwork(images, cls, alt = '') {
   const urls = [
     ...new Set(
       images.filter((url) =>
-        /^https:\/\/(image\.tmdb\.org|artworks\.thetvdb\.com|s4?\.anilist\.co)\//.test(url)
+        /^https:\/\/(image\.tmdb\.org|artworks\.thetvdb\.com|s4?\.anilist\.co|cdn\.anidb\.net)\//.test(url)
       )
     )
   ];
@@ -45,7 +45,21 @@ function providerLink(id, kind) {
   return link;
 }
 
-async function showMetadata(box, title, path) {
+/** Every backdrop the linked sources have, then AniList's wide banners. */
+function backdrops(sources) {
+  const of = (s, kind) => (s.Artwork || []).filter((a) => a.Type === kind).map((a) => a.URL);
+  return [
+    ...sources.flatMap((s) => of(s, 'background')),
+    ...sources.filter((s) => s.Source === 'anilist').flatMap((s) => of(s, 'banner'))
+  ];
+}
+
+// Titles whose linked providers were asked for a backdrop since the page loaded.
+const askedForArt = new Set();
+
+/** Fill the three parts of a title page that come from its metadata. */
+async function showMetadata({ art, info, more }, title, path) {
+  const box = info;
   const endpoint = path + '/presentation';
   let data;
   try {
@@ -61,21 +75,23 @@ async function showMetadata(box, title, path) {
     const factsOpen = facts?.open;
     const sources = data.Sources || [];
     const local = data.Local || [];
-    const info = element('section', null, 'synopsis');
+    const text = element('section', null, 'synopsis');
     const first = (key) => sources.find((s) => (Array.isArray(s[key]) ? s[key].length : s[key]))?.[key];
     const original = first('OriginalName') || local[0]?.OriginalTitle;
-    if (original && original !== title.Name) info.append(element('h3', original));
+    if (original && original !== title.Name) text.append(element('p', original, 'original'));
     const minutes = first('Runtime') || local[0]?.Runtime;
-    const tags = [
+    const rating = sources.find((s) => s.Rating);
+    const words = [
       title.Year,
-      first('Status') || local[0]?.Status,
+      statusName(first('Status') || local[0]?.Status),
       minutes && minutes + ' min',
-      first('OriginalLanguage'),
-      ...(first('Genres') || local[0]?.Genres || [])
+      (first('Networks') || first('Studios') || [])[0],
+      (first('Genres') || local[0]?.Genres || []).slice(0, 4).join(', '),
+      rating && rating.Source.toUpperCase() + ' ' + rating.Rating.toFixed(1)
     ].filter(Boolean);
-    if (tags.length) info.append(element('small', tags.join(' · ')));
+    text.append(element('p', words.join(' · '), 'words'));
     const overview = first('Overview') || local[0]?.Plot;
-    if (overview) info.append(element('p', overview));
+    if (overview) text.append(element('p', overview));
     facts = element('details');
     facts.open = !!factsOpen;
     facts.append(element('summary', 'Metadata & artwork'));
@@ -171,16 +187,21 @@ async function showMetadata(box, title, path) {
         }
       })
     );
-    const hero = element('div', null, 'title-art');
+    const images = [];
     for (const [kind, label] of Object.entries({ background: 'Backdrop', poster: 'Poster', logo: 'Logo' })) {
       const options = sources.flatMap((s) =>
         (s.Artwork || []).filter((a) => a.Type === kind).map((a) => ({ ...a, source: s.Source }))
       );
-      if (!options.length) continue;
+      if (!options.length) {
+        const wide = kind === 'background' ? backdrops(sources) : [];
+        if (wide.length) images.push(artwork(wide, 'art-background'));
+        continue;
+      }
       const selected = data.Selected?.[kind];
-      const urls = options.map((a) => a.URL);
+      const urls = kind === 'background' ? backdrops(sources) : options.map((a) => a.URL);
       if (urls.includes(selected)) urls.unshift(selected);
-      hero.append(artwork(urls, 'art-' + kind));
+      images.push(artwork(urls, 'art-' + kind));
+      if (kind === 'poster') light(urls[0]);
       const chooser = element('details');
       chooser.append(element('summary', label + ' · ' + options.length));
       async function choose(url) {
@@ -206,12 +227,29 @@ async function showMetadata(box, title, path) {
       );
       facts.append(chooser);
     }
-    box.classList.add('title-summary');
-    box.replaceChildren();
-    if (hero.children.length) box.append(hero);
-    box.append(info, source, facts);
+    art.replaceChildren(...images);
+    info.replaceChildren(text);
+    more.replaceChildren(source, facts);
   }
   render();
+  // A title identified by one provider can still use pictures from the others
+  // it is linked to. This reads them; the title's source and details stay.
+  const settle = () => art.parentElement?.classList.add('settled');
+  const unread = (data.IDs || []).some((id) => ['tmdb', 'tvdb'].includes(id.Provider) &&
+    !(data.Sources || []).some((s) => s.Source === id.Provider));
+  const hasArt = () => (data.Sources || []).some((s) => (s.Artwork || []).some((a) => a.Type === 'background'));
+  if (!hasArt() && unread && !askedForArt.has(title.ID)) {
+    askedForArt.add(title.ID);
+    api(path + '/source', { action: 'check' })
+      .then(() => api(endpoint))
+      .then((fresh) => {
+        if (!box.isConnected) return;
+        data = fresh;
+        if (hasArt()) render();
+      })
+      .catch(() => { /* pictures are optional; Check linked providers says why */ })
+      .finally(settle);
+  } else settle();
   return {
     get Seasons() { return data.Seasons; },
     get episodeCount() {
@@ -220,22 +258,16 @@ async function showMetadata(box, title, path) {
   };
 }
 
-function episodeExtras(season, ep, line) {
-  const item = season?.Episodes?.find(
-    (e) => e.Season === ep.Season && e.Number === ep.Number && (!ep.SourceID || e.SourceID === ep.SourceID)
-  );
-  if (!item) return;
-  if (item.Still) line.prepend(artwork([item.Still], 'episode-still'));
-  if (item.Overview) line.append(element('p', item.Overview));
-}
-
 function sourceActions(title, data, path, redraw) {
   const box = element('div', null, 'stack');
   const plan = element('div');
+  const name = (p) => (p === 'anilist' ? 'AniList' : p.toUpperCase());
+  const numbered = title.EpisodeProvider || title.SourceProvider;
   box.append(
-    element('p', 'This title uses ' + title.SourceProvider.toUpperCase() + ' ' + title.SourceID + '.'),
+    element('p', 'This title uses ' + title.SourceProvider.toUpperCase() + ' ' + title.SourceID + '.' +
+      (title.EpisodeProvider ? ' Its seasons and episodes come from ' + name(numbered) + ' ' + title.EpisodeID + '.' : '')),
     action('Check linked providers', async () => {
-      const result = await api(path + '/source', { action: 'check' });
+      const result = await api(path + '/source', { action: 'check', refresh: true });
       if (!box.isConnected) return;
       await redraw();
       $('notice').textContent = result.notes?.join(' ') || 'Linked provider details checked.';
@@ -267,14 +299,39 @@ function sourceActions(title, data, path, redraw) {
     );
   } else {
     box.append(element('p', 'No other verified source is linked. Check linked providers to look for alternatives.' +
-      (title.Kind === 'series' ? ' Episodes require a TVDB or TMDB listing.' : '')));
+      (title.Kind === 'series' ? ' Episodes come from TVDB or TMDB, or from AniDB for anime.' : '')));
+  }
+  const listings = title.Kind === 'series'
+    ? (data.IDs || []).filter((id) => ['tvdb', 'tmdb'].includes(id.Provider) && id.Provider !== numbered)
+    : [];
+  if (listings.length) {
+    const plan = element('div');
+    const select = choice('Seasons and episodes from', Object.fromEntries(listings.map((id, i) => [i, name(id.Provider) + ' ' + id.Value])), '0');
+    select.select.onchange = () => plan.replaceChildren();
+    box.append(
+      select.label,
+      element('p', 'Changes only how episodes are numbered, named and dated. The title, its folder and its artwork stay as they are.'),
+      action('Preview episode change', async () => {
+        plan.replaceChildren();
+        const to = listings[select.select.value];
+        const preview = await api(path + '/source', { action: 'preview', episodes: true, to });
+        if (to === listings[select.select.value]) sourcePreview(plan, title, path, preview);
+      }),
+      plan
+    );
   }
   return box;
+}
+
+function numberedByAniList(title) {
+  return title.SourceProvider === 'anilist' && !title.EpisodeProvider;
 }
 
 function sourcePreview(plan, title, path, preview) {
   const to = preview.To;
   plan.append(element('h3', preview.Name), element('code', preview.Folder));
+  if (preview.Episodes && numberedByAniList(title))
+    plan.append(element('p', 'Once applied, this title can’t go back to AniList’s own episode numbers.', 'warning'));
   if (title.Ordering && !preview.Ordering)
     plan.append(element('p', 'The new provider will use its default episode order. Check the episode mapping before applying.', 'warning'));
   if (preview.Folder !== preview.NewFolder)
@@ -290,14 +347,16 @@ function sourcePreview(plan, title, path, preview) {
     );
   }
   plan.append(
-    action('Apply source change', async () => {
+    action(preview.Episodes ? 'Apply episode change' : 'Apply source change', async () => {
       if (
         !confirm(
-          'Apply these metadata and folder changes? Files marked needs_you will require manual review.'
+          preview.Episodes
+            ? 'Take seasons and episodes from ' + to.Provider.toUpperCase() + '? Files marked needs_you will require manual review.'
+            : 'Apply these metadata and folder changes? Files marked needs_you will require manual review.'
         )
       )
         return;
-      const next = await api(path + '/source', { action: 'change', to, token: preview.Token });
+      const next = await api(path + '/source', { action: 'change', episodes: preview.Episodes, to, token: preview.Token });
       if (plan.isConnected) {
         if (next.Name) await detail(next);
         else $('content').replaceChildren(action('Reload title', () => detail(title)));
@@ -308,15 +367,18 @@ function sourcePreview(plan, title, path, preview) {
   );
 }
 
-function missingEpisodeList(title, path, count) {
-  const box = element('div', null, 'stack');
+function missingEpisodeList(title, path, count, fromFiles) {
+  const box = element('div', null, 'stack noEpisodes');
   const result = element('div', null, 'stack');
   result.setAttribute('role','status');
   const source = title.SourceProvider === 'anilist' ? 'AniList' : title.SourceProvider.toUpperCase();
-  if (count > 0) box.append(element('p', source + ' reports ' + count + (count === 1 ? ' episode.' : ' episodes.')));
-  box.append(element('p', title.SourceProvider === 'anilist'
-    ? 'Curator uses AniList for title details. Episode names, numbers and air dates need a linked TVDB or TMDB listing.'
-    : 'The episode list is unavailable. This does not tell us how many episodes aired.'),
+  box.append(element('p', [
+    count > 0 && source + ' reports ' + count + (count === 1 ? ' episode.' : ' episodes.'),
+    title.SourceProvider === 'anilist'
+      ? 'Names and air dates come from AniDB, or from a linked TVDB or TMDB listing.'
+      : 'The episode list is unavailable, so we can’t tell how many aired.',
+    fromFiles && 'For now, the episodes below come from your files.'
+  ].filter(Boolean).join(' ')),
     action('Find episode listing', async () => {
       result.replaceChildren(element('p','Checking episode providers…'));
       try {
@@ -327,7 +389,7 @@ function missingEpisodeList(title, path, count) {
         if (report.Preview) {
           const preview = report.Preview;
           result.append(element('p', preview.To.Provider.toUpperCase() + ' lists ' + report.Count +
-            ' episodes including specials. Review this source change before applying it.'));
+            ' episodes including specials. Review this change before applying it. The title and its folder stay as they are.'));
           sourcePreview(result, title, path, preview);
         } else if (report.Count > 0) {
           await detail(title);
@@ -341,72 +403,3 @@ function missingEpisodeList(title, path, count) {
   return box;
 }
 
-// Show only the stored probe for this file version. A filename label is
-// evidence from the release parser and must stay visually separate.
-function mediaFileRow(file) {
-  const row = element('div', null, 'line');
-  row.append(element('code', file.Path));
-  const join = (parts) => parts.filter(Boolean).join(' · ');
-  row.append(
-    element(
-      'p',
-      join([
-        releaseSize(file.Size),
-        file.Quality && 'Filename · ' + file.Quality,
-        file.Missing ? 'Missing' : file.ProbeNeeded && !file.ProbeError &&
-          ('Probe' in file ? 'Media details pending' : 'Media probing unavailable in this build')
-      ])
-    )
-  );
-  if (!file.Missing && file.ProbeError) {
-    const retry = file.ProbeNeeded ? 'Curator will retry automatically.' : 'Curator will retry when the file changes.';
-    row.append(element('p', file.ProbeError + ' · ' + retry));
-    return row;
-  }
-  if (file.Missing || file.ProbeNeeded || !file.Probe) return row;
-  const { container, duration, video, audio, subtitles } = file.Probe;
-  const tracks = element('details');
-  const seconds = Math.round(duration / 1e9);
-  const videoFacts =
-    video &&
-    join([
-      video.codec,
-      video.profile,
-      video.width && video.height && video.width + ' × ' + video.height,
-      video.bitDepth && video.bitDepth + ' bit',
-      video.hdr,
-      video.dvProfile && 'DV profile ' + video.dvProfile,
-      video.interlaced && 'Interlaced',
-      video.frameRate && video.frameRate + ' fps'
-    ]);
-  tracks.append(element('summary', join(['Media details', videoFacts])));
-  tracks.append(
-    element('p', join([container, seconds > 0 && Math.floor(seconds / 60) + ' min ' + (seconds % 60) + ' s']))
-  );
-  for (const [kind, streams] of [
-    ['Audio', audio],
-    ['Subtitles', subtitles]
-  ]) {
-    for (const [i, stream] of (streams || []).entries()) {
-      tracks.append(
-        element(
-          'p',
-          join([
-            kind + ' ' + (i + 1),
-            stream.language,
-            stream.codec,
-            stream.profile,
-            stream.channels,
-            stream.title,
-            stream.default && 'Default',
-            stream.comment && 'Commentary',
-            stream.forced && 'Forced',
-            stream.impaired && 'SDH'
-          ])
-        )
-      );
-    }
-  }
-  row.append(tracks);
-  return row;
-}

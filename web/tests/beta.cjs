@@ -45,6 +45,12 @@ if (out) fs.mkdirSync(out, { recursive: true });
     const button = (name) => p.getByRole('button', { name, exact: true });
     const sort = p.getByLabel('Sort titles');
     const firstTitle = p.locator('#list .row b').first();
+    assert.equal(await p.locator('#list .cover').count(), await p.locator('#list .row').count());
+    for (const [view, on] of [['Table', false], ['Overview', false], ['Posters', true]]) {
+      await button(view).click();
+      assert.equal(await p.locator('#list').evaluate((e) => e.classList.contains('posters')), on);
+    }
+    assert(await p.locator('#staging').isHidden());
     await sort.selectOption('name-desc');
     await p.waitForFunction(() => document.querySelector('#list .row b')?.textContent.startsWith('Northern Lights'));
     await sort.selectOption('release');
@@ -71,17 +77,31 @@ if (out) fs.mkdirSync(out, { recursive: true });
     });
     assert.deepEqual(dates, ['Last aired 2024-06-03','Last aired 2024-06-02']);
     await sort.selectOption('name');
-    await p.getByText('Moonlit Echo').first().click();
-    await button('Episodes').click();
+    await button('Upcoming').press('Enter');
+    await button('Days').click();
+    await p.locator('.upcoming select').selectOption('anime');
+    const schedule = p.locator('.upcoming .airing').filter({hasText:'Moonlit Echo'});
+    await schedule.waitFor();
+    assert.match(await schedule.innerText(), /AniList · Episode 2/);
+    assert.doesNotMatch(await schedule.innerText(), /Missing|S00/);
+    assert.equal(await p.locator('.undated').count(),0);
+    assert(await p.evaluate(() => !!dayOf('2024-06-03T00:00:00Z', true).clock));
+    await button('Month').click();
+    await p.locator('.upcoming button[title*="AniList"]').first().waitFor();
+    await button('All missing').click();
+    await p.getByText('Nothing missing').waitFor();
+    await button('Days').click();
+    await schedule.click();
+    console.log('Upcoming AniList broadcast and missing-file exclusion OK');
     await p.getByText('AniList reports 2 episodes.').waitFor();
     await button('Find episode listing').click();
     await p.getByText(/TVDB lists 2 episodes/).waitFor();
-    assert.equal(await p.getByText('Season 1', {exact:true}).count(), 0);
     p.once('dialog', d => d.accept());
-    await button('Apply source change').click();
-    await p.getByText('Metadata source · TVDB').waitFor();
-    await button('Episodes').click();
-    await p.getByText('Season 1', {exact:true}).first().click();
+    await button('Apply episode change').click();
+    // Only the episodes come from TVDB now; AniList still describes the title.
+    await p.getByText('Metadata source · ANILIST').click();
+    await p.getByText(/Its seasons and episodes come from TVDB 9900124/).waitFor();
+    await p.getByText('Season 1', {exact:true}).first().waitFor();
     await p.getByText(/The lost signal/).waitFor();
     await p.getByText(/The reply/).waitFor();
     await p.locator('#close').click();
@@ -95,6 +115,66 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await button('Save provider order').click();
     await p.getByText('Provider order saved.').waitFor();
     assert.equal(await firstProvider.inputValue(), provider);
+    const episodesFrom = p.getByLabel('Seasons and episodes from');
+    assert.equal(await episodesFrom.inputValue(), '');
+    await episodesFrom.selectOption('tmdb');
+    await button('Save episode source').click();
+    await p.getByText('Episode source saved. It applies to new titles.').waitFor();
+    await button('Preview for existing titles').click();
+    await p.getByText(/^0 ready, 0 applied, 1 needs you\.$/).waitFor();
+    await p.getByText(/Northern Lights · Needs you · no provider chosen/).waitFor();
+    assert.equal(await p.getByRole('button', { name: /^Apply to/ }).count(), 0);
+    // Going to another library stops asking about the first one's preview.
+    let asked = 0;
+    await p.route(/episode-source\?library=anime/, (r) => {
+      asked++;
+      return r.fulfill({ json: { titles: [{ Name: 'Northern Lights', State: 'waiting', Provider: '', Files: 0, Moved: 0, Reason: '' }] } });
+    });
+    const shelf = p.locator('label', { hasText: /^Library/ }).locator('select');
+    await shelf.selectOption('tv');
+    await shelf.selectOption('anime');
+    await p.getByText('0 of 1 titles done.').waitFor();
+    await shelf.selectOption('tv');
+    await episodesFrom.waitFor();
+    const before = asked;
+    await p.waitForTimeout(3500);
+    assert.equal(asked, before, 'the preview of a library no longer shown is still asked for');
+    await p.unroute(/episode-source\?library=anime/);
+    await shelf.selectOption('anime');
+    await episodesFrom.waitFor();
+    await episodesFrom.selectOption('');
+    await button('Save episode source').click();
+    await p.getByText(/0 of 200 requests used in the last 24 hours · 2 titles waiting/).waitFor();
+    await p.getByText(/^Paused until .+ Test pause\./).waitFor();
+    await p.getByText(/no AniDB client registration yet/).waitFor();
+    const aniCap = p.getByLabel('Requests a day');
+    await p.getByLabel('Your AniDB client (optional)').fill('unsaved');
+    await aniCap.fill('150');
+    await aniCap.press('Tab');
+    await p.getByText(/0 of 150 requests used/).waitFor();
+    await aniCap.fill('500');
+    await aniCap.press('Tab');
+    await p.getByText('Choose between 1 and 200 requests a day.').waitFor();
+    assert.equal(await aniCap.inputValue(), '150');
+    // Saving another setting, or failing to, keeps what was typed.
+    assert.equal(await p.getByLabel('Your AniDB client (optional)').inputValue(), 'unsaved');
+    await p.getByLabel('Use AniDB for anime').uncheck();
+    await p.locator('#notice').getByText(/^Saved/).waitFor();
+    assert.equal(await p.getByLabel('Use AniDB for anime').isChecked(), false);
+    await p.getByText(/^Paused until/).waitFor();
+    await p.getByLabel('Your AniDB client (optional)').fill('My client');
+    await p.getByLabel('Client version').fill('2');
+    await button('Save client').click();
+    await p.getByText(/^Enter the client name and version you registered/).waitFor();
+    await p.getByLabel('Your AniDB client (optional)').fill('myclient');
+    await button('Save client').click();
+    await p.getByText(/no AniDB client registration yet/).waitFor({ state: 'detached' });
+    await p.getByText(/^Paused until/).waitFor();
+    assert.equal(await p.getByLabel('Your AniDB client (optional)').inputValue(), 'myclient');
+    await p.getByLabel('Your AniDB client (optional)').fill('');
+    await button('Save client').click();
+    await p.getByText(/no AniDB client registration yet/).waitFor();
+    console.log('AniDB settings, queue, pause and own client shown and saved OK');
     await p.locator('#close').click();
     console.log('Library sorting and provider priority saved OK');
     await button('Library settings').click();
@@ -158,6 +238,8 @@ if (out) fs.mkdirSync(out, { recursive: true });
         assert.deepEqual(overflow, [], name + ' overflow ' + JSON.stringify(overflow));
         if (process.env.CURATOR_AXE) {
           const issues = await p.evaluate(async () => {
+            // A window that is still fading in has too little contrast.
+            await Promise.all(document.getAnimations().filter((x) => x.effect.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => {})));
             const result = await axe.run(document, {
               runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }
             });
@@ -195,6 +277,21 @@ if (out) fs.mkdirSync(out, { recursive: true });
       await p.locator('#notice').getByText(/Saved/).waitFor();
       await screen('general');
       await button('All settings').click();
+      // Every page that Settings links to, and every one in the sidebar, leads back.
+      const areas = p.locator('.settings-area button:enabled');
+      const pages = await areas.allInnerTexts();
+      assert(pages.length > 8);
+      for (let i = 0; i < pages.length; i++) {
+        await areas.nth(i).click();
+        await button('All settings').click();
+        await p.getByLabel('Find a setting').waitFor();
+      }
+      for (const id of ['clients', 'indexers', 'profiles', 'providers', 'cutover', 'guide']) {
+        await p.evaluate((name) => document.getElementById(name).click(), id);
+        await button('All settings').click();
+        await p.getByLabel('Find a setting').waitFor();
+      }
+      assert.equal(await button('All settings').isVisible(), false);
       await p.locator('.settings-area button').filter({ hasText: 'Files & folders' }).click();
       await button('Root folders').click();
       await button('Browse').click();
@@ -207,7 +304,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
       assert.match(await p.locator('#content').getByLabel('Folder inside Curator').inputValue(), /Example2$/);
       await p.keyboard.press('Escape');
       await title.click();
-      await p.getByText('Verified movie overview.').waitFor();
+      await p.locator('#content').getByText('Verified movie overview.').waitFor();
       await p.getByText('Metadata source · TMDB').click();
       await p.getByText(/No other verified source/).waitFor();
       await button('Check linked providers').waitFor();
@@ -230,8 +327,8 @@ if (out) fs.mkdirSync(out, { recursive: true });
       }
       await p.locator('#close').click();
       await p.getByText('Northern Lights').first().click();
-      await button('Episodes').click();
-      await p.getByText('Season 1', { exact: true }).first().click();
+      assert.match(p.url(), /#title\//);
+      await p.getByText('Season 1', { exact: true }).first().waitFor();
       await p.getByText('A winter expedition begins.').waitFor();
       await screen('episodes');
       await p.locator('#close').click();

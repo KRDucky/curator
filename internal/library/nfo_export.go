@@ -106,7 +106,7 @@ func episodeRecord(t Title, e Episode, detail metadata.Episode) nfo.Record {
 	if e.Absolute > 0 {
 		r.Absolute = &e.Absolute
 	}
-	if id, ok := nfo.NormalizeID(string(t.SourceProvider), e.SourceID); ok {
+	if id, ok := nfo.NormalizeID(string(t.EpisodeSource().Provider), e.SourceID); ok {
 		id.Default = true
 		r.IDs = []nfo.ProviderID{id}
 	}
@@ -245,7 +245,7 @@ func (s *Service) PreviewNFO(ctx context.Context, id uuid.UUID) (NFOExportPrevie
 			byID[e.ID] = e
 		}
 		if cfg.Detail == nfo.Full {
-			known, stale, err := s.meta.Episodes(ctx, t.Source(), t.Ordering)
+			known, stale, err := s.meta.Episodes(ctx, t.EpisodeSource(), t.Ordering)
 			if err != nil {
 				out.Notes = append(out.Notes, "episode details unavailable: "+err.Error())
 			} else {

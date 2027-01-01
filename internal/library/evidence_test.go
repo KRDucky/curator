@@ -311,7 +311,7 @@ func TestProviderAnimeWithoutListsUsesSameNameAndYear(t *testing.T) {
 	}
 	// Nothing else has it: it's kept, and the reason said.
 	r = f.mustAdopt(t, f.anime, "Nowhere Anime (2011)", anilist("1950"), "Nowhere Anime - S01E01.mkv")
-	if !strings.Contains(strings.Join(r.Notes, "\n"), "AniList has no episode lists") {
+	if !strings.Contains(strings.Join(r.Notes, "\n"), "AniList has no full episode lists") {
 		t.Errorf("notes %q", r.Notes)
 	}
 }

@@ -54,6 +54,8 @@ async function start() {
       await load();
       if (degraded && $('error').hidden) error('Some settings are unavailable. Reload to retry.');
       watchImport();
+      watchStaging();
+      openAddress();
     } else {
       setup = state.setup;
       const fields = $('login').elements;
@@ -99,14 +101,15 @@ function menu(open) {
 }
 $('menu').onclick = () => menu(!$('rail').classList.contains('open'));
 $('rail').addEventListener('click',event => {
-  if (event.target.closest('button')) menu(false);
+  if (event.target.closest('button:not(.fold)')) menu(false);
 });
 document.addEventListener('click',event => {
   if (!event.target.closest('#rail,#menu')) menu(false);
 });
-$('find').onclick = () => { $('search').focus(); $('search').select(); };
+$('find').onclick = () => { toShelf(); $('library').inert = false; $('search').focus(); $('search').select(); };
 document.addEventListener('keydown', event => {
-  if (dialog.open || $('library').hidden) return;
+  if ($('library').hidden || (dialog.open && !page) || document.querySelector('dialog.picker[open]')) return;
+  if (page && event.key === 'Escape') return dialog.close();
   if (event.key === 'Escape' && $('rail').classList.contains('open')) {
     menu(false);
     $('menu').focus();
@@ -117,11 +120,12 @@ document.addEventListener('keydown', event => {
   }
 });
 for (const tab of $('tabs').children) {
-  tab.onclick = () => { library = tab.dataset.library; offset = 0; load(); };
+  tab.onclick = () => { toShelf(); library = tab.dataset.library; offset = 0; load(); };
 }
 
 function row(t) {
   const button = element('button', null, 'row');
+  button.dataset.title = t.ID;
   const name = element('b', t.Name);
   const sort = $('titleSort').value;
   if (sort.startsWith('episode')) {
@@ -132,10 +136,7 @@ function row(t) {
   } else if (sort.startsWith('release') && t.SortDate?.length === 10) {
     name.append(element('small', displayDate(t.SortDate, false, 'UTC')));
   } else if (t.Year) name.append(element('small', t.Year));
-  button.append(name, element('span', libraries[t.Library]),
-    element('span', t.Files + (t.Files === 1 ? ' file' : ' files') + (t.Missing ? ' · ' + t.Missing + ' missing' : ''), t.Missing ? 'bad' : ''),
-    element('span', t.Tracked ? 'Tracked' : 'Not tracked', t.Tracked ? 'good' : ''),
-    element('span', '›'));
+  button.append(name, element('span', libraries[t.Library], 'inLibrary'));
   button.onclick = () => detail(t);
   return button;
 }
@@ -156,6 +157,7 @@ function watchImport(started = false) {
           button.hidden = false;
           button.dataset.done = 'yes';
           button.textContent = 'Import ended · Review report';
+          watchStaging();
           await load();
         }
         return;
@@ -178,6 +180,7 @@ function watchImport(started = false) {
   update();
 }
 
+let shown = [];
 async function load() {
   const current = ++generation;
   $("editPage").disabled = true;
@@ -201,13 +204,14 @@ async function load() {
     if (!titles.length && offset) { offset = 0; return load(); }
     const total = titles[0]?.Total || 0;
     $("editPage").disabled = !titles.length;
-    $("editPage").onclick = () => editPage(titles);
+    shown = titles;
+    $("editPage").onclick = () => editPage(shown);
     $('count').textContent = total.toLocaleString() + (total === 1 ? ' title' : ' titles');
-    $('pages').hidden = total <= 60;
-    $('page').textContent = (offset + 1) + '–' + (offset + titles.length) + ' of ' + total;
-    $('prev').disabled = !offset;
-    $('next').disabled = offset + titles.length >= total;
+    $('earlier').hidden = !offset;
     $('list').replaceChildren(...titles.map(row));
+    dressShelf(titles);
+    letters(query, total);
+    continueShelf(query, total, () => current === generation);
     if (!titles.length) {
       const empty = element('section',null,'emptyShelf');
       if (search || tracked || $('fileFilter').value) {
@@ -236,8 +240,36 @@ async function load() {
   }
 }
 
-$('prev').onclick = () => { offset -= 60; load(); };
-$('next').onclick = () => { offset += 60; load(); };
+$('earlier').onclick = () => { offset = Math.max(0, offset - 60); load(); };
+
+/** Read on when the end of the shelf comes into view. */
+let ahead;
+function continueShelf(query, total, valid) {
+  ahead?.disconnect();
+  const end = $('shelfEnd');
+  end.hidden = offset + shown.length >= total;
+  end.textContent = 'Loading more titles…';
+  if (end.hidden) return;
+  ahead = new IntersectionObserver(async ([entry]) => {
+    if (!entry.isIntersecting) return;
+    ahead.disconnect();
+    query.set('offset', offset + shown.length);
+    try {
+      const more = (await api('titles?' + query)).titles || [];
+      if (!valid()) return;
+      const known = new Set(shown.map((t) => t.ID));
+      const fresh = more.filter((t) => !known.has(t.ID));
+      shown = shown.concat(fresh);
+      $('list').append(...fresh.map(row));
+      dressShelf(fresh);
+      if (fresh.length) continueShelf(query, total, valid);
+      else end.hidden = true;
+    } catch {
+      if (valid()) end.replaceChildren(action('Load more titles', () => continueShelf(query, total, valid)));
+    }
+  }, { rootMargin: '900px' });
+  ahead.observe(end);
+}
 $('titleSort').onchange = $('tracked').onchange = () => { offset = 0; load(); };
 $('search').oninput = () => {
   clearTimeout(timer);
@@ -245,14 +277,70 @@ $('search').oninput = () => {
   timer = setTimeout(load, 180);
 };
 
-function openPanel(name) {
+// A title is a page beside the rail. Everything else opens on top of it as a
+// panel, and closing the panel goes back to the title.
+let page = null, under = null;
+// Every page that belongs to Settings leads back to it from the window's header.
+const settingsPages = new Set(['General', 'Users & security', 'Remote access', 'API access', 'Files & folders',
+  'Root folders', 'Library settings', 'Naming', 'Metadata providers', 'Quality profiles', 'Custom formats & guides',
+  'Indexers', 'Download clients', 'Connections & notifications', 'Provider keys', 'Migration checks', 'Migrate']);
+$('allSettings').onclick = () => settingsHome();
+
+function openPanel(name, wide = false) {
+  if (page) {
+    under = page;
+    leavePage();
+    dialog.close();
+  }
+  dialog.classList.toggle('wide', wide);
+  light('');
   $('detailName').textContent = name;
+  $('allSettings').hidden = !settingsPages.has(name);
   $('notice').textContent = '';
   $('content').replaceChildren();
   if (!dialog.open) dialog.showModal();
 }
+function openPage(t) {
+  under = null;
+  if (dialog.open && !page) dialog.close();
+  dialog.classList.remove('wide');
+  dialog.classList.add('page');
+  const address = '#title/' + t.ID;
+  if (location.hash !== address) history[page ? 'replaceState' : 'pushState'](null, '', address);
+  page = t;
+  $('library').inert = true;
+  $('detailName').textContent = t.Name;
+  $('allSettings').hidden = true;
+  $('notice').textContent = '';
+  $('content').replaceChildren();
+  if (!dialog.open) dialog.show();
+  dialog.scrollTop = 0;
+}
+function leavePage() {
+  page = null;
+  dialog.classList.remove('page');
+  $('library').inert = false;
+  if (location.hash.startsWith('#title/')) history.replaceState(null, '', location.pathname);
+}
+/** Go to the shelf, whatever is open. */
+function toShelf() {
+  under = null;
+  if (dialog.open) dialog.close();
+}
 $('close').onclick = () => dialog.close();
-dialog.onclose = () => { $('content').replaceChildren(); };
+dialog.onclose = () => {
+  if (dialog.open) return; // closed only to open again as another kind
+  if (page) leavePage();
+  $('content').replaceChildren();
+  light('');
+  if (under) detail(under);
+};
+function openAddress() {
+  const id = /^#title\/([0-9a-f-]{36})$/.exec(location.hash)?.[1];
+  if (id && page?.ID !== id) detail({ ID: id, Name: '' });
+  else if (!id && page) toShelf();
+}
+addEventListener('popstate', () => { if (!$('library').hidden) openAddress(); });
 
 function seasonHistory(title,path,merges) {
   const history = element('details');
@@ -312,99 +400,6 @@ function seasonHistory(title,path,merges) {
     history.append(row);
   }
   return history;
-}
-
-async function detail(t) {
-  openPanel(t.Name);
-  const path = 'titles/' + t.ID;
-  const content = element('div');
-  $('content').append(content);
-  $('notice').textContent = 'Loading…';
-  try {
-    const data = await api(path);
-    if (!content.isConnected) return;
-    content.remove();
-    $('notice').textContent = '';
-    const title = data.title;
-    const track = element('button', title.Tracked ? 'Stop tracking' : 'Track title');
-    const select = element('select');
-    select.add(new Option(data.assigned === 'library' ? 'Default · ' + data.profiles[data.profile] : 'Library default', ''));
-    for (const [id, name] of Object.entries(data.profiles)) select.add(new Option(name, id));
-    select.value = data.assigned === 'title' ? data.profile : '';
-    const label = element('label', 'Quality profile');
-    label.append(select);
-    const future = element('input');
-    const save = async (body, success, failure) => {
-      future.disabled = track.disabled = select.disabled = true;
-      $('notice').textContent = 'Saving…';
-      try { await api(path, body); success(); $('notice').textContent = 'Saved'; await load(); }
-      catch (e) { failure(); $('notice').textContent = e.message; }
-      finally { future.disabled = track.disabled = select.disabled = false; }
-    };
-    track.onclick = () => save({action:'track',tracked:!title.Tracked}, () => {
-      title.Tracked = !title.Tracked;
-      track.textContent = title.Tracked ? 'Stop tracking' : 'Track title';
-    }, () => {});
-    let previous = select.value;
-    select.onchange = () => save({action:'profile',profile:select.value || null},
-      () => { previous = select.value; }, () => { select.value = previous; });
-    const panel = $('content');
-    const hero = element('div');
-    panel.append(hero);
-    const presentation = showMetadata(hero,title,path);
-    panel.append(element('p', [libraries[title.Library],title.Year || '',title.SourceProvider.toUpperCase() + ' ' + title.SourceID].filter(Boolean).join(' · ')),
-      element('code',title.Path), track, label);
-    if (title.Kind === 'series') {
-      future.type = 'checkbox';
-      future.checked = title.TrackNew;
-      const option = element('label', 'Track newly discovered episodes while tracking this series (except specials)');
-      option.prepend(future);
-      future.onchange = () => save({action:'trackNew',tracked:future.checked},
-        () => { title.TrackNew = future.checked; }, () => { future.checked = title.TrackNew; });
-      panel.append(option);
-    }
-    titleActions(panel, title, path, presentation);
-    const test = element('form');
-    const release = element('input');
-    release.placeholder = 'Paste a release name';
-    release.setAttribute('aria-label','Release name');
-    release.required = true;
-    release.maxLength = 300;
-    const submit = element('button', 'Test release', 'primary');
-    const output = element('div');
-    output.setAttribute('aria-live','polite');
-    test.append(release,submit,output);
-    test.onsubmit = async event => {
-      event.preventDefault();
-      submit.disabled = true;
-      output.textContent = 'Checking…';
-      try {
-        const d = await api(path,{action:'test',release:release.value});
-        output.replaceChildren(element('b', d.verdict.replaceAll('_',' ') + ' · Score ' + d.score),element('p',d.reason));
-        explainDecision(output,d);
-      } catch (e) { output.textContent = e.message; }
-      finally { submit.disabled = false; }
-    };
-    panel.append(element('h3','Release tester'),test,decisionHistory(path),element('h3','Files'));
-    for (const file of data.files || []) panel.append(mediaFileRow(file));
-    if (!data.files?.length) panel.append(element('p','No files recorded.'));
-    if (data.merges?.length) panel.append(seasonHistory(title,path,data.merges));
-    if (data.replaced?.length) {
-      const previous = element('details');
-      previous.append(element('summary','Replaced files'),element('p','The last 100 moves to the recycle folder are listed here. Check the mount before recovering a file.'));
-      for (const old of data.replaced) {
-        const row = element('div',null,'line');
-        row.append(element('b',old.Was),element('p',old.Root+'/'+old.Path),
-          element('small',releaseSize(old.Size)+' · '+displayDate(old.CreatedAt,true)));
-        previous.append(row);
-      }
-      panel.append(previous);
-    }
-    if (data.history?.length) {
-      panel.append(element('h3','Recent imported history'));
-      for (const e of data.history) panel.append(element('div', displayDate(e.OccurredAt) + ' · ' + e.EventType + ' · ' + e.ReleaseName,'line'));
-    }
-  } catch (e) { $('notice').textContent = e.message; }
 }
 
 start();

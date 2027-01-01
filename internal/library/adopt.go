@@ -77,6 +77,19 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	}
 	if t, err := s.store.TitleByPath(ctx, dir); err == nil {
 		res.Title, res.Existing = &t, true
+		// A previous adoption may have stopped between adding the title
+		// and reading the folder. Resume only that unfinished scan.
+		if t.Kind == metadata.Series && t.EpisodeSource().Provider == metadata.AniList {
+			waiting, err := s.store.waitingOnFolder(ctx, t.ID)
+			if err != nil {
+				return res, err
+			}
+			if waiting {
+				scan, err := s.RescanTitle(ctx, t.ID)
+				res.FileCounts, res.Notes = scan.FileCounts, scan.Notes
+				return res, err
+			}
+		}
 		return res, nil
 	} else if !errors.Is(err, ErrNoTitle) {
 		return res, err
@@ -130,6 +143,17 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	}
 	if err := s.recordFiles(ctx, conf, rf, added.Title, &res); err != nil {
 		return res, err
+	}
+	if added.Title.Kind == metadata.Series && added.Title.EpisodeSource().Provider == metadata.AniList {
+		if err := s.store.filesRead(ctx, added.Title.ID); err != nil {
+			return res, err
+		}
+		// Now that the files are known, they can say which season it is.
+		_, note, err := s.syncAniListOrLater(ctx, added.Title, true)
+		if err != nil {
+			return res, err
+		}
+		res.Notes = append(res.Notes, note)
 	}
 	s.queueAutomaticNFO(ctx, added.Title, &res.Notes)
 	s.log.Info("folder adopted", "path", dir, "title", added.Title.Name, "matched_by", by,
@@ -238,6 +262,9 @@ func (s *Service) matchFolder(ctx context.Context, conf *Confiner, rf RootFolder
 		notes = append(notes, id.Reason)
 	}
 	id, err := s.matchName(ctx, lib, name)
+	if err == nil && id.unnamed && lib.Anime() {
+		id, err = s.matchAniDB(ctx, lib, name, filepath.Base(dir), files, id)
+	}
 	id.Notes = append(notes, id.Notes...)
 	return id, ev, err
 }
@@ -249,7 +276,7 @@ func (s *Service) matchFolder(ctx context.Context, conf *Confiner, rf RootFolder
 func (s *Service) matchName(ctx context.Context, lib metadata.Library, name FolderName) (Identity, error) {
 	kind := lib.Kind()
 	none := func(reason string, cands []Candidate) (Identity, error) {
-		return Identity{Reason: reason, Candidates: cands}, nil
+		return Identity{unnamed: true, Reason: reason, Candidates: cands}, nil
 	}
 	if strings.TrimSpace(name.Title) == "" {
 		return none("the folder name has no title to search for", nil)
@@ -312,7 +339,7 @@ func (s *Service) matchName(ctx context.Context, lib metadata.Library, name Fold
 		}
 	}
 	if len(also) == 0 && len(exact) > 0 {
-		return none(fmt.Sprintf("%q matches, but not from %d; pick one", name.Title, name.Year), cands)
+		return Identity{Candidates: cands, Reason: fmt.Sprintf("%q matches, but not from %d; pick one", name.Title, name.Year)}, nil
 	}
 	return s.agree(ctx, kind, name, also, cands, "another of its titles and year")
 }
@@ -321,7 +348,7 @@ func (s *Service) matchName(ctx context.Context, lib metadata.Library, name Fold
 // order, and accepts the first if the others are the same title.
 func (s *Service) agree(ctx context.Context, kind metadata.Kind, name FolderName, fit []metadata.SearchResult, cands []Candidate, by string) (Identity, error) {
 	if len(fit) == 0 {
-		return Identity{Candidates: cands, Reason: fmt.Sprintf("no %s is named exactly %q; pick one", kindSingular(kind), name.Title)}, nil
+		return Identity{unnamed: true, Candidates: cands, Reason: fmt.Sprintf("no %s is named exactly %q; pick one", kindSingular(kind), name.Title)}, nil
 	}
 	pick := fit[0]
 	out := Identity{Found: true, ByName: true, ID: pick.ID, By: by}
@@ -589,7 +616,7 @@ func (s *Service) addFiles(ctx context.Context, rf RootFolder, t Title, files []
 			}
 			parsed, problem = sf.Parsed, sf.Problem
 			if problem == "" {
-				episodes, pending, problem = placeEpisodes(eps, parsed, t.SourceProvider)
+				episodes, pending, problem = placeEpisodes(eps, parsed, t.EpisodeSource().Provider)
 				if parsed.Season == nil {
 					episodes, problem = s.settleCour(t, eps, ev, parsed.Absolute, episodes, problem)
 				}

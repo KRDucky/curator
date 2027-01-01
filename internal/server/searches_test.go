@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/KRDucky/curator/internal/customformat"
 	"github.com/KRDucky/curator/internal/db/dbtest"
 	"github.com/KRDucky/curator/internal/decision"
 	"github.com/KRDucky/curator/internal/importer"
@@ -26,6 +27,57 @@ func TestOfferProjection(t *testing.T) {
 		if err != nil || strings.Contains(string(raw), "hidden-hash") || row["allowed"] != kind.Overridable() {
 			t.Fatal("unsafe offer")
 		}
+	}
+}
+
+// The browser shows how a score came about and what it was compared with,
+// without the formats that didn't match or where the file is.
+func TestOfferExplainsItsScore(t *testing.T) {
+	format := func(name string, score int, outcome customformat.Outcome, counted bool, not string) decision.FormatScore {
+		f := decision.FormatScore{Score: score, Counted: counted, NotCountedReason: not}
+		f.Name, f.Outcome, f.Reason = name, outcome, "why "+name
+		return f
+	}
+	var o search.Offer
+	o.Decision.Score, o.Decision.ScoreLow, o.Decision.ScoreHigh = 1700, 1700, 1800
+	o.Decision.Release.Quality = "bluray-1080p"
+	o.Decision.Release.Languages = []string{"japanese"}
+	o.Decision.Formats = []decision.FormatScore{
+		format("Tier 1", 1700, customformat.Met, true, ""),
+		format("Tier 2", 900, customformat.Met, false, "Tier 1 counts instead"),
+		format("Repack", 5, customformat.NotMet, false, ""),
+		format("10-bit", 100, customformat.Undecided, false, ""),
+	}
+	o.Decision.Files = []decision.FileTrace{{Path: "/data/anime/Show/Show - 01.mkv", Quality: "webdl-1080p", Score: 1300}}
+	raw, err := json.Marshal(offerRow(o))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var row struct {
+		Quality   string
+		Languages []string
+		Low, High int
+		Formats   []struct {
+			Name, Why          string
+			Score              int
+			Counted, Undecided bool
+		}
+		Files []struct {
+			Name, Quality string
+			Score         int
+		}
+	}
+	if err := json.Unmarshal(raw, &row); err != nil {
+		t.Fatal(err)
+	}
+	if len(row.Formats) != 3 || !row.Formats[0].Counted || row.Formats[1].Why != "Tier 1 counts instead" || !row.Formats[2].Undecided {
+		t.Fatalf("formats: %s", raw)
+	}
+	if row.Quality != "Bluray-1080p" || len(row.Languages) != 1 || row.Languages[0] != "Japanese" || row.High != 1800 {
+		t.Fatalf("release: %s", raw)
+	}
+	if len(row.Files) != 1 || row.Files[0].Name != "Show - 01.mkv" || row.Files[0].Score != 1300 || strings.Contains(string(raw), "/data/") {
+		t.Fatalf("file: %s", raw)
 	}
 }
 

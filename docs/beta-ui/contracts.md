@@ -59,3 +59,17 @@ Guide mode posts preview-wizard to the same endpoint with a wizard object contai
 ### Missing episode listings
 
 On a series with no confirmed episode rows, Episodes shows the selected provider’s summary count when available. Pending file placeholders remain visible. Find episode listing posts action `recover-episodes` to the title source endpoint. A successful retry on the current provider saves the listing. A linked alternative returns a preview only. Preserve the folder and file impact review, confirmation and revision check before changing source. If no unique usable link exists, show the returned notes. Never generate episodes from a count or match by title text.
+
+### Seasons and episodes from another provider
+
+A series can take its seasons and episodes from TVDB or TMDB while its name, folder and details stay with its own source. `EpisodeProvider` and `EpisodeID` on a title say where they come from and are empty when that's the title's own source. Show that provider wherever the page explains episode numbers.
+
+Post `episodes: true` with the actions `preview` and `change` of the title source endpoint. The plan then has `Episodes` set and the same folder before and after. "Find episode listing" returns such a plan too, so post its change with `episodes: true`.
+
+GET and POST /api/v1/library-preferences carry `episodes`, the library's choice for new titles. Post it on its own; `[]` means each title's own source. For titles already there, GET /api/v1/episode-source?library= lists the last preview, and POST takes `action` `preview` or `apply`. Poll while a title's `State` is `waiting` or `applying`. Applying leaves out titles in `review`; show their `Reason` and link to the title.
+
+### AniList in Upcoming
+
+The agenda endpoint calls Store.Calendar. The Days and Month views combine confirmed episodes, movie releases and future AniList broadcasts before sorting and limiting the result. The legacy seven-day agenda also includes these notices. Rows with `ScheduleOnly: true` carry a title ID, episode number and exact broadcast time, including midnight UTC. Label them “AniList · Episode” with the broadcast number. Do not display season, file availability or episode actions for them. Selecting the title opens the existing detail page. Recent and missing views use the normal episode records only.
+
+The library job checks up to 25 due tracked anime each minute. It uses the existing rate-limited AniList client, the selected AniList ID or a unique linked ID, and the PostgreSQL metadata cache. Successful answers, including empty schedules, refresh after six hours. Failed or omitted entries retry after 15 minutes and cannot extend a cached answer past 24 hours. Untracking, disabling AniList in the library order or acquiring a full provider episode list immediately hides the fallback. A numbered AniList episode without a date can still receive a schedule notice unless it is untracked or already on disk. No source, file or episode writes are made by this job.

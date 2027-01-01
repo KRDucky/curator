@@ -164,7 +164,7 @@ func syncEpisodes(ctx context.Context, dbconn bun.IDB, t Title, seasons []metada
 				// Made from a file; waits for the provider.
 			case withFile[e.ID]:
 				if e.Note == "" {
-					e.Note = fmt.Sprintf("%s stopped listing this episode on %s; kept because a file holds it", t.SourceProvider.Name(), now.UTC().Format("2 Jan 2006"))
+					e.Note = fmt.Sprintf("%s stopped listing this episode on %s; kept because a file holds it", t.EpisodeSource().Provider.Name(), now.UTC().Format("2 Jan 2006"))
 					if _, err := tx.NewUpdate().Model(e).Column("note").Set("updated_at = now()").WherePK().Exec(ctx); err != nil {
 						return err
 					}

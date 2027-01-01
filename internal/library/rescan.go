@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -14,7 +15,8 @@ import (
 
 // RescanResult says what rescanning a title found.
 type RescanResult struct {
-	Title Title
+	Title      Title
+	folderRead bool
 	FileCounts
 	Missing  int // recorded files now gone
 	Returned int // files marked missing that are back
@@ -32,6 +34,24 @@ func (s *Service) RescanTitle(ctx context.Context, id uuid.UUID) (res RescanResu
 		res, err = s.rescanTitle(ctx, id)
 		return err
 	})
+	if err != nil || !res.folderRead || res.Title.Kind != metadata.Series || res.Title.EpisodeSource().Provider != metadata.AniList {
+		return res, err
+	}
+	if err := s.store.filesRead(ctx, id); err != nil {
+		return res, err
+	}
+	// An AniList series gets its episodes once its files are known.
+	eps, err := s.store.Episodes(ctx, id)
+	if err != nil || slices.ContainsFunc(eps, func(e Episode) bool { return !e.Pending }) {
+		return res, err
+	}
+	_, note, err := s.syncAniListOrLater(ctx, res.Title, true)
+	if r, ok := IsRefused(err); ok {
+		note, err = "Its episodes weren't added: "+r.Reason, nil
+	}
+	if note != "" {
+		res.Notes = append(res.Notes, note)
+	}
 	return res, err
 }
 
@@ -65,6 +85,7 @@ func (s *Service) rescanTitle(ctx context.Context, id uuid.UUID) (RescanResult, 
 		var skipped int
 		found, skipped, err = walkTitle(ctx, conf, t.Path, &res.Notes)
 		res.Skipped += skipped
+		res.folderRead = err == nil
 		if err != nil {
 			return res, err
 		}

@@ -7,7 +7,7 @@ async function namingPage() {
   tabs.setAttribute('role', 'group');
   tabs.setAttribute('aria-label', 'Library');
   const editor = element('div', null, 'stack');
-  $('content').append(action('All settings', settingsHome), tabs, editor);
+  $('content').append(tabs, editor);
   let version = 0,
     dirty = false,
     busy = false;
