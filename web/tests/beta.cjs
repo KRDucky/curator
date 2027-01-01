@@ -124,6 +124,24 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await p.getByText(/^0 ready, 0 applied, 1 needs you\.$/).waitFor();
     await p.getByText(/Northern Lights · Needs you · no provider chosen/).waitFor();
     assert.equal(await p.getByRole('button', { name: /^Apply to/ }).count(), 0);
+    // Going to another library stops asking about the first one's preview.
+    let asked = 0;
+    await p.route(/episode-source\?library=anime/, (r) => {
+      asked++;
+      return r.fulfill({ json: { titles: [{ Name: 'Northern Lights', State: 'waiting', Provider: '', Files: 0, Moved: 0, Reason: '' }] } });
+    });
+    const shelf = p.locator('label', { hasText: /^Library/ }).locator('select');
+    await shelf.selectOption('tv');
+    await shelf.selectOption('anime');
+    await p.getByText('0 of 1 titles done.').waitFor();
+    await shelf.selectOption('tv');
+    await episodesFrom.waitFor();
+    const before = asked;
+    await p.waitForTimeout(3500);
+    assert.equal(asked, before, 'the preview of a library no longer shown is still asked for');
+    await p.unroute(/episode-source\?library=anime/);
+    await shelf.selectOption('anime');
+    await episodesFrom.waitFor();
     await episodesFrom.selectOption('');
     await button('Save episode source').click();
     await p.getByText(/0 of 200 requests used in the last 24 hours · 2 titles waiting/).waitFor();

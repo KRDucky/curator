@@ -109,7 +109,8 @@ type AddRequest struct {
 	TrackNew   *bool
 	// Choose lets Curator take the metadata from another provider of the same
 	// title when that serves it better (source.go). It always does when ID's
-	// provider can't list a series' episodes.
+	// provider can't list a series' episodes, unless the library takes those
+	// from another provider: then the title keeps ID.
 	Choose bool
 	// same are IDs elsewhere that a folder's name and year fit just as well.
 	same   []metadata.ID
@@ -135,11 +136,12 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 	var episodes metadata.ID
 	if r.Ordering == "" && r.Library.Kind() == metadata.Series && !listsEpisodes(r.ID.Provider) {
 		// With a separate source for its episodes, the title can keep this one.
-		// An error is reported below.
-		if item, m, err := s.meta.Get(ctx, metadata.Series, r.ID); err == nil {
-			if episodes, _, err = s.preferredEpisodes(ctx, r.Library, item, r.ID, m); err != nil {
-				return out, err
-			}
+		item, m, err := s.meta.Get(ctx, metadata.Series, r.ID)
+		if err != nil {
+			return out, err // going on could move it to another provider
+		}
+		if episodes, _, err = s.preferredEpisodes(ctx, r.Library, item, r.ID, m); err != nil {
+			return out, err
 		}
 	}
 	if episodes.Value == "" && r.Ordering == "" && (r.Choose || r.Library.Kind() == metadata.Series && !listsEpisodes(r.ID.Provider)) {

@@ -81,7 +81,7 @@ A special under a TV or Anime series that is actually a movie belongs in **Movie
 - **Separate source for seasons and episodes** (Ian, 2027-01-01). A series can keep its title, description and folder from one provider, such as AniList, and take its seasons, episode numbers, names and air dates from TVDB or TMDB.
   - One source numbers the episodes; lists are never mixed. Only a provider linked to the title counts, never one found by a similar name.
   - The title's source, name, folder and folder tag stay as they are.
-  - Each library (TV and Anime) can choose the provider, with a fallback. New titles follow that choice: an AniList title then stays one, instead of moving to TVDB or TMDB. Without a choice nothing changes.
+  - Each library (TV and Anime) can choose the provider, with a fallback for when the first lists no episodes, the title's own source included. New titles follow that choice: an AniList title then stays one, instead of moving to TVDB or TMDB. Without a choice nothing changes.
   - Titles already in the library change only through the preview above, one at a time or for the whole library. The library preview is kept in PostgreSQL. Applying it changes only titles whose files and linked films all have a sure place; the others are listed with the reason and can be changed one by one.
   - Episodes in a season the title has nothing of are added without being tracked, so the change starts no wave of downloads. Ones still to air follow "Track new episodes".
   - An AniList title can't go back to AniList's own count yet, and the page says so before the change.

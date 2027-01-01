@@ -412,9 +412,17 @@ func (s *Service) noteBetterSource(ctx context.Context, t Title, notes []string)
 	if !ok {
 		return notes
 	}
+	return append(notes, betterSourceText(t, id, why))
+}
+
+func betterSourceText(t Title, id metadata.ID, why []string) string {
 	text := fmt.Sprintf("%s could serve %s better", id.Provider.Name(), t.Name)
 	if len(why) > 0 {
 		text += " (" + strings.Join(why, "; ") + ")"
 	}
-	return append(notes, text+". Nothing was changed: preview the change of metadata source first")
+	what := "metadata source"
+	if t.EpisodeProvider != "" {
+		what = "its episode source"
+	}
+	return text + ". Nothing was changed: preview the change of " + what + " first"
 }
