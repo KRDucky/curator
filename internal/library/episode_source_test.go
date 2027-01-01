@@ -1,6 +1,7 @@
 package library
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -373,5 +374,55 @@ func TestLibraryEpisodeApplyRefusesATitleChangedSinceThePreview(t *testing.T) {
 	}
 	if now := f.title(t, ti.ID); now.EpisodeProvider != "" {
 		t.Error("it was changed all the same")
+	}
+}
+
+// Until the files of a folder that was there already are read, nothing says
+// which episodes they are.
+func TestSourceStaysUntilTheFolderIsRead(t *testing.T) {
+	f := newEvidenceFixture(t)
+	dir := filepath.Join(f.anime, "Split Show (2018) [anilist-1400]")
+	touch(t, dir, "a - S01E01.mkv")
+	item, m, err := f.meta.Get(f.ctx, metadata.Series, anilist("1400"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ti, err := f.lib.AddTitle(f.ctx, NewTitle{Library: metadata.LibraryAnime, Item: item, Source: anilist("1400"), Name: m.Name, Year: m.Year, Path: dir, Track: TrackFuture, Existing: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for what, preview := range map[string]func(context.Context, uuid.UUID, metadata.ID, string) (SourcePlan, error){
+		"source": f.svc.PreviewSource, "episodes": f.svc.PreviewEpisodeSource,
+	} {
+		if _, err := preview(f.ctx, ti.ID, tvdb("6000"), ""); err == nil || !strings.Contains(err.Error(), "rescan") {
+			t.Errorf("%s: %v", what, err)
+		}
+		err := f.svc.ChangeSource(f.ctx, SourceChange{Title: ti.ID, To: tvdb("6000"), Episodes: what == "episodes", Token: "x"})
+		if _, ok := IsRefused(err); !ok || !strings.Contains(err.Error(), "rescan") {
+			t.Errorf("%s: %v", what, err)
+		}
+	}
+	if now := f.title(t, ti.ID); now.Source() != ti.Source() || now.EpisodeSource() != ti.EpisodeSource() || now.Path != dir {
+		t.Errorf("%+v", now)
+	}
+	if _, err := f.svc.RescanTitle(f.ctx, ti.ID); err != nil {
+		t.Fatal(err)
+	}
+	f.takeEpisodes(t, ti, tvdb("6000"))
+	if now := f.title(t, ti.ID); now.EpisodeSource() != tvdb("6000") {
+		t.Errorf("%+v", now)
+	}
+}
+
+// Only AniList's numbering waits for the files, not its details.
+func TestEpisodesFromElsewhereDontWaitForTheFolder(t *testing.T) {
+	f := newEvidenceFixture(t)
+	f.prefer(t, metadata.LibraryAnime, metadata.TVDB)
+	ti := *f.mustAdopt(t, f.anime, "Split Show (2018) [anilist-1400]", anilist("1400"), "a - S01E01.mkv").Title
+	if n, err := f.db.Bun.NewSelect().Table("late_episodes").Where("title_id = ?", ti.ID).Count(f.ctx); err != nil || n != 0 {
+		t.Errorf("%d waiting, %v", n, err)
+	}
+	if _, err := f.svc.PreviewSource(f.ctx, ti.ID, tvdb("6000"), ""); err != nil {
+		t.Error(err)
 	}
 }

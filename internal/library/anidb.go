@@ -18,6 +18,7 @@ import (
 	anidbapi "github.com/KRDucky/curator/internal/metadata/anidb"
 	al "github.com/KRDucky/curator/internal/metadata/anilist"
 	"github.com/KRDucky/curator/internal/metadata/animelists"
+	"github.com/KRDucky/curator/internal/metadata/provider"
 )
 
 // AniDB is what Curator has stored of AniDB, and its queue; *anidbapi.Service
@@ -134,6 +135,21 @@ func (s *Service) AniDBAnswered(ctx context.Context, id metadata.ID) error {
 	return nil
 }
 
+// Prefix the requested tracking mode until the first successful folder read.
+const waitingForFiles = "await-files:"
+
+func (s *Store) filesRead(ctx context.Context, id uuid.UUID) error {
+	_, err := s.db.NewRaw("UPDATE late_episodes SET track = substr(track, ?) WHERE title_id = ? AND track LIKE ?", len(waitingForFiles)+1, id, waitingForFiles+"%").Exec(ctx)
+	return err
+}
+
+// waitsForFiles says whether the title's folder is still to be read for the
+// first time.
+func (s *Store) waitsForFiles(ctx context.Context, id uuid.UUID) (waiting bool, err error) {
+	err = s.db.NewRaw("SELECT EXISTS (SELECT FROM late_episodes WHERE title_id = ? AND track LIKE ?)", id, waitingForFiles+"%").Scan(ctx, &waiting)
+	return waiting, err
+}
+
 // trackLate remembers how to track a title's episodes once they're known.
 func (s *Store) trackLate(ctx context.Context, title uuid.UUID, mode TrackMode) error {
 	_, err := s.db.NewRaw("INSERT INTO late_episodes (title_id, track) VALUES (?, ?) ON CONFLICT (title_id) DO NOTHING", title, string(mode)).Exec(ctx)
@@ -177,6 +193,11 @@ func (s *Service) syncAniListFrom(ctx context.Context, t Title, count bool) (n i
 	if t.Kind != metadata.Series || !entrySource(t.EpisodeSource().Provider) {
 		return 0, "Its episodes don't come from AniList or AniDB.", nil
 	}
+	if waiting, err := s.store.waitsForFiles(ctx, t.ID); err != nil {
+		return 0, "", err
+	} else if waiting {
+		return 0, "Rescan the title folder before numbering its episodes.", nil
+	}
 	if id := t.EpisodeSource(); id.Provider == metadata.AniDB {
 		b, why, err := s.aniDBDetails(ctx, id, anidbapi.Rest)
 		if err != nil || why != "" {
@@ -193,11 +214,14 @@ func (s *Service) syncAniListFrom(ctx context.Context, t Title, count bool) (n i
 		return 0, "", err
 	}
 	_, b, err := s.meta.Get(ctx, t.Kind, t.Source())
+	if errors.Is(err, provider.ErrNotFound) {
+		return 0, "AniList no longer has this title, so AniDB's episodes can't be checked against it. They weren't used.", nil
+	}
 	if err != nil {
 		if ctx.Err() != nil {
 			return 0, "", ctx.Err()
 		}
-		b = metadata.Title{Year: t.Year}
+		return 0, "", uncheckedError{err}
 	}
 	id := metadata.ID{Provider: metadata.AniDB, Value: strconv.Itoa(m.AniDBID)}
 	var seasons []metadata.Season
@@ -354,6 +378,10 @@ func (s *Service) saveAniList(ctx context.Context, t Title, m animelists.Match, 
 			return 0, "", err
 		}
 	}
+	if res.Added+res.Updated+res.Filled+res.Removed > 0 {
+		var notes []string
+		s.queueAutomaticNFO(ctx, t, &notes)
+	}
 	return n, "", nil
 }
 
@@ -445,6 +473,27 @@ func (s *Service) queueAniList(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// uncheckedError: AniDB's episodes are there, but AniList couldn't be read to
+// check that they're this title's.
+type uncheckedError struct{ err error }
+
+func (e uncheckedError) Error() string {
+	return "AniDB's episodes couldn't be checked against AniList: " + e.err.Error()
+}
+func (e uncheckedError) Unwrap() error { return e.err }
+
+// syncAniListOrLater is syncAniListFrom for work that shouldn't fail because AniList
+// can't be read right now: a job tries again.
+func (s *Service) syncAniListOrLater(ctx context.Context, t Title, count bool) (int, string, error) {
+	n, note, err := s.syncAniListFrom(ctx, t, count)
+	if later := (uncheckedError{}); errors.As(err, &later) {
+		s.log.Warn("episodes from AniDB not checked yet", "title", t.Name, "error", err)
+		return 0, "AniList can't be read right now, so AniDB's episodes couldn't be checked. Curator tries again.",
+			jobs.EnqueueOnce(ctx, s.store.db, JobAniDBEpisodes, rescanTitlePayload{Title: t.ID})
+	}
+	return n, note, err
 }
 
 // seasonFor is the number an entry's regular episodes get. AniDB has none:

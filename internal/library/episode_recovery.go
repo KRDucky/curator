@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"slices"
+	"strings"
 
 	"github.com/KRDucky/curator/internal/metadata"
 	"github.com/uptrace/bun"
@@ -70,14 +71,13 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 		out.Notes = append(out.Notes, t.EpisodeSource().Provider.Name()+" did not return a usable episode list.")
 	}
 	if entrySource(t.EpisodeSource().Provider) {
-		n, note, err := s.syncAniListFrom(ctx, t, false)
+		n, note, err := s.syncAniListOrLater(ctx, t, false)
 		if err != nil {
 			return out, err
 		}
 		out.Notes = append(out.Notes, note)
 		if n > 0 {
 			out.Count = n
-			s.queueAutomaticNFO(ctx, t, &out.Notes)
 			return out, nil
 		}
 	}
@@ -128,12 +128,16 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 		return out, nil
 	}
 	if entrySource(t.EpisodeSource().Provider) {
-		n, note, err := s.syncAniList(ctx, t)
+		n, note, err := s.syncAniListOrLater(ctx, t, true)
 		if err != nil {
 			return out, err
 		}
 		if n > 0 {
-			out.Notes = []string{note}
+			// The fallback may repeat the initial AniDB explanation.
+			if len(out.Notes) > 0 && strings.Contains(note, out.Notes[0]) {
+				out.Notes = out.Notes[1:]
+			}
+			out.Notes = append(out.Notes, note)
 			if !slices.ContainsFunc(have, Episode.counted) { // else they were there already
 				out.Count = n
 			}

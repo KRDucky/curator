@@ -138,6 +138,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await p.getByText(/^Paused until .+ Test pause\./).waitFor();
     await p.getByText(/no AniDB client registration yet/).waitFor();
     const aniCap = p.getByLabel('Requests a day');
+    await p.getByLabel('Your AniDB client (optional)').fill('unsaved');
     await aniCap.fill('150');
     await aniCap.press('Tab');
     await p.getByText(/0 of 150 requests used/).waitFor();
@@ -145,6 +146,8 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await aniCap.press('Tab');
     await p.getByText('Choose between 1 and 200 requests a day.').waitFor();
     assert.equal(await aniCap.inputValue(), '150');
+    // Saving another setting, or failing to, keeps what was typed.
+    assert.equal(await p.getByLabel('Your AniDB client (optional)').inputValue(), 'unsaved');
     await p.getByLabel('Use AniDB for anime').uncheck();
     await p.locator('#notice').getByText(/^Saved/).waitFor();
     assert.equal(await p.getByLabel('Use AniDB for anime').isChecked(), false);

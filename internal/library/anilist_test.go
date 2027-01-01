@@ -116,6 +116,9 @@ func TestAniListCountWaitsForTheFiles(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		if n, _, err := f.svc.syncAniList(f.ctx, added.Title); err != nil || n != 0 {
+			t.Fatalf("background sync before scan: %d, %v", n, err)
+		}
 		if got := f.codes(t, added.Title); got != "" {
 			t.Errorf("%s: %q before its files were read", file, got)
 		}
@@ -250,6 +253,13 @@ func TestEpisodeRecoveryPrefersAListingToTheCount(t *testing.T) {
 	if n, _, err := f.svc.syncAniList(f.ctx, ti); err != nil || n != 4 {
 		t.Fatal(n, err)
 	}
+	listing := f.meta.episodes[tvdb("6000")]
+	delete(f.meta.episodes, tvdb("6000"))
+	fallback, err := f.svc.RecoverEpisodes(f.ctx, ti)
+	if err != nil || !strings.Contains(strings.Join(fallback.Notes, " "), "TVDB could not prepare") {
+		t.Fatalf("lost listing failure: %+v, %v", fallback, err)
+	}
+	f.meta.episodes[tvdb("6000")] = listing
 	r, err := f.svc.RecoverEpisodes(f.ctx, ti)
 	if err != nil || r.Preview == nil || r.Preview.To != tvdb("6000") {
 		t.Fatalf("%+v, %v", r, err)

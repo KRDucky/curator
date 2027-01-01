@@ -208,6 +208,11 @@ func (s *Store) addTitle(ctx context.Context, n NewTitle, finish func(context.Co
 			// Added by someone else between the check and the insert.
 			return refuse(fmt.Sprintf("%s or its folder was added to the library meanwhile", t.Name))
 		}
+		// Publish the folder wait together with the title. A worker can pick
+		// it up immediately, even if adoption is interrupted before the scan.
+		if err == nil && n.Existing && t.Kind == metadata.Series && entrySource(t.EpisodeSource().Provider) {
+			_, err = tx.NewRaw("INSERT INTO late_episodes (title_id, track) VALUES (?, ?)", t.ID, waitingForFiles+string(n.Track)).Exec(ctx)
+		}
 		if err == nil && finish != nil {
 			return finish(ctx, tx, t)
 		}

@@ -70,7 +70,7 @@ func readTitles(body []byte, key func(string) string) (*names, error) {
 			if name == "" || t.Type == "short" {
 				continue
 			}
-			if t.Type == "main" {
+			if t.Type == "main" || n.main[a.ID] == "" { // the first name until there's a main one
 				n.main[a.ID] = name
 			}
 			if k := key(name); k != "" && !slices.Contains(n.byKey[k], a.ID) {
