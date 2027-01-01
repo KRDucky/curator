@@ -67,7 +67,7 @@ A special under a TV or Anime series that is actually a movie belongs in **Movie
   - **Identity and episode numbers are separate questions.** Every ID that leads to a title is kept, with where it came from. One provider is the title's *source*: it gives the details and numbers the episodes.
   - **The folder's tag chooses the source** (Ian, 2026-12-28), once the title is identified for certain: `[tvdbid-…]` means TVDB, `[tmdbid-…]` TMDB, and for anime films `[anilistid-…]` AniList. With tags for several, the library's order decides between them. Curator keeps to the tag even if that provider's episode list is poor, and says which provider would do better.
   - **Without such a tag, Curator picks the best**: the first provider in the library's order that can do the job. For a series that means a list of episodes that isn't empty, has no gaps, and doesn't stop while another provider's same season goes on. Otherwise the next provider linked to the title is tried, and the reason is noted. This is how Korean, Chinese, Japanese, Thai and other regional dramas that one provider barely covers are handled.
-  - **Anime:** AniList and the anime lists say which anime it is. AniList has no episode lists, so episodes come from the TVDB or TMDB series the ID leads to. Anime films use AniList when an ID links it.
+  - **Anime:** AniList and the anime lists say which anime it is. AniList has no episode lists, so episodes come from the TVDB or TMDB series the ID leads to, or from AniDB if the title stays with AniList (see "AniDB"). Anime films use AniList when an ID links it.
   - Providers may count or split episodes differently, so a different count alone never makes a list "incomplete". A later season that only another provider lists is noted, not acted on: it may be a series of its own.
   - A series that hasn't been released yet keeps its provider, however empty.
   - A provider is only used for a title when an ID links the two, or when the folder was matched by name and both have that name and year with no ID that differs. One link can be a mistake, so a linked record also needs a name in common and a year that isn't more than one apart. Records that name each other's IDs, or the same third ID, may differ in name or in year, not in both. The same year alone never counts.
@@ -83,8 +83,20 @@ A special under a TV or Anime series that is actually a movie belongs in **Movie
   - TMDB: cached data must be refreshed or dropped within 6 months; non-commercial; the TMDB logo and its notice ("uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB") must be shown; about 40 requests/second, 429 when over. Change feeds cover at most 14 days.
   - TVDB: attribution with a link; no published rate limit or cache cap; `/updates` reaches back at most 90 days.
   - AniList: no bulk mirroring or "backup" use, so Curator stores only what the user looks up or adds; 90 requests/minute (currently cut to 30), with `X-RateLimit-*` and `Retry-After` headers that must be obeyed.
+  - AniDB: see "AniDB" below; its names, episodes and artwork are credited with a link.
   - Anime-Lists and Fribb mapping lists declare no licence (Fribb is partly built from ODbL data), so each install downloads them; they're never bundled in the image.
   - A credits page in the UI lists every source with its required logo, notice and link.
+
+### AniDB
+Approved by Ian, 2026-12-31. HTTP API only, with the client name and version Ian registered. No login, no UDP API, no file hashing. Without a registration in the build (`internal/metadata/anidb`, `Client` and `ClientVersion`) nothing is ever sent, and Settings says so.
+
+- **Limits.** One queue in PostgreSQL holds every request, the title list included. One request runs at a time, at least 4 seconds after the last one ended, and at most 200 in any 24 hours. Users can lower that, not raise it. The same anime is never asked for twice within 24 hours, whatever happened the first time. Connections aren't reused and redirects aren't followed, so one step is one request.
+- **Nothing is forgotten.** A request's time is saved before it's sent. The count, the pause and the queue survive a restart.
+- **Bans.** "Banned" anywhere in an answer stops everything for 24 hours. Then one request is tried. If that's refused too, the wait doubles, up to 7 days. The next pause is saved before the try, so a crash can't win another one. Refreshing, restarting or switching AniDB off and on doesn't shorten it.
+- **Other failures** wait 30 minutes, then twice as long each time, up to 24 hours. "Anime not found" is an answer, not a failure; that ID is left alone for 30 days.
+- **Order:** titles the user opens, then airing ones and the title list, then the rest. Details are kept 7 days for airing anime and 30 for ended ones; an old copy is used until a new one arrives.
+- **Title list.** Downloaded at most once in 24 hours. One that doesn't parse, or has under half the entries, is refused and the old copy stays. It has names in all languages and synonyms, and is used when no provider's search knows a folder's name. A match is evidence, not proof: several anime with that name, another year, more episodes in the folder than the anime has, a later part of a series, or no mapping to a title Curator can look up all go to "Needs you".
+- **Episodes for AniList titles.** The anime lists lead from the AniList ID to one AniDB ID, which has to be among the title's IDs still. The records have to fit: years at most one apart, and no more episodes than AniList counts. AniDB counts every season as an anime of its own, so the lists say which season it is at TVDB, unless the files are numbered as season 1. The title's source stays AniList.
 
 ### Titles no provider has
 **Planned (Ian, 2026-12-28), not built yet.** Some things are in no database: releases that went straight to VHS, Betamax or DVD, and films you made yourself. Curator should let you add these by hand.

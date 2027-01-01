@@ -372,6 +372,8 @@ type Identity struct {
 	ByName bool
 	// tagged is set when ID is the source the folder's own name asks for.
 	tagged bool
+	// unnamed is set when no provider's search knows the folder's name.
+	unnamed bool
 
 	// Reason says why not, for "Needs you", with the titles it might be.
 	Reason     string

@@ -62,7 +62,7 @@ func migrateLibrary(ctx context.Context, path string, apply bool, w, stderr io.W
 		if err != nil {
 			return err
 		}
-		meta, lib, _, err = metadataServices(ctx, d, keys, newLogger(cfg.LogFormat, stderr))
+		meta, lib, _, _, err = metadataServices(ctx, d, keys, newLogger(cfg.LogFormat, stderr))
 		if err != nil {
 			return err
 		}
