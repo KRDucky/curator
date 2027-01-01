@@ -28,22 +28,22 @@ function placeOf(row, key, today) {
 $('agenda').onclick = () => {
   openPanel('Upcoming', true);
   const today = dayOf(new Date().toISOString()).key;
-  let view = remembered('upcoming', 'list'), anchor = fromKey(today), seq = 0, cursor = 0;
+  let view = remembered('upcoming.view', matchMedia('(max-width:720px)').matches ? 'list' : 'month'), anchor = fromKey(today), seq = 0, cursor = 0;
   const page = element('section', null, 'upcoming');
   const bar = element('div', null, 'upBar'), span = element('h3'), body = element('div', null, 'upBody'), undatedBox = element('div');
   span.setAttribute('aria-live', 'polite');
   const kinds = element('div', null, 'views');
   kinds.setAttribute('role', 'group');
   kinds.setAttribute('aria-label', 'View');
-  for (const [name, text] of Object.entries({ list: 'Days', month: 'Month', missing: 'All missing' })) {
+  for (const [name, text] of Object.entries({ month: 'Month', week: 'Week', list: 'Days', missing: 'All missing' })) {
     const button = element('button', text);
     button.dataset.view = name;
-    button.onclick = () => { view = name; remember('upcoming', name); cursor = 0; draw(); };
+    button.onclick = () => { view = name; remember('upcoming.view', name); cursor = 0; draw(); };
     kinds.append(button);
   }
   const lib = choice('Library', { ...libraries, '': 'All' }, library);
   const step = (n) => () => {
-    anchor = view === 'month' ? new Date(anchor.getFullYear(), anchor.getMonth() + n, 1) : plusDays(anchor, n * 21);
+    anchor = view === 'month' ? new Date(anchor.getFullYear(), anchor.getMonth() + n, 1) : plusDays(anchor, n * (view === 'week' ? 7 : 21));
     return draw();
   };
   const moves = element('div', null, 'moves');
@@ -103,32 +103,50 @@ $('agenda').onclick = () => {
     if (mark?.previousElementSibling) mark.scrollIntoView({ block: 'center' });
   }
 
-  function month(rows, from) {
+  /** One entry for several episodes of a show on one day, like a season that drops at once. */
+  function bundles(list) {
+    const out = [];
+    for (const row of list) {
+      const same = !row.Movie && !row.ScheduleOnly && out.find((b) => b[0].ID === row.ID && b[0].Season === row.Season && !b[0].Movie && !b[0].ScheduleOnly);
+      if (same) same.push(row);
+      else out.push([row]);
+    }
+    return out;
+  }
+
+  function calendar(rows, from, to, week) {
     const byDay = Map.groupBy(rows, (r) => r.key);
-    const scroll = element('div', null, 'monthScroll'), grid = element('div', null, 'month');
+    const scroll = element('div', null, 'monthScroll'), grid = element('div', null, 'month' + (week ? ' week' : ''));
     scroll.tabIndex = 0;
     scroll.setAttribute('role', 'region');
-    scroll.setAttribute('aria-label', 'Month');
+    scroll.setAttribute('aria-label', week ? 'Week' : 'Month');
     for (let i = 0; i < 7; i++) grid.append(element('span', plusDays(from, i).toLocaleDateString(undefined, { weekday: 'short' }), 'weekday'));
-    const last = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0);
-    for (let d = from; d <= last || d.getDay() !== from.getDay(); d = plusDays(d, 1)) {
-      const key = dayKey(d), cell = element('div', null, 'cell' + (key === today ? ' today' : '') + (d.getMonth() === anchor.getMonth() ? '' : ' other'));
+    const weeks = Math.round((to - from) / 6048e5);
+    const fit = week ? Infinity : Math.max(2, Math.floor(((innerHeight - 340) / weeks - 30) / 42));
+    for (let d = from; d < to; d = plusDays(d, 1)) {
+      const key = dayKey(d), cell = element('div', null, 'cell' + (key === today ? ' today' : '') + (week || d.getMonth() === anchor.getMonth() ? '' : ' other'));
       cell.append(element('b', d.getDate(), 'date'));
-      const list = byDay.get(key) || [];
-      const add = (row) => {
-        const [kind, word] = placeOf(row, key, today);
-        const button = element('button', null, 'event');
-        button.append(element('span', row.Name, 'state ' + kind), element('small', [row.clock, episodeCode(row)].filter(Boolean).join(' · ')));
-        button.title = [row.Name, episodeCode(row), row.Episode, libraries[row.Library], word].filter(Boolean).join(' · ');
+      const list = bundles(byDay.get(key) || []);
+      const add = (bundle) => {
+        const row = bundle[0], last = bundle.at(-1), many = bundle.length > 1;
+        const here = bundle.filter((r) => r.Present).length;
+        const places = bundle.map((r) => placeOf(r, key, today));
+        const [kind, one] = places.find(([k]) => k === 'warn') || places.find(([k]) => k === 'act') || places[0];
+        const word = many && here && here < bundle.length ? here + ' of ' + bundle.length + ' on disk' : one;
+        const code = many ? episodeCode(row) + '–E' + String(last.Number).padStart(2, '0') + ' · ' + bundle.length + ' episodes' : episodeCode(row);
+        const button = element('button', null, 'event ' + kind);
+        button.append(element('span', row.Name, 'state ' + kind), element('small', [row.clock, code].filter(Boolean).join(' · ')));
+        if (week && !many && row.Episode) button.append(element('small', row.Episode));
+        button.title = [row.Name, code, many ? '' : row.Episode, libraries[row.Library], word].filter(Boolean).join(' · ');
         button.setAttribute('aria-label', button.title);
         button.onclick = () => detail(row);
         cell.append(button);
       };
-      const first = list.length > 4 ? list.slice(0, 3) : list;
+      const first = list.length > fit ? list.slice(0, fit - 1) : list;
       first.forEach(add);
       if (first.length < list.length) {
-        const rest = element('button', (list.length - 3) + ' more', 'rest');
-        rest.onclick = () => { rest.remove(); list.slice(3).forEach(add); };
+        const rest = element('button', (list.length - first.length) + ' more', 'rest');
+        rest.onclick = () => { rest.remove(); list.slice(first.length).forEach(add); };
         cell.append(rest);
       }
       grid.append(cell);
@@ -136,7 +154,7 @@ $('agenda').onclick = () => {
     scroll.append(grid);
     const legend = element('p', null, 'legend');
     for (const [kind, word] of [['ok', 'On disk'], ['act', 'Upcoming'], ['warn', 'Missing']]) legend.append(element('span', word, 'state ' + kind));
-    body.append(legend, scroll);
+    body.append(scroll, legend);
   }
 
   // Why a show isn't here, rather than an empty page.
@@ -184,15 +202,16 @@ $('agenda').onclick = () => {
 
   async function draw() {
     const n = ++seq;
-    if (!['list', 'month', 'missing'].includes(view)) view = 'list';
+    if (!['list', 'week', 'month', 'missing'].includes(view)) view = 'list';
     for (const b of kinds.children) b.setAttribute('aria-pressed', String(b.dataset.view === view));
     moves.hidden = view === 'missing';
     body.setAttribute('aria-busy', 'true');
     try {
       if (view === 'missing') return await missing(n);
       const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
-      const from = view === 'month' ? plusDays(first, -((first.getDay() - firstWeekday() + 7) % 7)) : plusDays(anchor, -7);
-      const to = plusDays(from, view === 'month' ? 42 : 21);
+      const weekOf = (d) => plusDays(d, -((d.getDay() - firstWeekday() + 7) % 7));
+      const from = view === 'month' ? weekOf(first) : view === 'week' ? weekOf(anchor) : plusDays(anchor, -7);
+      const to = view === 'month' ? plusDays(weekOf(new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0)), 7) : plusDays(from, view === 'week' ? 7 : 21);
       const data = await api('agenda?' + new URLSearchParams({ view: 'calendar', library: lib.select.value, from: dayKey(from), to: dayKey(to) }));
       if (!page.isConnected || n !== seq) return;
       const rows = (data.rows || []).map((r) => ({ ...r, ...dayOf(r.Aired, r.ScheduleOnly) })).filter((r) => r.key >= dayKey(from) && r.key < dayKey(to));
@@ -200,9 +219,10 @@ $('agenda').onclick = () => {
       span.textContent = view === 'month' ? anchor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
         : from.toLocaleDateString(undefined, short) + ' – ' + plusDays(to, -1).toLocaleDateString(undefined, { ...short, year: 'numeric' });
       body.replaceChildren();
+      page.classList.toggle('bare', !rows.length);
       undated(data.undated);
       if (data.more) body.append(element('p', 'Only the first 2,000 are shown. Choose one library to see the rest.'));
-      if (view === 'month') month(rows, from);
+      if (view === 'month' || view === 'week') calendar(rows, from, to, view === 'week');
       else { days(rows, dayKey(from), dayKey(to)); dress(rows); }
     } catch (e) {
       if (n === seq) body.replaceChildren(element('p', e.message, 'bad'), action('Retry', draw));

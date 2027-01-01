@@ -31,18 +31,19 @@ type Metadata interface {
 
 // Service adds titles and keeps their episodes in step with the metadata.
 type Service struct {
-	airingLock sync.Mutex
-	airings    func(context.Context, []string) (map[string][]al.Airing, error)
-	store      *Store
-	meta       Metadata
-	items      Items
-	anime      AnimeLists
-	now        func() time.Time
-	log        *slog.Logger
-	prober     Prober
-	format     func(context.Context, metadata.Library) (string, error)
+	store  *Store
+	meta   Metadata
+	items  Items
+	anime  AnimeLists
+	now    func() time.Time
+	log    *slog.Logger
+	prober Prober
+	format func(context.Context, metadata.Library) (string, error)
 
 	probing sync.Mutex // held while files are read
+
+	airingLock sync.Mutex
+	airings    func(context.Context, []string) (map[string][]al.Airing, error)
 }
 
 // ServiceConfig builds a Service.
@@ -69,10 +70,11 @@ func NewService(cfg ServiceConfig) (*Service, error) {
 	if cfg.Store == nil || cfg.Metadata == nil {
 		return nil, errors.New("library: Store and Metadata are required")
 	}
-	s := &Service{airings: cfg.Airings, store: cfg.Store, meta: cfg.Metadata, items: cfg.Items, anime: cfg.Anime, now: cfg.Now, log: cfg.Log}
+	s := &Service{store: cfg.Store, meta: cfg.Metadata, items: cfg.Items, anime: cfg.Anime, now: cfg.Now, log: cfg.Log}
 	if s.now == nil {
 		s.now = time.Now
 	}
+	s.airings = cfg.Airings
 	if s.prober = cfg.Prober; s.prober == nil {
 		s.prober = probe.Prober{}
 	}

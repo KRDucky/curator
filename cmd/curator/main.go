@@ -363,11 +363,12 @@ func metadataServices(ctx context.Context, d *db.DB, keys *secrets.Store, log *s
 		return nil, nil, nil, err
 	}
 	lib, err := library.NewService(library.ServiceConfig{
-		Airings: al.Airings, Store: libStore, Metadata: svc, Items: metaStore, Anime: maps, Log: log,
+		Store: libStore, Metadata: svc, Items: metaStore, Anime: maps, Log: log,
 		FolderFormat: func(ctx context.Context, l metadata.Library) (string, error) {
 			f, err := rename.ReadSettings(ctx, d, l)
 			return f.Folder, err
 		},
+		Airings: al.Airings,
 	})
 	if err != nil {
 		return nil, nil, nil, err

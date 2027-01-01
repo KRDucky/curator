@@ -78,6 +78,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
     assert.deepEqual(dates, ['Last aired 2024-06-03','Last aired 2024-06-02']);
     await sort.selectOption('name');
     await button('Upcoming').press('Enter');
+    await button('Days').click();
     await p.locator('.upcoming select').selectOption('anime');
     const schedule = p.locator('.upcoming .airing').filter({hasText:'Moonlit Echo'});
     await schedule.waitFor();
@@ -213,6 +214,21 @@ if (out) fs.mkdirSync(out, { recursive: true });
       await p.locator('#notice').getByText(/Saved/).waitFor();
       await screen('general');
       await button('All settings').click();
+      // Every page that Settings links to, and every one in the sidebar, leads back.
+      const areas = p.locator('.settings-area button:enabled');
+      const pages = await areas.allInnerTexts();
+      assert(pages.length > 8);
+      for (let i = 0; i < pages.length; i++) {
+        await areas.nth(i).click();
+        await button('All settings').click();
+        await p.getByLabel('Find a setting').waitFor();
+      }
+      for (const id of ['clients', 'indexers', 'profiles', 'providers', 'cutover', 'guide']) {
+        await p.evaluate((name) => document.getElementById(name).click(), id);
+        await button('All settings').click();
+        await p.getByLabel('Find a setting').waitFor();
+      }
+      assert.equal(await button('All settings').isVisible(), false);
       await p.locator('.settings-area button').filter({ hasText: 'Files & folders' }).click();
       await button('Root folders').click();
       await button('Browse').click();
