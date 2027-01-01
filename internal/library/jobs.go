@@ -18,6 +18,8 @@ const (
 	JobRetryUnmatched = "library.retry-unmatched"
 	JobAdopt          = "library.adopt"          // one folder
 	JobScan           = "library.scan"           // a root folder: adopt every folder no title owns
+	JobLookFolder     = "library.look"           // list what a root folder holds, adding nothing
+	JobImportFolder   = "library.import-folder"  // add the folders the user chose from that list
 	JobRescanTitle    = "library.rescan-title"   // one title's files
 	JobRescanLibrary  = "library.rescan-library" // every title in a library
 	JobChangeSource   = "library.change-source"  // another metadata source, with its folder rename
@@ -131,6 +133,22 @@ func (s *Service) RegisterJobs(r *jobs.Runner) {
 		_, err := s.ScanRootFolder(ctx, p.RootFolder)
 		return jobError(err)
 	})
+	for kind, run := range map[string]func(context.Context, uuid.UUID) error{
+		JobLookFolder: s.lookFolder, JobImportFolder: s.importFolders,
+	} {
+		r.Register(kind, func(ctx context.Context, job *jobs.Job) error {
+			var p folderScanPayload
+			if err := job.Decode(&p); err != nil {
+				return jobs.Permanent(err)
+			}
+			err := run(ctx, p.Scan)
+			_, refused := IsRefused(err)
+			if err != nil && ctx.Err() == nil && (refused || job.Attempt >= job.MaxAttempts) {
+				err = errors.Join(err, s.giveUpScan(ctx, p.Scan, err))
+			}
+			return jobError(err)
+		})
+	}
 	r.Register(JobRescanTitle, func(ctx context.Context, job *jobs.Job) error {
 		var p rescanTitlePayload
 		if err := job.Decode(&p); err != nil {

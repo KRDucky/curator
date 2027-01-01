@@ -1,0 +1,116 @@
+// Importing a folder, from an empty account to titles on the shelf. Only what
+// the metadata providers would answer is simulated.
+// web/tests/beta.sh folders
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const out = process.env.CURATOR_SHOTS;
+if (out) fs.mkdirSync(out, { recursive: true });
+const media = process.env.CURATOR_BROWSE_ROOTS;
+for (const folder of ['Second Shore (2020) {tmdb-9124}', 'The Long Tide (2021) {tmdb-9126}', 'Lanterns', 'Notes {tmdb-9125}']) {
+  fs.mkdirSync(path.join(media, folder));
+  if (!folder.startsWith('Notes')) fs.writeFileSync(path.join(media, folder, folder.split(' {')[0] + '.mkv'), 'x');
+}
+fs.writeFileSync(path.join(media, 'loose.mkv'), 'x');
+const before = fs.readdirSync(media, { recursive: true }).sort();
+(async () => {
+  const browser = await chromium.launch({ channel: 'chromium' });
+  try {
+    const p = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    p.setDefaultTimeout(15000);
+    const errors = [];
+    p.on('pageerror', (e) => errors.push(e.message));
+    const shot = async (name) => { if (out) await p.screenshot({ path: path.join(out, name + '.png') }); };
+    await p.goto('http://127.0.0.1:5598/');
+    await p.getByText('Create the admin account').waitFor();
+    await p.locator('[name=username]').fill('testadmin');
+    for (const name of ['password', 'confirm']) await p.locator('[name=' + name + ']').fill('disposable test account');
+    await p.locator('#submit').click();
+    await p.getByText('The Glass Harbor').first().waitFor();
+    const button = (name, exact = true) => p.getByRole('button', { name, exact });
+
+    await p.route('**/api/v1/folder-import?*', async (r) => {
+      const response = await r.fetch(), page = await response.json();
+      for (const row of page.rows) if (row.path.endsWith('/Lanterns') && row.state === 'unsure') {
+        row.reason = '2 titles are named "Lanterns"; pick one';
+        row.candidates = [{ id: { Provider: 'tmdb', Value: '9125' }, name: 'Paper Lanterns', year: 2018 }, { id: { Provider: 'tmdb', Value: '9126' }, name: 'The Long Tide', year: 2021 }];
+      }
+      await r.fulfill({ response, json: page });
+    });
+    await p.locator('#importLibrary').click();
+    const from = p.getByLabel('Import from');
+    assert.equal(await from.inputValue(), 'folder');
+    for (const app of ['sonarr', 'radarr', 'scryer']) {
+      await from.selectOption(app);
+      await p.getByLabel('Server URL').waitFor();
+      assert(await p.getByText('Add a folder', { exact: true }).isHidden());
+    }
+    await from.selectOption('folder');
+    await button('Show list for ' + media).click();
+    await p.getByText('Not scanned yet.').waitFor();
+    await button('Scan').click();
+
+    const row = (name) => p.locator('.found > li').filter({ has: p.locator('.folder b', { hasText: name }) });
+    await p.getByText('4 new folders · 1 already in Curator').waitFor({ timeout: 90000 });
+    await p.getByText('1 video directly in this folder').waitFor();
+    if (process.env.DEBUG_ROWS) console.log(await p.locator('.found').innerText());
+    await row('Second Shore').getByText('TMDB 9124 · tmdb-9124 tag').waitFor();
+    assert(await row('Second Shore').getByRole('checkbox').isChecked());
+    assert.equal(await row('Notes').getByRole('checkbox').isChecked(), false); // nothing to import in it
+    const lanterns = row('Lanterns');
+    await lanterns.getByText('2 titles are named "Lanterns"; pick one.').waitFor();
+    assert(await lanterns.getByRole('checkbox').isDisabled());
+    await shot('folders-list');
+    await button('Import 2 titles').waitFor();
+    await lanterns.getByLabel('Title for Lanterns', { exact: true }).selectOption({ label: 'Paper Lanterns (2018) · TMDB 9125' });
+    await lanterns.getByText('TMDB 9125 · your choice').waitFor();
+    await button('Import 3 titles').waitFor();
+    await lanterns.getByRole('button', { name: 'Clear' }).click();
+    await p.route('**/api/v1/manage', (r) => r.request().method() === 'POST' ?
+      r.fulfill({ json: { Results: [{ Name: 'Paper Lanterns', Year: 2018, ID: { Provider: 'tmdb', Value: '9125' } }] } }) : r.fallback());
+    await button('Search for the title for Lanterns').click();
+    await lanterns.getByRole('button', { name: 'Search', exact: true }).click();
+    await shot('folders-search');
+    await button('Use Paper Lanterns (2018) TMDB 9125').click();
+    await p.unroute('**/api/v1/manage');
+
+    // Choices for all ticked folders, then one of them on its own.
+    const bulk = p.locator('.bulk');
+    await bulk.getByLabel('Track').selectOption('none');
+    await bulk.getByLabel('Quality profile').selectOption({ label: 'Films in HD' });
+    await p.getByLabel('Track for Lanterns').selectOption('all');
+    assert.equal(await p.getByLabel('Track for Second Shore').inputValue(), 'none');
+    await row('The Long Tide').getByRole('checkbox').uncheck();
+    await shot('folders-ready');
+    const sent = p.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/folder-import'));
+    await button('Import 2 titles').click();
+    const body = (await sent).postDataJSON();
+    assert.equal(body.rows.length, 2);
+    assert.deepEqual(body.rows.map((r) => [r.track, !!r.profile, r.match?.value]).sort(), [['all', true, '9125'], ['none', true, undefined]]);
+
+    await row('Second Shore').getByText('Imported', { exact: true }).waitFor();
+    await row('Lanterns').getByText('Imported', { exact: true }).waitFor();
+    await row('The Long Tide').getByText('Ready', { exact: true }).waitFor();
+    await p.getByText('2 new folders · 3 already in Curator').waitFor();
+    assert(await button('Import 0 titles').isDisabled()); // what was left out stays out
+    await shot('folders-done');
+    await p.setViewportSize({ width: 390, height: 844 });
+    await shot('folders-phone');
+    assert(await p.evaluate(() => document.querySelector('dialog').scrollWidth <= document.querySelector('dialog').clientWidth));
+    await p.setViewportSize({ width: 1440, height: 1000 });
+    const titles = await p.evaluate(() => api('titles?search=').then((d) => d.titles));
+    const of = (name) => titles.find((t) => t.Name === name);
+    assert.equal(of('Second Shore').Tracked, false);
+    assert.equal(of('Paper Lanterns').Tracked, true);
+    assert.equal(of('The Long Tide'), undefined);
+    const detail = await p.evaluate((id) => api('titles/' + id), of('Paper Lanterns').ID);
+    assert.equal(detail.assigned, 'title');
+    assert.deepEqual(fs.readdirSync(media, { recursive: true }).sort(), before); // nothing moved
+
+    await row('Lanterns').getByRole('button', { name: 'Open title' }).click();
+    await p.locator('#detailName').filter({ hasText: 'Paper Lanterns' }).waitFor();
+    assert.deepEqual(errors, []);
+    console.log('Folder import: scan, pick, search, choices and import OK');
+  } finally { await browser.close(); }
+})().catch((e) => { console.error(e); process.exitCode = 1; });

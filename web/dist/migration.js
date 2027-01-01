@@ -89,10 +89,21 @@ function migrationReport(container, rows, trial) {
   filter();
 }
 
-$('guide').onclick = () => {
-  openPanel('Migrate');
+// Import a library: from a folder, unless the user picks another app.
+function importPage(from = 'folder', root = '') {
+  openPanel('Import a library',true);
+  const source = element('select');
+  const sourceLabel = element('label','Import from');
+  sourceLabel.append(source);
+  source.add(new Option('A folder','folder'));
+  for (const name of ['Sonarr','Radarr','Scryer']) source.add(new Option(name,name.toLowerCase()));
+  source.value = from;
+  const folders = element('section',null,'stack');
+  const apps = element('section',null,'stack');
+  $('content').append(sourceLabel,folders,apps);
+  const readFolders = folderImport(folders,root);
   const latest = element('section',null,'stack');
-  $('content').append(latest);
+  apps.append(latest);
   let watcher = 0;
   async function follow(id) {
     const token = ++watcher;
@@ -126,14 +137,10 @@ $('guide').onclick = () => {
         await new Promise(resolve => setTimeout(resolve,1500));
       }
     } catch (e) {
-      if (token === watcher) status.textContent = 'Could not read import progress. Reopen Migrate to retry.';
+      if (token === watcher) status.textContent = 'Could not read import progress. Reopen this page to retry.';
     }
   }
   const form = element('form');
-  const source = element('select');
-  const sourceLabel = element('label','Source');
-  sourceLabel.append(source);
-  for (const name of ['Sonarr','Radarr','Scryer']) source.add(new Option(name,name.toLowerCase()));
   const url = field('Server URL','url','http://sonarr:8989');
   const key = field('API key','password');
   key.input.required = url.input.required = true;
@@ -176,7 +183,7 @@ $('guide').onclick = () => {
   const discover = action('Find source folders',async () => {
     if (!url.input.reportValidity() || !key.input.reportValidity()) return;
     invalidate();
-    const controls = [...form.elements].filter(el => !el.disabled);
+    const controls = [...form.elements, source].filter(el => !el.disabled);
     controls.forEach(el => el.disabled = true);
     $('notice').textContent = 'Reading source folders…';
     try {
@@ -219,12 +226,17 @@ $('guide').onclick = () => {
     $('notice').textContent = '';
   }
   function options() {
+    folders.hidden = source.value !== 'folder';
+    apps.hidden = !folders.hidden;
+    if (apps.hidden) return;
     profiles.label.hidden = wanted.label.hidden = history.label.hidden = source.value === 'scryer';
     url.input.placeholder = {sonarr:'http://sonarr:8989',radarr:'http://radarr:7878',scryer:'https://scryer.example.com'}[source.value];
   }
   options();
+  if (from === 'folder') readFolders();
   source.onchange = () => {
     options();
+    if (source.value === 'folder') { $('notice').textContent = ''; readFolders(); return; }
     url.input.value = key.input.value = '';
     mounted.replaceChildren();
     roots.replaceChildren();
@@ -234,13 +246,13 @@ $('guide').onclick = () => {
   form.oninput = invalidate;
   add.onclick = () => { mapping(); invalidate(); };
   mapping();
-  form.append(element('p','Media stays in place. Imports run in the background. Reopen Migrate to check progress. Use an address reachable from Curator. Curator encrypts the source key while importing and removes it when the job ends.'),
-    sourceLabel,url.label,key.label,discover,mounted,roots,add,wanted.label,profiles.label,history.label,preview);
+  form.append(element('p','Media stays in place. Imports run in the background. Reopen this page to check progress. Use an address reachable from Curator. Curator encrypts the source key while importing and removes it when the job ends.'),
+    url.label,key.label,discover,mounted,roots,add,wanted.label,profiles.label,history.label,preview);
   report.append(progress,details,apply,download);
   const archive = element('details');
   const past = element('section',null,'stack');
   archive.append(element('summary','Previous imports and mappings'),past);
-  $('content').append(form,report,archive);
+  apps.append(form,report,archive);
   let serial = 0;
   async function previous(start) {
     const request = ++serial;
@@ -321,7 +333,7 @@ $('guide').onclick = () => {
     busy = true;
     invalidate();
     rows = [];
-    const controls = [...form.elements, $('close')];
+    const controls = [...form.elements, source, $('close')];
     controls.forEach(el => el.disabled = true);
     progress.textContent = applying ? 'Checking the reviewed inventory…' : 'Reading titles…';
     progress.scrollIntoView({block:'start'});
@@ -391,7 +403,8 @@ $('guide').onclick = () => {
   }
   form.onsubmit = event => { event.preventDefault(); run(false); };
   apply.onclick = () => run(true);
-};
+}
+$('guide').onclick = $('importLibrary').onclick = () => importPage();
 
 $('cutover').onclick = async () => {
   openPanel('Migration checks');
@@ -409,7 +422,7 @@ $('cutover').onclick = async () => {
     for (const [path,issue] of Object.entries(data.issues)) {
       page.append(element('code',path),element('p',issue,'bad'));
     }
-    if (!data.roots || Object.keys(data.issues).length) page.append(jump('Check root folders','roots'));
+    if (!data.roots || Object.keys(data.issues).length) page.append(action('Check root folders',() => rootFolders()));
     if (data.unmatched) page.append(jump('Resolve unmatched files','unmatched'));
     if (!data.libraries?.length) page.append(element('p','No titles imported yet.'));
     const routes = (label,paths) => element('p',label + ' · ' +
@@ -425,7 +438,7 @@ $('cutover').onclick = async () => {
     }
     page.append(element('p','An available pair means the feed and client share a protocol, are enabled for that library and the client has a download folder mapping. This does not start searches or downloads.'));
     const links = element('div',null,'tools');
-    links.append(jump('Review imports','guide'),jump('Quality profiles','profiles'),jump('Indexers','indexers'),jump('Download clients','clients'));
+    links.append(action('Review imports',() => importPage('sonarr')),jump('Quality profiles','profiles'),jump('Indexers','indexers'),jump('Download clients','clients'));
     page.append(links);
   } catch (e) { page.replaceChildren(element('p',e.message,'bad')); }
 };

@@ -1,0 +1,227 @@
+package library
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/KRDucky/curator/internal/db"
+	"github.com/KRDucky/curator/internal/metadata"
+)
+
+func (f *fixture) looked(t *testing.T, svc *Service, root uuid.UUID) (FolderPage, map[string]FolderRow) {
+	t.Helper()
+	scan, err := svc.LookInFolder(f.ctx, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.lookFolder(f.ctx, scan.ID); err != nil {
+		t.Fatal(err)
+	}
+	return f.scanned(t, root)
+}
+
+func (f *fixture) scanned(t *testing.T, root uuid.UUID) (FolderPage, map[string]FolderRow) {
+	t.Helper()
+	page, err := f.lib.FolderScan(f.ctx, root, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := map[string]FolderRow{}
+	for _, r := range page.Rows {
+		rows[filepath.Base(r.Path)] = r
+	}
+	return page, rows
+}
+
+func TestFolderImport(t *testing.T) {
+	f, svc, _ := adoptFixture(t)
+	assigned := map[uuid.UUID]uuid.UUID{}
+	svc.assign = func(_ context.Context, title, profile uuid.UUID) error {
+		assigned[title] = profile
+		return nil
+	}
+	office := "The Office (US) (2005) {tvdb-73244}"
+	touch(t, f.tv,
+		office+"/Season 01/The Office (US) - S01E01.mkv",
+		office+"/Season 01/The Office (US) - S01E02.mkv",
+		office+"/random video.mkv",
+		"Breaking Bad (2008)/Season 1/Breaking.Bad.S01E01.mkv",
+		"Doctor Who/Season 1/Doctor Who - S01E01.mkv",
+		"Mystery Show/Mystery Show - S01E01.mkv",
+		".hidden/x.mkv",
+		"loose S01E01.mkv",
+	)
+	rfs, _ := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
+	root := rfs[0].ID
+	if page, _ := f.scanned(t, root); page.Scan != nil {
+		t.Fatalf("scan before the first look: %+v", page.Scan)
+	}
+
+	page, rows := f.looked(t, svc, root)
+	if page.Scan.State != ScanReady || page.Scan.Total != 4 || page.Scan.Loose != 1 || page.Scan.Existing != 0 ||
+		page.Counts[FolderFound] != 2 || page.Counts[FolderUnsure] != 2 || len(page.Rows) != 4 || page.More {
+		t.Fatalf("look = %+v %+v", page.Scan, page.Counts)
+	}
+	if o := rows[office]; o.match() != tvdb("73244") || o.Name != "The Office (US)" || o.Year != 2005 || o.Files != 3 || o.MatchedBy != "tvdb-73244 tag" {
+		t.Errorf("The Office = %+v", o)
+	}
+	if d := rows["Doctor Who"]; d.State != FolderUnsure || d.Provider != "" || len(d.Candidates) != 2 || !strings.Contains(d.Reason, "2 titles are named") {
+		t.Errorf("Doctor Who = %+v", d)
+	}
+	// Looking adds nothing.
+	if ts, _ := f.lib.Titles(f.ctx, metadata.LibraryTV); len(ts) != 0 {
+		t.Fatalf("looking added %d titles", len(ts))
+	}
+	if n, _ := f.lib.UnmatchedCount(f.ctx); n != 0 {
+		t.Fatalf("looking left %d unmatched entries", n)
+	}
+
+	profile := db.NewID()
+	if _, err := f.db.Bun.ExecContext(f.ctx, `INSERT INTO quality_profiles (id, app, origin, name, settings, prefer) VALUES (?, 'sonarr', 'user', 'HD', '{}', 'trash')`, profile); err != nil {
+		t.Fatal(err)
+	}
+	movies := db.NewID()
+	if _, err := f.db.Bun.ExecContext(f.ctx, `INSERT INTO quality_profiles (id, app, origin, name, settings, prefer) VALUES (?, 'radarr', 'user', 'Films', '{}', 'trash')`, movies); err != nil {
+		t.Fatal(err)
+	}
+	all := func(name string) FolderChoice { return FolderChoice{ID: rows[name].ID, Track: TrackAll} }
+	for want, c := range map[string][]FolderChoice{
+		"choose the folders":             nil,
+		"isn't in this list":             {{ID: db.NewID(), Track: TrackAll}},
+		"pick a title for Doctor Who":    {all("Doctor Who")},
+		"choose what to track":           {{ID: rows[office].ID}},
+		"choose a quality profile":       {{ID: rows[office].ID, Track: TrackAll, Profile: movies}},
+		"pick a title from the search":   {{ID: rows[office].ID, Track: TrackAll, Match: metadata.ID{Provider: "nope", Value: "1"}}},
+		"isn't in this list; refresh it": {all(office), all(office)},
+	} {
+		wantRefused(t, svc.ImportFolders(f.ctx, page.Scan.ID, c), want)
+	}
+
+	err := svc.ImportFolders(f.ctx, page.Scan.ID, []FolderChoice{
+		{ID: rows[office].ID, Track: TrackFirstSeason, Profile: profile},
+		{ID: rows["Breaking Bad (2008)"].ID, Track: TrackNone},
+		{ID: rows["Mystery Show"].ID, Track: TrackAll, Match: tvdb("424536")},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantRefused(t, svc.ImportFolders(f.ctx, page.Scan.ID, []FolderChoice{all("Breaking Bad (2008)")}), "still busy")
+	_, err = svc.LookInFolder(f.ctx, root)
+	wantRefused(t, err, "still busy")
+	if err := svc.importFolders(f.ctx, page.Scan.ID); err != nil {
+		t.Fatal(err)
+	}
+	page, rows = f.scanned(t, root)
+	if page.Scan.State != ScanReady || page.Counts[FolderImported] != 3 || page.Counts[FolderUnsure] != 1 {
+		t.Fatalf("after import: %+v %+v %+v", page.Scan, page.Counts, page.Rows)
+	}
+	o := rows[office]
+	if o.TitleID == uuid.Nil || !strings.Contains(o.Message, "1 file needs you") || assigned[o.TitleID] != profile || len(assigned) != 1 {
+		t.Errorf("The Office after import = %+v, profiles %v", o, assigned)
+	}
+	if files, _ := f.lib.Files(f.ctx, o.TitleID); len(files) != 2 {
+		t.Errorf("The Office has %d files; want 2", len(files))
+	}
+	if b, err := f.lib.Title(f.ctx, rows["Breaking Bad (2008)"].TitleID); err != nil || b.Tracked {
+		t.Errorf("Breaking Bad = %+v %v; want it untracked", b, err)
+	}
+	if m := rows["Mystery Show"]; !m.Picked || m.Name != "Frieren: Beyond Journey's End" {
+		t.Errorf("Mystery Show = %+v", m)
+	}
+	wantRefused(t, svc.ImportFolders(f.ctx, page.Scan.ID, []FolderChoice{{ID: o.ID, Track: TrackAll}}), "imported already")
+
+	// Another look leaves out what is in the library, and ends the old list.
+	old := page.Scan.ID
+	page, rows = f.looked(t, svc, root)
+	if page.Scan.Existing != 3 || page.Scan.Total != 1 || len(rows) != 1 {
+		t.Errorf("second look = %+v", page.Scan)
+	}
+	wantRefused(t, svc.ImportFolders(f.ctx, old, []FolderChoice{{ID: o.ID, Track: TrackAll}}), "scanned again")
+	if err := svc.lookFolder(f.ctx, old); err != nil {
+		t.Errorf("job of a replaced scan: %v", err)
+	}
+}
+
+// What the user saw is what's imported: a folder that matches another title
+// by then, or can't be read, is refused with the reason, and the rest goes on.
+func TestFolderImportChangedMeanwhile(t *testing.T) {
+	f, svc, meta := adoptFixture(t)
+	touch(t, f.tv, "Breaking Bad (2008)/Breaking Bad - S01E01.mkv", "Gone {tvdb-73244}/Gone - S01E01.mkv", "The Office (US) {tvdb-73244}/The Office (US) - S01E01.mkv")
+	rfs, _ := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
+	page, _ := f.looked(t, svc, rfs[0].ID)
+	var all []FolderChoice
+	for _, r := range page.Rows {
+		all = append(all, FolderChoice{ID: r.ID, Track: TrackAll})
+	}
+	if err := svc.ImportFolders(f.ctx, page.Scan.ID, all); err != nil {
+		t.Fatal(err)
+	}
+	meta.search["Breaking Bad"] = []metadata.SearchResult{result(metadata.TVDB, "424536", "Breaking Bad", 2008, metadata.Series)}
+	if err := os.RemoveAll(filepath.Join(f.tv, "Gone {tvdb-73244}")); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.importFolders(f.ctx, page.Scan.ID); err != nil {
+		t.Fatal(err)
+	}
+	_, rows := f.scanned(t, rfs[0].ID)
+	if r := rows["Breaking Bad (2008)"]; r.State != FolderFailed || !strings.Contains(r.Message, "scan the folder again") {
+		t.Errorf("changed match = %+v", r)
+	}
+	if r := rows["Gone {tvdb-73244}"]; r.State != FolderFailed || r.Message == "" {
+		t.Errorf("removed folder = %+v", r)
+	}
+	if r := rows["The Office (US) {tvdb-73244}"]; r.State != FolderImported {
+		t.Errorf("The Office = %+v", r)
+	}
+	if n, _ := f.lib.UnmatchedCount(f.ctx); n != 0 {
+		t.Errorf("a failed import left %d unmatched entries", n)
+	}
+}
+
+// A job that was stopped goes on where it was, also in the middle of a folder.
+func TestFolderImportResumes(t *testing.T) {
+	f, svc, _ := adoptFixture(t)
+	dir := "The Office (US) {tvdb-73244}"
+	touch(t, f.tv, dir+"/The Office (US) - S01E01.mkv")
+	rfs, _ := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
+	page, rows := f.looked(t, svc, rfs[0].ID)
+	if err := svc.ImportFolders(f.ctx, page.Scan.ID, []FolderChoice{{ID: rows[dir].ID, Track: TrackAll}}); err != nil {
+		t.Fatal(err)
+	}
+	// It stopped after adding the title, before reading its files.
+	if _, err := svc.Add(f.ctx, AddRequest{Library: metadata.LibraryTV, ID: tvdb("73244"), Folder: rows[dir].Path}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.db.Bun.ExecContext(f.ctx, "UPDATE folder_scan_rows SET state = 'importing'"); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.importFolders(f.ctx, page.Scan.ID); err != nil {
+		t.Fatal(err)
+	}
+	_, rows = f.scanned(t, rfs[0].ID)
+	r := rows[dir]
+	if files, _ := f.lib.Files(f.ctx, r.TitleID); r.State != FolderImported || r.Message != "" || len(files) != 1 {
+		t.Errorf("resumed = %+v with %d files", r, len(files))
+	}
+
+	// A job that fails for good says so, and doesn't leave the folder busy.
+	page, _ = f.looked(t, svc, rfs[0].ID)
+	if _, err := f.db.Bun.ExecContext(f.ctx, "UPDATE folder_scans SET state = 'importing'"); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.giveUpScan(f.ctx, page.Scan.ID, errors.New("database is gone")); err != nil {
+		t.Fatal(err)
+	}
+	if page, _ = f.scanned(t, rfs[0].ID); page.Scan.State != ScanFailed || !strings.Contains(page.Scan.Message, "several times") {
+		t.Errorf("gave up = %+v", page.Scan)
+	}
+	if _, err := svc.LookInFolder(f.ctx, rfs[0].ID); err != nil {
+		t.Errorf("look after a failure: %v", err)
+	}
+}

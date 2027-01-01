@@ -1,0 +1,530 @@
+package library
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/uptrace/bun"
+
+	"github.com/KRDucky/curator/internal/customformat"
+	"github.com/KRDucky/curator/internal/db"
+	"github.com/KRDucky/curator/internal/jobs"
+	"github.com/KRDucky/curator/internal/metadata"
+)
+
+// A folder import has two steps (DESIGN.md "Importing a folder"). Looking
+// lists the folders of a root folder that no title owns, with the title each
+// one is, and adds nothing. Importing then adopts the folders the user chose.
+// Matching follows the same rules as adopting without a preview (adopt.go):
+// what isn't sure is for the user to pick.
+
+// ScanState says where a folder import is.
+type ScanState string
+
+const (
+	ScanLooking   ScanState = "looking"
+	ScanReady     ScanState = "ready"
+	ScanImporting ScanState = "importing"
+	ScanFailed    ScanState = "failed"
+)
+
+// FolderState says where one folder of a scan is.
+type FolderState string
+
+const (
+	FolderFound     FolderState = "found"  // a sure match
+	FolderUnsure    FolderState = "unsure" // the user picks the title
+	FolderWaiting   FolderState = "waiting"
+	FolderImporting FolderState = "importing"
+	FolderImported  FolderState = "imported"
+	FolderFailed    FolderState = "failed"
+)
+
+// FolderRows is how many folders one read of a scan gives.
+const FolderRows = 500
+
+// FolderScan is the list of what a root folder holds.
+type FolderScan struct {
+	bun.BaseModel `bun:"table:folder_scans"`
+
+	ID           uuid.UUID `bun:"id,pk,type:uuid" json:"id"`
+	RootFolderID uuid.UUID `bun:"root_folder_id,type:uuid" json:"root"`
+	State        ScanState `bun:"state" json:"state"`
+	Total        int       `bun:"total" json:"total"`       // folders no title owns
+	Existing     int       `bun:"existing" json:"existing"` // folders that are titles already
+	Loose        int       `bun:"loose" json:"loose"`       // videos directly in the root folder
+	Message      string    `bun:"message" json:"message"`
+	CreatedAt    time.Time `bun:"created_at,nullzero,default:current_timestamp" json:"createdAt"`
+	UpdatedAt    time.Time `bun:"updated_at,nullzero,default:current_timestamp" json:"updatedAt"`
+}
+
+// FolderRow is one folder of a scan.
+type FolderRow struct {
+	bun.BaseModel `bun:"table:folder_scan_rows"`
+
+	ID         uuid.UUID         `bun:"id,pk,type:uuid" json:"id"`
+	ScanID     uuid.UUID         `bun:"scan_id,type:uuid" json:"-"`
+	Path       string            `bun:"path" json:"path"`
+	Files      int               `bun:"files" json:"files"` // videos that aren't extras
+	Provider   metadata.Provider `bun:"provider" json:"provider"`
+	ProviderID string            `bun:"provider_id" json:"providerID"`
+	Name       string            `bun:"name" json:"name"`
+	Year       int               `bun:"year" json:"year"`
+	Picked     bool              `bun:"picked" json:"picked"`
+	MatchedBy  string            `bun:"matched_by" json:"matchedBy"`
+	Reason     string            `bun:"reason" json:"reason"`
+	Candidates []Candidate       `bun:"candidates,type:jsonb" json:"candidates"`
+	State      FolderState       `bun:"state" json:"state"`
+	Track      TrackMode         `bun:"track" json:"track"`
+	ProfileID  uuid.UUID         `bun:"profile_id,type:uuid,nullzero" json:"profile"`
+	Message    string            `bun:"message" json:"message"`
+	TitleID    uuid.UUID         `bun:"title_id,type:uuid,nullzero" json:"title"`
+}
+
+func (r FolderRow) match() metadata.ID {
+	return metadata.ID{Provider: r.Provider, Value: r.ProviderID}
+}
+
+// FolderPage is part of a scan.
+type FolderPage struct {
+	Scan   *FolderScan         `json:"scan"` // nil: never scanned
+	Counts map[FolderState]int `json:"counts"`
+	Rows   []FolderRow         `json:"rows"`
+	More   bool                `json:"more"`
+}
+
+// FolderScan reads a root folder's scan: the folders after the first offset,
+// by path.
+func (s *Store) FolderScan(ctx context.Context, root uuid.UUID, offset int) (FolderPage, error) {
+	page := FolderPage{Counts: map[FolderState]int{}, Rows: []FolderRow{}}
+	var scan FolderScan
+	err := s.db.NewSelect().Model(&scan).Where("root_folder_id = ?", root).Scan(ctx)
+	if db.IsNoRows(err) {
+		return page, nil
+	}
+	if err != nil {
+		return page, fmt.Errorf("read folder scan: %w", err)
+	}
+	page.Scan = &scan
+	var counts []struct {
+		State FolderState
+		N     int
+	}
+	if err := s.db.NewRaw("SELECT state, count(*) AS n FROM folder_scan_rows WHERE scan_id = ? GROUP BY 1", scan.ID).Scan(ctx, &counts); err != nil {
+		return page, fmt.Errorf("count scanned folders: %w", err)
+	}
+	for _, c := range counts {
+		page.Counts[c.State] = c.N
+	}
+	// Byte order, as the folders are looked at: what is new comes last.
+	if err := s.db.NewSelect().Model(&page.Rows).Where("scan_id = ?", scan.ID).
+		OrderExpr(`path COLLATE "C"`).Offset(int64(offset)).Limit(FolderRows + 1).Scan(ctx); err != nil {
+		return page, fmt.Errorf("read scanned folders: %w", err)
+	}
+	if page.More = len(page.Rows) > FolderRows; page.More {
+		page.Rows = page.Rows[:FolderRows]
+	}
+	return page, nil
+}
+
+type folderScanPayload struct {
+	Scan uuid.UUID `json:"scan"`
+}
+
+// LookInFolder queues a new scan of a root folder, in place of its last one.
+func (s *Service) LookInFolder(ctx context.Context, root uuid.UUID) (FolderScan, error) {
+	scan := FolderScan{ID: db.NewID(), RootFolderID: root, State: ScanLooking}
+	err := s.store.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		var rf RootFolder
+		// The lock lets only one new scan begin.
+		err := tx.NewSelect().Model(&rf).Where("id = ?", root).For("UPDATE").Scan(ctx)
+		if db.IsNoRows(err) {
+			return refuse("that root folder no longer exists")
+		}
+		if err != nil {
+			return err
+		}
+		if rf.Staged {
+			return &Staged{What: rf.Path}
+		}
+		busy, err := tx.NewSelect().Model((*FolderScan)(nil)).
+			Where("root_folder_id = ? AND state IN (?, ?)", root, ScanLooking, ScanImporting).Exists(ctx)
+		if err != nil {
+			return err
+		}
+		if busy {
+			return refuse("Curator is still busy with this folder; wait until it's done")
+		}
+		if _, err := tx.NewDelete().Model((*FolderScan)(nil)).Where("root_folder_id = ?", root).Exec(ctx); err != nil {
+			return err
+		}
+		if _, err := tx.NewInsert().Model(&scan).Returning("created_at, updated_at").Exec(ctx); err != nil {
+			return err
+		}
+		_, err = jobs.Enqueue(ctx, tx, JobLookFolder, folderScanPayload{scan.ID})
+		return err
+	})
+	return scan, err
+}
+
+// scanWork reads a scan that a job works on. ok is false when there is nothing
+// left to do: the scan was replaced, or is no longer in that state.
+func (s *Service) scanWork(ctx context.Context, id uuid.UUID, state ScanState) (scan FolderScan, rf RootFolder, ok bool, err error) {
+	err = s.store.db.NewSelect().Model(&scan).Where("id = ? AND state = ?", id, state).Scan(ctx)
+	if db.IsNoRows(err) {
+		return scan, rf, false, nil
+	}
+	if err != nil {
+		return scan, rf, false, err
+	}
+	err = s.store.db.NewSelect().Model(&rf).Where("id = ?", scan.RootFolderID).Scan(ctx)
+	return scan, rf, err == nil, err
+}
+
+// lookFolder is the job that lists a root folder. Run again after a stop, it
+// goes on where it was.
+func (s *Service) lookFolder(ctx context.Context, id uuid.UUID) error {
+	scan, rf, ok, err := s.scanWork(ctx, id, ScanLooking)
+	if !ok {
+		return err
+	}
+	conf, err := s.store.Confiner(ctx)
+	if err != nil {
+		return err
+	}
+	entries, err := os.ReadDir(rf.Path)
+	if err != nil {
+		return refuse(fmt.Sprintf("%s can't be read: %v", rf.Path, err))
+	}
+	known := func(table, where string, arg uuid.UUID) (map[string]bool, error) {
+		var paths []string
+		if err := s.store.db.NewSelect().Table(table).Column("path").Where(where, arg).Scan(ctx, &paths); err != nil {
+			return nil, err
+		}
+		out := make(map[string]bool, len(paths))
+		for _, p := range paths {
+			out[p] = true
+		}
+		return out, nil
+	}
+	owned, err := known("titles", "root_folder_id = ?", rf.ID)
+	if err != nil {
+		return err
+	}
+	done, err := known("folder_scan_rows", "scan_id = ?", scan.ID)
+	if err != nil {
+		return err
+	}
+	var dirs []string
+	scan.Existing, scan.Loose = 0, 0
+	for _, e := range entries {
+		if skipDir(e.Name()) {
+			continue
+		}
+		p := filepath.Join(rf.Path, e.Name())
+		isDir := e.IsDir()
+		if e.Type()&fs.ModeSymlink != 0 {
+			if st, err := os.Stat(p); err == nil {
+				isDir = st.IsDir()
+			}
+		}
+		switch {
+		case !isDir && IsVideo(e.Name()):
+			scan.Loose++
+		case !isDir:
+		case owned[p]:
+			scan.Existing++
+		default:
+			dirs = append(dirs, p)
+		}
+	}
+	if _, err := s.store.db.NewRaw("UPDATE folder_scans SET total = ?, existing = ?, loose = ?, updated_at = now() WHERE id = ?",
+		len(dirs), scan.Existing, scan.Loose, scan.ID).Exec(ctx); err != nil {
+		return err
+	}
+	for _, p := range dirs {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if done[p] {
+			continue
+		}
+		row, err := s.lookAt(ctx, conf, rf, p)
+		if err != nil {
+			return err
+		}
+		row.ID, row.ScanID = db.NewID(), scan.ID
+		if _, err := s.store.db.NewInsert().Model(&row).On("CONFLICT (scan_id, path) DO NOTHING").Exec(ctx); err != nil {
+			return fmt.Errorf("record folder %s: %w", p, err)
+		}
+	}
+	s.log.Info("folder looked through", "path", rf.Path, "folders", len(dirs), "existing", scan.Existing, "loose_files", scan.Loose)
+	return s.setScan(ctx, scan.ID, ScanReady, "")
+}
+
+// lookAt finds what one folder is. Only reads.
+func (s *Service) lookAt(ctx context.Context, conf *Confiner, rf RootFolder, dir string) (FolderRow, error) {
+	row := FolderRow{Path: dir, State: FolderUnsure, Track: TrackAll, Candidates: []Candidate{}}
+	if _, err := conf.Check(dir); err != nil {
+		r, ok := IsRefused(err)
+		if !ok {
+			return row, err
+		}
+		row.Reason = r.Reason
+		return row, nil
+	}
+	files, _, err := walkTitle(ctx, conf, dir, new([]string))
+	if err == nil {
+		for _, f := range files {
+			if IsVideo(f.rel) && extraReason(f.rel) == "" {
+				row.Files++
+			}
+		}
+		var match Identity
+		match, _, err = s.sureMatch(ctx, conf, rf, dir, rf.Library, ReadFolderName(filepath.Base(dir), rf.Library.Kind()))
+		if len(match.Candidates) > 0 {
+			row.Candidates = match.Candidates
+		}
+		row.Reason, row.MatchedBy = match.Reason, match.By
+		if err == nil && match.Found {
+			_, m, e := s.meta.Get(ctx, rf.Library.Kind(), match.ID)
+			switch {
+			case ctx.Err() != nil:
+				return row, ctx.Err()
+			case e != nil:
+				row.Reason = fmt.Sprintf("matched %s, but its details couldn't be fetched: %v", match.By, e)
+			default:
+				row.State, row.Reason = FolderFound, ""
+				row.Provider, row.ProviderID = match.ID.Provider, match.ID.Value
+				row.Name, row.Year = m.Name, m.Year
+			}
+		}
+	}
+	var unreadable *fs.PathError
+	switch r, refused := IsRefused(err); {
+	case err == nil || ctx.Err() != nil:
+		return row, ctx.Err()
+	case refused:
+		row.Reason = r.Reason
+	case errors.As(err, &unreadable):
+		row.Reason = "it couldn't be read: " + err.Error()
+	default:
+		return row, err
+	}
+	return row, nil
+}
+
+// FolderChoice is what the user decided about a folder of a scan.
+type FolderChoice struct {
+	ID      uuid.UUID   `json:"id"`
+	Match   metadata.ID `json:"match"` // empty: the title the scan found
+	Track   TrackMode   `json:"track"`
+	Profile uuid.UUID   `json:"profile"` // nil: the library's default
+}
+
+// ImportFolders queues adopting the chosen folders of a scan. A newer scan
+// makes the choices stale.
+func (s *Service) ImportFolders(ctx context.Context, scan uuid.UUID, choices []FolderChoice) error {
+	if len(choices) == 0 {
+		return refuse("choose the folders to import")
+	}
+	return s.store.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		var of FolderScan
+		err := tx.NewSelect().Model(&of).Where("id = ?", scan).For("UPDATE").Scan(ctx)
+		if db.IsNoRows(err) {
+			return refuse("this folder was scanned again; look at the new list first")
+		}
+		if err != nil {
+			return err
+		}
+		if of.State != ScanReady && of.State != ScanFailed {
+			return refuse("Curator is still busy with this folder; wait until it's done")
+		}
+		var rf RootFolder
+		if err := tx.NewSelect().Model(&rf).Where("id = ?", of.RootFolderID).Scan(ctx); err != nil {
+			return err
+		}
+		if rf.Staged {
+			return &Staged{What: rf.Path}
+		}
+		tracks := []TrackMode{TrackAll, TrackNone}
+		if rf.Library.Kind() == metadata.Series {
+			tracks = append(tracks, TrackFuture, TrackFirstSeason)
+		}
+		var rows []FolderRow
+		if err := tx.NewSelect().Model(&rows).Where("scan_id = ?", scan).Scan(ctx); err != nil {
+			return err
+		}
+		var usable []uuid.UUID
+		if err := tx.NewRaw("SELECT id FROM quality_profiles WHERE app = ?", customformat.AppFor(rf.Library)).Scan(ctx, &usable); err != nil {
+			return err
+		}
+		byID := make(map[uuid.UUID]*FolderRow, len(rows))
+		for i := range rows {
+			byID[rows[i].ID] = &rows[i]
+		}
+		var chosen []FolderRow
+		for _, c := range choices {
+			r := byID[c.ID]
+			if r == nil {
+				return refuse("one of the folders isn't in this list; refresh it")
+			}
+			delete(byID, c.ID) // twice in one request is an error too
+			name := filepath.Base(r.Path)
+			if r.State != FolderFound && r.State != FolderUnsure && r.State != FolderFailed {
+				return refuse(fmt.Sprintf("%s was imported already; refresh the list", name))
+			}
+			if c.Match != (metadata.ID{}) && c.Match != r.match() {
+				if c.Match.Check() != nil || !slices.Contains(metadata.SearchProviders, c.Match.Provider) {
+					return refuse("pick a title from the search for " + name)
+				}
+				r.Provider, r.ProviderID, r.Picked = c.Match.Provider, c.Match.Value, true
+				r.Name, r.Year, r.MatchedBy = "", 0, "your choice"
+			}
+			if r.Provider == "" {
+				return refuse("pick a title for " + name)
+			}
+			if !slices.Contains(tracks, c.Track) {
+				return refuse("choose what to track for " + name)
+			}
+			if c.Profile != uuid.Nil && !slices.Contains(usable, c.Profile) {
+				return refuse("choose a quality profile of this library for " + name)
+			}
+			r.State, r.Track, r.ProfileID, r.Message = FolderWaiting, c.Track, c.Profile, ""
+			chosen = append(chosen, *r)
+		}
+		if _, err := tx.NewUpdate().Model(&chosen).Column("provider", "provider_id", "picked", "name", "year", "matched_by", "state", "track", "profile_id", "message").
+			Bulk().Exec(ctx); err != nil {
+			return fmt.Errorf("record the chosen folders: %w", err)
+		}
+		if _, err := tx.NewUpdate().Model(&of).Set("state = ?, message = '', updated_at = now()", ScanImporting).WherePK().Exec(ctx); err != nil {
+			return err
+		}
+		_, err = jobs.Enqueue(ctx, tx, JobImportFolder, folderScanPayload{scan})
+		return err
+	})
+}
+
+// importFolders is the job that adopts the chosen folders, one by one. Run
+// again after a stop, it goes on where it was.
+func (s *Service) importFolders(ctx context.Context, id uuid.UUID) error {
+	scan, rf, ok, err := s.scanWork(ctx, id, ScanImporting)
+	if !ok {
+		return err
+	}
+	var rows []FolderRow
+	if err := s.store.db.NewSelect().Model(&rows).Where("scan_id = ? AND state IN (?, ?)", scan.ID, FolderWaiting, FolderImporting).
+		OrderExpr(`path COLLATE "C"`).Scan(ctx); err != nil {
+		return err
+	}
+	for _, r := range rows {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		resumed := r.State == FolderImporting
+		r.State = FolderImporting
+		if r.Name == "" {
+			if _, m, err := s.meta.Get(ctx, rf.Library.Kind(), r.match()); err == nil {
+				r.Name, r.Year = m.Name, m.Year
+			}
+		}
+		if err := s.saveRow(ctx, r); err != nil {
+			return err
+		}
+		if err := s.importFolder(ctx, rf, &r, resumed); err != nil {
+			return err
+		}
+		if err := s.saveRow(ctx, r); err != nil {
+			return err
+		}
+	}
+	return s.setScan(ctx, scan.ID, ScanReady, "")
+}
+
+// importFolder adopts one folder and says in r what came of it. The error is
+// for failures of Curator itself.
+func (s *Service) importFolder(ctx context.Context, rf RootFolder, r *FolderRow, resumed bool) error {
+	res, err := s.adopt(ctx, r.Path, rf.Library, &adoptChoice{match: r.match(), picked: r.Picked, track: r.Track})
+	if err != nil {
+		var unreadable *fs.PathError
+		ref, ok := IsRefused(err)
+		switch {
+		case ok:
+			res.Reason = ref.Reason
+		case ctx.Err() == nil && errors.As(err, &unreadable):
+			// One folder that can't be read doesn't hold up the others.
+			res.Reason = "it couldn't be read: " + err.Error()
+		default:
+			return err
+		}
+		res.Title = nil
+	}
+	if res.Title == nil {
+		r.State, r.Message = FolderFailed, res.Reason
+		return nil
+	}
+	r.State, r.TitleID, r.Name, r.Year = FolderImported, res.Title.ID, res.Title.Name, res.Title.Year
+	if res.Existing && !resumed {
+		r.Message = "it was already in your library, so nothing was changed"
+		return nil
+	}
+	if res.Existing { // stopped between adding the title and reading its files
+		scan, err := s.RescanTitle(ctx, res.Title.ID)
+		if err != nil {
+			return err
+		}
+		res.FileCounts = scan.FileCounts
+	}
+	if r.ProfileID != uuid.Nil {
+		err := errors.New("this Curator can't set one")
+		if s.assign != nil {
+			err = s.assign(ctx, res.Title.ID, r.ProfileID)
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err != nil {
+			r.Message = "its quality profile couldn't be set: " + err.Error()
+			s.log.Warn("quality profile not set for imported folder", "path", r.Path, "error", err)
+		}
+	}
+	if n := res.Unmatched; n > 0 && r.Message == "" {
+		r.Message = fmt.Sprintf("%d files need you; see Unmatched files", n)
+		if n == 1 {
+			r.Message = "1 file needs you; see Unmatched files"
+		}
+	}
+	return nil
+}
+
+func (s *Service) saveRow(ctx context.Context, r FolderRow) error {
+	_, err := s.store.db.NewUpdate().Model(&r).Column("state", "message", "title_id", "name", "year").WherePK().Exec(ctx)
+	if err != nil {
+		return fmt.Errorf("record folder %s: %w", r.Path, err)
+	}
+	return nil
+}
+
+func (s *Service) setScan(ctx context.Context, id uuid.UUID, state ScanState, message string) error {
+	_, err := s.store.db.NewRaw("UPDATE folder_scans SET state = ?, message = ?, updated_at = now() WHERE id = ?", state, message, id).Exec(ctx)
+	return err
+}
+
+// giveUpScan records that a scan's job failed for good, so that the page
+// doesn't wait for it forever.
+func (s *Service) giveUpScan(ctx context.Context, id uuid.UUID, cause error) error {
+	why := "it failed several times; the log says why"
+	if r, ok := IsRefused(cause); ok {
+		why = r.Reason
+	}
+	_, err := s.store.db.NewRaw("UPDATE folder_scan_rows SET state = ?, message = ? WHERE scan_id = ? AND state IN (?, ?)",
+		FolderFailed, "the import stopped before this folder was done; import it again", id, FolderWaiting, FolderImporting).Exec(ctx)
+	return errors.Join(err, s.setScan(ctx, id, ScanFailed, why))
+}

@@ -19,6 +19,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/KRDucky/curator/internal/config"
 	"github.com/KRDucky/curator/internal/connections"
 	"github.com/KRDucky/curator/internal/db"
@@ -36,6 +38,7 @@ import (
 	"github.com/KRDucky/curator/internal/metadata/mappings"
 	"github.com/KRDucky/curator/internal/metadata/tmdb"
 	"github.com/KRDucky/curator/internal/metadata/tvdb"
+	"github.com/KRDucky/curator/internal/profile"
 	"github.com/KRDucky/curator/internal/rename"
 	"github.com/KRDucky/curator/internal/search"
 	"github.com/KRDucky/curator/internal/secrets"
@@ -381,6 +384,9 @@ func metadataServices(ctx context.Context, d *db.DB, keys *secrets.Store, log *s
 			return f.Folder, err
 		},
 		Airings: al.Airings,
+		AssignProfile: func(ctx context.Context, title, id uuid.UUID) error {
+			return profile.NewStore(d, nil).AssignTitles(ctx, []uuid.UUID{title}, &id)
+		},
 	})
 	if err != nil {
 		return nil, nil, nil, nil, err

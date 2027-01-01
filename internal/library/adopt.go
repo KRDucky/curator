@@ -49,6 +49,19 @@ type AdoptResult struct {
 // Problems with the folder are kept as unmatched and reported in the
 // result; the error is for failures of Curator itself.
 func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Library) (AdoptResult, error) {
+	return s.adopt(ctx, dir, lib, nil)
+}
+
+// adoptChoice is what the user decided about a folder in a folder import.
+type adoptChoice struct {
+	match  metadata.ID
+	picked bool // the user picked match; else it's what the scan found
+	track  TrackMode
+}
+
+// adopt is AdoptFolder; with a choice it adopts only what the user saw or
+// picked, and a folder it can't adopt isn't kept as unmatched.
+func (s *Service) adopt(ctx context.Context, dir string, lib metadata.Library, choice *adoptChoice) (AdoptResult, error) {
 	res := AdoptResult{Path: dir}
 	dir, err := CleanFolder(dir)
 	if err != nil {
@@ -97,6 +110,9 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 
 	unmatched := func(reason string, cands []Candidate, parsed any) (AdoptResult, error) {
 		res.Reason = reason
+		if choice != nil {
+			return res, nil
+		}
 		b, _ := json.Marshal(parsed)
 		return res, putUnmatched(ctx, s.store.db, &Unmatched{
 			Path: dir, Kind: UnmatchedFolder, Library: lib, RootFolderID: rf.ID,
@@ -105,8 +121,15 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	}
 
 	name := ReadFolderName(filepath.Base(dir), lib.Kind())
-	match, ev, err := s.matchFolder(ctx, conf, rf, dir, lib, name)
-	if err != nil {
+	track := TrackAll
+	var match Identity
+	var ev []Evidence
+	if choice != nil {
+		track = choice.track
+	}
+	if choice != nil && choice.picked {
+		match = Identity{Found: true, ID: choice.match, By: "your choice", tagged: true}
+	} else if match, ev, err = s.sureMatch(ctx, conf, rf, dir, lib, name); err != nil {
 		return res, err
 	}
 	read, cands, by := folderRead{name, ev}, match.Candidates, match.By
@@ -114,17 +137,10 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	if !match.Found {
 		return unmatched(match.Reason, cands, read)
 	}
-	if match.ByName && lib.Kind() == metadata.Series && !match.ID.Provider.OnePerTitle(metadata.Series) {
-		src, _, err := s.chooseSource(ctx, lib, match.ID, match.same, metadata.ID{})
-		if err != nil {
-			return res, err
-		}
-		if s.laterPart(match.ID, src) {
-			return unmatched(fmt.Sprintf("%s is a later part of a series at %s, so its episode numbers may count from there; pick the series, or add an ID tag to the folder name",
-				tagText(match.ID), src.Provider.Name()), cands, read)
-		}
+	if choice != nil && match.ID != choice.match {
+		return unmatched(fmt.Sprintf("it matches %s now, not %s as you saw; scan the folder again", tagText(match.ID), tagText(choice.match)), cands, read)
 	}
-	added, err := s.Add(ctx, AddRequest{Library: lib, ID: match.ID, Folder: dir, Track: TrackAll, Choose: !match.tagged, same: match.same})
+	added, err := s.Add(ctx, AddRequest{Library: lib, ID: match.ID, Folder: dir, Track: track, Choose: !match.tagged, same: match.same})
 	if err != nil {
 		if r, ok := IsRefused(err); ok {
 			return unmatched(r.Reason, cands, read)
@@ -159,6 +175,25 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	s.log.Info("folder adopted", "path", dir, "title", added.Title.Name, "matched_by", by,
 		"files", res.Files, "unmatched", res.Unmatched)
 	return res, nil
+}
+
+// sureMatch is matchFolder without the matches that a name alone can't settle:
+// a later part of a series, whose numbers may count from there.
+func (s *Service) sureMatch(ctx context.Context, conf *Confiner, rf RootFolder, dir string, lib metadata.Library, name FolderName) (Identity, []Evidence, error) {
+	match, ev, err := s.matchFolder(ctx, conf, rf, dir, lib, name)
+	if err != nil || !match.Found || !match.ByName || lib.Kind() != metadata.Series || match.ID.Provider.OnePerTitle(metadata.Series) {
+		return match, ev, err
+	}
+	src, _, err := s.chooseSource(ctx, lib, match.ID, match.same, metadata.ID{})
+	if err != nil {
+		return match, ev, err
+	}
+	if s.laterPart(match.ID, src) {
+		match.Found = false
+		match.Reason = fmt.Sprintf("%s is a later part of a series at %s, so its episode numbers may count from there; pick the series, or add an ID tag to the folder name",
+			tagText(match.ID), src.Provider.Name())
+	}
+	return match, ev, nil
 }
 
 // folderRead is what's kept of an unmatched folder: what its name says and

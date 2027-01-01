@@ -24,7 +24,7 @@ cd deploy
 docker --context default compose up -d --build --wait
 ```
 
-Open `http://<server>:5500` on your trusted LAN. Change the port argument if needed. The media parent appears as `/data` inside Curator. For example, map `/path/to/media/TV` to `/data/TV` in **Migrate**. Keep the mount read-only for inspection. After verifying the import and backups, edit `compose.override.yaml` to allow writes when needed and recreate the service. Store the generated files privately and keep the same project name.
+Open `http://<server>:5500` on your trusted LAN. Change the port argument if needed. The media parent appears as `/data` inside Curator. For example, `/path/to/media/TV` is `/data/TV` in **Import library**. Keep the mount read-only for inspection. After verifying the import and backups, edit `compose.override.yaml` to allow writes when needed and recreate the service. Store the generated files privately and keep the same project name.
 
 Existing installs should keep their database image and configuration. See [backup and recovery](docs/RECOVERY.md) before changing images. For custom deployments, see [the Compose example](deploy/compose.yaml). No image is published yet.
 
@@ -40,7 +40,7 @@ Metadata provider keys: TMDB needs your own free API key or read-access token, T
 
 ## Current scope
 
-- Adopt files in place, review unmatched folders, search providers, and track titles or episodes.
+- Import a folder: check the titles found in it, then record the files in place. Review unmatched folders, search providers, and track titles or episodes.
 - Bring over Sonarr and Radarr profiles, monitoring choices and history. Scryer currently supplies title inventory only.
 - Review release decisions, edit local format scores, and check file counts and missing profiles before switching.
 - Configure Prowlarr indexer sync, Jackett, NZBHydra2, Newznab and Torznab feeds, SABnzbd, NZBGet, Weaver and qBittorrent.

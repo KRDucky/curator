@@ -113,7 +113,7 @@ async function preferencesPage(section) {
     setting('CURATOR_PORT · CURATOR_BIND', 'Listening port and address inside the container.');
     setting('CURATOR_CONFIG_DIR', 'Persistent configuration and encryption key.');
   } else if (section === 'Files & folders') {
-    box.append(action('Root folders', () => $('roots').click()));
+    box.append(action('Root folders', () => rootFolders()));
     setting('CURATOR_BROWSE_ROOTS', 'Allowed container mounts · ' + (data.roots.join(' · ') || 'None'));
     note('Separate mount paths with a colon and recreate the container after changes.');
     setting('PUID · PGID · UMASK', 'Container user, group and permissions for new files.');

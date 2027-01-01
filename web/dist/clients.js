@@ -210,7 +210,7 @@ function mountTest(client) {
       const {roots} = await api('manage');
       for (const root of roots || []) media.add(new Option(root.Path,root.ID));
       button.disabled = !media.options.length;
-      if (button.disabled) output.replaceChildren(element('p','Add a media root in Adopt folder first.'));
+      if (button.disabled) output.replaceChildren(element('p','Add a media folder under Import library first.'));
     } catch (e) { output.replaceChildren(element('p',e.message,'bad')); }
   };
   return panel;

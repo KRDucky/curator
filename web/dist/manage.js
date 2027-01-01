@@ -21,7 +21,7 @@ function action(label, fn) {
   return button;
 }
 
-$('roots').onclick = async () => {
+async function rootFolders() {
   openPanel('Root folders');
   const page = element('div',null,'stack');
   $('content').append(page);
@@ -34,11 +34,8 @@ $('roots').onclick = async () => {
     roots.replaceChildren();
     jobs.replaceChildren();
     for (const root of data.roots || []) {
-      const scan = action('Adopt folders', async () => {
-        await api('manage',{action:'scan',root:root.ID,library:root.Library});
-        $('notice').textContent = 'Scan queued. Refresh to see its status.';
-        await refresh();
-      });
+      const scan = action('Import titles', () => importPage('folder',root.ID));
+      scan.hidden = root.Staged;
       const line = element('div',null,'line bar');
       line.append(element('span',libraries[root.Library] + ' · ' + root.Path),scan);
       roots.append(line);
@@ -46,7 +43,7 @@ $('roots').onclick = async () => {
     if (!data.roots?.length) roots.append(element('p','No root folders yet.'));
     for (const job of data.jobs || []) jobs.append(element('p',job.Kind + ' · ' + job.State + (job.LastError ? ' · ' + job.LastError : ''),'line'));
   }
-  page.append(element('p','Add a mounted folder. Adopt folders checks the titles inside it and records matching files in place.'),
+  page.append(element('p','Add a mounted folder. Import titles lists what is inside, and you choose what to add. Files stay in place.'),
     roots,picker.label,path.label,action('Add root folder',async () => {
       await api('manage',{action:'root',library:picker.select.value,path:path.input.value});
       path.input.value = '';
@@ -54,7 +51,7 @@ $('roots').onclick = async () => {
       await refresh();
     }),jobs,action('Refresh',async () => { await refresh(); await load(); }));
   try { await refresh(); } catch (e) { $('notice').textContent = e.message; }
-};
+}
 
 $('addTitle').onclick = async () => {
   openPanel('Add title');
@@ -84,7 +81,7 @@ $('addTitle').onclick = async () => {
     track.options[2].disabled = track.options[3].disabled = picker.select.value.includes('movies');
     for (const folder of data.roots || []) if (folder.Library === picker.select.value) root.add(new Option(folder.Path,folder.ID));
     search.disabled = !root.value;
-    $('notice').textContent = search.disabled ? 'Add a root for this library using Adopt folder first.' : '';
+    $('notice').textContent = search.disabled ? 'Add a folder for this library under Import library first.' : '';
   }
   picker.select.onchange = selectLibrary;
   selectLibrary();
@@ -159,7 +156,7 @@ $('unmatched').onclick = () => {
       if (token !== version || !results.isConnected) return;
       if (start && start >= data.total) { start = 0; return refresh(); }
       status.textContent = data.total ? (start + 1) + '–' + Math.min(start + 50,data.total) + ' of ' + data.total :
-        'No unmatched files in this view. Open Adopt folder for scan progress.';
+        'No unmatched files in this view. Open Import library for scan progress.';
       prev.hidden = !start;
       next.hidden = start + 50 >= data.total;
       for (const row of data.rows || []) {

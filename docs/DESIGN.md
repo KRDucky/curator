@@ -344,6 +344,14 @@ Serve both API shapes (separate base paths) so Bazarr, Prowlarr, Jellyseerr, Rec
 - **Container:** runs as `PUID`/`PGID`, not root, with no extra capabilities. CI runs `govulncheck`.
 - **Out of scope:** Curator doesn't terminate TLS or force HTTPS (the reverse proxy or the Tailscale node does that). There's no internet hardening: no 2FA of its own (use OIDC through the proxy), no account lockouts or fail2ban-style bans, no WAF rules, and no compliance-grade audit log. Admins may point Curator at any URL; only admins can set URLs.
 
+## Importing a folder
+**Import library** starts with a folder, as Sonarr and Radarr do; another manager is the other choice (Ian, 2027-01-01).
+- **Looking comes first and adds nothing.** Curator lists the folders in a root folder that no title owns, each with its title, how it was matched and how many videos it has. This runs as a job, so the page can be closed.
+- **Curator never settles an unsure match.** The folder shows the reason and the titles it might be, and the user picks one or searches. Folders without a title stay in the list and aren't imported.
+- **The user chooses what to import,** and for each folder what to track and which quality profile, or both for all ticked folders at once. Ready folders with videos start out ticked.
+- **What the user saw is what's imported.** A folder that matches another title by then is refused, with the reason. A new look replaces the list, and choices from the old one are refused.
+- Files are recorded where they are (Adopt in place). Importing renames and moves nothing and starts no search. A staged root folder is applied first.
+
 ## Migration
 Importers for Sonarr, Radarr (API), Medusa (`main.db`), Scryer: titles, provider IDs, root folders, profiles, CFs (matched by `trash_id`), history. Files adopted in place. Movie specials found in Season 00 become linked films. Offered as a step in first-run setup.
 - **An import does what its preview showed.** A preview has a revision, and an import is refused if the source, folders, mapping or options have changed since, also when it continues after a restart. The refusal says what changed. The order of a source's reply is no change, and neither is one more file for a title that already had some.
@@ -421,8 +429,7 @@ Curator uses its own structure and words, not Sonarr's (Ian, 2026-12-15). Sonarr
 | **Test a release** | Release decisions, decision tester | A tool under Find. One stored decision is a **Trace** |
 | **Tracked / Not tracked** | Monitored / Unmonitored | |
 | **Files & folders** | Media management | Settings |
-| **Migrate** | Import from another manager, Import existing | Bring titles in from Sonarr, Radarr, Medusa, Scryer |
-| **Adopt folder** | Import existing folder | Record files where they are |
+| **Import library** | Migrate, Adopt folder, Library import | Bring titles in: from a folder (the default), or from Sonarr, Radarr, Medusa or Scryer |
 | **Edit selected** | Bulk editor, Edit many | Starts from a selection |
 | **Change metadata source** | Switch provider, remap | |
 | **Format score** | CF score | "Custom format" stays as the Settings name (TRaSH term) |

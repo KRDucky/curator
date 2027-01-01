@@ -40,6 +40,7 @@ type Service struct {
 	log    *slog.Logger
 	prober Prober
 	format func(context.Context, metadata.Library) (string, error)
+	assign func(ctx context.Context, title, profile uuid.UUID) error
 
 	probing sync.Mutex // held while files are read
 
@@ -67,6 +68,9 @@ type ServiceConfig struct {
 	// FolderFormat gives the naming format of a library's title folders;
 	// nil: they have the default one.
 	FolderFormat func(context.Context, metadata.Library) (string, error)
+	// AssignProfile gives a title a quality profile of its own; nil: a folder
+	// import can't.
+	AssignProfile func(ctx context.Context, title, profile uuid.UUID) error
 }
 
 // NewService returns a Service.
@@ -74,7 +78,7 @@ func NewService(cfg ServiceConfig) (*Service, error) {
 	if cfg.Store == nil || cfg.Metadata == nil {
 		return nil, errors.New("library: Store and Metadata are required")
 	}
-	s := &Service{store: cfg.Store, meta: cfg.Metadata, items: cfg.Items, anime: cfg.Anime, anidb: cfg.AniDB, now: cfg.Now, log: cfg.Log}
+	s := &Service{store: cfg.Store, meta: cfg.Metadata, items: cfg.Items, anime: cfg.Anime, anidb: cfg.AniDB, now: cfg.Now, log: cfg.Log, assign: cfg.AssignProfile}
 	if s.now == nil {
 		s.now = time.Now
 	}
