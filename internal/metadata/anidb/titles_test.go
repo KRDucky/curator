@@ -272,3 +272,39 @@ func TestAnsweredRunsAfterTheAnswerIsStored(t *testing.T) {
 		t.Errorf("answered %v", got)
 	}
 }
+
+func TestStatusFollowsTheDates(t *testing.T) {
+	at := time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)
+	for _, c := range []struct {
+		start, end string
+		want       metadata.Status
+	}{
+		{"", "2010-06-20", metadata.StatusEnded},
+		{"", "2010", metadata.StatusEnded},
+		{"2010-01-05", "2010-06", metadata.StatusEnded},
+		{"2010-01-05", "2010", metadata.StatusEnded},
+		{"2010-01-05", "", metadata.StatusAiring},
+		// Its last day, month or year isn't over yet.
+		{"2010-01-05", "2027-01-01", metadata.StatusAiring},
+		{"2010-01-05", "2027-01", metadata.StatusAiring},
+		{"2010-01-05", "2027", metadata.StatusAiring},
+		{"2026-12", "2026-12", metadata.StatusEnded},
+		{"", "", metadata.StatusUpcoming},
+		{"2027-04", "", metadata.StatusUpcoming},
+		{"1970-01-01", "1970-01-01", metadata.StatusUpcoming},
+	} {
+		a, err := parseAnime([]byte(`<anime id="5"><type>TV Series</type><startdate>`+c.start+`</startdate><enddate>`+c.end+`</enddate>
+			<titles><title xml:lang="x-jat" type="main">Bangumi</title></titles></anime>`), 5, at)
+		if err != nil || a.Status != c.want {
+			t.Errorf("%q to %q: %s, want %s (%v)", c.start, c.end, a.Status, c.want, err)
+		}
+	}
+}
+
+func TestAnAnimeWithoutAMainTitleStillHasAName(t *testing.T) {
+	n, err := readTitles([]byte(`<animetitles><anime aid="1"><title type="main">One</title></anime>
+		<anime aid="2"><title type="short">T</title><title type="official">Two</title><title type="syn">Zwei</title></anime></animetitles>`), strings.ToLower)
+	if err != nil || n.main[1] != "One" || n.main[2] != "Two" {
+		t.Errorf("%v, %v", n, err)
+	}
+}

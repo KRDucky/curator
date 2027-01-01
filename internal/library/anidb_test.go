@@ -10,9 +10,11 @@ import (
 	"time"
 
 	"github.com/KRDucky/curator/internal/jobs"
+	"github.com/KRDucky/curator/internal/library/nfo"
 	"github.com/KRDucky/curator/internal/metadata"
 	anidbapi "github.com/KRDucky/curator/internal/metadata/anidb"
 	"github.com/KRDucky/curator/internal/metadata/animelists"
+	"github.com/KRDucky/curator/internal/metadata/provider"
 )
 
 type fakeAniDB struct {
@@ -479,5 +481,73 @@ func TestAniDBTitleListLaterSeasonAtTVDB(t *testing.T) {
 	a.names[MatchKey("ショー 1")] = []anidbapi.Named{{ID: anidb("100"), Name: "Show Two"}}
 	if r := f.adopt(t, f.anime, "ショー 1", "01.mkv"); r.Title == nil || r.Title.Source() != tvdb("5000") {
 		t.Errorf("%+v", r)
+	}
+}
+
+// AniDB answers long after the title was added, so its sidecars have to be
+// written then, and only then.
+func TestAniDBEpisodesQueueSidecars(t *testing.T) {
+	f, a := newAniDBFixture(t)
+	r := f.adopt(t, f.anime, "Solo [anilist-1600]", "Solo - S01E01.mkv")
+	if r.Title == nil {
+		t.Fatalf("%+v", r)
+	}
+	if err := f.lib.SetNFOSettings(f.ctx, metadata.LibraryAnime, NFOSettings{Read: true, AutoWrite: true, Detail: nfo.IdentificationOnly}); err != nil {
+		t.Fatal(err)
+	}
+	before := f.queued(t, JobNFOExport)
+	a.anime["600"] = entry(12)
+	for i := range 2 {
+		if _, _, err := f.svc.syncAniList(f.ctx, *r.Title); err != nil {
+			t.Fatal(err)
+		}
+		if n := f.queued(t, JobNFOExport) - before; n != 1 {
+			t.Errorf("sync %d: %d exports queued, want 1", i+1, n)
+		}
+	}
+}
+
+// Without AniList's own record there's nothing to check AniDB's against.
+func TestAniDBEpisodesWaitForAniList(t *testing.T) {
+	f, a := newAniDBFixture(t)
+	r := f.adopt(t, f.anime, "Solo [anilist-1600]", "Solo - S01E01.mkv")
+	if r.Title == nil {
+		t.Fatalf("%+v", r)
+	}
+	before := f.codes(t, *r.Title)
+	a.anime["600"] = entry(13) // AniList says 12, so it counts differently
+	k := nsKey{metadata.Series, anilist("1600")}
+	ti := f.meta.titles[k]
+	delete(f.meta.titles, k)
+	if _, _, err := f.svc.syncAniList(f.ctx, *r.Title); err == nil || jobs.IsPermanent(jobError(err)) {
+		t.Errorf("%v; want an error that is tried again", err)
+	}
+	f.meta.err = &provider.Error{Provider: "AniList", Kind: provider.NotFound}
+	if n, note, err := f.svc.syncAniList(f.ctx, *r.Title); err != nil || n != 0 || !strings.Contains(note, "no longer has") {
+		t.Errorf("%d %q %v", n, note, err)
+	}
+	f.meta.err = nil
+	if got := f.codes(t, *r.Title); got != before {
+		t.Errorf("%s; before %s", got, before)
+	}
+	f.meta.titles[k] = ti
+	a.anime["600"] = entry(12)
+	if n, _, err := f.svc.syncAniList(f.ctx, *r.Title); err != nil || n != 13 {
+		t.Errorf("%d, %v", n, err)
+	}
+}
+
+// Adopting a folder doesn't fail over that, and a job tries again.
+func TestAdoptionGoesOnWithoutAniListsAnswer(t *testing.T) {
+	f, a := newAniDBFixture(t)
+	r := f.adopt(t, f.anime, "Solo [anilist-1600]", "Solo - S01E01.mkv")
+	if r.Title == nil {
+		t.Fatalf("%+v", r)
+	}
+	a.anime["600"] = entry(12)
+	delete(f.meta.titles, nsKey{metadata.Series, anilist("1600")})
+	n, note, err := f.svc.syncAniListOrLater(f.ctx, *r.Title, true)
+	if err != nil || n != 0 || !strings.Contains(note, "tries again") || f.queued(t, JobAniDBEpisodes) != 1 {
+		t.Errorf("%d %q %v, %d jobs", n, note, err, f.queued(t, JobAniDBEpisodes))
 	}
 }
