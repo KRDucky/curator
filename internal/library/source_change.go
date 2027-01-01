@@ -495,13 +495,12 @@ func (s *Service) changeSource(ctx context.Context, c SourceChange) error {
 			return changed
 		}
 		before := t
+		// What the user chose when there was no list yet.
 		var mode TrackMode
-		if c.Episodes {
-			// What the user chose when there was no list yet.
-			if err := tx.NewRaw("DELETE FROM late_episodes WHERE title_id = ? RETURNING track", t.ID).Scan(ctx, &mode); err != nil && !db.IsNoRows(err) {
-				return err
-			}
-		} else {
+		if err := tx.NewRaw("DELETE FROM late_episodes WHERE title_id = ? RETURNING track", t.ID).Scan(ctx, &mode); err != nil && !db.IsNoRows(err) {
+			return err
+		}
+		if !c.Episodes {
 			t.SourceProvider, t.SourceID = c.To.Provider, c.To.Value
 		}
 		t.numberAt(c.To)

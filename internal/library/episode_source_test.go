@@ -426,3 +426,30 @@ func TestEpisodesFromElsewhereDontWaitForTheFolder(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// What the user wanted tracked before there was a list counts for the first
+// one, also when the whole source changes.
+func TestSourceChangeUsesTheTrackChoice(t *testing.T) {
+	f := newEvidenceFixture(t)
+	f.meta.episodes[tvdb("6000")] = append(f.meta.episodes[tvdb("6000")], seasons(run("s3", 3, 1, now.AddDate(0, 0, 7))...)...)
+	ti := f.fromAniList(t, anilist("1400"), "Split Show (2018) [anilist-1400]")
+	if f.codes(t, ti) != "" {
+		t.Fatal(f.codes(t, ti))
+	}
+	if _, err := f.db.Bun.NewRaw("INSERT INTO late_episodes (title_id, track) VALUES (?0, ?1) ON CONFLICT (title_id) DO UPDATE SET track = ?1", ti.ID, string(TrackFuture)).Exec(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	p, err := f.svc.PreviewSource(f.ctx, ti.ID, tvdb("6000"), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.ChangeSource(f.ctx, SourceChange{Title: ti.ID, To: tvdb("6000"), Token: p.Token}); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.codes(t, f.title(t, ti.ID)); strings.Count(got, "+") != 1 || !strings.Contains(got, "S03E01+") {
+		t.Errorf("only the episode to come should be tracked: %s", got)
+	}
+	if n, err := f.db.Bun.NewSelect().Table("late_episodes").Where("title_id = ?", ti.ID).Count(f.ctx); err != nil || n != 0 {
+		t.Errorf("%d choices left, %v", n, err)
+	}
+}
