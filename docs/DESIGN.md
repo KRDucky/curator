@@ -23,7 +23,7 @@ Keep it that way. Scope creep into encoding is the main reason for not using Scr
 |---|---|---|
 | Language | **Go** | Single static binary, good concurrency for many clients/providers at once, fast to learn |
 | Regex | **`github.com/dlclark/regexp2`** | Port of the .NET regex engine. TRaSH-Guides custom formats are written for Sonarr/Radarr (C#/.NET), so matching must behave exactly like .NET, case-insensitive by default. Go's RE2 can't do lookarounds. |
-| Database | **PostgreSQL** only, 15 or newer (Ian, 2026-12-15) | `DATABASE_URL=postgres://…`, required. SQLite was dropped: one engine means native types (`uuid`, `jsonb`, `timestamptz`), `SKIP LOCKED` queues and one test matrix. |
+| Database | **PostgreSQL** only, 18 or newer (Ian, 2027-01-01; it was 15) | `DATABASE_URL=postgres://…`, required. SQLite was dropped: one engine means native types (`uuid`, `jsonb`, `timestamptz`), `SKIP LOCKED` queues and one test matrix. |
 | Migrations | goose, versioned SQL embedded in the binary, run at startup under an advisory lock; CI runs every file up and down | |
 | Queries | **bun** with `pgdialect`. Primary keys are `uuid` (UUIDv7 made by Curator), timestamps `timestamptz`, structured data `jsonb`. | |
 | Job queue | Table in the DB, claimed with `FOR UPDATE SKIP LOCKED` | Crash-safe, restartable searches and imports, no Redis |

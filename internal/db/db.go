@@ -21,8 +21,8 @@ import (
 )
 
 // MinServerVersion is the oldest PostgreSQL major version Curator supports.
-// 15 is the oldest release still maintained upstream at the time of writing.
-const MinServerVersion = 15
+// It's the version everything is tested on (Ian, 2027-01-01).
+const MinServerVersion = 18
 
 // DB is an open database. Bun is the query layer; SQL is the same pool.
 type DB struct {

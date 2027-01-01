@@ -44,17 +44,12 @@ jobs:
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
   test:
-    name: Tests (PostgreSQL ${{ matrix.postgres }})
+    name: Tests (PostgreSQL 18)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        # The oldest supported version and the newest.
-        postgres: ["15", "18"]
     services:
       postgres:
-        image: postgres:${{ matrix.postgres }}-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_PASSWORD: test
           POSTGRES_DB: curator
