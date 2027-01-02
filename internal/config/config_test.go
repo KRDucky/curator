@@ -17,7 +17,7 @@ func TestLoadDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadFrom: %v", err)
 	}
-	if cfg.Port != 5500 || cfg.Bind.String() != "0.0.0.0" || cfg.ConfigDir != "/config" || cfg.LogFormat != "text" {
+	if cfg.Port != 5500 || cfg.Bind.String() != "0.0.0.0" || cfg.ConfigDir != "/config" || cfg.LogFormat != "text" || cfg.LogFormatSet {
 		t.Errorf("unexpected defaults: %+v", cfg)
 	}
 	if cfg.Database.URL != pgURL {
@@ -49,7 +49,7 @@ func TestLoad(t *testing.T) {
 			env: map[string]string{"DATABASE_URL": "postgresql://db/curator", "CURATOR_CONFIG_DIR": "/data/curator/",
 				"CURATOR_PORT": "8080", "CURATOR_BIND": "::", "CURATOR_LOG_FORMAT": "JSON"},
 			check: func(t *testing.T, c Config) {
-				if c.Addr() != "[::]:8080" || c.LogFormat != "json" || c.ConfigDir != "/data/curator" {
+				if c.Addr() != "[::]:8080" || c.LogFormat != "json" || !c.LogFormatSet || c.ConfigDir != "/data/curator" {
 					t.Errorf("addr=%q log=%q dir=%q", c.Addr(), c.LogFormat, c.ConfigDir)
 				}
 			},

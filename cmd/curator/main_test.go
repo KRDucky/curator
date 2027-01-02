@@ -192,7 +192,7 @@ func TestPortInUseFailsWithAFix(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	err = serve(ctx, cfg, slog.New(slog.DiscardHandler), nil)
+	err = serve(ctx, cfg, slog.New(slog.DiscardHandler), nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "CURATOR_PORT") {
 		t.Fatalf("err = %v, want one naming CURATOR_PORT", err)
 	}

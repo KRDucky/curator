@@ -104,12 +104,24 @@ async function preferencesPage(section) {
         }
       };
     }
-    box.append(zone.label, date.label, clock.label, shelf.label, element('h3', 'Container settings'));
+    const log = choice('Log format', { text: 'Text', json: 'JSON' }, data.log);
+    log.select.disabled = data.logFrom === 'environment';
+    log.select.onchange = async () => {
+      log.select.disabled = true;
+      try {
+        data.log = (await api('preferences', { log: log.select.value })).log;
+        if (box.isConnected) $('notice').textContent = 'Saved · ' + displayDate(Date.now(), true);
+      } catch (e) {
+        log.select.value = data.log;
+        if (box.isConnected) $('notice').textContent = e.message;
+      } finally {
+        log.select.disabled = false;
+      }
+    };
+    box.append(zone.label, date.label, clock.label, shelf.label, log.label);
+    if (log.select.disabled) note('CURATOR_LOG_FORMAT sets the log format. Remove it from the compose file to change it here.');
+    box.append(element('h3', 'Container settings'));
     note('Change these in the deployment and recreate the container.');
-    setting(
-      'CURATOR_LOG_FORMAT',
-      'Logs go to stdout. Current format is ' + data.log + '. Choose text or json.'
-    );
     setting('CURATOR_PORT · CURATOR_BIND', 'Listening port and address inside the container.');
     setting('CURATOR_CONFIG_DIR', 'Persistent configuration and encryption key.');
   } else if (section === 'Files & folders') {
@@ -146,14 +158,12 @@ async function preferencesPage(section) {
     note(
       'Signed in as ' + $('username').textContent + '. This installation uses a local administrator account.'
     );
-    box.append(action('Sign out', () => $('logout').click()));
+    if ($('logout').hidden) note('You are in without a password, because you came from a local address.');
+    else box.append(action('Sign out', () => $('logout').click()));
+    box.append(action('Reverse proxies and local addresses', () => preferencesPage('Remote access')));
     note('Planned · Additional accounts and identity providers.');
   } else if (section === 'Remote access') {
-    setting(
-      'CURATOR_TRUSTED_PROXIES',
-      data.proxyCount +
-        ' trusted proxy addresses or networks. Configure only the reverse proxy that terminates HTTPS. Recreate the container after changes.'
-    );
+    await signInSettings(box);
     note('Planned · Built-in tailnet access.');
   }
 }
@@ -525,4 +535,76 @@ function fileCheckSettings(body, saved) {
     mode.label, user.label, password.label, key.label, client.label, version.label, more, state, remove, button);
   show(saved);
   body.append(form);
+}
+
+/** Which proxies are believed, and who gets in without a password. Saving takes the password. */
+async function signInSettings(box) {
+  const form = element('form', null, 'stack');
+  box.append(form);
+  const split = (input) => input.value.split(/[\s,]+/).filter(Boolean);
+  const you = element('div', null, 'stack');
+  you.setAttribute('role', 'status');
+  const proxies = field('Reverse proxies, separated by commas', 'text', 'e.g. 172.18.0.5');
+  const hosts = field('Names Curator is opened at through them', 'text', 'e.g. curator.example.com');
+  const open = field('No password for local addresses', 'checkbox');
+  const none = field('No reverse proxy leads to Curator', 'checkbox');
+  const password = field('Your password', 'password');
+  password.input.autocomplete = 'current-password';
+  password.input.required = true;
+  const risk = element('p', 'List your reverse proxy above, or confirm that there is none. Through a proxy that isn’t listed, visitors from the internet may get in without a password.', 'warning');
+  let saved;
+  function draw() {
+    const fixed = saved.proxiesFrom === 'environment';
+    none.label.hidden = fixed || !open.input.checked || split(proxies.input).length > 0;
+    risk.hidden = none.label.hidden || none.input.checked;
+  }
+  function show(data) {
+    saved = data;
+    proxies.input.value = data.proxies.join(', ');
+    proxies.input.readOnly = data.proxiesFrom === 'environment';
+    hosts.input.value = data.hosts.join(', ');
+    open.input.checked = data.noPassword;
+    none.input.checked = data.noProxy;
+    password.input.value = '';
+    you.replaceChildren(element('p', 'You are at ' + data.you.address + (data.you.proxied ? ', through your reverse proxy.' : '.')),
+      element('p', data.you.local
+        ? (data.noPassword ? 'From here you need no password.' : 'With “No password for local addresses” on, you would need no password from here.')
+        : 'From here a password is always needed. ' + data.you.reason + '.'));
+    draw();
+  }
+  try {
+    show(await api('sign-in'));
+  } catch (e) {
+    form.append(element('p', 'Sign-in settings unavailable. ' + e.message, 'bad'));
+    return;
+  }
+  proxies.input.oninput = open.input.onchange = none.input.onchange = draw;
+  const save = element('button', 'Save', 'primary');
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    save.disabled = true;
+    try {
+      show(await api('sign-in', {
+        noPassword: open.input.checked,
+        proxies: saved.proxiesFrom === 'environment' ? saved.proxies : split(proxies.input),
+        hosts: split(hosts.input),
+        noProxy: !none.label.hidden && none.input.checked,
+        password: password.input.value
+      }));
+      if (box.isConnected) $('notice').textContent = 'Saved · ' + displayDate(Date.now(), true);
+    } catch (e) {
+      if (box.isConnected) $('notice').textContent = e.message;
+    } finally {
+      save.disabled = false;
+    }
+  };
+  form.append(you, proxies.label);
+  if (saved.proxiesFrom === 'environment') {
+    form.append(element('p', 'CURATOR_TRUSTED_PROXIES sets the proxies. Remove it from the compose file to change them here.'));
+  } else {
+    form.append(element('p', 'List only your own reverse proxy, as an IP address or a network such as 172.18.0.0/16. Curator believes what it says about where visitors come from.'));
+  }
+  form.append(hosts.label, open.label,
+    element('p', 'Anyone on your network then gets in as the administrator. That can include devices that join it through a VPN.'),
+    none.label, risk, password.label, save);
 }

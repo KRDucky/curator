@@ -2,11 +2,11 @@ package server
 
 import (
 	"net/http"
-	"os"
 
 	"github.com/KRDucky/curator/internal/browse"
 	"github.com/KRDucky/curator/internal/customformat"
 	"github.com/KRDucky/curator/internal/guide"
+	"github.com/KRDucky/curator/internal/logging"
 	"github.com/KRDucky/curator/internal/preferences"
 )
 
@@ -17,21 +17,31 @@ func (a *Application) preferences(w http.ResponseWriter, r *http.Request) error 
 		var in struct {
 			Display *preferences.Patch
 			Guide   customformat.Origin
+			Log     string
 		}
 		if !input(w, r, &in) {
 			return nil
 		}
 		switch {
-		case in.Display != nil && in.Display.Valid() && in.Guide == "":
+		case in.Display != nil && in.Display.Valid() && in.Guide == "" && in.Log == "":
 			if err := in.Display.Save(ctx, a.db); err != nil {
 				return err
 			}
-		case in.Display == nil && in.Guide.IsGuide():
+		case in.Display == nil && in.Guide.IsGuide() && in.Log == "":
 			if err := guides.SetDefault(ctx, in.Guide); err != nil {
 				return err
 			}
+		case in.Display == nil && in.Guide == "" && logging.Valid(in.Log):
+			if a.LogFormat.Fixed() {
+				problem(w, 422, "CURATOR_LOG_FORMAT sets the log format. Remove it from the compose file to change it here.")
+				return nil
+			}
+			if err := preferences.SetLogFormat(ctx, a.db, in.Log); err != nil {
+				return err
+			}
+			a.LogFormat.Set(in.Log)
 		default:
-			problem(w, 400, "Check the time zone, date format, library or guide.")
+			problem(w, 400, "Check the time zone, date format, library, guide or log format.")
 			return nil
 		}
 	}
@@ -43,10 +53,10 @@ func (a *Application) preferences(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return err
 	}
-	format := os.Getenv("CURATOR_LOG_FORMAT")
-	if format != "json" {
-		format = "text"
+	from := "settings"
+	if a.LogFormat.Fixed() {
+		from = "environment"
 	}
-	writeJSON(w, 200, map[string]any{"display": p, "guide": g, "log": format, "roots": browse.Roots(), "proxyCount": len(a.TrustedProxies)})
+	writeJSON(w, 200, map[string]any{"display": p, "guide": g, "log": a.LogFormat.String(), "logFrom": from, "roots": browse.Roots(), "proxyCount": len(a.TrustedProxies)})
 	return nil
 }

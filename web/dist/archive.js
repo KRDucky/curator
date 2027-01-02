@@ -24,7 +24,8 @@ async function api(path, body) {
   const response = await fetch('/api/v1/' + path, options);
   const data = await response.json();
   if (!response.ok) {
-    if (response.status === 401 && !$('library').hidden) location.reload();
+    // There it can also mean a wrong password beside a form that isn't saved yet.
+    if (response.status === 401 && path !== 'sign-in' && !$('library').hidden) location.reload();
     const error = new Error(data.error || 'Request failed.');
     error.status = response.status;
     if (Array.isArray(data.conflicts)) error.conflicts = data.conflicts;
@@ -50,6 +51,7 @@ async function start() {
       }
       $('account').hidden = $('library').hidden = false;
       $('username').textContent = state.username;
+      $('logout').hidden = state.local; // without a password there is nothing to sign out of
       document.title = 'Library · Curator';
       await load();
       if (degraded && $('error').hidden) error('Some settings are unavailable. Reload to retry.');

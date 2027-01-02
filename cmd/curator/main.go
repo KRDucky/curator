@@ -31,6 +31,7 @@ import (
 	"github.com/KRDucky/curator/internal/indexer"
 	"github.com/KRDucky/curator/internal/jobs"
 	"github.com/KRDucky/curator/internal/library"
+	"github.com/KRDucky/curator/internal/logging"
 	"github.com/KRDucky/curator/internal/metadata"
 	"github.com/KRDucky/curator/internal/metadata/anidb"
 	"github.com/KRDucky/curator/internal/metadata/anilist"
@@ -38,6 +39,7 @@ import (
 	"github.com/KRDucky/curator/internal/metadata/mappings"
 	"github.com/KRDucky/curator/internal/metadata/tmdb"
 	"github.com/KRDucky/curator/internal/metadata/tvdb"
+	"github.com/KRDucky/curator/internal/preferences"
 	"github.com/KRDucky/curator/internal/profile"
 	"github.com/KRDucky/curator/internal/rename"
 	"github.com/KRDucky/curator/internal/search"
@@ -89,12 +91,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if *healthcheck {
 		return checkHealth(healthURL(cfg), stderr)
 	}
-	log := newLogger(cfg.LogFormat, stderr)
+	log, format := logging.New(stderr, cfg.LogFormat, cfg.LogFormatSet)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err := serve(ctx, cfg, log, nil); err != nil {
+	if err := serve(ctx, cfg, log, format, nil); err != nil {
 		log.Error("curator stopped", "error", err)
 		return 1
 	}
@@ -108,7 +110,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 // Shutdown order: stop accepting HTTP requests and job claims together, let
 // in-flight requests and running jobs finish (each with its own timeout),
 // and only then close the database both of them use.
-func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen func(net.Addr)) error {
+func serve(ctx context.Context, cfg config.Config, log *slog.Logger, format *logging.Format, onListen func(net.Addr)) error {
 	log.Info("starting curator", "version", Version(), "database", cfg.Database.Redacted())
 
 	d, err := db.Open(ctx, cfg.Database)
@@ -134,6 +136,16 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen fu
 		return err
 	}
 	log.Info("database ready", "schema_version", cur, "postgres", d.ServerVersion)
+
+	if !format.Fixed() {
+		saved, err := preferences.LogFormat(ctx, d)
+		if err != nil {
+			return err
+		}
+		if saved != "" {
+			format.Set(saved)
+		}
+	}
 
 	// The secret key is checked at startup so a broken config volume stops
 	// Curator now, not the first time a provider key is needed.
@@ -177,6 +189,7 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen fu
 		return err
 	}
 	app.TrustedProxies = cfg.TrustedProxies
+	app.LogFormat = format
 	handler := server.Handler(server.Deps{App: app, Log: log, Health: health.NewChecker(d, m, Version()), UI: web.Handler()})
 
 	// Either part failing stops the other; both are joined before the
@@ -264,13 +277,6 @@ func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *j
 	app.Keys = keys
 	app.RegisterImports(runner)
 	return app, nil
-}
-
-func newLogger(format string, w io.Writer) *slog.Logger {
-	if format == "json" {
-		return slog.New(slog.NewJSONHandler(w, nil))
-	}
-	return slog.New(slog.NewTextHandler(w, nil))
 }
 
 // Version is the build version: the -ldflags value if set, otherwise the
