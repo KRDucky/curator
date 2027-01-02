@@ -22,6 +22,7 @@ import (
 
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/metadata"
+	"github.com/KRDucky/curator/internal/secrets"
 )
 
 // Client and ClientVersion are Curator's registration at AniDB, which every
@@ -52,11 +53,13 @@ type Config struct {
 	Links func(ctx context.Context) ([]Link, error)
 	// Answered runs after an anime's details were stored.
 	Answered func(ctx context.Context, id metadata.ID) error
-	Log      *slog.Logger
+	// Secrets keeps the account of the file check; nil: there is no check.
+	Secrets *secrets.Store
+	Log     *slog.Logger
 
 	// For tests.
-	APIURL, TitlesURL string
-	Now               func() time.Time
+	APIURL, TitlesURL, UDPAddr string
+	Now                        func() time.Time
 }
 
 // Service is AniDB. Safe for concurrent use.
@@ -77,6 +80,13 @@ type Service struct {
 
 	openedGap, restGap time.Duration // the limits, except in the job's test
 
+	secrets *secrets.Store
+	udpTo   string
+	udpGap  time.Duration
+	udpWait time.Duration
+	udpMu   sync.Mutex // held while a file is looked up; guards udp
+	udp     *udpConn
+
 	mu    sync.Mutex // guards names
 	names *names
 }
@@ -91,6 +101,10 @@ func New(cfg Config) *Service {
 		db: cfg.DB.Bun, store: cfg.Store, client: cfg.Client, version: cfg.Version, agent: cfg.UserAgent,
 		key: cfg.Key, links: cfg.Links, answered: cfg.Answered, log: cfg.Log, api: cfg.APIURL, list: cfg.TitlesURL, now: cfg.Now,
 		openedGap: openedGap, restGap: restGap,
+		secrets: cfg.Secrets, udpTo: cfg.UDPAddr, udpGap: udpGap, udpWait: udpAnswer,
+	}
+	if s.udpTo == "" {
+		s.udpTo = udpAddr
 	}
 	if s.log == nil {
 		s.log = slog.New(slog.DiscardHandler)

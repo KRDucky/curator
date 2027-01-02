@@ -49,6 +49,20 @@ type AdoptResult struct {
 // Problems with the folder are kept as unmatched and reported in the
 // result; the error is for failures of Curator itself.
 func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Library) (AdoptResult, error) {
+	return s.adopt(ctx, dir, lib, nil)
+}
+
+// adoptChoice is what the user decided about a folder in a folder import.
+type adoptChoice struct {
+	row    uuid.UUID // the scan's folder, which notes a title that's added
+	match  metadata.ID
+	picked bool // the user picked match; else it's what the scan found
+	track  TrackMode
+}
+
+// adopt is AdoptFolder; with a choice it adopts only what the user saw or
+// picked, and a folder it can't adopt isn't kept as unmatched.
+func (s *Service) adopt(ctx context.Context, dir string, lib metadata.Library, choice *adoptChoice) (AdoptResult, error) {
 	res := AdoptResult{Path: dir}
 	dir, err := CleanFolder(dir)
 	if err != nil {
@@ -97,6 +111,9 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 
 	unmatched := func(reason string, cands []Candidate, parsed any) (AdoptResult, error) {
 		res.Reason = reason
+		if choice != nil {
+			return res, nil
+		}
 		b, _ := json.Marshal(parsed)
 		return res, putUnmatched(ctx, s.store.db, &Unmatched{
 			Path: dir, Kind: UnmatchedFolder, Library: lib, RootFolderID: rf.ID,
@@ -105,8 +122,15 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	}
 
 	name := ReadFolderName(filepath.Base(dir), lib.Kind())
-	match, ev, err := s.matchFolder(ctx, conf, rf, dir, lib, name)
-	if err != nil {
+	track := TrackAll
+	var match Identity
+	var ev []Evidence
+	if choice != nil {
+		track = choice.track
+	}
+	if choice != nil && choice.picked {
+		match = Identity{Found: true, ID: choice.match, By: "your choice", tagged: true}
+	} else if match, ev, err = s.sureMatch(ctx, conf, rf, dir, lib, name, nil); err != nil {
 		return res, err
 	}
 	read, cands, by := folderRead{name, ev}, match.Candidates, match.By
@@ -114,17 +138,14 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	if !match.Found {
 		return unmatched(match.Reason, cands, read)
 	}
-	if match.ByName && lib.Kind() == metadata.Series && !match.ID.Provider.OnePerTitle(metadata.Series) {
-		src, _, err := s.chooseSource(ctx, lib, match.ID, match.same, metadata.ID{})
-		if err != nil {
-			return res, err
-		}
-		if s.laterPart(match.ID, src) {
-			return unmatched(fmt.Sprintf("%s is a later part of a series at %s, so its episode numbers may count from there; pick the series, or add an ID tag to the folder name",
-				tagText(match.ID), src.Provider.Name()), cands, read)
-		}
+	if choice != nil && match.ID != choice.match {
+		return unmatched(fmt.Sprintf("it matches %s now, not %s as you saw; scan the folder again", tagText(match.ID), tagText(choice.match)), cands, read)
 	}
-	added, err := s.Add(ctx, AddRequest{Library: lib, ID: match.ID, Folder: dir, Track: TrackAll, Choose: !match.tagged, same: match.same})
+	req := AddRequest{Library: lib, ID: match.ID, Folder: dir, Track: track, Choose: !match.tagged, same: match.same}
+	if choice != nil {
+		req.with = recordAdded(choice.row)
+	}
+	added, err := s.Add(ctx, req)
 	if err != nil {
 		if r, ok := IsRefused(err); ok {
 			return unmatched(r.Reason, cands, read)
@@ -161,6 +182,25 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 	return res, nil
 }
 
+// sureMatch is matchFolder without the matches that a name alone can't settle:
+// a later part of a series, whose numbers may count from there.
+func (s *Service) sureMatch(ctx context.Context, conf *Confiner, rf RootFolder, dir string, lib metadata.Library, name FolderName, extra []Evidence) (Identity, []Evidence, error) {
+	match, ev, err := s.matchFolder(ctx, conf, rf, dir, lib, name, extra)
+	if err != nil || !match.Found || !match.ByName || lib.Kind() != metadata.Series || match.ID.Provider.OnePerTitle(metadata.Series) {
+		return match, ev, err
+	}
+	src, _, err := s.chooseSource(ctx, lib, match.ID, match.same, metadata.ID{})
+	if err != nil {
+		return match, ev, err
+	}
+	if s.laterPart(match.ID, src) {
+		match.Found = false
+		match.Reason = fmt.Sprintf("%s is a later part of a series at %s, so its episode numbers may count from there; pick the series, or add an ID tag to the folder name",
+			tagText(match.ID), src.Provider.Name())
+	}
+	return match, ev, nil
+}
+
 // folderRead is what's kept of an unmatched folder: what its name says and
 // the IDs found.
 type folderRead struct {
@@ -171,8 +211,9 @@ type folderRead struct {
 // matchFolder finds the title a folder is, by the IDs in its name and the
 // folders above it, else by those inside it, else by its title and year.
 // Without a sure match the Identity has the reason. The evidence is what was
-// used.
-func (s *Service) matchFolder(ctx context.Context, conf *Confiner, rf RootFolder, dir string, lib metadata.Library, name FolderName) (Identity, []Evidence, error) {
+// used. extra is evidence from elsewhere (what AniDB says of a file), which has to
+// agree with the IDs in names and NFOs like any other.
+func (s *Service) matchFolder(ctx context.Context, conf *Confiner, rf RootFolder, dir string, lib metadata.Library, name FolderName, extra []Evidence) (Identity, []Evidence, error) {
 	idx, err := s.store.openNFOIndex(ctx, rf, lib, dir)
 	if err != nil {
 		return Identity{}, nil, err
@@ -218,7 +259,7 @@ func (s *Service) matchFolder(ctx context.Context, conf *Confiner, rf RootFolder
 
 	pathIDs := PathEvidence(dir, rf.Path, dir)
 	localIDs := titleNFOEvidence(obs)
-	ev := append(localIDs, pathIDs...)
+	ev := append(append(localIDs, pathIDs...), extra...)
 	// IDs in the folder's own path identify it without a sidecar.
 	if why := nfoProblem(obs, &notes, len(pathIDs) > 0); why != "" {
 		return Identity{Conflict: true, Reason: why, Notes: notes}, ev, nil
@@ -233,7 +274,7 @@ func (s *Service) matchFolder(ctx context.Context, conf *Confiner, rf RootFolder
 		name = localName
 	}
 	inside := insideEvidence(files, rf.Path, dir, lib.Kind())
-	if len(ev) > 0 && (len(pathIDs) > 0 || len(localIDs) > 0) {
+	if len(ev) > 0 {
 		if len(distinct(ev)) > 128 {
 			return Identity{Conflict: true, Reason: "too many explicit IDs to reconcile safely", Notes: notes}, ev, nil
 		}

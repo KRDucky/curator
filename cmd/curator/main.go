@@ -19,6 +19,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/KRDucky/curator/internal/config"
 	"github.com/KRDucky/curator/internal/connections"
 	"github.com/KRDucky/curator/internal/db"
@@ -38,6 +40,7 @@ import (
 	"github.com/KRDucky/curator/internal/metadata/tmdb"
 	"github.com/KRDucky/curator/internal/metadata/tvdb"
 	"github.com/KRDucky/curator/internal/preferences"
+	"github.com/KRDucky/curator/internal/profile"
 	"github.com/KRDucky/curator/internal/rename"
 	"github.com/KRDucky/curator/internal/search"
 	"github.com/KRDucky/curator/internal/secrets"
@@ -376,17 +379,20 @@ func metadataServices(ctx context.Context, d *db.DB, keys *secrets.Store, log *s
 	}
 	var lib *library.Service // AniDB's queue only runs once it's set
 	ad := anidb.New(anidb.Config{
-		DB: d, Store: metaStore, Client: anidb.Client, Version: anidb.ClientVersion, UserAgent: ua, Key: library.MatchKey, Log: log,
+		DB: d, Store: metaStore, Secrets: keys, Client: anidb.Client, Version: anidb.ClientVersion, UserAgent: ua, Key: library.MatchKey, Log: log,
 		Links:    func(ctx context.Context) ([]anidb.Link, error) { return lib.AniDBLinks(ctx) },
 		Answered: func(ctx context.Context, id metadata.ID) error { return lib.AniDBAnswered(ctx, id) },
 	})
 	lib, err = library.NewService(library.ServiceConfig{
-		Store: libStore, Metadata: svc, Items: metaStore, Anime: maps, AniDB: ad, Log: log,
+		Store: libStore, Metadata: svc, Items: metaStore, Anime: maps, AniDB: ad, Files: ad, Log: log,
 		FolderFormat: func(ctx context.Context, l metadata.Library) (string, error) {
 			f, err := rename.ReadSettings(ctx, d, l)
 			return f.Folder, err
 		},
 		Airings: al.Airings,
+		AssignProfile: func(ctx context.Context, title, id uuid.UUID) error {
+			return profile.NewStore(d, nil).AssignTitles(ctx, []uuid.UUID{title}, &id)
+		},
 	})
 	if err != nil {
 		return nil, nil, nil, nil, err

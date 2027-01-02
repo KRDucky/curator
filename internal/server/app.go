@@ -220,6 +220,8 @@ func (a *Application) routes(mux *http.ServeMux, log *slog.Logger) {
 	route("POST /api/v1/profiles", false, a.qualityProfiles)
 	route("GET /api/v1/manage", false, a.manage)
 	route("POST /api/v1/manage", false, a.manage)
+	route("GET /api/v1/folder-import", false, a.folderImport)
+	route("POST /api/v1/folder-import", false, a.folderImport)
 	route("GET /api/v1/titles/{id}/episodes", false, a.episodeList)
 	route("GET /api/v1/titles/{id}/presentation", false, a.presentation)
 	route("POST /api/v1/titles/{id}/source", false, a.sourceChoice)

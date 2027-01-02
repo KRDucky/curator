@@ -4,13 +4,26 @@ Start with a preview. Keep your existing managers and their backups until you ha
 
 Sonarr and Radarr previews read the catalogue one title at a time. The source must finish sending the list within 60 seconds. Curator rejects incomplete lists, repeated IDs and catalogues above 1 GiB uncompressed, 500,000 titles or 8 MiB per record.
 
-## Use the library screen
+## Import a folder
+
+No other manager needed: start with the folder that holds your titles, with one folder for each title.
+
+1. Mount the folder in the Curator container and save your **Provider keys**.
+2. Open **Import library**. Choose the library, pick the folder and choose **Add and scan**. Curator only reads, and you can close the window while it works.
+3. Go through the list. **Needs a title** shows the folders Curator isn't sure about: pick one of the titles it suggests, or search for the right one. Use **Change title** if a match is wrong.
+4. Choose what to track and the quality profile, for each folder or for all ticked folders at once. Then choose **Import titles**. Files stay where they are and keep their names.
+
+For anime, Curator can also look up files at AniDB when a folder's name isn't enough. It's off by default. To use it, register a UDP client at AniDB, then enter your account and client under **Settings → Metadata providers → AniDB** and choose when to check files. AniDB is asked slowly, so a large folder takes a while. You can import the other folders meanwhile.
+
+Folders you leave out stay in the list. **Scan again** makes a new list. Videos that sit directly in the folder are counted but not imported, because each title needs a folder of its own.
+
+## Import from Sonarr or Radarr
 
 1. Mount your media in the Curator container. Sign in as the local administrator and open **Provider keys**. Save the TVDB and TMDB credentials needed for your titles. Environment overrides stay in effect.
-2. Open **Migrate**. Choose Sonarr or Radarr, enter the reachable server URL and its API key, and choose **Find source folders**. Confirm each destination in Curator and choose its library, or enter the mappings manually. **Use source library** keeps the library the source gives each title. Only exact matches to already configured Curator roots are prefilled. Include profiles and history if wanted. Scryer supports title inventory only.
+2. Open **Import library** and set **Import from** to Sonarr or Radarr. Enter the reachable server URL and its API key, and choose **Find source folders**. Confirm each destination in Curator and choose its library, or enter the mappings manually. **Use source library** keeps the library the source gives each title. Only exact matches to already configured Curator roots are prefilled. Include profiles and history if wanted. Scryer supports title inventory only.
 3. Choose **Preview library**. You can preview without root mappings to see the original paths. Review unresolved titles first. Search by title, folder or issue, filter to titles needing review, or page through 100 rows at a time. Download the complete report for larger libraries.
    To try one title first, select **Preview only this title** on a ready row, check the new report and import it. Profile import still copies the whole source profile catalogue if enabled. Choose **Preview library** again for the full list.
-4. [Back up the Curator database and config](RECOVERY.md). Choose **Import ready titles**. If the inventory or conversion settings changed since the preview, Curator refuses the import and says what changed. Preview again. New episode files for a title that already had some don't count as a change. Reopen Migrate to follow the latest job and download its report. Open **Previous imports and mappings** to revisit older reports or reuse the server, folder mappings and options. Enter the API key again and preview before retrying. Curator resumes from the last recorded title after a restart if the inventory still matches. If interrupted, rerun the preview and check existing-title warnings. Preview does not store the source key. The job encrypts it in Curator and deletes it at completion or final failure. Backups made during a job may retain the encrypted value.
+4. [Back up the Curator database and config](RECOVERY.md). Choose **Import ready titles**. If the inventory or conversion settings changed since the preview, Curator refuses the import and says what changed. Preview again. New episode files for a title that already had some don't count as a change. Reopen **Import library**, with the same manager chosen, to follow the latest job and download its report. Open **Previous imports and mappings** to revisit older reports or reuse the server, folder mappings and options. Enter the API key again and preview before retrying. Curator resumes from the last recorded title after a restart if the inventory still matches. If interrupted, rerun the preview and check existing-title warnings. Preview does not store the source key. The job encrypts it in Curator and deletes it at completion or final failure. Backups made during a job may retain the encrypted value.
 5. Repeat for the other manager. Open **Migration checks** to compare counts, review missing files and profiles, and check for compatible indexers and clients per library. Compare with the source and test connections separately. Open each imported title to check its files, quality profile and recent source history. The report flags fewer recorded files than the Sonarr file count or a missing Radarr movie file. This count includes previously indexed files. It cannot verify that every episode matches. You can test a release without downloading it.
 
 ## Apply the imported library

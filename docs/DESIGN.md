@@ -106,11 +106,16 @@ A special under a TV or Anime series that is actually a movie belongs in **Movie
   - A credits page in the UI lists every source with its required logo, notice and link.
 
 ### AniDB
-Approved by Ian, 2026-12-31. HTTP API only, with the client name and version Ian registered, or the user's own (Ian, 2027-01-01), set in Settings. No login (only the UDP API has one), no UDP API, no file hashing. Without either (`internal/metadata/anidb`, `Client` and `ClientVersion`) nothing is ever sent, and Settings says so.
+Approved by Ian, 2026-12-31. Names, episodes and artwork come from the HTTP API, with the client name and version Ian registered, or the user's own (Ian, 2027-01-01), set in Settings. The HTTP API needs no login. The UDP API is used for one thing only, the file check below (Ian, 2027-01-01). Without a client (`internal/metadata/anidb`, `Client` and `ClientVersion`) nothing is ever sent, and Settings says so.
 
 - **Limits.** One queue in PostgreSQL holds every request, the title list included. One request runs at a time. Titles the user opens go out at least 30 seconds after the last request ended, and at most 10 of them in an hour. Everything else waits 5 minutes. In all at most 200 in any 24 hours; users can lower that, not raise it. A user's own client changes none of this. AniDB publishes no limit; the first pace, 4 seconds, got Ian's address banned after 37 requests (2027-01-01). The same anime is never asked for twice within 24 hours, whatever happened the first time. Connections aren't reused and redirects aren't followed, so one step is one request.
 - **Nothing is forgotten.** A request's time is saved before it's sent. The count, the pause and the queue survive a restart.
 - **Bans.** "Banned" anywhere in an answer stops everything for 24 hours. Then one request is tried. If that's refused too, the wait doubles, up to 7 days. The next pause is saved before the try, so a crash can't win another one. Refreshing, restarting or switching AniDB off and on doesn't shorten it.
+- **File check (Ian, 2027-01-01).** Off by default. A user can have Curator look up files over the UDP API, with their own AniDB account and a UDP client they registered, all entered in Settings. Curator ships no UDP client.
+  - It runs during a folder import, for anime libraries only: for folders without a sure title, or for every folder. One file of each folder is read whole and hashed (ED2K); only its hash and size are sent. Hashes and answers are kept, so a file is asked for once. "Unknown" is asked again after 30 days.
+  - The answer is evidence like any other. Where it contradicts an ID or the folder's name, the folder needs the user, with both titles named.
+  - One packet in 10 seconds (AniDB allows one in 4) and 500 files in 24 hours, from one fixed local port. A ban stops it for 24 hours, then doubles up to 7 days; a ban of the HTTP API stops it too. A refused login waits until the account is changed, a day at most. Other failures wait as below.
+  - The password and the UDP API key are stored encrypted and never shown again. With the key the login is encrypted; without it AniDB's API takes the password unencrypted, and Settings says so.
 - **Other failures** wait 30 minutes, then twice as long each time, up to 24 hours. "Anime not found" is an answer, not a failure; that ID is left alone for 30 days.
 - **Only what's used.** One entry per AniList series, the one its episodes come from. Entries of titles from other sources are asked for only when the title is opened and has just one.
 - **Order:** titles the user opens, then airing ones and the title list, then the rest. Details are kept 7 days for airing anime and 30 for ended ones; an old copy is used until a new one arrives.
@@ -345,6 +350,15 @@ Serve both API shapes (separate base paths) so Bazarr, Prowlarr, Jellyseerr, Rec
 - **Container:** runs as `PUID`/`PGID`, not root, with no extra capabilities. CI runs `govulncheck`.
 - **Out of scope:** Curator doesn't terminate TLS or force HTTPS (the reverse proxy or the Tailscale node does that). There's no internet hardening: no 2FA of its own (use OIDC through the proxy), no account lockouts or fail2ban-style bans, no WAF rules, and no compliance-grade audit log. Admins may point Curator at any URL; only admins can set URLs.
 
+## Importing a folder
+**Import library** starts with a folder, as Sonarr and Radarr do; another manager is the other choice (Ian, 2027-01-01).
+- **Looking comes first and adds nothing.** Curator lists the folders in a root folder that no title owns, each with its title, how it was matched and how many videos it has. This runs as a job, so the page can be closed.
+- **Curator never settles an unsure match.** The folder shows the reason and the titles it might be, and the user picks one or searches. Folders without a title stay in the list and aren't imported.
+- **The user chooses what to import,** and for each folder what to track and which quality profile, or both for all ticked folders at once. Ready folders with videos start out ticked. One whose file is still to be checked at AniDB is ticked once that's done, unless the user ticks it first.
+- **What the user saw is what's imported.** A folder that matches another title by then is refused, with the reason. A new look replaces the list, and choices from the old one are refused.
+- **A stopped import finishes what it added.** A folder whose import stopped after adding its title stays in the list, also after a new look, with the choices made for it; importing it again reads its files and sets its profile. No other title can be picked for it. A title the import didn't add is left as it is.
+- Files are recorded where they are (Adopt in place). Importing renames and moves nothing and starts no search. A staged root folder is applied first.
+
 ## Migration
 Importers for Sonarr, Radarr (API), Medusa (`main.db`), Scryer: titles, provider IDs, root folders, profiles, CFs (matched by `trash_id`), history. Files adopted in place. Movie specials found in Season 00 become linked films. Offered as a step in first-run setup.
 - **An import does what its preview showed.** A preview has a revision, and an import is refused if the source, folders, mapping or options have changed since, also when it continues after a restart. The refusal says what changed. The order of a source's reply is no change, and neither is one more file for a title that already had some.
@@ -422,8 +436,7 @@ Curator uses its own structure and words, not Sonarr's (Ian, 2026-12-15). Sonarr
 | **Test a release** | Release decisions, decision tester | A tool under Find. One stored decision is a **Trace** |
 | **Tracked / Not tracked** | Monitored / Unmonitored | |
 | **Files & folders** | Media management | Settings |
-| **Migrate** | Import from another manager, Import existing | Bring titles in from Sonarr, Radarr, Medusa, Scryer |
-| **Adopt folder** | Import existing folder | Record files where they are |
+| **Import library** | Migrate, Adopt folder, Library import | Bring titles in: from a folder (the default), or from Sonarr, Radarr, Medusa or Scryer |
 | **Edit selected** | Bulk editor, Edit many | Starts from a selection |
 | **Change metadata source** | Switch provider, remap | |
 | **Format score** | CF score | "Custom format" stays as the Settings name (TRaSH term) |

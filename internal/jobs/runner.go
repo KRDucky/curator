@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/uptrace/bun"
+
 	"github.com/KRDucky/curator/internal/db"
 )
 
@@ -68,6 +70,24 @@ func DefaultBackoff(attempt int) time.Duration {
 	return time.Duration(float64(d) * (0.8 + 0.4*rand.Float64()))
 }
 
+// Interrupted releases work left behind when the last attempt panics or
+// loses its worker. It runs in the transaction marking the job failed.
+type Interrupted func(context.Context, bun.Tx, *Job) error
+
+func (cleanup Interrupted) call(ctx context.Context, tx bun.Tx, job *Job) (err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			err = fmt.Errorf("cleanup for %s panicked: %v", job.Kind, p)
+		}
+	}()
+	return cleanup(ctx, tx, job)
+}
+
+type registration struct {
+	run         Handler
+	interrupted Interrupted
+}
+
 // Runner claims and runs jobs for the kinds registered with it.
 type Runner struct {
 	db  *db.DB
@@ -75,19 +95,25 @@ type Runner struct {
 	cfg Config
 
 	mu       sync.Mutex // guards handlers and started
-	handlers map[string]Handler
+	handlers map[string]registration
 	started  bool
 }
 
 // NewRunner returns a Runner; register handlers before calling Run.
 func NewRunner(d *db.DB, log *slog.Logger, cfg Config) *Runner {
 	cfg.setDefaults()
-	return &Runner{db: d, log: log.With("component", "jobs"), cfg: cfg, handlers: map[string]Handler{}}
+	return &Runner{db: d, log: log.With("component", "jobs"), cfg: cfg, handlers: map[string]registration{}}
 }
 
 // Register sets the handler for kind. It panics on a duplicate kind or after
 // Run has started: both are programming errors found at startup.
 func (r *Runner) Register(kind string, h Handler) {
+	r.RegisterWithCleanup(kind, h, nil)
+}
+
+// RegisterWithCleanup is Register with cleanup for an interrupted last attempt.
+// Ordinary errors, retries and shutdown still follow the handler's usual path.
+func (r *Runner) RegisterWithCleanup(kind string, h Handler, interrupted Interrupted) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.started {
@@ -96,7 +122,7 @@ func (r *Runner) Register(kind string, h Handler) {
 	if _, dup := r.handlers[kind]; dup {
 		panic("jobs: duplicate handler for " + kind)
 	}
-	r.handlers[kind] = h
+	r.handlers[kind] = registration{h, interrupted}
 }
 
 // Run works the queue until ctx is cancelled, then drains: it stops claiming,
@@ -158,7 +184,7 @@ func (r *Runner) Run(ctx context.Context) error {
 	return nil
 }
 
-func (r *Runner) handler(kind string) Handler {
+func (r *Runner) handler(kind string) registration {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.handlers[kind]
@@ -228,7 +254,7 @@ func (r *Runner) execute(hctx context.Context, workerID string, job *Job) {
 	})
 
 	start := time.Now()
-	runErr := r.call(jctx, job)
+	cleanup, runErr := r.call(jctx, job)
 	close(stopBeat)
 	beat.Wait()
 
@@ -260,7 +286,16 @@ func (r *Runner) execute(hctx context.Context, workerID string, job *Job) {
 		if !IsPermanent(runErr) && job.MaxAttempts > 1 {
 			reason = fmt.Sprintf("failed after %d attempts; last error: %s", job.Attempt, reason)
 		}
-		err = markFailed(wctx, r.db.Bun, c, reason)
+		if cleanup != nil {
+			err = r.db.Bun.RunInTx(wctx, nil, func(ctx context.Context, tx bun.Tx) error {
+				if err := markFailed(ctx, tx, c, reason); err != nil {
+					return err // a stale worker must not release another worker's work
+				}
+				return cleanup.call(ctx, tx, job)
+			})
+		} else {
+			err = markFailed(wctx, r.db.Bun, c, reason)
+		}
 		if err == nil {
 			log.Error("job failed", "reason", reason, "took", elapsed)
 		}
@@ -278,19 +313,55 @@ func (r *Runner) execute(hctx context.Context, workerID string, job *Job) {
 	}
 }
 
-// call runs the handler, turning a panic into an ordinary failure.
-func (r *Runner) call(ctx context.Context, job *Job) (err error) {
+// call turns a panic into a retryable failure. Only a panic bypasses the
+// handler's own cleanup, and execute decides whether any retries remain.
+func (r *Runner) call(ctx context.Context, job *Job) (cleanup Interrupted, err error) {
 	h := r.handler(job.Kind)
-	if h == nil { // claimNext only returns registered kinds
-		return Permanent(fmt.Errorf("no handler is registered for job kind %q", job.Kind))
+	if h.run == nil { // claimNext only returns registered kinds
+		return nil, Permanent(fmt.Errorf("no handler is registered for job kind %q", job.Kind))
 	}
 	defer func() {
 		if p := recover(); p != nil {
 			r.log.Error("job handler panicked", "job", job.ID, "kind", job.Kind, "panic", p, "stack", string(debug.Stack()))
 			err = fmt.Errorf("the %s handler crashed: %v", job.Kind, p)
+			cleanup = h.interrupted
 		}
 	}()
-	return h(ctx, job)
+	return nil, h.run(ctx, job)
+}
+
+// Fail each job and release its work together. A cleanup error leaves that
+// lease visible for the next pass without holding up unrelated jobs.
+func (r *Runner) reap(ctx context.Context, kinds []string) (int, error) {
+	ids, err := abandoned(ctx, r.db.Bun, kinds)
+	if err != nil {
+		return 0, err
+	}
+	var n int
+	var failures []error
+	for _, id := range ids {
+		if ctx.Err() != nil {
+			return n, ctx.Err()
+		}
+		var job *Job
+		err := r.db.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+			var err error
+			job, err = failAbandoned(ctx, tx, id)
+			if err != nil || job == nil {
+				return err
+			}
+			if cleanup := r.handler(job.Kind).interrupted; cleanup != nil {
+				return cleanup.call(ctx, tx, job)
+			}
+			return nil
+		})
+		if err != nil {
+			failures = append(failures, fmt.Errorf("fail abandoned job %s: %w", id, err))
+		} else if job != nil {
+			n++
+		}
+	}
+	return n, errors.Join(failures...)
 }
 
 // reapLoop fails jobs whose worker died during their last allowed attempt.
@@ -298,7 +369,7 @@ func (r *Runner) reapLoop(ctx context.Context, kinds []string) {
 	t := time.NewTicker(max(r.cfg.Lease/2, r.cfg.Poll))
 	defer t.Stop()
 	for {
-		n, err := failAbandoned(ctx, r.db.Bun, kinds)
+		n, err := r.reap(ctx, kinds)
 		if err != nil && ctx.Err() == nil {
 			r.log.Error("checking for abandoned jobs failed", "error", err)
 		} else if n > 0 {

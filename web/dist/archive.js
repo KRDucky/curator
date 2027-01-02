@@ -146,7 +146,7 @@ function row(t) {
 let importWatcher = 0;
 function watchImport(started = false) {
   const button = $('importStatus');
-  button.onclick = () => { if (button.dataset.done) button.hidden = true; $('guide').click(); };
+  button.onclick = () => { if (button.dataset.done) button.hidden = true; importPage('sonarr'); };
   const token = ++importWatcher;
   let failures = 0;
   async function update() {
@@ -224,12 +224,11 @@ async function load() {
         }));
       } else {
         const choices = element('div',null,'tools');
-        const preview = action('Preview a library',() => $('guide').click());
+        const preview = action('Import a library',() => importPage());
         preview.className = 'primary';
         choices.append(preview,action('Set provider keys',() => $('providers').click()));
         empty.append(element('h2','Bring your library into Curator'),
-          element('p','Preview titles from Sonarr, Radarr or Scryer. Your files stay in place. You can try one title before importing the rest.'),choices,
-          element('p','Starting with files on disk? Choose Adopt folder above.'));
+          element('p','Start with a folder on disk, or bring your titles over from Sonarr, Radarr or Scryer. You see everything first, and your files stay in place.'),choices);
       }
       $('list').append(empty);
     }
@@ -285,7 +284,7 @@ let page = null, under = null;
 // Every page that belongs to Settings leads back to it from the window's header.
 const settingsPages = new Set(['General', 'Users & security', 'Remote access', 'API access', 'Files & folders',
   'Root folders', 'Library settings', 'Naming', 'Metadata providers', 'Quality profiles', 'Custom formats & guides',
-  'Indexers', 'Download clients', 'Connections & notifications', 'Provider keys', 'Migration checks', 'Migrate']);
+  'Indexers', 'Download clients', 'Connections & notifications', 'Provider keys', 'Migration checks', 'Import a library']);
 $('allSettings').onclick = () => settingsHome();
 
 function openPanel(name, wide = false) {
@@ -332,9 +331,12 @@ function toShelf() {
 $('close').onclick = () => dialog.close();
 dialog.onclose = () => {
   if (dialog.open) return; // closed only to open again as another kind
+  // An import adds titles to the shelf behind its panel.
+  const imported = !page && $('detailName').textContent === 'Import a library';
   if (page) leavePage();
   $('content').replaceChildren();
   light('');
+  if (imported) load();
   if (under) detail(under);
 };
 function openAddress() {

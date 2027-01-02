@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 
 	"github.com/KRDucky/curator/internal/metadata"
 	al "github.com/KRDucky/curator/internal/metadata/anilist"
@@ -36,10 +37,12 @@ type Service struct {
 	items  Items
 	anime  AnimeLists
 	anidb  AniDB
+	files  AniDBFiles
 	now    func() time.Time
 	log    *slog.Logger
 	prober Prober
 	format func(context.Context, metadata.Library) (string, error)
+	assign func(ctx context.Context, title, profile uuid.UUID) error
 
 	probing sync.Mutex // held while files are read
 
@@ -60,6 +63,8 @@ type ServiceConfig struct {
 	// AniDB gives episodes for AniList titles and names for folders no
 	// provider's search finds; nil: it isn't used.
 	AniDB AniDB
+	// Files checks files at AniDB; nil: none are.
+	Files AniDBFiles
 	Now   func() time.Time
 	Log   *slog.Logger
 	// Prober reads files; nil: ffprobe does.
@@ -67,6 +72,9 @@ type ServiceConfig struct {
 	// FolderFormat gives the naming format of a library's title folders;
 	// nil: they have the default one.
 	FolderFormat func(context.Context, metadata.Library) (string, error)
+	// AssignProfile gives a title a quality profile of its own; nil: a folder
+	// import can't.
+	AssignProfile func(ctx context.Context, title, profile uuid.UUID) error
 }
 
 // NewService returns a Service.
@@ -74,7 +82,7 @@ func NewService(cfg ServiceConfig) (*Service, error) {
 	if cfg.Store == nil || cfg.Metadata == nil {
 		return nil, errors.New("library: Store and Metadata are required")
 	}
-	s := &Service{store: cfg.Store, meta: cfg.Metadata, items: cfg.Items, anime: cfg.Anime, anidb: cfg.AniDB, now: cfg.Now, log: cfg.Log}
+	s := &Service{store: cfg.Store, meta: cfg.Metadata, items: cfg.Items, anime: cfg.Anime, anidb: cfg.AniDB, files: cfg.Files, now: cfg.Now, log: cfg.Log, assign: cfg.AssignProfile}
 	if s.now == nil {
 		s.now = time.Now
 	}
@@ -115,6 +123,8 @@ type AddRequest struct {
 	// same are IDs elsewhere that a folder's name and year fit just as well.
 	same   []metadata.ID
 	review *Unmatched
+	// with is done in the transaction that adds the title.
+	with func(context.Context, bun.Tx, Title) error
 }
 
 // Added is the outcome of Add.
@@ -182,11 +192,11 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 		}
 		out.Notes = append(out.Notes, notes...)
 	}
-	t, err := s.store.AddTitle(ctx, NewTitle{
+	t, err := s.store.addTitle(ctx, NewTitle{
 		Library: r.Library, Item: item, Source: r.ID, Episodes: episodes, Ordering: r.Ordering,
 		Name: m.Name, Year: m.Year, Path: folder, Track: r.Track, TrackNew: r.TrackNew, review: r.review,
 		Existing: r.Folder != "",
-	})
+	}, r.with)
 	if err != nil {
 		return out, err
 	}

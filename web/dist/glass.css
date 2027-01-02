@@ -293,3 +293,15 @@ dialog.wide:has(.upcoming){width:min(1360px,96vw)}
 /* back to Settings */
 dialog .bar:has(>#detailName){align-items:center}#allSettings{flex:none;margin:0 14px 0 0}#allSettings[hidden]{display:none}#allSettings+#detailName{margin-right:auto}
 @media(max-width:720px){#allSettings:not([hidden])~#detailName{order:1;flex:1 0 100%;margin:0}#allSettings:not([hidden])~#close{margin-left:auto}}
+
+/* importing a folder */
+.foundList:empty{display:none}.line .path{display:inline;padding:0;background:none}.line .tools{margin:0}.line.bar:has(.path){align-items:center}#content .foundList button{margin:0}#content .foundList .views button+button{margin-left:-1px}.foundList>button{justify-self:start}.foundHead h3{margin:0}.foundHead .bar{align-items:center}
+#content .bulk{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;margin:0;padding:10px 14px 14px;background:var(--panel)}.bulk legend{padding:0 6px;font-size:13px;color:var(--muted)}.bulk label{flex:0 1 220px}.bulk label:has([type=checkbox]){flex:1 1 220px;align-self:center}
+.found{list-style:none;margin:0;padding:0}.found>li{display:grid;grid-template-columns:24px minmax(0,1.2fr) minmax(0,1.7fr) minmax(300px,1.3fr) 118px;gap:8px 16px;align-items:start;padding:14px 4px;border-top:1px solid var(--border)}.found>li.none{display:block;color:var(--muted)}
+.found>li>input{width:18px;min-height:18px;height:18px;margin:3px 0 0;padding:0}.folder,.match{display:grid;gap:5px;justify-items:start;min-width:0;overflow-wrap:anywhere}.folder b{font:500 13px/1.5 var(--mono)}.match .tools{margin:0;gap:8px}#content .found button{min-height:34px;margin:0;padding:4px 11px;font-size:13px}.match select{max-width:100%}
+.how{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:10px}.found .state{margin-top:3px;white-space:normal}
+.finder{width:100%;padding:12px;border:1px solid var(--border-strong);border-radius:10px}.finder ul{list-style:none;margin:0;padding:0}.finder ul:empty{display:none}.finder li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--border)}
+.foundFoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;position:sticky;bottom:-12px;padding:12px 16px;border:1px solid var(--edge);border-radius:12px;background:var(--solid);box-shadow:var(--shadow-low)}.foundFoot p{flex:1 1 260px}#content .foundFoot button{margin:0}
+@media(max-width:1000px){.found>li{grid-template-columns:24px minmax(0,1fr) auto}.found .match,.found .how{grid-column:2/-1}.found .state{grid-column:3;grid-row:1}}
+@media(max-width:720px){.how{grid-template-columns:minmax(0,1fr)}.found>li{gap:10px 12px}#content .foundFoot button{width:100%}}
+#content h4{margin:18px 0 0;font:600 14px Inter,system-ui,sans-serif;color:var(--ink)}

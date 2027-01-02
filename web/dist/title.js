@@ -227,7 +227,7 @@ async function detail(t) {
   if (features['manual-import']) actions.append(action('Manual import', () => manualImport(title)));
   actions.append(action('Rescan files', async () => {
     await api(path, { action: 'rescan' });
-    $('notice').textContent = 'Rescan queued. Open Adopt folder for progress.';
+    $('notice').textContent = 'Rescan queued. Open Import library for progress.';
   }), label);
   about.append(totals, place, actions);
   root.append(hero);
