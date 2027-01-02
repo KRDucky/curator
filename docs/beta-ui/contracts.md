@@ -6,6 +6,11 @@ Apply the migration inventory changes (00023) before service access (00024) and 
 
 The picker lists only container paths below `CURATOR_BROWSE_ROOTS`. The default is `/data`. Use a colon-separated list of absolute mount paths, for example `/media/tv:/media/movies:/incoming`. An explicitly empty value disables listing. Recreate the container after changing mounts or environment. Limit the list to media mounts. Never expose secrets under those mounts. The picker performs no move, copy, directory creation or delete. The actual operations enforce their own policies.
 
+## Settings in place of environment variables
+
+- GET `/api/v1/preferences` returns `log` (`text` or `json`) and `logFrom` (`settings` or `environment`). POST `{"log":"json"}` saves it and applies at once. 422 when `CURATOR_LOG_FORMAT` is set.
+- Settings → Remote access uses `/api/v1/sign-in` (`docs/SIGN-IN-HANDOFF.md`). A 401 there can mean a wrong password, so the page stays open instead of reloading.
+
 ## Service access
 
 In **Settings → API access**, issue one key per service. Record the one-time value immediately. Rotation and revocation invalidate the previous key. Service keys do not authorize browser sessions or administrative endpoints. The audit view shows the last 100 events from seven days. Cleanup is incremental.

@@ -10,6 +10,7 @@ import (
 	_ "time/tzdata"
 
 	"github.com/KRDucky/curator/internal/db"
+	"github.com/KRDucky/curator/internal/logging"
 	"github.com/KRDucky/curator/internal/metadata"
 )
 
@@ -90,5 +91,27 @@ func (p Patch) Save(ctx context.Context, d *db.DB) error {
 		return err
 	}
 	_, err = d.SQL.ExecContext(ctx, "INSERT INTO settings(key,value) VALUES ('archive.display',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=settings.value||excluded.value,updated_at=now()", string(raw))
+	return err
+}
+
+const logKey = "log.format"
+
+// LogFormat returns the saved format of the log, or "" if none was chosen.
+// CURATOR_LOG_FORMAT wins over it.
+func LogFormat(ctx context.Context, d *db.DB) (string, error) {
+	var format string
+	err := d.SQL.QueryRowContext(ctx, "SELECT value #>> '{}' FROM settings WHERE key=$1 AND jsonb_typeof(value)='string'", logKey).Scan(&format)
+	if db.IsNoRows(err) || err == nil && !logging.Valid(format) {
+		return "", nil
+	}
+	return format, err
+}
+
+// SetLogFormat saves the format of the log.
+func SetLogFormat(ctx context.Context, d *db.DB, format string) error {
+	if !logging.Valid(format) {
+		return errors.New("invalid log format")
+	}
+	_, err := d.SQL.ExecContext(ctx, "INSERT INTO settings(key,value) VALUES ($1,to_jsonb($2::text)) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=now()", logKey, format)
 	return err
 }

@@ -63,7 +63,8 @@ Rules for the layout:
 | `CURATOR_PORT` | `5500` | 5000 is often taken on home servers |
 | `CURATOR_BIND` | `0.0.0.0` | |
 | `CURATOR_CONFIG_DIR` | `/config` | tsnet state, logs |
-| `CURATOR_LOG_FORMAT` | `text` | `json` in the container |
+| `CURATOR_LOG_FORMAT` | `text` | or `json`. Optional: wins over Settings → General |
+| `CURATOR_TRUSTED_PROXIES` | none | Optional: wins over Settings → Remote access |
 | `PUID` / `PGID` | `1000` / `1500` | Handled by the container entrypoint, not by Go |
 
 Everything else a user configures lives in the database and is edited through forms.
