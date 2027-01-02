@@ -151,10 +151,24 @@ func (s *Service) checkFiles(ctx context.Context, id uuid.UUID) error {
 		if r.FileCheck == CheckWaiting {
 			r.FileCheck = CheckDone
 		}
-		if _, err := s.store.db.NewUpdate().Model(&r).
+		res, err := s.store.db.NewUpdate().Model(&r).
 			Column("provider", "provider_id", "name", "year", "matched_by", "reason", "candidates", "state", "file_check", "check_note").
-			WherePK().Where("state = ?", before).Exec(ctx); err != nil {
+			WherePK().Where("state = ? AND file_check = 'waiting'", before).Exec(ctx)
+		if err != nil {
 			return fmt.Errorf("record file check of %s: %w", r.Path, err)
+		}
+		n, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			// The folder changed during the lookup. Keep the newer choice,
+			// but don't ask again if the row is still in the waiting list.
+			_, err := s.store.db.NewRaw(`UPDATE folder_scan_rows SET file_check = 'done'
+				WHERE id = ? AND file_check = 'waiting' AND state IN ('found', 'unsure')`, r.ID).Exec(ctx)
+			if err != nil {
+				return fmt.Errorf("finish file check of %s: %w", r.Path, err)
+			}
 		}
 	}
 }

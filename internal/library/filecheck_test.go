@@ -24,6 +24,8 @@ type fakeFiles struct {
 	asked  []string
 	paths  []string
 	ended  int
+
+	onLookup func()
 }
 
 func (f *fakeFiles) FileMode(context.Context) (anidbapi.FileMode, string, error) {
@@ -36,6 +38,9 @@ func (f *fakeFiles) AnimeOfFile(_ context.Context, path string) (int, error) {
 	}
 	f.asked = append(f.asked, filepath.Base(path))
 	f.paths = append(f.paths, path)
+	if f.onLookup != nil {
+		f.onLookup()
+	}
 	return f.knows[filepath.Base(path)], nil
 }
 
@@ -120,6 +125,37 @@ func TestFileCheck(t *testing.T) {
 		_, rows := check(t, f, rf)
 		if r := rows["Tagged {tvdb-81189}"]; r.State != FolderUnsure || r.Provider != "" || !strings.Contains(r.Reason, "anidb-100") || !strings.Contains(r.Reason, "81189") {
 			t.Errorf("Tagged = %+v", r)
+		}
+	})
+	t.Run("folder changes during lookup", func(t *testing.T) {
+		f := newIdentifyFixture(t)
+		touch(t, f.anime, "Nobody Knows/01.mkv")
+		ff := &fakeFiles{mode: anidbapi.FilesUnsure, knows: map[string]int{"01.mkv": 100}}
+		f.svc.files = ff
+		roots, err := f.lib.RootFolders(f.ctx, metadata.LibraryAnime)
+		if err != nil {
+			t.Fatal(err)
+		}
+		page, rows := f.looked(t, f.svc, roots[0].ID)
+		row := rows["Nobody Knows"]
+		if row.State != FolderUnsure || row.FileCheck != CheckWaiting {
+			t.Fatalf("before lookup: %+v", row)
+		}
+		ff.onLookup = func() {
+			ff.onLookup = nil
+			// Choose a different title while AniDB is answering.
+			f.exec(t, `UPDATE folder_scan_rows SET state = 'found', provider = ?, provider_id = '81189',
+				name = 'Breaking Bad', year = 2008, reason = '' WHERE id = ?`, metadata.TVDB, row.ID)
+		}
+		if err := f.svc.checkFiles(f.ctx, page.Scan.ID); err != nil {
+			t.Fatal(err)
+		}
+		page, rows = f.scanned(t, roots[0].ID)
+		if !slices.Equal(ff.asked, []string{"01.mkv"}) || page.Checking != 0 {
+			t.Errorf("asked %v, still waiting %d", ff.asked, page.Checking)
+		}
+		if r := rows["Nobody Knows"]; r.State != FolderFound || r.match() != tvdb("81189") || r.FileCheck != CheckDone {
+			t.Errorf("after lookup: %+v", r)
 		}
 	})
 	t.Run("pause", func(t *testing.T) {
