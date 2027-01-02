@@ -514,7 +514,16 @@ func (s *Service) importFolders(ctx context.Context, id uuid.UUID) error {
 // importFolder adopts one folder and says in r what came of it. The error is
 // for failures of Curator itself.
 func (s *Service) importFolder(ctx context.Context, rf RootFolder, r *FolderRow) error {
-	res, err := s.adopt(ctx, r.Path, rf.Library, &adoptChoice{row: r.ID, match: r.match(), picked: r.Picked || r.FileCheck == CheckMatched, track: r.Track})
+	var res AdoptResult
+	var err error
+	// The file check's match isn't the user's choice: the folder may
+	// contradict it by now. adopt takes it as given, so that's compared here.
+	if !r.Picked && r.FileCheck == CheckMatched {
+		res.Reason, err = s.fileMatchChanged(ctx, rf, r)
+	}
+	if err == nil && res.Reason == "" {
+		res, err = s.adopt(ctx, r.Path, rf.Library, &adoptChoice{row: r.ID, match: r.match(), picked: r.Picked || r.FileCheck == CheckMatched, track: r.Track})
+	}
 	// The title is the one this folder's import added before it stopped.
 	resumed := res.Existing && r.Interrupted && res.Title.ID == r.TitleID
 	if err == nil && resumed {
@@ -566,6 +575,54 @@ func (s *Service) importFolder(ctx context.Context, rf RootFolder, r *FolderRow)
 		}
 	}
 	return nil
+}
+
+// fileMatchChanged says why the file check's match of r no longer holds: the
+// folder's name or an NFO in it identifies another title now. It compares as
+// checkFile did, without asking AniDB about the file again. Empty means adopt
+// can go on, also where there's nothing to compare: a title is at the path
+// already, or the folder can't be read.
+func (s *Service) fileMatchChanged(ctx context.Context, rf RootFolder, r *FolderRow) (string, error) {
+	if _, err := s.store.TitleByPath(ctx, r.Path); !errors.Is(err, ErrNoTitle) {
+		return "", err
+	}
+	if st, err := os.Stat(r.Path); err != nil || !st.IsDir() {
+		return "", nil
+	}
+	conf, err := s.store.Confiner(ctx)
+	if err != nil {
+		return "", err
+	}
+	if _, err := conf.Check(r.Path); err != nil {
+		return "", err
+	}
+	was := r.match()
+	item, _, err := s.meta.Get(ctx, rf.Library.Kind(), was)
+	if err != nil {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
+		return fmt.Sprintf("matched %s, but its details couldn't be fetched: %v", r.MatchedBy, err), nil
+	}
+	name := ReadFolderName(filepath.Base(r.Path), rf.Library.Kind())
+	// First what the name and NFOs say on their own, then whether their IDs
+	// agree with the match.
+	others, err := s.nameSaysOther(ctx, conf, rf, r.Path, name, &item)
+	if err != nil {
+		return "", err
+	}
+	if len(others) == 0 {
+		ev := []Evidence{{ID: was, Scope: ScopeTitle, Origin: originFile, Tag: tagText(was)}}
+		match, _, err := s.sureMatch(ctx, conf, rf, r.Path, rf.Library, name, ev)
+		if err != nil || match.Found {
+			return "", err
+		}
+		others = slices.DeleteFunc(match.Candidates, func(c Candidate) bool { return c.ID == was })
+		if len(others) == 0 {
+			return match.Reason, nil
+		}
+	}
+	return fmt.Sprintf("it matches %s now, not %s as you saw; scan the folder again", tagText(others[0].ID), tagText(was)), nil
 }
 
 // recordAdded notes on a folder, together with the title, that its import

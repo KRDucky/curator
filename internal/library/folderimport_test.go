@@ -13,6 +13,7 @@ import (
 
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/metadata"
+	anidbapi "github.com/KRDucky/curator/internal/metadata/anidb"
 )
 
 func (f *fixture) looked(t *testing.T, svc *Service, root uuid.UUID) (FolderPage, map[string]FolderRow) {
@@ -505,4 +506,114 @@ func TestFolderImportStoppedBeforeAdding(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A match from the file check isn't the user's choice: one that the folder
+// contradicts by now isn't added.
+func TestFolderImportFileMatchChanged(t *testing.T) {
+	const dir = "Nobody Knows"
+	matched := func(t *testing.T) (*identifyFixture, RootFolder, FolderRow) {
+		t.Helper()
+		f := newIdentifyFixture(t)
+		f.svc.files = &fakeFiles{mode: anidbapi.FilesUnsure, knows: map[string]int{"01.mkv": 100}}
+		touch(t, f.anime, dir+"/01.mkv")
+		rfs, err := f.lib.RootFolders(f.ctx, metadata.LibraryAnime)
+		if err != nil {
+			t.Fatal(err)
+		}
+		page, _ := f.looked(t, f.svc, rfs[0].ID)
+		if err := f.svc.checkFiles(f.ctx, page.Scan.ID); err != nil {
+			t.Fatal(err)
+		}
+		_, rows := f.scanned(t, rfs[0].ID)
+		r := rows[dir]
+		if r.FileCheck != CheckMatched || r.Picked || r.match() != tvdb("5000") {
+			t.Fatalf("checked = %+v", r)
+		}
+		return f, rfs[0], r
+	}
+	nfo := func(t *testing.T, f *identifyFixture, ids ...metadata.ID) {
+		t.Helper()
+		body := "<tvshow>"
+		for _, id := range ids {
+			body += `<uniqueid type="` + string(id.Provider) + `">` + id.Value + "</uniqueid>"
+		}
+		putTestNFO(t, filepath.Join(f.anime, dir), "tvshow.nfo", body+"</tvshow>")
+	}
+	choose := func(t *testing.T, f *identifyFixture, rf RootFolder, r FolderRow, match metadata.ID) uuid.UUID {
+		t.Helper()
+		page, _ := f.scanned(t, rf.ID)
+		if err := f.svc.ImportFolders(f.ctx, page.Scan.ID, []FolderChoice{{ID: r.ID, Match: match, Track: TrackAll}}); err != nil {
+			t.Fatal(err)
+		}
+		return page.Scan.ID
+	}
+	imported := func(t *testing.T, f *identifyFixture, rf RootFolder, scan uuid.UUID) (FolderRow, []Title) {
+		t.Helper()
+		if err := f.svc.importFolders(f.ctx, scan); err != nil {
+			t.Fatal(err)
+		}
+		_, rows := f.scanned(t, rf.ID)
+		ts, err := f.lib.Titles(f.ctx, metadata.LibraryAnime)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rows[dir], ts
+	}
+
+	for _, c := range []struct {
+		name   string
+		change func(*testing.T, *identifyFixture)
+		now    string
+	}{
+		{"an NFO with another ID", func(t *testing.T, f *identifyFixture) { nfo(t, f, tvdb("81189")) }, "tvdb-81189"},
+		{"a name that fits another title", func(_ *testing.T, f *identifyFixture) {
+			f.meta.names[dir] = []metadata.SearchResult{result(metadata.TVDB, "81189", dir, 2008, metadata.Series)}
+		}, "tvdb-81189"},
+		{"an NFO with a second title's ID", func(t *testing.T, f *identifyFixture) { nfo(t, f, tvdb("5000"), tmdb("2316")) }, "tmdb-2316"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f, rf, r := matched(t)
+			scan := choose(t, f, rf, r, r.match())
+			c.change(t, f)
+			r, ts := imported(t, f, rf, scan)
+			want := "it matches " + c.now + " now, not tvdb-5000 as you saw; scan the folder again"
+			if r.State != FolderFailed || r.Message != want || len(ts) != 0 {
+				t.Errorf("row = %+v with %d titles; want %q and none", r, len(ts), want)
+			}
+		})
+	}
+	t.Run("an NFO with the same title", func(t *testing.T) {
+		f, rf, r := matched(t)
+		scan := choose(t, f, rf, r, r.match())
+		nfo(t, f, tvdb("5000"))
+		r, ts := imported(t, f, rf, scan)
+		if r.State != FolderImported || r.Name != "Show Two" || len(ts) != 1 {
+			t.Errorf("row = %+v with %d titles", r, len(ts))
+		}
+	})
+	t.Run("the user's pick", func(t *testing.T) {
+		f, rf, r := matched(t)
+		scan := choose(t, f, rf, r, tvdb("73244"))
+		nfo(t, f, tvdb("81189"))
+		r, ts := imported(t, f, rf, scan)
+		if r.State != FolderImported || r.Name != "The Office (US)" || len(ts) != 1 {
+			t.Errorf("row = %+v with %d titles", r, len(ts))
+		}
+	})
+	// The title is there already: the import finishes it.
+	t.Run("added before the change", func(t *testing.T) {
+		f, rf, r := matched(t)
+		scan := choose(t, f, rf, r, r.match())
+		resume := f.stopBeforeFiles(t)
+		if err := f.svc.importFolders(f.ctx, scan); err == nil {
+			t.Fatal("the import didn't stop")
+		}
+		resume()
+		nfo(t, f, tvdb("81189"))
+		r, ts := imported(t, f, rf, scan)
+		if r.State != FolderImported || len(ts) != 1 || r.TitleID != ts[0].ID || r.Interrupted || strings.Contains(r.Message, "nothing was changed") {
+			t.Errorf("row = %+v with %d titles", r, len(ts))
+		}
+	})
 }
