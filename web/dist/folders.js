@@ -136,7 +136,6 @@ function folderImport(box, open) {
       const busy = scanned.state === 'looking' || scanned.state === 'importing';
       if (!busy && wasImporting) { // the rows changed on the way
         wasImporting = false;
-        load();
         return follow(true);
       }
       wasImporting = scanned.state === 'importing';

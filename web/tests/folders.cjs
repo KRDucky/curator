@@ -227,6 +227,51 @@ const before = fs.readdirSync(media, { recursive: true }).sort();
     assert(await p.getByText('Reading the list…').isHidden());
     await button('Try again').click();
     await row('Known').waitFor();
+
+    // An import that finishes rereads the folder rows, and leaves the library page alone.
+    await p.unroute('**/api/v1/folder-import?*');
+    let phase = 'checking';
+    await p.route('**/api/v1/folder-import?*', (r) => {
+      const offset = Number(new URL(r.request().url()).searchParams.get('offset'));
+      if (fail && !offset) { fail = false; return r.fulfill({ status: 500, json: { error: 'The list is busy.' } }); }
+      const importing = phase === 'importing', done = phase === 'done';
+      const rows = [
+        folder('8', 'Going In', { fileCheck: '', state: done ? 'imported' : importing ? 'importing' : 'found' }),
+        folder('9', 'Staying Out', { fileCheck: '' }),
+      ];
+      return r.fulfill({ json: {
+        scan: { id: '4', state: importing ? 'importing' : 'ready', total: 2, existing: 0, loose: 0, message: '' },
+        counts: done ? { imported: 1, found: 1 } : importing ? { importing: 1, found: 1 } : { found: 2 },
+        checking: phase === 'checking' ? 1 : 0, more: false, rows: rows.slice(offset),
+      } });
+    });
+    await p.evaluate(() => importPage());
+    await button('Show list for ' + media).click();
+    await row('Staying Out').getByRole('checkbox').uncheck();
+    await p.getByLabel('Track for Staying Out').selectOption('none');
+    let titleReads = 0;
+    p.on('request', (r) => { if (r.url().includes('/api/v1/titles?')) titleReads++; });
+    await p.evaluate(() => {
+      const real = load;
+      window.loads = 0;
+      window.load = (...args) => { window.loads++; return real(...args); };
+      document.title = 'Before the import';
+      document.querySelector('.found').dataset.kept = 'yes';
+    });
+    phase = 'importing'; // started elsewhere, seen at the next look
+    await p.getByText('1 folder left. You can close this window.').waitFor({ timeout: 20000 });
+    phase = 'done';
+    fail = true; // the reread of the rows fails once
+    await button('Try again').waitFor();
+    const leftOut = async () => {
+      assert.equal(await row('Staying Out').getByRole('checkbox').isChecked(), false);
+      assert.equal(await p.getByLabel('Track for Staying Out').inputValue(), 'none');
+    };
+    await button('Try again').click();
+    await row('Going In').getByText('Imported', { exact: true }).waitFor();
+    await leftOut();
+    assert(await p.locator('.found[data-kept]').isVisible()); // the same list, not a new one
+    assert.deepEqual([await p.evaluate(() => window.loads), titleReads, await p.title()], [0, 0, 'Before the import']);
     assert.deepEqual(errors, []);
     console.log('Folder import: scan, pick, search, choices and import OK');
   } finally { await browser.close(); }
