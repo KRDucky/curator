@@ -21,9 +21,10 @@ import (
 
 // A folder import has two steps (DESIGN.md "Importing a folder"). Looking
 // lists the folders of a root folder that no title owns, with the title each
-// one is, and adds nothing. Importing then adopts the folders the user chose.
-// Matching follows the same rules as adopting without a preview (adopt.go):
-// what isn't sure is for the user to pick.
+// one is, and adds nothing. A folder whose import stopped after adding its
+// title stays listed until the import is done. Importing then adopts the
+// folders the user chose. Matching follows the same rules as adopting without
+// a preview (adopt.go): what isn't sure is for the user to pick.
 
 // ScanState says where a folder import is.
 type ScanState string
@@ -86,8 +87,9 @@ type FolderRow struct {
 	ProfileID  uuid.UUID         `bun:"profile_id,type:uuid,nullzero" json:"profile"`
 	Message    string            `bun:"message" json:"message"`
 	TitleID    uuid.UUID         `bun:"title_id,type:uuid,nullzero" json:"title"`
-	// Interrupted: the import stopped halfway, so the title may be there
-	// without its files. Importing it again reads them.
+	// Interrupted: this folder's import added TitleID and isn't done with it,
+	// so it may be there without its files and profile. Importing it again
+	// finishes it. Set with the title (recordAdded).
 	Interrupted bool `bun:"interrupted" json:"-"`
 	// FileCheck is where the check of one of its files at AniDB is
 	// (filecheck.go), and CheckNote what came of it.
@@ -175,11 +177,28 @@ func (s *Service) LookInFolder(ctx context.Context, root uuid.UUID) (FolderScan,
 		if len(last) > 0 && (last[0].State == ScanLooking || last[0].State == ScanImporting) {
 			return refuse("Curator is still busy with this folder; wait until it's done")
 		}
+		// A folder whose import stopped after adding its title is kept, with
+		// what was chosen for it: a new look would only see a title's folder.
+		var kept []FolderRow
+		if len(last) > 0 {
+			if err := tx.NewSelect().Model(&kept).Where("scan_id = ? AND interrupted", last[0].ID).
+				Where("EXISTS (SELECT 1 FROM titles AS t WHERE t.id = ?TableAlias.title_id AND t.path = ?TableAlias.path)").Scan(ctx); err != nil {
+				return err
+			}
+		}
 		if _, err := tx.NewDelete().Model((*FolderScan)(nil)).Where("root_folder_id = ?", root).Exec(ctx); err != nil {
 			return err
 		}
 		if _, err := tx.NewInsert().Model(&scan).Returning("created_at, updated_at").Exec(ctx); err != nil {
 			return err
+		}
+		if len(kept) > 0 {
+			for i := range kept {
+				kept[i].ScanID = scan.ID
+			}
+			if _, err := tx.NewInsert().Model(&kept).Exec(ctx); err != nil {
+				return fmt.Errorf("keep unfinished folders: %w", err)
+			}
 		}
 		_, err = jobs.Enqueue(ctx, tx, JobLookFolder, folderScanPayload{scan.ID})
 		return err
@@ -235,6 +254,10 @@ func (s *Service) lookFolder(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
+	unfinished, err := known("folder_scan_rows", "interrupted AND scan_id = ?", scan.ID) // see LookInFolder
+	if err != nil {
+		return err
+	}
 	var dirs []string
 	scan.Existing, scan.Loose = 0, 0
 	for _, e := range entries {
@@ -252,7 +275,7 @@ func (s *Service) lookFolder(ctx context.Context, id uuid.UUID) error {
 		case !isDir && IsVideo(e.Name()):
 			scan.Loose++
 		case !isDir:
-		case owned[p]:
+		case owned[p] && !unfinished[p]:
 			scan.Existing++
 		default:
 			dirs = append(dirs, p)
@@ -390,6 +413,20 @@ func (s *Service) ImportFolders(ctx context.Context, scan uuid.UUID, choices []F
 		if err := tx.NewRaw("SELECT id FROM quality_profiles WHERE app = ?", customformat.AppFor(rf.Library)).Scan(ctx, &usable); err != nil {
 			return err
 		}
+		// The titles that stopped imports added, by folder.
+		var added []struct {
+			ID   uuid.UUID
+			Name string
+			Year int
+		}
+		if err := tx.NewRaw(`SELECT r.id, t.name, t.year FROM folder_scan_rows AS r JOIN titles AS t ON t.id = r.title_id AND t.path = r.path
+			WHERE r.scan_id = ? AND r.interrupted`, scan).Scan(ctx, &added); err != nil {
+			return err
+		}
+		addedAs := make(map[uuid.UUID]string, len(added))
+		for _, a := range added {
+			addedAs[a.ID] = nameYear(metadata.Title{Name: a.Name, Year: a.Year})
+		}
 		byID := make(map[uuid.UUID]*FolderRow, len(rows))
 		for i := range rows {
 			byID[rows[i].ID] = &rows[i]
@@ -406,6 +443,9 @@ func (s *Service) ImportFolders(ctx context.Context, scan uuid.UUID, choices []F
 				return refuse(fmt.Sprintf("%s was imported already; refresh the list", name))
 			}
 			if c.Match != (metadata.ID{}) && c.Match != r.match() {
+				if title := addedAs[r.ID]; title != "" {
+					return refuse(fmt.Sprintf("%s was already added as %s by the import that stopped halfway; import it as that title", name, title))
+				}
 				if c.Match.Check() != nil || !slices.Contains(metadata.SearchProviders, c.Match.Provider) {
 					return refuse("pick a title from the search for " + name)
 				}
@@ -452,7 +492,6 @@ func (s *Service) importFolders(ctx context.Context, id uuid.UUID) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		resumed := r.State == FolderImporting || r.Interrupted
 		r.State = FolderImporting
 		if r.Name == "" {
 			if _, m, err := s.meta.Get(ctx, rf.Library.Kind(), r.match()); err == nil {
@@ -462,7 +501,7 @@ func (s *Service) importFolders(ctx context.Context, id uuid.UUID) error {
 		if err := s.saveRow(ctx, r); err != nil {
 			return err
 		}
-		if err := s.importFolder(ctx, rf, &r, resumed); err != nil {
+		if err := s.importFolder(ctx, rf, &r); err != nil {
 			return err
 		}
 		if err := s.saveRow(ctx, r); err != nil {
@@ -474,14 +513,15 @@ func (s *Service) importFolders(ctx context.Context, id uuid.UUID) error {
 
 // importFolder adopts one folder and says in r what came of it. The error is
 // for failures of Curator itself.
-func (s *Service) importFolder(ctx context.Context, rf RootFolder, r *FolderRow, resumed bool) error {
-	res, err := s.adopt(ctx, r.Path, rf.Library, &adoptChoice{match: r.match(), picked: r.Picked || r.FileCheck == CheckMatched, track: r.Track})
-	if err == nil && res.Existing && resumed { // stopped between adding the title and reading its files
+func (s *Service) importFolder(ctx context.Context, rf RootFolder, r *FolderRow) error {
+	res, err := s.adopt(ctx, r.Path, rf.Library, &adoptChoice{row: r.ID, match: r.match(), picked: r.Picked || r.FileCheck == CheckMatched, track: r.Track})
+	// The title is the one this folder's import added before it stopped.
+	resumed := res.Existing && r.Interrupted && res.Title.ID == r.TitleID
+	if err == nil && resumed {
 		var scan RescanResult
 		scan, err = s.RescanTitle(ctx, res.Title.ID)
 		res.FileCounts = scan.FileCounts
 	}
-	r.Interrupted = err != nil && (resumed || res.Title != nil && !res.Existing)
 	if err != nil {
 		var unreadable *fs.PathError
 		ref, ok := IsRefused(err)
@@ -501,6 +541,7 @@ func (s *Service) importFolder(ctx context.Context, rf RootFolder, r *FolderRow,
 		return nil
 	}
 	r.State, r.TitleID, r.Name, r.Year = FolderImported, res.Title.ID, res.Title.Name, res.Title.Year
+	r.Interrupted = false
 	if res.Existing && !resumed {
 		r.Message = fmt.Sprintf("it was already in your library as %s, so nothing was changed", nameYear(metadata.Title{Name: r.Name, Year: r.Year}))
 		return nil
@@ -527,8 +568,22 @@ func (s *Service) importFolder(ctx context.Context, rf RootFolder, r *FolderRow,
 	return nil
 }
 
+// recordAdded notes on a folder, together with the title, that its import
+// added it: an import that stops afterwards finishes that title and no other.
+func recordAdded(row uuid.UUID) func(context.Context, bun.Tx, Title) error {
+	return func(ctx context.Context, tx bun.Tx, t Title) error {
+		_, err := tx.NewRaw("UPDATE folder_scan_rows SET title_id = ?, interrupted = true WHERE id = ?", t.ID, row).Exec(ctx)
+		return err
+	}
+}
+
 func (s *Service) saveRow(ctx context.Context, r FolderRow) error {
-	_, err := s.store.db.NewUpdate().Model(&r).Column("state", "message", "title_id", "name", "year", "interrupted").WherePK().Exec(ctx)
+	columns := []string{"state", "message", "name", "year"}
+	if r.State == FolderImported {
+		// Until then the row keeps what recordAdded wrote.
+		columns = append(columns, "title_id", "interrupted")
+	}
+	_, err := s.store.db.NewUpdate().Model(&r).Column(columns...).WherePK().Exec(ctx)
 	if err != nil {
 		return fmt.Errorf("record folder %s: %w", r.Path, err)
 	}
@@ -547,7 +602,7 @@ func (s *Service) giveUpScan(ctx context.Context, id uuid.UUID, cause error) err
 	if r, ok := IsRefused(cause); ok {
 		why = r.Reason
 	}
-	_, err := s.store.db.NewRaw("UPDATE folder_scan_rows SET interrupted = interrupted OR state = ?, state = ?, message = ? WHERE scan_id = ? AND state IN (?, ?)",
-		FolderImporting, FolderFailed, "the import stopped before this folder was done; import it again", id, FolderWaiting, FolderImporting).Exec(ctx)
+	_, err := s.store.db.NewRaw("UPDATE folder_scan_rows SET state = ?, message = ? WHERE scan_id = ? AND state IN (?, ?)",
+		FolderFailed, "the import stopped before this folder was done; import it again", id, FolderWaiting, FolderImporting).Exec(ctx)
 	return errors.Join(err, setScan(ctx, s.store.db, id, ScanFailed, why))
 }

@@ -356,6 +356,7 @@ Serve both API shapes (separate base paths) so Bazarr, Prowlarr, Jellyseerr, Rec
 - **Curator never settles an unsure match.** The folder shows the reason and the titles it might be, and the user picks one or searches. Folders without a title stay in the list and aren't imported.
 - **The user chooses what to import,** and for each folder what to track and which quality profile, or both for all ticked folders at once. Ready folders with videos start out ticked. One whose file is still to be checked at AniDB is ticked once that's done, unless the user ticks it first.
 - **What the user saw is what's imported.** A folder that matches another title by then is refused, with the reason. A new look replaces the list, and choices from the old one are refused.
+- **A stopped import finishes what it added.** A folder whose import stopped after adding its title stays in the list, also after a new look, with the choices made for it; importing it again reads its files and sets its profile. No other title can be picked for it. A title the import didn't add is left as it is.
 - Files are recorded where they are (Adopt in place). Importing renames and moves nothing and starts no search. A staged root folder is applied first.
 
 ## Migration

@@ -185,34 +185,103 @@ func TestFolderImportChangedMeanwhile(t *testing.T) {
 	}
 }
 
+// stopBeforeFiles makes an import stop between adding a title and reading its
+// files, until the returned func is called.
+func (f *fixture) stopBeforeFiles(t *testing.T) func() {
+	t.Helper()
+	f.exec(t, "CREATE FUNCTION stop_files() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'stopped here'; END $$")
+	f.exec(t, "CREATE TRIGGER stop_files BEFORE INSERT ON media_files FOR EACH ROW EXECUTE FUNCTION stop_files()")
+	return func() { f.exec(t, "DROP TRIGGER stop_files ON media_files") }
+}
+
+func (f *fixture) exec(t *testing.T, query string, args ...any) {
+	t.Helper()
+	if _, err := f.db.Bun.ExecContext(f.ctx, query, args...); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// cutOff is a folder import with a quality profile that stopped after adding
+// the title and before reading its files.
+type cutOff struct {
+	*fixture
+	svc      *Service
+	dir      string
+	root     uuid.UUID
+	scan     uuid.UUID
+	profile  uuid.UUID
+	choice   FolderChoice
+	resume   func() // lets the next try read the files
+	assigned map[uuid.UUID]uuid.UUID
+}
+
+func cutOffImport(t *testing.T) *cutOff {
+	t.Helper()
+	f, svc, _ := adoptFixture(t)
+	c := &cutOff{fixture: f, svc: svc, dir: "The Office (US) {tvdb-73244}", profile: db.NewID(), assigned: map[uuid.UUID]uuid.UUID{}}
+	svc.assign = func(_ context.Context, title, profile uuid.UUID) error {
+		c.assigned[title] = profile
+		return nil
+	}
+	touch(t, f.tv, c.dir+"/The Office (US) - S01E01.mkv")
+	f.exec(t, "INSERT INTO quality_profiles (id, app, origin, name, settings, prefer) VALUES (?, 'sonarr', 'user', 'HD', '{}', 'trash')", c.profile)
+	rfs, _ := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
+	c.root = rfs[0].ID
+	page, rows := f.looked(t, svc, c.root)
+	c.scan = page.Scan.ID
+	c.choice = FolderChoice{ID: rows[c.dir].ID, Track: TrackNone, Profile: c.profile}
+	if err := svc.ImportFolders(f.ctx, c.scan, []FolderChoice{c.choice}); err != nil {
+		t.Fatal(err)
+	}
+	c.resume = f.stopBeforeFiles(t)
+	if err := svc.importFolders(f.ctx, c.scan); err == nil {
+		t.Fatal("the import didn't stop")
+	}
+	if ts, _ := f.lib.Titles(f.ctx, metadata.LibraryTV); len(ts) != 1 || len(c.assigned) != 0 {
+		t.Fatalf("stopped with %d titles and profiles %v", len(ts), c.assigned)
+	}
+	return c
+}
+
+func (c *cutOff) giveUp(t *testing.T) {
+	t.Helper()
+	if err := c.svc.giveUpScan(c.ctx, c.scan, errors.New("database is gone")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (c *cutOff) row(t *testing.T) FolderRow {
+	t.Helper()
+	_, rows := c.scanned(t, c.root)
+	return rows[c.dir]
+}
+
+// finished imports the scan's chosen folder and wants its files read and its
+// profile set.
+func (c *cutOff) finished(t *testing.T) {
+	t.Helper()
+	if err := c.svc.importFolders(c.ctx, c.scan); err != nil {
+		t.Fatal(err)
+	}
+	r := c.row(t)
+	if files, _ := c.lib.Files(c.ctx, r.TitleID); r.State != FolderImported || r.Message != "" || len(files) != 1 {
+		t.Errorf("finished = %+v with %d files", r, len(files))
+	}
+	if c.assigned[r.TitleID] != c.profile || len(c.assigned) != 1 {
+		t.Errorf("profiles %v; want %s for %s", c.assigned, c.profile, r.TitleID)
+	}
+}
+
 // A job that was stopped goes on where it was, also in the middle of a folder.
 func TestFolderImportResumes(t *testing.T) {
-	f, svc, _ := adoptFixture(t)
-	dir := "The Office (US) {tvdb-73244}"
-	touch(t, f.tv, dir+"/The Office (US) - S01E01.mkv")
-	rfs, _ := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
-	page, rows := f.looked(t, svc, rfs[0].ID)
-	if err := svc.ImportFolders(f.ctx, page.Scan.ID, []FolderChoice{{ID: rows[dir].ID, Track: TrackAll}}); err != nil {
-		t.Fatal(err)
-	}
-	// It stopped after adding the title, before reading its files.
-	if _, err := svc.Add(f.ctx, AddRequest{Library: metadata.LibraryTV, ID: tvdb("73244"), Folder: rows[dir].Path}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := f.db.Bun.ExecContext(f.ctx, "UPDATE folder_scan_rows SET state = 'importing'"); err != nil {
-		t.Fatal(err)
-	}
-	if err := svc.importFolders(f.ctx, page.Scan.ID); err != nil {
-		t.Fatal(err)
-	}
-	_, rows = f.scanned(t, rfs[0].ID)
-	r := rows[dir]
-	if files, _ := f.lib.Files(f.ctx, r.TitleID); r.State != FolderImported || r.Message != "" || len(files) != 1 {
-		t.Errorf("resumed = %+v with %d files", r, len(files))
-	}
+	c := cutOffImport(t)
+	c.resume()
+	c.finished(t)
 
+	f, svc := c.fixture, c.svc
+	rfs, _ := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
+	page, _ := f.looked(t, svc, rfs[0].ID)
 	// A job that fails for good says so, and doesn't leave the folder busy.
-	page, _ = f.looked(t, svc, rfs[0].ID)
 	if _, err := f.db.Bun.ExecContext(f.ctx, "UPDATE folder_scans SET state = 'importing'"); err != nil {
 		t.Fatal(err)
 	}
@@ -316,35 +385,124 @@ func TestFolderImportAlreadyATitle(t *testing.T) {
 }
 
 // Importing a folder again after its import was given up on halfway reads the
-// files that were left.
+// files that were left. It is the title that was added: another one is refused.
 func TestFolderImportAgainAfterGivingUp(t *testing.T) {
-	f, svc, _ := adoptFixture(t)
-	dir := "The Office (US) {tvdb-73244}"
-	touch(t, f.tv, dir+"/The Office (US) - S01E01.mkv")
-	rfs, _ := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
-	page, rows := f.looked(t, svc, rfs[0].ID)
-	choice := []FolderChoice{{ID: rows[dir].ID, Track: TrackAll}}
-	if err := svc.ImportFolders(f.ctx, page.Scan.ID, choice); err != nil {
+	c := cutOffImport(t)
+	c.giveUp(t)
+	c.resume()
+	before := c.row(t)
+	other := c.choice
+	other.Match, other.Profile = tvdb("81189"), uuid.Nil
+	wantRefused(t, c.svc.ImportFolders(c.ctx, c.scan, []FolderChoice{other}), "added as The Office (US) (2005)")
+	if r := c.row(t); r.State != FolderFailed || r.match() != before.match() || r.ProfileID != c.profile || len(c.assigned) != 0 {
+		t.Errorf("after the refusal = %+v, profiles %v", r, c.assigned)
+	}
+	if err := c.svc.ImportFolders(c.ctx, c.scan, []FolderChoice{c.choice}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Add(f.ctx, AddRequest{Library: metadata.LibraryTV, ID: tvdb("73244"), Folder: rows[dir].Path}); err != nil {
+	c.finished(t)
+}
+
+// A new scan keeps a folder whose import stopped halfway, with what the user
+// chose for it, though it is a title's folder by now.
+func TestFolderImportScanAgainAfterGivingUp(t *testing.T) {
+	c := cutOffImport(t)
+	c.giveUp(t)
+	c.resume()
+	var row FolderRow
+	for range 2 {
+		page, rows := c.looked(t, c.svc, c.root)
+		row = rows[c.dir]
+		if page.Scan.Total != 1 || page.Scan.Existing != 0 || row.State != FolderFailed || row.match() != tvdb("73244") ||
+			row.Track != TrackNone || row.ProfileID != c.profile || row.Message == "" {
+			t.Fatalf("scanned again = %+v %+v", page.Scan, row)
+		}
+		c.scan = page.Scan.ID
+	}
+	if err := c.svc.ImportFolders(c.ctx, c.scan, []FolderChoice{{ID: row.ID, Track: row.Track, Profile: row.ProfileID}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.db.Bun.ExecContext(f.ctx, "UPDATE folder_scan_rows SET state = 'importing'"); err != nil {
+	c.finished(t)
+
+	page, rows := c.looked(t, c.svc, c.root)
+	if page.Scan.Existing != 1 || len(rows) != 0 {
+		t.Errorf("scanned after finishing = %+v %+v", page.Scan, rows)
+	}
+}
+
+// A title that the stopped import didn't add is left alone, also where that
+// import had added one that has been removed since.
+func TestFolderImportStoppedThenAnotherTitle(t *testing.T) {
+	c := cutOffImport(t)
+	c.giveUp(t)
+	c.resume()
+	added, err := c.lib.TitleByPath(c.ctx, c.row(t).Path)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.giveUpScan(f.ctx, page.Scan.ID, errors.New("database is gone")); err != nil {
+	if err := c.lib.DeleteTitle(c.ctx, added.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.ImportFolders(f.ctx, page.Scan.ID, choice); err != nil {
+	if _, err := c.svc.Add(c.ctx, AddRequest{Library: metadata.LibraryTV, ID: tvdb("81189"), Folder: c.row(t).Path}); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.importFolders(f.ctx, page.Scan.ID); err != nil {
+	if err := c.svc.ImportFolders(c.ctx, c.scan, []FolderChoice{c.choice}); err != nil {
 		t.Fatal(err)
 	}
-	_, rows = f.scanned(t, rfs[0].ID)
-	r := rows[dir]
-	if files, _ := f.lib.Files(f.ctx, r.TitleID); r.State != FolderImported || r.Message != "" || len(files) != 1 {
-		t.Errorf("imported again = %+v with %d files", r, len(files))
+	if err := c.svc.importFolders(c.ctx, c.scan); err != nil {
+		t.Fatal(err)
+	}
+	if r := c.row(t); !strings.Contains(r.Message, "Breaking Bad (2008)") || !strings.Contains(r.Message, "nothing was changed") || len(c.assigned) != 0 {
+		t.Errorf("row = %+v, profiles %v", r, c.assigned)
+	}
+	page, rows := c.looked(t, c.svc, c.root)
+	if page.Scan.Existing != 1 || len(rows) != 0 {
+		t.Errorf("scanned again = %+v %+v", page.Scan, rows)
+	}
+}
+
+// An import that stopped before it added the title added nothing, so a title
+// that turns up there is somebody else's.
+func TestFolderImportStoppedBeforeAdding(t *testing.T) {
+	for name, gaveUp := range map[string]bool{"job tried again": false, "job given up": true} {
+		t.Run(name, func(t *testing.T) {
+			f, svc, _ := adoptFixture(t)
+			assigned := 0
+			svc.assign = func(context.Context, uuid.UUID, uuid.UUID) error {
+				assigned++
+				return nil
+			}
+			dir := "The Office (US) {tvdb-73244}"
+			touch(t, f.tv, dir+"/The Office (US) - S01E01.mkv")
+			profile := db.NewID()
+			f.exec(t, "INSERT INTO quality_profiles (id, app, origin, name, settings, prefer) VALUES (?, 'sonarr', 'user', 'HD', '{}', 'trash')", profile)
+			rfs, _ := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
+			page, rows := f.looked(t, svc, rfs[0].ID)
+			choice := []FolderChoice{{ID: rows[dir].ID, Track: TrackAll, Profile: profile}}
+			if err := svc.ImportFolders(f.ctx, page.Scan.ID, choice); err != nil {
+				t.Fatal(err)
+			}
+			f.exec(t, "UPDATE folder_scan_rows SET state = 'importing'")
+			if gaveUp {
+				if err := svc.giveUpScan(f.ctx, page.Scan.ID, errors.New("database is gone")); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := svc.Add(f.ctx, AddRequest{Library: metadata.LibraryTV, ID: tvdb("73244"), Folder: rows[dir].Path}); err != nil {
+				t.Fatal(err)
+			}
+			if gaveUp {
+				if err := svc.ImportFolders(f.ctx, page.Scan.ID, choice); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := svc.importFolders(f.ctx, page.Scan.ID); err != nil {
+				t.Fatal(err)
+			}
+			_, rows = f.scanned(t, rfs[0].ID)
+			if r := rows[dir]; !strings.Contains(r.Message, "nothing was changed") || assigned != 0 {
+				t.Errorf("row = %+v, %d profiles set", r, assigned)
+			}
+		})
 	}
 }

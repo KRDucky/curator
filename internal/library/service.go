@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 
 	"github.com/KRDucky/curator/internal/metadata"
 	al "github.com/KRDucky/curator/internal/metadata/anilist"
@@ -122,6 +123,8 @@ type AddRequest struct {
 	// same are IDs elsewhere that a folder's name and year fit just as well.
 	same   []metadata.ID
 	review *Unmatched
+	// with is done in the transaction that adds the title.
+	with func(context.Context, bun.Tx, Title) error
 }
 
 // Added is the outcome of Add.
@@ -189,11 +192,11 @@ func (s *Service) Add(ctx context.Context, r AddRequest) (Added, error) {
 		}
 		out.Notes = append(out.Notes, notes...)
 	}
-	t, err := s.store.AddTitle(ctx, NewTitle{
+	t, err := s.store.addTitle(ctx, NewTitle{
 		Library: r.Library, Item: item, Source: r.ID, Episodes: episodes, Ordering: r.Ordering,
 		Name: m.Name, Year: m.Year, Path: folder, Track: r.Track, TrackNew: r.TrackNew, review: r.review,
 		Existing: r.Folder != "",
-	})
+	}, r.with)
 	if err != nil {
 		return out, err
 	}

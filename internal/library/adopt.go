@@ -54,6 +54,7 @@ func (s *Service) AdoptFolder(ctx context.Context, dir string, lib metadata.Libr
 
 // adoptChoice is what the user decided about a folder in a folder import.
 type adoptChoice struct {
+	row    uuid.UUID // the scan's folder, which notes a title that's added
 	match  metadata.ID
 	picked bool // the user picked match; else it's what the scan found
 	track  TrackMode
@@ -140,7 +141,11 @@ func (s *Service) adopt(ctx context.Context, dir string, lib metadata.Library, c
 	if choice != nil && match.ID != choice.match {
 		return unmatched(fmt.Sprintf("it matches %s now, not %s as you saw; scan the folder again", tagText(match.ID), tagText(choice.match)), cands, read)
 	}
-	added, err := s.Add(ctx, AddRequest{Library: lib, ID: match.ID, Folder: dir, Track: track, Choose: !match.tagged, same: match.same})
+	req := AddRequest{Library: lib, ID: match.ID, Folder: dir, Track: track, Choose: !match.tagged, same: match.same}
+	if choice != nil {
+		req.with = recordAdded(choice.row)
+	}
+	added, err := s.Add(ctx, req)
 	if err != nil {
 		if r, ok := IsRefused(err); ok {
 			return unmatched(r.Reason, cands, read)
