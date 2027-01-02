@@ -273,9 +273,9 @@ func wanted(t decision.Title, files []decision.File, on []Download, q Search, no
 	case len(q.Want) > 0:
 		return nil, "Those episodes aren't there any more"
 	case q.Season != nil:
-		return nil, "None of the season's episodes are both tracked and aired"
+		return nil, "None of the season's episodes are both monitored and aired"
 	}
-	return nil, "Nothing is missing: every tracked episode that has aired is there"
+	return nil, "Nothing is missing: every monitored episode that has aired is there"
 }
 
 // ready lists the indexers to ask, or refuses and says what is wrong.

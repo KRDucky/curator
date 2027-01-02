@@ -274,7 +274,7 @@ func (s *Service) planSource(ctx context.Context, title uuid.UUID, to metadata.I
 	}
 	if episodes {
 		if n := p.leftUntracked(t, s.now()); n > 0 {
-			p.Notes = append(p.Notes, fmt.Sprintf("%d aired episodes are in seasons this title has nothing of yet. They're added without being tracked, so nothing is downloaded for them.", n))
+			p.Notes = append(p.Notes, fmt.Sprintf("%d aired episodes are in seasons this title has nothing of yet. They're added without being monitored, so nothing is downloaded for them.", n))
 		}
 	}
 	p.Token, err = p.token()

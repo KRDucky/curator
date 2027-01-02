@@ -606,10 +606,10 @@ func (e *Engine) neverGrab(in Input) (CheckOutcome, string) {
 			if b.Reason != "" {
 				why += " (" + b.Reason + ")"
 			}
-			return Failed, "On the Never grab list: " + why
+			return Failed, "On the Blocklist: " + why
 		}
 	}
-	return Passed, "It isn't on the Never grab list"
+	return Passed, "It isn't on the Blocklist"
 }
 
 // Refused is an override Curator won't make, with the reason to show.

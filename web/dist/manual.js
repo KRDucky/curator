@@ -3,7 +3,7 @@
 // The server resolves files and identities. A selected set always needs a
 // fresh preview before it can be submitted, including after any correction.
 async function manualImport(title) {
-  openPanel('Manual import');
+  openPanel('Manual import', title && { address: titleAddress(title) + '/import', parent: { name: title.Name, address: titleAddress(title) }, kind: 'form' });
   const page = element('section', null, 'stack');
   $('content').append(page);
   const endpoint = 'manual-import';
@@ -358,9 +358,3 @@ function correctImport(row, lib, fixed, save) {
   panel.append(episodes);
   return panel;
 }
-document.addEventListener('DOMContentLoaded', () => {
-  $('manual').onclick = () =>
-    manualImport().catch((e) => {
-      $('notice').textContent = e.message;
-    });
-});

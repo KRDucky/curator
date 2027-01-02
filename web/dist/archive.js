@@ -1,6 +1,5 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const dialog = document.querySelector('dialog');
 const libraries = {'':'All libraries', tv:'TV', anime:'Anime', movies:'Movies', anime_movies:'Anime Movies'};
 let setup = false, library = '', offset = 0, generation = 0, timer;
 
@@ -52,7 +51,8 @@ async function start() {
       $('account').hidden = $('library').hidden = false;
       $('username').textContent = state.username;
       $('logout').hidden = state.local; // without a password there is nothing to sign out of
-      document.title = 'Library · Curator';
+      home = library;
+      library = libraryOf(location.hash.slice(1)) ?? library;
       await load();
       if (degraded && $('error').hidden) error('Some settings are unavailable. Reload to retry.');
       watchImport();
@@ -99,30 +99,40 @@ $('logout').onclick = async () => {
 
 function menu(open) {
   $('rail').classList.toggle('open',open);
-  $('menu').setAttribute('aria-expanded',String(open));
+  for (const button of document.querySelectorAll('.menu')) button.setAttribute('aria-expanded',String(open));
 }
-$('menu').onclick = () => menu(!$('rail').classList.contains('open'));
+for (const button of document.querySelectorAll('.menu')) button.onclick = () => menu(!$('rail').classList.contains('open'));
 $('rail').addEventListener('click',event => {
   if (event.target.closest('button:not(.fold)')) menu(false);
 });
 document.addEventListener('click',event => {
-  if (!event.target.closest('#rail,#menu')) menu(false);
+  if (!event.target.closest('#rail,.menu')) menu(false);
 });
-$('find').onclick = () => { toShelf(); $('library').inert = false; $('search').focus(); $('search').select(); };
+$('find').onclick = () => {
+  if (!mayLeave()) return;
+  if (!pane.hidden) toLibrary();
+  $('search').focus();
+  $('search').select();
+};
 document.addEventListener('keydown', event => {
-  if ($('library').hidden || (dialog.open && !page) || document.querySelector('dialog.picker[open]')) return;
-  if (page && event.key === 'Escape') return dialog.close();
+  if ($('library').hidden || document.querySelector('dialog[open]')) return;
   if (event.key === 'Escape' && $('rail').classList.contains('open')) {
     menu(false);
-    $('menu').focus();
+    return $(pane.hidden ? 'menu' : 'pageMenu').focus();
   }
+  // Other pages can hold something typed, so Escape leaves only a title.
+  if (page && event.key === 'Escape') return go(libraryAddress());
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault();
     $('find').click();
   }
 });
 for (const tab of $('tabs').children) {
-  tab.onclick = () => { toShelf(); library = tab.dataset.library; offset = 0; load(); };
+  tab.onclick = () => {
+    // The library that is already open starts over.
+    if (pane.hidden && tab.dataset.library === library) { offset = 0; load(); }
+    else go(libraryAddress(tab.dataset.library));
+  };
 }
 
 function row(t) {
@@ -146,7 +156,7 @@ function row(t) {
 let importWatcher = 0;
 function watchImport(started = false) {
   const button = $('importStatus');
-  button.onclick = () => { if (button.dataset.done) button.hidden = true; $('guide').click(); };
+  button.onclick = () => { if (button.dataset.done) button.hidden = true; go('settings/migrate'); };
   const token = ++importWatcher;
   let failures = 0;
   async function update() {
@@ -187,10 +197,7 @@ async function load() {
   const current = ++generation;
   $("editPage").disabled = true;
   $('where').textContent = $('shelfName').textContent = libraries[library];
-  document.title = libraries[library] + ' · Curator';
-  for (const tab of $('tabs').children) {
-    tab.setAttribute('aria-current', tab.dataset.library === library ? 'page' : 'false');
-  }
+  markMenu();
   const search = $('search').value.trim(), tracked = $('tracked').value;
   const movies = ['movies','anime_movies'].includes(library);
   const sort = $('titleSort');
@@ -224,9 +231,9 @@ async function load() {
         }));
       } else {
         const choices = element('div',null,'tools');
-        const preview = action('Preview a library',() => $('guide').click());
+        const preview = action('Preview a library',() => go('settings/migrate'));
         preview.className = 'primary';
-        choices.append(preview,action('Set provider keys',() => $('providers').click()));
+        choices.append(preview,action('Set provider keys',() => go('settings/provider-keys')));
         empty.append(element('h2','Bring your library into Curator'),
           element('p','Preview titles from Sonarr, Radarr or Scryer. Your files stay in place. You can try one title before importing the rest.'),choices,
           element('p','Starting with files on disk? Choose Adopt folder above.'));
@@ -279,71 +286,6 @@ $('search').oninput = () => {
   timer = setTimeout(load, 180);
 };
 
-// A title is a page beside the rail. Everything else opens on top of it as a
-// panel, and closing the panel goes back to the title.
-let page = null, under = null;
-// Every page that belongs to Settings leads back to it from the window's header.
-const settingsPages = new Set(['General', 'Users & security', 'Remote access', 'API access', 'Files & folders',
-  'Root folders', 'Library settings', 'Naming', 'Metadata providers', 'Quality profiles', 'Custom formats & guides',
-  'Indexers', 'Download clients', 'Connections & notifications', 'Provider keys', 'Migration checks', 'Migrate']);
-$('allSettings').onclick = () => settingsHome();
-
-function openPanel(name, wide = false) {
-  if (page) {
-    under = page;
-    leavePage();
-    dialog.close();
-  }
-  dialog.classList.toggle('wide', wide);
-  light('');
-  $('detailName').textContent = name;
-  $('allSettings').hidden = !settingsPages.has(name);
-  $('notice').textContent = '';
-  $('content').replaceChildren();
-  if (!dialog.open) dialog.showModal();
-}
-function openPage(t) {
-  under = null;
-  if (dialog.open && !page) dialog.close();
-  dialog.classList.remove('wide');
-  dialog.classList.add('page');
-  const address = '#title/' + t.ID;
-  if (location.hash !== address) history[page ? 'replaceState' : 'pushState'](null, '', address);
-  page = t;
-  $('library').inert = true;
-  $('detailName').textContent = t.Name;
-  $('allSettings').hidden = true;
-  $('notice').textContent = '';
-  $('content').replaceChildren();
-  if (!dialog.open) dialog.show();
-  dialog.scrollTop = 0;
-}
-function leavePage() {
-  page = null;
-  dialog.classList.remove('page');
-  $('library').inert = false;
-  if (location.hash.startsWith('#title/')) history.replaceState(null, '', location.pathname);
-}
-/** Go to the shelf, whatever is open. */
-function toShelf() {
-  under = null;
-  if (dialog.open) dialog.close();
-}
-$('close').onclick = () => dialog.close();
-dialog.onclose = () => {
-  if (dialog.open) return; // closed only to open again as another kind
-  if (page) leavePage();
-  $('content').replaceChildren();
-  light('');
-  if (under) detail(under);
-};
-function openAddress() {
-  const id = /^#title\/([0-9a-f-]{36})$/.exec(location.hash)?.[1];
-  if (id && page?.ID !== id) detail({ ID: id, Name: '' });
-  else if (!id && page) toShelf();
-}
-addEventListener('popstate', () => { if (!$('library').hidden) openAddress(); });
-
 function seasonHistory(title,path,merges) {
   const history = element('details');
   history.open = merges.some(m => ['moving','undoing','stopped'].includes(m.State));
@@ -374,7 +316,7 @@ function seasonHistory(title,path,merges) {
           await api(path,{action:'undoMerge',merge:m.ID});
           if (!undo.isConnected) return;
           undo.textContent = 'Undoing…';
-          $('notice').textContent = 'Undo queued. You can close this window.';
+          $('notice').textContent = 'Undo queued. You can leave this page.';
           for (let attempt = 0; attempt < 30; attempt++) {
             await new Promise(resolve => setTimeout(resolve,2000));
             if (!undo.isConnected) return;
@@ -404,7 +346,8 @@ function seasonHistory(title,path,merges) {
   return history;
 }
 
-start();
+// Once every page's script is there.
+addEventListener('DOMContentLoaded', start);
 
 function explainDecision(container,d) {
   const r = d.release || {};

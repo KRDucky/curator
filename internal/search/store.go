@@ -599,7 +599,7 @@ func (s *Store) unwanted(ctx context.Context, title uuid.UUID) (string, error) {
 	if err != nil || t.Tracked {
 		return "", err
 	}
-	return t.Name + " isn't tracked any more", nil
+	return t.Name + " isn't monitored any more", nil
 }
 
 // SetAutomatic turns searching without being asked on or off. Off, releases

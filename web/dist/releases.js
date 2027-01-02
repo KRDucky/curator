@@ -6,7 +6,7 @@ function releaseSize(bytes) {
 }
 
 function releaseSearch(title,options = {}) {
-  openPanel(title.Name,true);
+  openPanel('Releases', { address: titleAddress(title) + '/releases', parent: { name: title.Name, address: titleAddress(title) }, state: { search: options } });
   const panel = element('section',null,'stack releases');
   $('content').append(panel);
   const scope = element('div',null,'tools');
@@ -23,7 +23,7 @@ function releaseSearch(title,options = {}) {
   const results = element('section',null,'stack');
   const head = element('div',null,'releaseHead');
   const heading = element('h3','Choose a release' + (options.description ? ' · ' + options.description : options.episodes ? ' · ' + options.episodes.length + ' selected episodes' : ''));
-  head.append(heading,scope,trigger,action('Back to title',() => detail(title)));
+  head.append(heading,scope,trigger);
   panel.append(head,results);
   let generation = 0, starting = false;
   async function show(id) {
@@ -34,12 +34,12 @@ function releaseSearch(title,options = {}) {
         const data = await api('searches?id=' + encodeURIComponent(id));
         if (!panel.isConnected || token !== generation) return;
         const run = data.search;
-        results.replaceChildren(element('p',run.Summary || ('Search ' + run.State + '. You can reopen it from Downloads.'),run.State === 'failed' ? 'bad' : ''));
+        results.replaceChildren(element('p',run.Summary || ('Search ' + run.State + '. You can reopen it from the queue.'),run.State === 'failed' ? 'bad' : ''));
         if (run.State !== 'queued' && run.State !== 'running') {
           searchReport(results,run.Report);
           if (data.offers?.length) releaseOffers(results,data.offers);
           else if (run.Trigger === 'choose' && run.State === 'done') results.append(element('p','No releases to show. Check the indexers above, or try the whole season.'));
-          if (run.Trigger !== 'choose') results.append(action('View downloads',() => $('downloads').click()));
+          if (run.Trigger !== 'choose') results.append(action('View queue',() => go('activity/queue')));
           return;
         }
         await new Promise(resolve => setTimeout(resolve,2000));
@@ -57,7 +57,10 @@ function releaseSearch(title,options = {}) {
     for (const button of trigger.children) button.disabled = true;
     try {
       const queued = await api('searches',{action:mode,title:title.ID,season:number,episodes:options.episodes});
-      if (panel.isConnected) await show(queued.id);
+      if (!panel.isConnected) return;
+      // Coming back shows what was found, without asking the indexers again.
+      history.replaceState({search:{...options,season:number ?? undefined,id:queued.id}},'');
+      await show(queued.id);
     } finally {
       starting = false;
       for (const button of trigger.children) button.disabled = false;
@@ -347,8 +350,8 @@ function releaseOffers(container,offers) {
   refresh();
 }
 
-$('downloads').onclick = () => {
-  openPanel('Downloads');
+function queuePage() {
+  openPanel('Queue');
   const panel = element('section',null,'stack');
   const list = element('div',null,'stack');
   const automation = element('div',null,'stack');
@@ -400,12 +403,12 @@ $('downloads').onclick = () => {
       if (['downloading','seeding','blocked','unclear'].includes(d.State) && d.CanRemove) {
         const remove = element('details');
         const files = field('Delete the client’s downloaded files','checkbox');
-        const block = field('Never grab this release again','checkbox');
+        const block = field('Add this release to the Blocklist','checkbox');
         remove.append(element('summary','Remove from client'),files.label,block.label,
           action('Remove download',async () => {
             const options = {files:files.input.checked,neverAgain:block.input.checked};
             const effect = options.files ? 'Delete its downloaded files. This cannot be undone.' : 'Keep its downloaded files.';
-            const question = 'Remove '+d.ReleaseName+' from '+d.Client+'? '+effect+(options.neverAgain ? ' Block future grabs of this release.' : '');
+            const question = 'Remove '+d.ReleaseName+' from '+d.Client+'? '+effect+(options.neverAgain ? ' The release goes on the Blocklist, so it isn’t grabbed again.' : '');
             if (options.files) {
               const typed = prompt(question+' Reported size · '+releaseSize(d.Size)+'. Type the title to confirm.\n'+d.Title);
               if (typed === null) return;
@@ -437,7 +440,7 @@ $('downloads').onclick = () => {
       refresh(false,true);
     },15000);
   }
-  dialog.addEventListener('close',() => { clearTimeout(timer); clearTimeout(poll); },{once:true});
+  onLeave(() => { clearTimeout(timer); clearTimeout(poll); });
   filter.input.oninput = () => {
     clearTimeout(timer);
     clearTimeout(poll);
@@ -486,4 +489,4 @@ $('downloads').onclick = () => {
     }
   }
   refresh();
-};
+}

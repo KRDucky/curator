@@ -21,7 +21,7 @@ function action(label, fn) {
   return button;
 }
 
-$('roots').onclick = async () => {
+async function rootFoldersPage() {
   openPanel('Root folders');
   const page = element('div',null,'stack');
   $('content').append(page);
@@ -54,9 +54,9 @@ $('roots').onclick = async () => {
       await refresh();
     }),jobs,action('Refresh',async () => { await refresh(); await load(); }));
   try { await refresh(); } catch (e) { $('notice').textContent = e.message; }
-};
+}
 
-$('addTitle').onclick = async () => {
+async function addTitlePage() {
   openPanel('Add title');
   const picker = libraryPicker();
   const query = field('Title or provider ID','search','Name or tmdb:123');
@@ -64,7 +64,7 @@ $('addTitle').onclick = async () => {
   const rootLabel = element('label','Root folder');
   const root = element('select');
   rootLabel.append(root);
-  const trackLabel = element('label','Track');
+  const trackLabel = element('label','Monitor');
   const track = element('select');
   for (const [key,label] of Object.entries({all:'All',none:'None',future:'Future episodes',first_season:'First season'})) track.add(new Option(label,key));
   trackLabel.append(track);
@@ -107,10 +107,9 @@ $('addTitle').onclick = async () => {
             if (lib !== picker.select.value) return;
             const added = await api('manage',{action:'add',id:hit.ID,root:root.value,library:lib,track:track.value});
             if (!form.isConnected) return load();
+            $('tracked').value = $('search').value = '';
             library = lib;
             offset = 0;
-            $('tracked').value = $('search').value = '';
-            dialog.close();
             await load();
             await detail(added.Title);
             if (added.Notes?.length && $('detailName').textContent === added.Title.Name) $('notice').textContent = added.Notes.join(' ');
@@ -121,7 +120,7 @@ $('addTitle').onclick = async () => {
     } catch (e) { $('notice').textContent = e.message; }
     finally { search.disabled = picker.select.disabled = false; }
   };
-};
+}
 
 // Providers without airtimes use midnight UTC. Preserve that calendar day
 // even west of UTC. The stored value cannot distinguish exact midnight.
@@ -133,7 +132,7 @@ function airingDate(value, exactTime = false) {
   return {day,clock};
 }
 
-$('unmatched').onclick = () => {
+function unmatchedPage() {
   openPanel('Unmatched files');
   const scope = element('select');
   scope.setAttribute('aria-label','Library');
@@ -190,7 +189,7 @@ $('unmatched').onclick = () => {
   scope.onchange = () => { start = 0; refresh(); };
   search.input.oninput = () => { clearTimeout(delay); start = 0; delay = setTimeout(refresh,250); };
   refresh();
-};
+}
 
 $('fileFilter').onchange = () => { offset = 0; load(); };
 
@@ -211,8 +210,8 @@ function editPage(titles) {
   const op = element('select');
   label.append(op);
   op.add(new Option('Choose a change',''));
-  op.add(new Option('Track titles','track'));
-  op.add(new Option('Stop tracking titles','stop'));
+  op.add(new Option('Monitor titles','track'));
+  op.add(new Option('Stop monitoring titles','stop'));
   op.add(new Option('Use each library’s default profile','default'));
   if (library) op.add(new Option('Assign a quality profile','assign'));
   const target = element('label','Quality profile');
@@ -225,7 +224,7 @@ function editPage(titles) {
     if (!confirm('Apply “' + change + '” to ' + ids.length + ' selected titles?')) return;
     for (let i = 0; i < ids.length; i += 60)
       await api('selection',{ids:ids.slice(i,i + 60),action:op.value,profile:op.value === 'assign' ? profiles.value : null});
-    if (page.isConnected) dialog.close();
+    if (page.isConnected) toLibrary();
     await load();
   });
   function update() {
@@ -241,7 +240,7 @@ function editPage(titles) {
     update();
   };
   list.onchange = profiles.onchange = op.onchange = update;
-  page.append(element('p','Tracking changes keep individual episode choices. Files stay in place.'),all.label,list,count,label,target,submit);
+  page.append(element('p','Monitoring changes keep individual episode choices. Files stay in place.'),all.label,list,count,label,target,submit);
   update();
   if (library) {
     profiles.add(new Option('Choose a profile',''));
@@ -259,7 +258,7 @@ function matchFolder(row,refresh) {
   const panel = element('details');
   const search = field('Search for a title','search');
   search.input.value = row.Path.split('/').pop();
-  const track = field('Track this title','checkbox');
+  const track = field('Monitor this title','checkbox');
   const options = element('div',null,'stack');
   function list(matches) {
     options.replaceChildren();

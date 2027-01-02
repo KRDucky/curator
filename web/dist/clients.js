@@ -1,6 +1,6 @@
 'use strict';
 
-$('clients').onclick = async () => {
+async function clientsPage() {
   openPanel('Download clients');
   const page = element('section',null,'stack');
   $('content').append(page);
@@ -174,7 +174,7 @@ $('clients').onclick = async () => {
     page.append(lookup,kind.label,fields);
   }
   try { await refresh(); } catch (e) { $('notice').textContent = e.message; }
-};
+}
 
 function mountTest(client) {
   const panel = element('details');

@@ -105,10 +105,10 @@ function standing(t, facts) {
   const movie = ['movies', 'anime_movies'].includes(t.Library);
   if (t.SourceIssue) return ['warn', t.SourceIssue === 'dropped' ? 'Dropped by its source' : 'Episode list shrank'];
   if (t.Missing) return ['warn', t.Missing + (t.Missing === 1 ? ' file missing' : ' files missing')];
-  if (movie) return t.Files ? ['ok', 'Downloaded'] : t.Tracked ? ['warn', 'Wanted'] : ['', 'Not tracked'];
+  if (movie) return t.Files ? ['ok', 'Downloaded'] : t.Tracked ? ['warn', 'Wanted'] : ['', 'Not monitored'];
   const lack = facts.Aired - facts.Have;
   if (lack > 0) return ['warn', lack + ' wanted'];
-  if (!facts.Have && !t.Files) return ['', t.Tracked ? 'Nothing aired yet' : 'Not tracked'];
+  if (!facts.Have && !t.Files) return ['', t.Tracked ? 'Nothing aired yet' : 'Not monitored'];
   return facts.Status === 'airing' ? ['act', 'Up to date'] : ['ok', facts.Aired ? 'Complete' : 'On disk'];
 }
 
@@ -189,12 +189,12 @@ shelf.addEventListener('pointerover', (event) => {
   const row = event.target.closest('.row');
   if (!row || event.pointerType === 'touch' || row.contains(event.relatedTarget)) return;
   clearTimeout(hover);
-  if (!still.matches && !document.querySelector('dialog[open]'))
+  if (!still.matches && pane.hidden)
     hover = setTimeout(() => lightTitle(row.dataset.title), 160);
 });
 shelf.addEventListener('pointerleave', () => {
   clearTimeout(hover);
-  if (!document.querySelector('dialog[open]')) light('');
+  if (pane.hidden) light('');
 });
 shelf.addEventListener('pointermove', (event) => {
   const cover = event.target.closest('.posters .row')?.querySelector('.cover');

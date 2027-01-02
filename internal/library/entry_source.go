@@ -158,7 +158,7 @@ func (p *SourcePlan) keepOthers(t Title) error {
 		if tracked == 1 {
 			noun = "episode"
 		}
-		p.Notes = append(p.Notes, fmt.Sprintf("%d tracked %s without a file aren't part of %s, so Curator stops looking for them.", tracked, noun, tagText(p.To)))
+		p.Notes = append(p.Notes, fmt.Sprintf("%d monitored %s without a file aren't part of %s, so Curator stops looking for them.", tracked, noun, tagText(p.To)))
 	}
 	return nil
 }

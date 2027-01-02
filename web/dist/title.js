@@ -173,6 +173,7 @@ async function detail(t) {
   page = title;
   $('notice').textContent = '';
   $('detailName').textContent = title.Name;
+  markMenu();
 
   const hero = element('header', null, 'titleHero');
   const art = element('div', null, 'titleArt');
@@ -202,7 +203,7 @@ async function detail(t) {
   if (navigator.clipboard) place.append(action('Copy', async (b) => { await navigator.clipboard.writeText(title.Path); b.textContent = 'Copied'; }));
 
   const track = element('button');
-  const drawTrack = () => track.replaceChildren(icon(title.Tracked ? 'tracked' : 'untracked'), title.Tracked ? 'Stop tracking' : 'Track title');
+  const drawTrack = () => track.replaceChildren(icon(title.Tracked ? 'tracked' : 'untracked'), title.Tracked ? 'Stop monitoring' : 'Monitor title');
   drawTrack();
   const select = element('select');
   select.add(new Option(data.assigned === 'library' ? 'Default · ' + data.profiles[data.profile] : 'Library default', ''));
@@ -235,7 +236,7 @@ async function detail(t) {
   if (title.Kind === 'series') {
     future.type = 'checkbox';
     future.checked = title.TrackNew;
-    const option = element('label', 'Track newly discovered episodes while tracking this series (except specials)', 'check');
+    const option = element('label', 'Monitor newly discovered episodes while this series is monitored (except specials)', 'check');
     option.prepend(future);
     future.onchange = () => save({ action: 'trackNew', tracked: future.checked },
       () => { title.TrackNew = future.checked; }, () => { future.checked = title.TrackNew; });
@@ -399,14 +400,14 @@ function episodeRow(title, path, ep, listing, files) {
     : listing.present[ep.ID] ? ['ok', 'On disk']
     : files.some((f) => f.Missing) ? ['warn', 'File missing']
     : !day ? ['', 'No air date'] : !aired(ep) ? ['act', 'Upcoming']
-    : ep.Tracked ? ['warn', 'No file'] : ['', 'Not tracked'];
+    : ep.Tracked ? ['warn', 'No file'] : ['', 'Not monitored'];
   const state = element('div', null, 'where');
   state.append(element('span', word, 'state ' + kind));
   if (problem && problem !== word) state.append(element('small', problem));
   const buttons = element('div', null, 'buttons');
   const code = 'S' + ep.Season + 'E' + ep.Number;
   if (!linked) {
-    const words = () => (ep.Tracked ? ['tracked', 'Stop tracking ' + code] : ['untracked', 'Track ' + code]);
+    const words = () => (ep.Tracked ? ['tracked', 'Stop monitoring ' + code] : ['untracked', 'Monitor ' + code]);
     buttons.append(iconButton(...words(), async (toggle) => {
       await api(path, { action: 'episodes', episodes: [ep.ID], tracked: !ep.Tracked });
       const current = await api(path + '/episodes');

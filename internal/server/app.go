@@ -414,7 +414,7 @@ func (a *Application) edit(w http.ResponseWriter, r *http.Request) error {
 	case in.Action == "episodes" && in.Tracked != nil && len(in.Episodes) > 0:
 		err = a.lib.Store().SetEpisodesTracked(ctx, t.ID, in.Episodes, *in.Tracked)
 	case in.Action == "episodes":
-		problem(w, 400, "Choose at least one episode and its tracking state.")
+		problem(w, 400, "Choose at least one episode and whether to monitor it.")
 		return nil
 	case in.Action == "trackNew" && in.Tracked != nil && t.Kind == "series":
 		err = a.lib.Store().SetTrackNew(ctx, t.ID, *in.Tracked)

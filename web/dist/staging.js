@@ -31,12 +31,12 @@ function mark(kind, text) { return element('span', text, 'state ' + kind); }
 function count(n, word) { return n.toLocaleString() + ' ' + word + (n === 1 ? '' : 's'); }
 
 function stagingPage(rootID) {
-  openPanel('Staging library', true);
+  openPanel('Staging library');
   const page = element('section', null, 'staging');
   $('content').append(page);
   if (!stagedRoots.length) {
     page.append(element('p', 'Nothing is staged. A library that you import from another app waits here until you apply it.'),
-      action('Import a library', () => $('guide').click()));
+      action('Import a library', () => go('settings/migrate')));
     return;
   }
   let root = rootID || stagedRoots[0].ID;
@@ -134,18 +134,18 @@ function stagingPage(rootID) {
       return p;
     };
     notice.replaceChildren();
-    if (d.state === 'scanning') box('', 'Working out what would change', 'Curator only reads. You can close this window.');
+    if (d.state === 'scanning') box('', 'Working out what would change', 'Curator only reads. You can leave this page.');
     if (d.job) {
       const undoing = d.state === 'undoing';
       const row = element('div', null, 'tools');
       if (!undoing) row.append(action('Stop after this title', async (b) => { await send('stop', { id: d.job.id }); b.textContent = 'Stopping'; }),
         element('small', 'Each title is finished completely or not touched at all.'));
       box('', (undoing ? 'Undoing ' : 'Applying ') + (d.job.title || count(d.job.total, 'title')), bar(d.job.completed, d.job.total),
-        d.job.completed.toLocaleString() + ' of ' + count(d.job.total, 'title') + ' done. You can close this window.', row);
+        d.job.completed.toLocaleString() + ' of ' + count(d.job.total, 'title') + ' done. You can leave this page.', row);
     }
     if (d.state === 'stopped') box('warn', 'Stopped', d.message || 'The titles that were not started are untouched. Apply them when you are ready.');
     if (d.state === 'failed') box('bad', 'The last step failed', d.message, action('Update the preview', preview));
-    if (d.state === 'live') box('ok', 'This library is live', 'Every title joined your library.', action('Open the library', () => { library = d.library; offset0(); dialog.close(); return load(); }));
+    if (d.state === 'live') box('ok', 'This library is live', 'Every title joined your library.', action('Open the library', () => { toLibrary(d.library); offset = 0; return load(); }));
     if (!d.writable.ok && d.state !== 'live') box('bad', 'Curator can’t write to this folder', d.writable.problem, 'Nothing has begun. Your decisions are kept, also when you recreate the container.', action('Check again', () => read()));
     if (d.counts.unread && !d.job) box('', 'Still reading ' + count(d.counts.unread, 'file'), 'Codecs in the new names come from the files. The preview is updated when this is done.');
     if (d.undo) {
@@ -254,5 +254,3 @@ function stagingPage(rootID) {
   }
   read();
 }
-function offset0() { offset = 0; }
-$('staging').onclick = () => stagingPage();

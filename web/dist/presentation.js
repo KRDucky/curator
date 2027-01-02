@@ -418,7 +418,7 @@ function missingEpisodeList(title, path, count, fromFiles) {
           $('notice').textContent = ['Episode list restored. Open Episodes to review it.', ...(report.Notes || [])].join(' ');
           await load();
         } else {
-          result.append(action('Metadata providers', () => preferencesPage('Metadata providers')));
+          result.append(action('Metadata providers', () => go('settings/metadata-providers')));
         }
       } catch (e) { result.replaceChildren(element('p',e.message,'bad')); }
     }),result);

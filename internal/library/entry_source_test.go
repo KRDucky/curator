@@ -107,7 +107,7 @@ func TestEpisodeSourceGoesBackToAniList(t *testing.T) {
 	if got := f.placed(t, now); got != before {
 		t.Errorf("%s; before %s", got, before)
 	}
-	if len(p.Notes) == 0 || !strings.Contains(strings.Join(p.Notes, " "), "1 tracked episode") {
+	if len(p.Notes) == 0 || !strings.Contains(strings.Join(p.Notes, " "), "1 monitored episode") {
 		t.Errorf("notes %q don't say that S02E02 goes", p.Notes)
 	}
 	for _, m := range p.Files {

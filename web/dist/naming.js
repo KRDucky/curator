@@ -11,6 +11,7 @@ async function namingPage() {
   let version = 0,
     dirty = false,
     busy = false;
+  askBeforeLeaving(() => dirty && 'Discard unsaved naming changes?');
   async function edit(lib) {
     if (busy || (dirty && !confirm('Discard unsaved naming changes?'))) return;
     busy = true;
@@ -186,6 +187,7 @@ async function namingPage() {
     editor.append(presets);
     for (const spec of schema.fields) {
       const f = field(spec.label, 'text');
+      f.label.className = 'whole'; // formats are long
       f.input.value = spec.value;
       f.input.onfocus = () => {
         active = f.input;

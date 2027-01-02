@@ -45,16 +45,6 @@ function choice(name, options, current) {
   label.append(select);
   return { label, select };
 }
-document.getElementById('librarySettings').onclick = () => {
-  openPanel('Library settings');
-  const panel = element('section', null, 'stack');
-  panel.append(element('h3', libraries[library] || 'Libraries'),
-    action('Metadata providers', () => preferencesPage('Metadata providers')),
-    action('Files & folders', () => preferencesPage('Files & folders')),
-    action('Quality profiles', () => $('profiles').click()));
-  $('content').append(panel);
-};
-
 async function preferencesPage(section) {
   openPanel(section);
   const box = element('div', null, 'stack');
@@ -77,7 +67,7 @@ async function preferencesPage(section) {
       { '': 'Browser format', iso: 'YYYY-MM-DD', day: 'DD/MM/YYYY', month: 'MM/DD/YYYY' },
       p.Date
     );
-    const shelf = choice('Opening shelf', libraries, p.Library);
+    const shelf = choice('Opening library', libraries, p.Library);
     const clock = field('Use a 24-hour clock (off uses 12-hour time)', 'checkbox');
     clock.input.checked = p.Clock24;
     note('Display settings save automatically for everyone using this Curator server.');
@@ -125,13 +115,13 @@ async function preferencesPage(section) {
     setting('CURATOR_PORT · CURATOR_BIND', 'Listening port and address inside the container.');
     setting('CURATOR_CONFIG_DIR', 'Persistent configuration and encryption key.');
   } else if (section === 'Files & folders') {
-    box.append(action('Root folders', () => $('roots').click()));
+    box.append(action('Root folders', () => go('settings/root-folders')));
     setting('CURATOR_BROWSE_ROOTS', 'Allowed container mounts · ' + (data.roots.join(' · ') || 'None'));
     note('Separate mount paths with a colon and recreate the container after changes.');
     setting('PUID · PGID · UMASK', 'Container user, group and permissions for new files.');
     libraryPreferences(box, false);
   } else if (section === 'Metadata providers') {
-    box.append(action('Provider keys', () => $('providers').click()));
+    box.append(action('Provider keys', () => go('settings/provider-keys')));
     libraryPreferences(box, true);
     anidbSettings(box);
   } else if (section === 'Custom formats & guides') {
@@ -152,7 +142,7 @@ async function preferencesPage(section) {
     };
     box.append(
       guide.label,
-      action('Edit format scores in a profile', () => $('profiles').click())
+      action('Edit format scores in a profile', () => go('settings/quality-profiles'))
     );
   } else if (section === 'Users & security') {
     note(
@@ -160,7 +150,7 @@ async function preferencesPage(section) {
     );
     if ($('logout').hidden) note('You are in without a password, because you came from a local address.');
     else box.append(action('Sign out', () => $('logout').click()));
-    box.append(action('Reverse proxies and local addresses', () => preferencesPage('Remote access')));
+    box.append(action('Reverse proxies and local addresses', () => go('settings/remote-access')));
     note('Planned · Additional accounts and identity providers.');
   } else if (section === 'Remote access') {
     await signInSettings(box);
@@ -175,49 +165,17 @@ function settingsHome() {
   const result = element('p');
   result.setAttribute('role', 'status');
   $('content').append(filter.label, groups, result);
-  const open = (id) => () => $(id).click();
-  const areas = [
-    [
-      'Curator',
-      [
-        ['General', preferencesPage],
-        ['Users & security', preferencesPage],
-        ['Remote access', preferencesPage],
-        ['API access', window.apiAccess]
-      ]
-    ],
-    [
-      'Library',
-      [
-        ['Files & folders', preferencesPage],
-        ['Naming', features.naming && namingPage],
-        ['Categories & tags'],
-        ['Metadata providers', preferencesPage]
-      ]
-    ],
-    [
-      'Releases',
-      [
-        ['Quality profiles', open('profiles')],
-        ['Custom formats & guides', preferencesPage],
-        ['Indexers', open('indexers')],
-        ['Download clients', open('clients')]
-      ]
-    ],
-    [
-      'Automation',
-      [['Import lists'], ['External processing'], ['Connections & notifications', window.connectionsPage]]
-    ]
-  ];
   function draw() {
     groups.replaceChildren();
-    for (const [name, items] of areas) {
+    for (const [name, items] of settingsAreas) {
       const area = element('section', null, 'settings-area');
       area.append(element('h3', name));
-      for (const [label, fn] of items) {
+      for (const item of items) {
+        const label = pages[item]?.[0] || item;
         if (!(name + ' ' + label).toLowerCase().includes(filter.input.value.trim().toLowerCase())) continue;
-        const row = fn ? action(label, () => fn(label)) : element('p', label);
-        row.append(element('span', fn ? '›' : 'Planned'));
+        const here = offered(item);
+        const row = here ? action(label, () => go(item)) : element('p', label);
+        row.append(element('span', here ? '›' : 'Planned'));
         area.append(row);
       }
       if (area.childElementCount > 1) groups.append(area);
@@ -228,10 +186,6 @@ function settingsHome() {
   draw();
   filter.input.focus();
 }
-document.addEventListener('DOMContentLoaded', () => {
-  $('settingsHome').onclick = settingsHome;
-});
-
 // Where a library's series get their seasons and episodes, apart from their
 // other details. Titles already there change only through the preview.
 function episodeSource(box, path, library, saved) {

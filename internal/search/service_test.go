@@ -389,7 +389,7 @@ func TestSearchScope(t *testing.T) {
 	}{
 		"missing":          {Search{}, rules.Title(), nil, "S01E03", ""},
 		"season":           {Search{Season: &one}, rules.Title(), nil, "S01E01 S01E03", ""},
-		"other season":     {Search{Season: &two}, rules.Title(), nil, "", "tracked and aired"},
+		"other season":     {Search{Season: &two}, rules.Title(), nil, "", "monitored and aired"},
 		"asked for":        {Search{Want: []uuid.UUID{w.eps[1].ID, w.eps[3].ID}}, rules.Title(), nil, "S01E02 S01E04", ""},
 		"gone":             {Search{Want: []uuid.UUID{uuid.New()}}, rules.Title(), nil, "", "aren't there"},
 		"film":             {Search{Want: []uuid.UUID{w.eps[2].ID}}, film, nil, "", "linked film"},
@@ -439,7 +439,7 @@ func TestFailuresFallBack(t *testing.T) {
 	w.sent()
 	w.ask(Ask{Title: w.show.ID, Episodes: []uuid.UUID{w.eps[2].ID}})
 	w.same("sent", w.sent(), third)
-	w.has("decisions", w.verdicts(), second+" rejected: On the Never grab list: an earlier download of this release failed")
+	w.has("decisions", w.verdicts(), second+" rejected: On the Blocklist: an earlier download of this release failed")
 }
 
 // When the client's answer is lost nothing else is sent for the episode.
@@ -659,7 +659,7 @@ func TestRSSOnlyTracked(t *testing.T) {
 	if len(w.downloads()) != 0 {
 		t.Error(w.downloads())
 	}
-	w.has("decisions", w.verdicts(), "None of its episodes are tracked")
+	w.has("decisions", w.verdicts(), "None of its episodes are monitored")
 }
 
 func TestMissing(t *testing.T) {
@@ -770,7 +770,7 @@ func TestWaitingAndTheUsersWishes(t *testing.T) {
 	}{
 		"nothing changed":      {false, func(*world) {}, ""},
 		"automatic off":        {false, func(w *world) { w.must(w.store.SetAutomatic(w.ctx, false)) }, "Automatic searching was turned off"},
-		"title untracked":      {false, func(w *world) { w.exec("UPDATE titles SET tracked = false") }, "Dark Matter isn't tracked any more"},
+		"title untracked":      {false, func(w *world) { w.exec("UPDATE titles SET tracked = false") }, "Dark Matter isn't monitored any more"},
 		"episode untracked":    {false, func(w *world) { w.exec("UPDATE episodes SET tracked = false") }, "Nothing it has is needed"},
 		"asked, automatic off": {true, func(w *world) { w.must(w.store.SetAutomatic(w.ctx, false)) }, ""},
 		"asked, title untracked": {true, func(w *world) {
@@ -1009,7 +1009,7 @@ func TestAutomaticIsCheckedAgain(t *testing.T) {
 	for name, x := range map[string]struct {
 		change func(*world)
 		reason string
-	}{"off": {off, "Automatic searching was turned off"}, "untracked": {untrack, "Dark Matter isn't tracked any more"}} {
+	}{"off": {off, "Automatic searching was turned off"}, "untracked": {untrack, "Dark Matter isn't monitored any more"}} {
 		t.Run(name+", queued", func(t *testing.T) {
 			w := newWorld(t)
 			w.must(w.store.SetAutomatic(w.ctx, true))
