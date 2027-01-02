@@ -177,8 +177,10 @@ type ParsedFile struct {
 	Quality  string    `json:"quality,omitempty"` // Curator's quality key ("webdl-1080p")
 	Version  int       `json:"version,omitempty"` // 2 for a proper or v2, …
 	Group    string    `json:"group,omitempty"`
-	Hash     string    `json:"hash,omitempty"`
-	Edition  string    `json:"edition,omitempty"`
+	// GroupFrom is the NFO that the group was read from, if not the name.
+	GroupFrom string `json:"groupFrom,omitempty"`
+	Hash      string `json:"hash,omitempty"`
+	Edition   string `json:"edition,omitempty"`
 	// Note says how the numbers were read when it isn't plain.
 	Note string `json:"note,omitempty"`
 	// Evidence is the provider IDs found in the file's name and folders.

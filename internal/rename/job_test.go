@@ -999,3 +999,25 @@ func TestRenameOnlyCapitals(t *testing.T) {
 		same(t, name+": the disk after undoing", tree(t, h.tv), disk)
 	}
 }
+
+// Names that lost their release group get it back from the NFO, once the user
+// has seen it in the preview.
+func TestRenameRestoresGroupFromNFO(t *testing.T) {
+	h := newHouse(t)
+	h.must(SaveSettings(h.ctx, h.db, metadata.LibraryTV, Settings{Folder: "{Series Title}", Season: "Season {season}", Specials: "Specials", File: "{Series Title} - S{season:00}E{episode:00} {[Quality Full]}{-Release Group}"}))
+	h.have(h.show, "Season 1/Dark Matter - S01E01 [WEBDL-1080p].mkv", "webdl-1080p", "S01E01")
+	h.have(h.show, "Season 1/Dark Matter - S01E02 [WEBDL-1080p]-GRP.mkv", "webdl-1080p", "S01E02")
+	h.exec("UPDATE media_files SET parsed = parsed - 'group' WHERE path LIKE '%S01E01%'")
+	h.put(h.show, "Season 1/Dark.Matter.S01E01.1080p.WEB-DL.x264-LOST.nfo")
+	before := tree(t, h.tv)
+	_, r := h.preview(metadata.LibraryTV)
+	same(t, "preview", lines(r.Rows), "Dark Matter/Season 1/Dark Matter - S01E01 [WEBDL-1080p].mkv > Dark Matter/Season 1/Dark Matter - S01E01 [WEBDL-1080p]-LOST.mkv")
+	same(t, "disk", tree(t, h.tv), before)
+	h.apply(metadata.LibraryTV, r)
+	if _, err := os.Stat(filepath.Join(h.show.Path, "Season 1/Dark Matter - S01E01 [WEBDL-1080p]-LOST.mkv")); err != nil {
+		t.Error(err)
+	}
+	if _, again := h.preview(metadata.LibraryTV); len(again.Rows) != 0 {
+		t.Errorf("it isn't settled:\n%s", lines(again.Rows))
+	}
+}

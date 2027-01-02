@@ -716,6 +716,13 @@ func (s *Service) addFiles(ctx context.Context, rf RootFolder, t Title, files []
 		}
 		res.Files++
 	}
+	if len(files) > 0 {
+		why, err := s.store.RecoverReleaseGroups(ctx, t)
+		if err != nil {
+			return err
+		}
+		*notes = append(*notes, why...)
+	}
 	return idx.pruneMissing(ctx)
 }
 

@@ -152,6 +152,30 @@ func (s *Service) prepare(ctx context.Context, d search.Download) (plan, error) 
 	if b.forced, err = s.forced(ctx, d); err != nil {
 		return plan{}, err
 	}
+	nfo, err := s.library.NFOSettings(ctx, t.Library)
+	if err != nil {
+		return plan{}, err
+	}
+	for _, f := range files {
+		if nfo.Read && strings.EqualFold(filepath.Ext(f.rel), ".nfo") {
+			b.nfos = append(b.nfos, library.GroupNFO{Path: f.rel})
+		}
+	}
+	if len(b.nfos) > 0 {
+		// What a link in the download leads to can't be read through this.
+		dir, err := os.OpenRoot(strings.TrimSuffix(files[0].path, files[0].rel))
+		if err != nil {
+			b.unread, b.nfos = plain(err), nil
+		} else {
+			defer dir.Close()
+			for i := range b.nfos {
+				b.nfos[i].Root = dir
+			}
+		}
+	}
+	for _, f := range videos {
+		b.stems = append(b.stems, strings.TrimSuffix(f.rel, filepath.Ext(f.rel)))
+	}
 	for _, f := range videos {
 		problem, err := b.video(f)
 		if err != nil {
@@ -364,6 +388,9 @@ type builder struct {
 	out          plan
 	notNeeded    []string
 	named        func(season int) string // the folder of a season
+	nfos         []library.GroupNFO      // of the download, to look up a missing release group in
+	unread       string                  // why they can't be read
+	stems        []string                // the videos' paths in the download, without extension
 }
 
 func failed(d decision.Decision, k decision.CheckKind) bool { return d.Outcome(k) == decision.Failed }
@@ -463,11 +490,52 @@ func (b *builder) video(f source) (problem string, err error) {
 			}
 		}
 	}
+	group := b.group(f, &p, judged)
 	leaf := safe(p.ReleaseName) + strings.ToLower(filepath.Ext(f.rel))
 	p.Target = filepath.Join(b.inside, b.season(p.Episodes), leaf)
 	p.Parsed = b.parsed(p, judged)
+	if group.Group != "" {
+		p.Parsed.Group, p.Parsed.GroupFrom = group.Group, group.NFO
+	}
 	b.out.Files = append(b.out.Files, p)
 	return "", nil
+}
+
+// group looks a missing release group up in the download's NFOs, and adds it
+// to the release's name, which the file is named after.
+func (b *builder) group(f source, p *planned, d decision.Decision) library.FoundGroup {
+	if !library.NoReleaseGroup(d.Release.Group) {
+		return library.FoundGroup{}
+	}
+	if b.unread != "" {
+		b.out.Notes = append(b.out.Notes, "The release has no group in its name, and its NFO can't be read: "+b.unread)
+	}
+	if len(b.nfos) == 0 {
+		return library.FoundGroup{}
+	}
+	q := library.GroupQuery{Library: b.t.Library, Titles: append([]string{b.t.Name}, d.Release.Titles...), Year: b.t.Year, Name: p.ReleaseName}
+	for _, e := range b.c.Title().Episodes {
+		if slices.Contains(p.Episodes, e.ID) {
+			q.Episodes = append(q.Episodes, e)
+		}
+	}
+	var nfos []library.GroupNFO
+	for _, n := range b.nfos {
+		stem := strings.TrimSuffix(n.Path, filepath.Ext(n.Path))
+		n.Own = stem == strings.TrimSuffix(f.rel, filepath.Ext(f.rel))
+		if n.Own || !slices.Contains(b.stems, stem) {
+			nfos = append(nfos, n)
+		}
+	}
+	found, note := library.FindReleaseGroup(q, nfos)
+	if note != "" {
+		b.out.Notes = append(b.out.Notes, note)
+	}
+	if found.Group != "" {
+		p.ReleaseName = library.WithReleaseGroup(p.ReleaseName, found.Group, b.t.Library)
+		b.out.Notes = append(b.out.Notes, fmt.Sprintf("The release group %s was read from %s", found.Group, found.NFO))
+	}
+	return found
 }
 
 // parsed is what is stored of the name, as for an adopted file.
