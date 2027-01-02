@@ -61,7 +61,7 @@ h1,h2{font-family:'Fraunces',Georgia,serif;font-optical-sizing:auto}h1{letter-sp
 <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><button type="button" class="sec" style="height: 36px; padding: 0 14px; border-radius: 8px; font: inherit; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; white-space: nowrap; text-decoration: none; border: 1px solid #3D3528; background: #231F17; color: #EEEAE3; font-weight: 500">Check again</button><span style="font-size: 12px; color: #978E7F">Restart the container after changing compose: <span style="font-family: 'JetBrains Mono', monospace">docker compose up -d</span></span></div>
 </div>
 </sc-if></section>
-<section style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0"><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><h2 style="margin: 0; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 600">Database</h2><span style="font-size: 13px; color: #ADA69B; line-height: 1.5">PostgreSQL 15 or newer, from <span style="font-family: 'JetBrains Mono', monospace">DATABASE_URL</span>. Nothing to choose: Curator tests what the container gives it.</span></div><div><sc-for list="{{db}}" as="r" hint-placeholder-count="5">
+<section style="background: #1E1A14; border: 1px solid #2C271E; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0"><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><h2 style="margin: 0; font-family: Inter, system-ui, sans-serif; font-size: 15px; font-weight: 600">Database</h2><span style="font-size: 13px; color: #ADA69B; line-height: 1.5">PostgreSQL 18 or newer, from <span style="font-family: 'JetBrains Mono', monospace">DATABASE_URL</span>. Nothing to choose: Curator tests what the container gives it.</span></div><div><sc-for list="{{db}}" as="r" hint-placeholder-count="5">
 <div style="display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #27221A">
 <span aria-hidden="true" style="width: 18px; text-align: center; font-weight: 700; color: {{r.c}}; flex: none">{{r.i}}</span>
 <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px"><span style="font-size: 13px; color: #EEEAE3; line-height: 1.5"><span class="vh">{{r.w}}: </span>{{r.t}}</span><span style="font-size: 12px; color: #978E7F; line-height: 1.5; overflow-wrap: anywhere">{{r.d}}</span></span>
@@ -70,7 +70,7 @@ h1,h2{font-family:'Fraunces',Georgia,serif;font-optical-sizing:auto}h1{letter-sp
 </sc-for></div><sc-if value="{{f.nourl}}" hint-placeholder-val="{{ false }}">
 <div role="alert" style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding: 14px 16px; border-radius: 10px; background: #231F17; border: 1px solid #3D3528; border-left: 3px solid {{fixbar}}">
 <span style="font-weight: 600; font-size: 14px">Set DATABASE_URL</span>
-<span style="font-size: 13px; color: #DAD1C1; line-height: 1.55">Curator stores everything in PostgreSQL 15 or newer and reads where it is from <span style="font-family: 'JetBrains Mono', monospace">DATABASE_URL</span>. The example compose file runs PostgreSQL next to Curator; add these lines if yours doesn't.</span>
+<span style="font-size: 13px; color: #DAD1C1; line-height: 1.55">Curator stores everything in PostgreSQL 18 or newer and reads where it is from <span style="font-family: 'JetBrains Mono', monospace">DATABASE_URL</span>. The example compose file runs PostgreSQL next to Curator; add these lines if yours doesn't.</span>
 <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12px; color: #978E7F; font-family: 'JetBrains Mono', monospace">compose.yaml</span><button type="button" class="gh" style="height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #DAD1C1; font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path></svg>Copy</button></div><pre style="margin: 0; padding: 12px 14px; background: #16130E; border: 1px solid #2C271E; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; color: #DAD1C1; overflow-x: auto; white-space: pre">services:
   curator:
     # image, ports and other volumes as before
@@ -80,13 +80,13 @@ h1,h2{font-family:'Fraunces',Georgia,serif;font-optical-sizing:auto}h1{letter-sp
       postgres:
         condition: service_healthy
   postgres:
-    image: postgres:17
+    image: postgres:18
     environment:
       POSTGRES_USER: curator
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}   # set it in .env
       POSTGRES_DB: curator
     volumes:
-      - ./postgres:/var/lib/postgresql/data
+      - ./postgres:/var/lib/postgresql
     healthcheck:
       test: [&quot;CMD&quot;, &quot;pg_isready&quot;, &quot;-U&quot;, &quot;curator&quot;]
       interval: 5s</pre></div>
@@ -113,10 +113,10 @@ docker compose logs postgres --tail 50</pre></div>
 </sc-if><sc-if value="{{f.old}}" hint-placeholder-val="{{ false }}">
 <div role="alert" style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding: 14px 16px; border-radius: 10px; background: #231F17; border: 1px solid #3D3528; border-left: 3px solid {{fixbar}}">
 <span style="font-weight: 600; font-size: 14px">PostgreSQL 13.14 is too old</span>
-<span style="font-size: 13px; color: #DAD1C1; line-height: 1.55">Curator needs PostgreSQL 15 or newer. Curator hasn't written anything yet, so the simplest fix is a new postgres:17 service with its own data folder. To keep the data in this server, dump it, change the image and restore:</span>
+<span style="font-size: 13px; color: #DAD1C1; line-height: 1.55">Curator needs PostgreSQL 18 or newer. Curator hasn't written anything yet, so the simplest fix is a new postgres:18 service with its own data folder. To keep the data in this server, dump it, change the image and restore:</span>
 <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12px; color: #978E7F; font-family: 'JetBrains Mono', monospace">Run on the Docker host</span><button type="button" class="gh" style="height: 30px; padding: 0 8px; border-radius: 6px; border: 0; background: transparent; color: #DAD1C1; font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; text-decoration: none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path></svg>Copy</button></div><pre style="margin: 0; padding: 12px 14px; background: #16130E; border: 1px solid #2C271E; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.6; color: #DAD1C1; overflow-x: auto; white-space: pre">docker compose exec postgres pg_dumpall -U curator &gt; all.sql
 docker compose down postgres
-# in compose.yaml: image: postgres:17, and a new empty data folder
+# in compose.yaml: image: postgres:18, and a new empty data folder
 docker compose up -d postgres
 docker compose exec -T postgres psql -U curator &lt; all.sql</pre></div>
 
@@ -180,9 +180,9 @@ class Component extends DCLogic {
     if (s === 'nourl') db = [r('problem', 'DATABASE_URL is not set', 'The container has no DATABASE_URL environment variable'), skip('Connect'), skip('Server version'), skip('Empty database')];
     else if (s === 'unreach') db = [r('good', 'DATABASE_URL found', url), r('problem', "Can't connect to postgres:5432", 'Connection refused after 5 s'), skip('Server version'), skip('Empty database')];
     else if (s === 'auth') db = [r('good', 'DATABASE_URL found', url), r('problem', 'Sign-in refused', 'password authentication failed for user "curator"'), skip('Server version'), skip('Empty database')];
-    else if (s === 'old') db = [r('good', 'DATABASE_URL found', url), r('good', 'Connected', 'postgres:5432 · 3 ms'), r('problem', 'PostgreSQL 13.14', 'Curator needs 15 or newer'), skip('Empty database')];
-    else if (s === 'notempty') db = [r('good', 'DATABASE_URL found', url), r('good', 'Connected', 'postgres:5432 · 3 ms'), r('good', 'PostgreSQL 16.4', 'Needs 15 or newer'), r('problem', 'Database curator is not empty', '37 tables owned by authentik')];
-    else db = [r('good', 'DATABASE_URL found', url), r('good', 'Connected', 'postgres:5432 · database curator · 3 ms'), r('good', 'PostgreSQL 16.4', 'Needs 15 or newer'), r('good', 'Empty database, owned by curator', 'Write and read back worked'), r('active', '42 migrations will run when you continue', 'About 5 seconds')];
+    else if (s === 'old') db = [r('good', 'DATABASE_URL found', url), r('good', 'Connected', 'postgres:5432 · 3 ms'), r('problem', 'PostgreSQL 13.14', 'Curator needs 18 or newer'), skip('Empty database')];
+    else if (s === 'notempty') db = [r('good', 'DATABASE_URL found', url), r('good', 'Connected', 'postgres:5432 · 3 ms'), r('good', 'PostgreSQL 18.1', 'Needs 18 or newer'), r('problem', 'Database curator is not empty', '37 tables owned by authentik')];
+    else db = [r('good', 'DATABASE_URL found', url), r('good', 'Connected', 'postgres:5432 · database curator · 3 ms'), r('good', 'PostgreSQL 18.1', 'Needs 18 or newer'), r('good', 'Empty database, owned by curator', 'Write and read back worked'), r('active', '42 migrations will run when you continue', 'About 5 seconds')];
     const blocked = ['nourl', 'unreach', 'auth', 'old', 'notempty'].includes(s);
     const f = {}; for (const k of KEYS) f[k] = s === k;
     return {

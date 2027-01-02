@@ -20,16 +20,24 @@ import (
 	"time"
 
 	"github.com/KRDucky/curator/internal/config"
+	"github.com/KRDucky/curator/internal/connections"
 	"github.com/KRDucky/curator/internal/db"
+	"github.com/KRDucky/curator/internal/decision"
+	"github.com/KRDucky/curator/internal/downloadclient"
 	"github.com/KRDucky/curator/internal/health"
+	"github.com/KRDucky/curator/internal/importer"
+	"github.com/KRDucky/curator/internal/indexer"
 	"github.com/KRDucky/curator/internal/jobs"
 	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/metadata"
+	"github.com/KRDucky/curator/internal/metadata/anidb"
 	"github.com/KRDucky/curator/internal/metadata/anilist"
 	"github.com/KRDucky/curator/internal/metadata/animelists"
 	"github.com/KRDucky/curator/internal/metadata/mappings"
 	"github.com/KRDucky/curator/internal/metadata/tmdb"
 	"github.com/KRDucky/curator/internal/metadata/tvdb"
+	"github.com/KRDucky/curator/internal/rename"
+	"github.com/KRDucky/curator/internal/search"
 	"github.com/KRDucky/curator/internal/secrets"
 	"github.com/KRDucky/curator/internal/server"
 	"github.com/KRDucky/curator/web"
@@ -45,6 +53,8 @@ func main() {
 func run(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("curator", flag.ContinueOnError)
 	fs.SetOutput(stderr)
+	migration := fs.String("migrate-library", "", "preview a Sonarr, Radarr or Scryer library from a JSON config file")
+	apply := fs.Bool("apply", false, "apply ready titles with -migrate-library")
 	showVersion := fs.Bool("version", false, "print the version and exit")
 	healthcheck := fs.Bool("healthcheck", false, "check the running server's /api/v1/health and exit 0 if healthy (used by the container HEALTHCHECK)")
 	if err := fs.Parse(args); err != nil {
@@ -55,6 +65,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 
+	if *migration != "" {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		if err := migrateLibrary(ctx, *migration, *apply, stdout, stderr); err != nil {
+			fmt.Fprintln(stderr, "migration:", err)
+			return 1
+		}
+		return 0
+	}
+	if *apply {
+		fmt.Fprintln(stderr, "-apply requires -migrate-library")
+		return 2
+	}
 	cfg, err := config.Load()
 	if err != nil {
 		fmt.Fprintf(stderr, "curator: invalid configuration:\n%v\n", err)
@@ -137,7 +160,8 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen fu
 	}
 
 	runner := jobs.NewRunner(d, log, jobs.Config{})
-	if err := setupMetadata(ctx, d, keys, runner, log); err != nil {
+	app, err := setupMetadata(ctx, d, keys, runner, log)
+	if err != nil {
 		return err
 	}
 	if err := setupGuideJobs(ctx, d, runner); err != nil {
@@ -146,7 +170,11 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen fu
 	if err := setupDecisionJobs(ctx, d, runner); err != nil {
 		return err
 	}
-	handler := server.Handler(server.Deps{Log: log, Health: health.NewChecker(d, m, Version()), UI: web.Handler()})
+	if err := setupIndexerJobs(ctx, d, keys, runner, log); err != nil {
+		return err
+	}
+	app.TrustedProxies = cfg.TrustedProxies
+	handler := server.Handler(server.Deps{App: app, Log: log, Health: health.NewChecker(d, m, Version()), UI: web.Handler()})
 
 	// Either part failing stops the other; both are joined before the
 	// deferred database close runs.
@@ -179,53 +207,60 @@ func serve(ctx context.Context, cfg config.Config, log *slog.Logger, onListen fu
 
 // setupMetadata builds the provider clients, the anime ID lists and the
 // metadata service, registers their jobs and queues the recurring ones.
-// No HTTP endpoints use the service yet.
-func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *jobs.Runner, log *slog.Logger) error {
-	ua := "Curator/" + Version()
-	tm, err := tmdb.New(tmdb.Config{Keys: keys, UserAgent: ua, Log: log})
+func setupMetadata(ctx context.Context, d *db.DB, keys *secrets.Store, runner *jobs.Runner, log *slog.Logger) (*server.Application, error) {
+	svc, lib, maps, ad, err := metadataServices(ctx, d, keys, log)
 	if err != nil {
-		return err
-	}
-	tv, err := tvdb.New(tvdb.Config{Keys: keys, UserAgent: ua, Log: log})
-	if err != nil {
-		return err
-	}
-	al, err := anilist.New(anilist.Config{UserAgent: ua, Log: log})
-	if err != nil {
-		return err
-	}
-	lists, err := animelists.New(animelists.Config{UserAgent: ua, Log: log})
-	if err != nil {
-		return err
-	}
-	maps := mappings.New(mappings.Config{DB: d, Fetch: lists, Log: log})
-	if err := maps.Load(ctx); err != nil {
-		return err
-	}
-	metaStore := metadata.NewStore(d)
-	libStore := library.NewStore(d)
-	// A library title follows its metadata item when two items merge.
-	metaStore.OnMerge(libStore.FollowMerge)
-	svc, err := metadata.NewService(metadata.ServiceConfig{
-		Store: metaStore, Keys: keys,
-		TMDB: tm, TVDB: tv, AniList: al, Anime: maps, Log: log,
-	})
-	if err != nil {
-		return err
-	}
-	lib, err := library.NewService(library.ServiceConfig{
-		Store: libStore, Metadata: svc, Items: metaStore, Anime: maps, Log: log,
-	})
-	if err != nil {
-		return err
+		return nil, err
 	}
 	maps.RegisterJobs(runner)
 	svc.RegisterJobs(runner)
 	lib.RegisterJobs(runner)
-	if err := maps.ScheduleJobs(ctx); err != nil {
-		return err
+	ad.RegisterJobs(runner)
+	if err := ad.ScheduleJobs(ctx); err != nil {
+		return nil, err
 	}
-	return svc.ScheduleJobs(ctx)
+	if err := lib.ScheduleJobs(ctx); err != nil {
+		return nil, err
+	}
+	if err := maps.ScheduleJobs(ctx); err != nil {
+		return nil, err
+	}
+	if err := svc.ScheduleJobs(ctx); err != nil {
+		return nil, err
+	}
+	searches := search.NewStore(d, keys)
+	decisions, err := decision.NewService(decision.ServiceConfig{DB: d, Metadata: svc, Anime: maps, Blocked: searches.Blocked})
+	if err != nil {
+		return nil, err
+	}
+	app := server.NewApplication(d, lib, decisions)
+	app.Indexers = indexer.NewService(indexer.NewStore(d, keys), indexer.NewClient("Curator/"+Version()), log)
+	app.Clients = downloadclient.NewService(downloadclient.NewStore(d, keys), "Curator/"+Version(), log)
+	app.Searches = search.NewService(searches, decisions, app.Indexers, app.Clients, log)
+	app.Searches.RegisterJobs(runner)
+	if err := app.Searches.ScheduleJobs(ctx); err != nil {
+		return nil, err
+	}
+	destinations := connections.Store{DB: d, Keys: keys}
+	destinations.Register(runner)
+	app.Importer = importer.NewService(importer.Config{DB: d, Downloads: searches, Clients: importer.ClientsOf(app.Clients), Decisions: decisions,
+		Library: library.NewStore(d), SeasonFolder: func(ctx context.Context, t library.Title, season int) (string, error) {
+			return rename.SeasonFolder(ctx, d, decisions, t, season)
+		}, Imported: lib.FilesImported, Notify: destinations.AfterImport, Failed: app.Searches.AfterFailure, Log: log})
+	app.Importer.RegisterJobs(runner)
+	if err := app.Importer.ScheduleJobs(ctx); err != nil {
+		return nil, err
+	}
+	app.Renames = rename.NewService(rename.Config{DB: d, Decisions: decisions, Titles: app.Importer, Renamed: destinations.RenamedTx, Log: log})
+	app.Renames.RegisterJobs(runner)
+	if err := app.Renames.Resume(ctx); err != nil {
+		return nil, err
+	}
+	app.Meta = svc
+	app.AniDB = ad
+	app.Keys = keys
+	app.RegisterImports(runner)
+	return app, nil
 }
 
 func newLogger(format string, w io.Writer) *slog.Logger {
@@ -298,4 +333,57 @@ func checkHealth(url string, stderr io.Writer) int {
 		return 1
 	}
 	return 0
+}
+
+func metadataServices(ctx context.Context, d *db.DB, keys *secrets.Store, log *slog.Logger) (*metadata.Service, *library.Service, *mappings.Mappings, *anidb.Service, error) {
+	ua := "Curator/" + Version()
+	tm, err := tmdb.New(tmdb.Config{Keys: keys, UserAgent: ua, Log: log})
+	if err != nil {
+		return nil, nil, nil, nil, err
+	}
+	tv, err := tvdb.New(tvdb.Config{Keys: keys, UserAgent: ua, Log: log})
+	if err != nil {
+		return nil, nil, nil, nil, err
+	}
+	al, err := anilist.New(anilist.Config{UserAgent: ua, Log: log})
+	if err != nil {
+		return nil, nil, nil, nil, err
+	}
+	lists, err := animelists.New(animelists.Config{UserAgent: ua, Log: log})
+	if err != nil {
+		return nil, nil, nil, nil, err
+	}
+	maps := mappings.New(mappings.Config{DB: d, Fetch: lists, Log: log})
+	if err := maps.Load(ctx); err != nil {
+		return nil, nil, nil, nil, err
+	}
+	metaStore := metadata.NewStore(d)
+	libStore := library.NewStore(d)
+	// A library title follows its metadata item when two items merge.
+	metaStore.OnMerge(libStore.FollowMerge)
+	svc, err := metadata.NewService(metadata.ServiceConfig{
+		Store: metaStore, Keys: keys,
+		TMDB: tm, TVDB: tv, AniList: al, Anime: maps, Log: log,
+	})
+	if err != nil {
+		return nil, nil, nil, nil, err
+	}
+	var lib *library.Service // AniDB's queue only runs once it's set
+	ad := anidb.New(anidb.Config{
+		DB: d, Store: metaStore, Client: anidb.Client, Version: anidb.ClientVersion, UserAgent: ua, Key: library.MatchKey, Log: log,
+		Links:    func(ctx context.Context) ([]anidb.Link, error) { return lib.AniDBLinks(ctx) },
+		Answered: func(ctx context.Context, id metadata.ID) error { return lib.AniDBAnswered(ctx, id) },
+	})
+	lib, err = library.NewService(library.ServiceConfig{
+		Store: libStore, Metadata: svc, Items: metaStore, Anime: maps, AniDB: ad, Log: log,
+		FolderFormat: func(ctx context.Context, l metadata.Library) (string, error) {
+			f, err := rename.ReadSettings(ctx, d, l)
+			return f.Folder, err
+		},
+		Airings: al.Airings,
+	})
+	if err != nil {
+		return nil, nil, nil, nil, err
+	}
+	return svc, lib, maps, ad, nil
 }

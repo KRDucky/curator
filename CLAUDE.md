@@ -1,6 +1,8 @@
 # CLAUDE.md
 
 ## What this is
+Read [the project charter](docs/PROJECT-CHARTER.md) and [architectural scope guardrails](docs/SCOPE-GUARDRAILS.md) before planning or implementing work. They define product boundaries, core acceptance gates, UI collaboration and review requirements. Follow the existing design and milestone ownership; do not expand scope without Ian's approval.
+
 Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing Sonarr/Radarr. Ground-up rewrite inspired by pyMedusa. Read `docs/DESIGN.md` first; it holds every architecture decision. The UI is fully designed: open `design/prototype.html` (all screens) or any `design/source/*.dc.html` straight in a browser (rendered by `design/source/support.js`), and see `design/screens/*.png`, for exact layout, colours and copy. The binding UI rules (Curator's own wording, status colours, tokens, buttons, autosave, destructive actions, states, speed) are in DESIGN.md "UI rules". `docs/BUILD-PLAN.md` has the planned package layout and milestone 1.
 - Edit screens only in `design/source/`. `python3 -I design/shell.py` stamps the shared sidebar, phone tabs and base CSS into every screen; `python3 -I design/build_prototype.py` rebuilds `prototype.html` from `design/screens.json`. Both have `--check`; test them with `python3 -I -m unittest discover -s design -p 'test_*.py'`.
 
@@ -9,7 +11,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 - **TrueNAS SCALE 25** (Ian, 2026-12-16) is a second target: the same image as a TrueNAS catalog app, defined in `deploy/truenas/curator/`. See DESIGN.md "Docker first".
 - **HexOS** (Ian, 2026-12-16) is a third target: an install script in `deploy/hexos/` that installs Curator's TrueNAS catalog app with HexOS's folders. See DESIGN.md "Docker first".
 - Go, single binary, UI embedded.
-- PostgreSQL only (15 or newer), via `DATABASE_URL`; no SQLite (Ian, 2026-12-15). Versioned goose migrations tested in CI.
+- PostgreSQL only (18 or newer; Ian, 2027-01-01), via `DATABASE_URL`; no SQLite (Ian, 2026-12-15). Versioned goose migrations tested in CI.
 - `uptrace/bun` as the query layer (`pgdialect`). Env settings use the `CURATOR_` prefix.
 - `dlclark/regexp2` for all release/custom-format regex (.NET semantics, case-insensitive by default).
 - ffprobe/ffmpeg run as external processes (bundled BtbN FFmpeg-Builds GPL build, path override). Container images are Debian-based, no Alpine (Ian, 2026-12-16).
@@ -24,7 +26,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 - Keep Sonarr/Radarr API, TRaSH JSON (and Dictionarry imports), Sonarr naming tokens and webhook payloads compatible.
 - Every skip, rejection or failure records a human-readable reason.
 - Security: follow DESIGN.md "Security baseline" (Ian: solid, not paranoid). Curator is a LAN app, not WAN-facing; the only WAN feature is reverse-proxy support. Signed in by default, secrets encrypted and never sent back to the UI, file operations confined to root folders, no shell for untrusted names, nothing secret in logs.
-- Out of scope: subtitles (Bazarr), encoding (FileFlows), indexer management (Prowlarr, Jackett, NZBHydra2: Curator syncs from them and takes manual Newznab/Torznab feeds, but has no tracker definitions).
+- Out of scope: subtitles (Bazarr), encoding (FileFlows), indexer management (Prowlarr, Jackett, NZBHydra2: Curator syncs from them and takes manual Newznab/Torznab feeds, but has no tracker definitions), and IRC/XDCC download execution (standalone [Packwright](https://github.com/KRDucky/xdcc-core), with its own WebUI and API). Curator may discover/score XDCC releases and dispatch them through a future external download-client adapter; no embedded IRC, CTCP or DCC engine, bot queue, transfer worker or IRC credentials/settings. The legacy XDCC mockups are superseded on this boundary.
 - Mockup data is sample data. Don't hard-code it.
 - Container defaults: PUID 1000, PGID 1500. Default web port 5500 (5000 is often taken on home servers).
 
@@ -45,7 +47,7 @@ Curator: a self-hosted media manager (TV, Anime, Movies, Anime Movies) replacing
 8. FileFlows round trip.
 9. Sonarr-compatible API subset that Bazarr needs; Radarr-compatible subset.
 10. Web UI: build the shared app shell first (sidebar + top bar, identical on every screen in `design/source/`), then the screens in the order above.
-Later: remaining clients, debrid, XDCC, import lists, collections, categories, users/OIDC, tsnet, migration importers.
+Later: remaining external clients, debrid, optional Packwright API adapter (after core gates and a verified service contract), import lists, collections, categories, users/OIDC, tsnet, migration importers.
 
 ## Testing
 - Parser and CF matching: table-driven tests over a release-name corpus (`testdata/parser/`). Names and scores must match what TRaSH-Guides (first) and Dictionarry (second) intend; real Sonarr/Radarr are the baseline in the CI compatibility suite, and a deliberate difference is recorded in the corpus with the upstream result and why (Ian, 2026-12-16).
@@ -72,7 +74,7 @@ Later: remaining clients, debrid, XDCC, import lists, collections, categories, u
 
 ### Key Decisions
 - Decision: security baseline section in DESIGN.md — LAN app, sign-in by default, only WAN feature reverse-proxy support — Reason: owner wants safe, not paranoid
-- Decision: CI GitHub Actions, actions pinned by commit SHA, read-only token, staticcheck 2026.2.2 + govulncheck v1.11.0 by version, tests on PG 15 and 18 services, design tool tests, image build without push — Reason: task 7 + supply-chain hygiene
+- Decision: CI GitHub Actions, actions pinned by commit SHA, read-only token, staticcheck 2026.2.2 + govulncheck v1.11.0 by version, tests on a PG 18 service, design tool tests, image build without push — Reason: task 7 + supply-chain hygiene
 - Decision: go.mod toolchain go1.27.5 — Reason: govulncheck found GO-2026-7052 (http2) and GO-2026-7038 (encoding/json) in 1.27.4
 - Decision: all Docker stages Debian (golang:1.27.5-trixie, debian:trixie-20261123-slim), pinned by digest — Reason: owner banned Alpine 2026-12-16; BtbN binaries need glibc anyway
 - Decision: ffmpeg AND ffprobe from BtbN FFmpeg-Builds GPL n9.1, dated autobuild-2026-12-15-12-47, sha256 per arch, ffplay dropped; FFMPEG_MIRROR build arg for local copy — Reason: owner wants all codec support and ffmpeg available even if unused

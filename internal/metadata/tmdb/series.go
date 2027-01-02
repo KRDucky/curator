@@ -27,6 +27,8 @@ type episodeGroupSummary struct {
 }
 
 type seriesAnswer struct {
+	Credits             credits         `json:"credits"`
+	Rating              float64         `json:"vote_average"`
 	ID                  int64           `json:"id"`
 	Name                string          `json:"name"`
 	OriginalName        string          `json:"original_name"`
@@ -145,6 +147,7 @@ func (c *Client) Series(ctx context.Context, id string) (*metadata.Title, error)
 			t.Certifications = append(t.Certifications, metadata.Certification{Country: cc, Rating: strings.TrimSpace(r.Rating)})
 		}
 	}
+	a.Credits.apply(&t, a.Rating)
 	return &t, nil
 }
 

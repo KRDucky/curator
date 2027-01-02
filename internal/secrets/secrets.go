@@ -15,15 +15,18 @@ import (
 	"crypto/cipher"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 	"unicode"
 
+	"github.com/google/uuid"
 	"github.com/uptrace/bun"
 
 	"github.com/KRDucky/curator/internal/config"
@@ -59,7 +62,29 @@ var envVars = map[Name]string{
 // EnvVar is the environment variable that overrides the named secret.
 func (n Name) EnvVar() string { return envVars[n] }
 
-func (n Name) valid() bool { _, ok := envVars[n]; return ok }
+// ownedName is a secret that belongs to one row, such as an indexer.
+var ownedName = regexp.MustCompile(`^(indexer|indexersource|migration|downloadclient)\.[0-9a-f]{32}\.api_key$`)
+
+// IndexerKey names the API key of an indexer added by hand.
+func IndexerKey(id uuid.UUID) Name { return ownedKey("indexer", id) }
+
+// IndexerSourceKey names the API key of an indexer manager.
+func IndexerSourceKey(id uuid.UUID) Name { return ownedKey("indexersource", id) }
+
+// MigrationKey is removed when the import finishes.
+func MigrationKey(id uuid.UUID) Name { return ownedKey("migration", id) }
+
+// DownloadClientKey names the password or API key of a download client.
+func DownloadClientKey(id uuid.UUID) Name { return ownedKey("downloadclient", id) }
+
+func ownedKey(kind string, id uuid.UUID) Name {
+	return Name(kind + "." + hex.EncodeToString(id[:]) + ".api_key")
+}
+
+func (n Name) valid() bool {
+	_, ok := envVars[n]
+	return ok || ownedName.MatchString(string(n))
+}
 
 // Source says where a secret's value comes from.
 type Source string
@@ -96,6 +121,14 @@ func New(idb bun.IDB, key []byte, overrides config.SecretOverrides) (*Store, err
 	return &Store{idb: idb, aead: aead, overrides: overrides}, nil
 }
 
+// With returns the store working in idb, for a secret that is saved or deleted
+// together with what it belongs to.
+func (s *Store) With(idb bun.IDB) *Store {
+	c := *s
+	c.idb = idb
+	return &c
+}
+
 type row struct {
 	bun.BaseModel `bun:"table:secrets"`
 	Name          string    `bun:"name,pk"`
@@ -114,6 +147,9 @@ func (s *Store) Get(ctx context.Context, n Name) (string, Source, error) {
 	}
 	var r row
 	err := s.idb.NewSelect().Model(&r).Where("name = ?", string(n)).Scan(ctx)
+	if db.IsNoRows(err) && n.EnvVar() == "" {
+		return "", NotSet, fmt.Errorf("the key or password is %w; enter it in Settings", ErrNotSet)
+	}
 	if db.IsNoRows(err) {
 		return "", NotSet, fmt.Errorf("%s: %w; set it in Settings or with %s", n, ErrNotSet, n.EnvVar())
 	}
@@ -193,6 +229,24 @@ func (s *Store) seal(n Name, value string) []byte {
 	}
 	return s.aead.Seal(nonce, nonce, []byte(value), additionalData(n))
 }
+
+// ErrSealed means a value from Seal can't be read back.
+var ErrSealed = errors.New("it can't be decrypted: it was saved with another " + KeyFile + ", or is damaged")
+
+// Seal encrypts a value kept in a row of another table, such as a download
+// link with a key in it. It only opens for the same row.
+func (s *Store) Seal(row uuid.UUID, value string) []byte { return s.seal(rowName(row), value) }
+
+// Unseal returns what Seal encrypted for the row, or ErrSealed.
+func (s *Store) Unseal(row uuid.UUID, sealed []byte) (string, error) {
+	v, err := s.open(rowName(row), sealed)
+	if err != nil {
+		return "", ErrSealed
+	}
+	return v, nil
+}
+
+func rowName(id uuid.UUID) Name { return Name("row." + hex.EncodeToString(id[:])) }
 
 func (s *Store) open(n Name, sealed []byte) (string, error) {
 	ns := s.aead.NonceSize()

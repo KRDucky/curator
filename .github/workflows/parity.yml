@@ -1,0 +1,30 @@
+name: Release compatibility
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1'
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+      - run: python3 -I internal/compat/parity/refresh.py "$MODE" "$RUNNER_TEMP/parity"
+        env:
+          MODE: ${{ github.event_name == 'pull_request' && 'check' || 'refresh' }}
+      - name: Save fresh responses for review, including differences
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: reference-responses
+          path: ${{ runner.temp }}/parity/*-upstream.json
+          if-no-files-found: error
+          retention-days: 14

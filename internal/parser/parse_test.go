@@ -206,3 +206,47 @@ func TestParseAtUsesTheGivenTime(t *testing.T) {
 		}
 	}
 }
+
+func TestParseSchedulingPause(t *testing.T) {
+	d := newDeadline()
+	start := d.last
+	if d.spent(start.Add(700 * time.Millisecond)) {
+		t.Fatal("one scheduling pause consumed the whole pattern search")
+	}
+	if !d.spent(start.Add(time.Second)) {
+		t.Fatal("no absolute limit")
+	}
+	d = newDeadline()
+	start = d.last
+	for i := 1; i <= 8; i++ {
+		if d.spent(start.Add(time.Duration(i)*parseBudget/8)) != (i == 8) {
+			t.Fatalf("unexpected budget at check %d", i)
+		}
+	}
+}
+
+func TestQuotedEpisodePrefix(t *testing.T) {
+	checked := 0
+	for _, re := range reportTitleRegexes {
+		if !strings.HasPrefix(re.String(), `(?:\G|(?<=\n))`) {
+			continue
+		}
+		token := "S1E2"
+		switch {
+		case strings.Contains(re.String(), "Season"):
+			token = "Season 1 Episode 2"
+		case strings.Contains(re.String(), `\d{3}`):
+			token = "S101E2"
+		}
+		checked++
+		s := "prefix\ntext \"First " + token + " other \"Second " + token
+		// A greedy prefix picks the final usable quote on the line.
+		m := re.Matches(s)
+		if len(m) != 1 || m[0].Group("title") != "Second" || m[0].Index() != len("prefix\n") {
+			t.Errorf("unexpected quoted match for %q", s)
+		}
+	}
+	if checked != 3 {
+		t.Fatalf("checked %d quoted patterns", checked)
+	}
+}

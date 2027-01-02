@@ -172,7 +172,7 @@ Named regressions for this revision:
 | `go test -race -count=1 -p 1 -json ./internal/profile/recommend` with the pinned TRaSH and Dictionarry paths above | 46 top-level tests + 106 subtests passed, 0 failed, 1 skipped; 26.760s. Only `TestRecommendationAcceptedDraftRefreshCreateReplace` skipped (no test PostgreSQL URL in this environment). |
 | `go vet ./internal/profile/recommend` and `go run honnef.co/go/tools/cmd/staticcheck@2026.2.2 ./internal/profile/recommend` | Passed. |
 | gofmt and `git diff --check` | Clean. |
-| Full suite on PG15/18, static/vulnerability checks across the repo, container build and CI on the second correction | Pending on this revision. The previous independent run above is not claimed for this revision. |
+| Full suite on PG15/18, static/vulnerability checks across the repo, container build and CI on the second correction | The final independent [PR #25 review](https://github.com/KRDucky/curator/pull/25) reports passing PostgreSQL 15 and 18 suites, vet, formatting, tidy, staticcheck 2026.2.2, govulncheck v1.11.0, image build and version check, and CI on fb0270a. |
 | Real Sonarr/Radarr parity | M5.8, not run. |
 
 No change to SQL, the persisted profile model, guide synchronization or decision engine in the second correction. Re-run the full database-backed suites in CI before merging.

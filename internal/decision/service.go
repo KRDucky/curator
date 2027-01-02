@@ -244,8 +244,12 @@ func (s *Service) forTitle(ctx context.Context, id uuid.UUID) (*judge, error) {
 	for _, g := range gone {
 		t.Removed = append(t.Removed, g.ID)
 	}
-	if err := s.describe(ctx, t, j); err != nil {
+	note, err := s.describe(ctx, t, j.engine.rules.Anime)
+	if err != nil {
 		return nil, err
+	}
+	if note != "" {
+		j.notes = append(j.notes, note)
 	}
 	if row.Kind == metadata.Series {
 		if t.Episodes, err = s.library.Episodes(ctx, id); err != nil {
@@ -276,7 +280,7 @@ func (s *Service) forTitle(ctx context.Context, id uuid.UUID) (*judge, error) {
 }
 
 // fileFrom is a recorded file as the engine takes it. Curator doesn't store
-// what ffprobe found or how a file was processed yet; both go in here.
+// yet how a file was processed.
 func fileFrom(f library.MediaFile) File {
 	out := File{ID: f.ID, Path: f.Path, Release: f.ReleaseName, Size: f.Size, Episodes: f.EpisodeIDs}
 	var parsed library.ParsedFile
@@ -284,6 +288,9 @@ func fileFrom(f library.MediaFile) File {
 		if _, ok := quality.ByKey(parsed.Quality); ok {
 			out.Quality = parsed.Quality
 		}
+	}
+	if i := f.Probed(); i != nil && i.Video != nil {
+		out.Probe = &Probe{Width: i.Video.Width, Height: i.Video.Height, Codec: i.Video.Codec}
 	}
 	if !f.MissingSince.IsZero() {
 		out.Gone = "missing since " + f.MissingSince.UTC().Format(time.DateOnly)
@@ -293,22 +300,23 @@ func fileFrom(f library.MediaFile) File {
 
 // describe adds what the providers say about a title, from Curator's stored
 // copies: its names in every language, its original language, running time.
-func (s *Service) describe(ctx context.Context, t *Title, j *judge) error {
+// note says what isn't known of it.
+func (s *Service) describe(ctx context.Context, t *Title, anime *animelists.Index) (note string, err error) {
 	info, found, err := s.cfg.Metadata.Stored(ctx, t.Kind, t.Source())
 	if err != nil {
-		return err
+		return "", err
 	}
 	own := found
 	if !own {
 		info = metadata.Title{Kind: t.Kind, Name: t.Name, Year: t.Year}
 	}
 	for _, id := range t.IDs {
-		if id == t.Source() || !s.wholeTitle(*t, id, j.engine.rules.Anime) {
+		if id == t.Source() || !s.wholeTitle(*t, id, anime) {
 			continue
 		}
 		more, ok, err := s.cfg.Metadata.Stored(ctx, t.Kind, id)
 		if err != nil {
-			return err
+			return "", err
 		}
 		if !ok {
 			continue
@@ -330,10 +338,7 @@ func (s *Service) describe(ctx context.Context, t *Title, j *judge) error {
 		}
 	}
 	t.Info = info
-	if n := missingNote(info, t.SourceProvider, own, found); n != "" {
-		j.notes = append(j.notes, n)
-	}
-	return nil
+	return missingNote(info, t.SourceProvider, own, found), nil
 }
 
 // missingNote says what Curator doesn't know of a title once every provider's

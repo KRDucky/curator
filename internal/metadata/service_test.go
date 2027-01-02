@@ -371,7 +371,7 @@ func TestSearchOrderAndSkipReasons(t *testing.T) {
 	if r := out.Skipped[0].Reason; !strings.HasPrefix(r, "TVDB search") || !strings.Contains(r, "503") {
 		t.Errorf("TVDB reason = %q", r)
 	}
-	if r := out.Skipped[1].Reason; !strings.HasPrefix(r, "TMDB: needs a key — Settings → Metadata providers") || !strings.Contains(r, "CURATOR_TMDB_API_KEY") {
+	if r := out.Skipped[1].Reason; !strings.HasPrefix(r, "TMDB: needs a key — Settings → Provider keys") || !strings.Contains(r, "CURATOR_TMDB_API_KEY") {
 		t.Errorf("TMDB reason = %q", r)
 	}
 	if e.tm.count("search") != 0 {
@@ -1139,6 +1139,38 @@ func TestSweepBacksOffFailures(t *testing.T) {
 	}
 	if dropped, _ := e.store.Dropped(ctx); len(dropped) != 0 {
 		t.Errorf("still flagged: %+v", dropped)
+	}
+}
+
+// A title the provider drops is flagged when it's asked, not only by the
+// sweep. An ID nobody holds is only a wrong one.
+func TestGetFlagsADroppedTitle(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	if _, _, err := e.svc.Get(ctx, Series, got(TMDB, "1399")); err != nil {
+		t.Fatal(err)
+	}
+	gotTitle := e.tm.titles["series:1399"]
+	delete(e.tm.titles, "series:1399")
+	e.clock.add(8 * day)
+	if _, _, err := e.svc.Get(ctx, Series, got(TMDB, "1399")); err != nil {
+		t.Error("the stored copy still serves", err)
+	}
+	if why, err := e.store.DroppedReason(ctx, Series, got(TMDB, "1399")); err != nil || !strings.Contains(why, "TMDB no longer has series 1399") {
+		t.Errorf("%q, %v", why, err)
+	}
+	if _, _, err := e.svc.Get(ctx, Series, got(TMDB, "77")); err == nil {
+		t.Error("an unknown ID was found")
+	}
+	if d, err := e.store.Dropped(ctx); err != nil || len(d) != 1 {
+		t.Errorf("dropped = %+v, %v", d, err)
+	}
+	e.tm.titles["series:1399"] = gotTitle
+	if _, _, err := e.svc.Get(ctx, Series, got(TMDB, "1399")); err != nil {
+		t.Fatal(err)
+	}
+	if why, err := e.store.DroppedReason(ctx, Series, got(TMDB, "1399")); err != nil || why != "" {
+		t.Errorf("still flagged: %q, %v", why, err)
 	}
 }
 

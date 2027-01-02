@@ -45,10 +45,15 @@
 {% do c1.add_storage(values.consts.config_path, values.storage.config) %}
 {% do perm_container.add_or_skip_action("config", values.storage.config, perms_config) %}
 
+{% set mounts = [] %}
 {% for store in values.storage.additional_storage %}
+  {% if ":" not in store.mount_path %}
+    {% do mounts.append(store.mount_path) %}
+  {% endif %}
   {% do c1.add_storage(store.mount_path, store) %}
   {% do perm_container.add_or_skip_action(store.mount_path, store, perms_config) %}
 {% endfor %}
+{% do c1.environment.add_env("CURATOR_BROWSE_ROOTS", mounts | join(":")) %}
 
 {% if perm_container.has_actions() %}
   {% do perm_container.activate() %}

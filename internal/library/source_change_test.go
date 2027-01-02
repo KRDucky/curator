@@ -1,7 +1,9 @@
 package library
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -9,7 +11,9 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 
+	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/metadata"
 )
 
@@ -133,6 +137,16 @@ func TestSourceChangeAppliesThePreview(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := f.plan(t, ti, tmdb("6600"))
+	// Not while a merge has files on their way: only it knows where they are.
+	if _, err := f.lib.db.ExecContext(f.ctx, "INSERT INTO season_merges (id, title_id, season, root, folder, state) VALUES (?, ?, 1, '/x', 'a/b', 'moving')", db.NewID(), ti.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.ChangeSource(f.ctx, SourceChange{Title: ti.ID, To: tmdb("6600"), Token: p.Token}); err == nil || !strings.Contains(err.Error(), "season folders") {
+		t.Fatalf("while a merge is open: %v", err)
+	}
+	if _, err := f.lib.db.ExecContext(f.ctx, "UPDATE season_merges SET state = 'done'"); err != nil {
+		t.Fatal(err)
+	}
 	if err := f.svc.ChangeSource(f.ctx, SourceChange{Title: ti.ID, To: tmdb("6600"), Token: p.Token}); err != nil {
 		t.Fatal(err)
 	}
@@ -300,7 +314,7 @@ func TestSourceChangeShiftedListsNeedYou(t *testing.T) {
 					in = append(in, metadata.Episode{SourceID: "b" + string(rune('A'+i)), Season: 1, Number: i - 1, Aired: date(2020, 1, 1+c.step*i), Name: "Day " + string(rune('A'+i))})
 				}
 			}
-			got := mapEpisodes(nil, tvdb("1"), tmdb("2"), have, in)
+			got := mapEpisodes(nil, tvdb("1"), tmdb("2"), have, in, 0)
 			for _, e := range have {
 				if m := got[e.ID]; len(m.to) > 0 && in[m.to[0]].Number == e.Number {
 					t.Errorf("%s was taken for the same number", e.Code())
@@ -317,7 +331,7 @@ func TestSourceChangeWholeSeasonOnOneDayKeepsNumbers(t *testing.T) {
 		have = append(have, Episode{ID: uuid.New(), Season: 1, Number: i, SourceID: "a", Aired: date(2020, 1, 1)})
 		in = append(in, metadata.Episode{SourceID: "b" + string(rune('A'+i)), Season: 1, Number: i, Aired: date(2020, 1, 2)})
 	}
-	got := mapEpisodes(nil, tvdb("1"), tmdb("2"), have, in)
+	got := mapEpisodes(nil, tvdb("1"), tmdb("2"), have, in, 0)
 	for i, e := range have {
 		if m := got[e.ID]; !slices.Equal(m.to, []int{i}) {
 			t.Errorf("%s: %+v", e.Code(), m)
@@ -381,21 +395,34 @@ func TestSourceChangeRenamesTheTaggedFolder(t *testing.T) {
 
 func TestSourceChangeFolderNames(t *testing.T) {
 	for _, c := range []struct {
-		in, out string
-		to      metadata.ID
+		in, out  string
+		from, to metadata.ID
 	}{
-		{"Show [tvdbid-1]", "Show [tmdbid-2]", tmdb("2")},
-		{"Show (2020) {tvdb-1}", "Show (2020) {tmdb-2}", tmdb("2")},
-		{"Show {tmdb-2} [1080p]", "Show {tvdb-1} [1080p]", tvdb("1")},
-		{"Show [TVDBID-1]", "Show [TMDBID-2]", tmdb("2")},
-		{"Show [tvdb=1]", "Show [tmdb=2]", tmdb("2")},
-		{"Show [tvdbid-1] [tmdbid-2]", "Show [tmdbid-2]", tmdb("2")},
-		{"Show [tvdbid-1] [anidb-7] {imdb-tt0000009}", "Show [tmdbid-2] [anidb-7] {imdb-tt0000009}", tmdb("2")},
-		{"Show [anidb-7]", "Show [anidb-7]", tmdb("2")},
-		{"Show (2020)", "Show (2020)", tmdb("2")},
+		{"Show [tvdbid-1]", "Show [tmdbid-2]", tvdb("1"), tmdb("2")},
+		{"Show (2020) {tvdb-1}", "Show (2020) {tmdb-2}", tvdb("1"), tmdb("2")},
+		{"Show {tmdb-2} [1080p]", "Show {tvdb-1} [1080p]", tmdb("2"), tvdb("1")},
+		{"Show [TVDBID-1]", "Show [TMDBID-2]", tvdb("1"), tmdb("2")},
+		{"Show [tvdb=1]", "Show [tmdb=2]", tvdb("1"), tmdb("2")},
+		{"Show [tvdbid-1] [tmdbid-2]", "Show [tmdbid-2]", tvdb("1"), tmdb("2")},
+		{"Show [tvdbid-1] [anidb-7] {imdb-tt0000009}", "Show [tmdbid-2] [anidb-7] {imdb-tt0000009}", tvdb("1"), tmdb("2")},
+		{"Show [anidb-7]", "Show [anidb-7]", tvdb("1"), tmdb("2")},
+		{"Show (2020)", "Show (2020)", tvdb("1"), tmdb("2")},
+		// The names Jellyfin's AniList and AniDB plugins know, and back.
+		{"Show [tvdbid-1]", "Show [anilist-3]", tvdb("1"), anilist("3")},
+		{"Show [tvdbid-1]", "Show [anidb-7]", tvdb("1"), anidb("7")},
+		{"Show {TMDB-2}", "Show {ANILIST-3}", tmdb("2"), anilist("3")},
+		{"Show [anilist-3]", "Show [tvdbid-1]", anilist("3"), tvdb("1")},
+		{"Show [anidb-7]", "Show [tmdbid-2]", anidb("7"), tmdb("2")},
+		{"Show [anilist-3]", "Show [anidb-7]", anilist("3"), anidb("7")},
+		{"Show [anilistid-3]", "Show [tvdbid-1]", anilist("3"), tvdb("1")},
+		{"Show [tvdbid-1] [anidb-7]", "Show [anidb-7]", tvdb("1"), anidb("7")},
+		{"Show [tvdbid-1] [anidb-7]", "Show [anilist-3] [anidb-7]", tvdb("1"), anilist("3")},
+		// Only the brackets around the tag go with it.
+		{"Show [x]tvdbid-1 (2020) [tmdbid-2]", "Show [x] (2020) [tmdbid-2]", tvdb("1"), tmdb("2")},
+		{"Show tvdbid-1(2020) [tmdbid-2]", "Show(2020) [tmdbid-2]", tvdb("1"), tmdb("2")},
 	} {
-		if got := folderForSource(c.in, metadata.Series, c.to); got != c.out {
-			t.Errorf("%s to %s: %s; want %s", c.in, c.to, got, c.out)
+		if got := folderForSource(c.in, metadata.Series, c.from, c.to); got != c.out {
+			t.Errorf("%s from %s to %s: %s; want %s", c.in, c.from, c.to, got, c.out)
 		}
 	}
 }
@@ -526,4 +553,34 @@ func TestSourceChangeRefusesAnUnlinkedLookalike(t *testing.T) {
 	ti := *f.mustAdopt(t, f.tv, "Winter Letter {tvdb-8001}", tvdb("8001"), "x - S01E01.mkv").Title
 	_, err := f.svc.PreviewSource(f.ctx, ti.ID, tmdb("8801"), "")
 	wantRefused(t, err, "nothing says that's the same title")
+}
+
+func TestSourceChangeQueueFailureKeepsOriginalFolder(t *testing.T) {
+	f := newEvidenceFixture(t)
+	ti := f.splitTitle(t, "Season 01/a - S01E01.mkv")
+	pv := f.plan(t, ti, tmdb("6600"))
+	failed := errors.New("cannot queue")
+	err := f.svc.ChangeSource(f.ctx, SourceChange{Title: ti.ID, To: tmdb("6600"), Token: pv.Token, Renamed: func(ctx context.Context, tx bun.Tx, old, next Title) error {
+		if old.Path != pv.Folder || next.Path != pv.NewFolder || old.Path == next.Path {
+			t.Fatal(old.Path, next.Path)
+		}
+		var stored string
+		if err := tx.NewRaw("SELECT path FROM titles WHERE id=?", ti.ID).Scan(ctx, &stored); err != nil || stored != next.Path {
+			t.Fatal(stored, err)
+		}
+		return failed
+	}})
+	if !errors.Is(err, failed) {
+		t.Fatal(err)
+	}
+	got, err := f.svc.Store().Title(f.ctx, ti.ID)
+	if err != nil || got.Path != pv.Folder || got.Source() != ti.Source() {
+		t.Fatal(got, err)
+	}
+	if _, err := os.Stat(pv.Folder); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(pv.NewFolder); !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
 }

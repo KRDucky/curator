@@ -1,5 +1,7 @@
 # Build plan: layout and milestone 1
 
+The [project charter](PROJECT-CHARTER.md) and [scope guardrails](SCOPE-GUARDRAILS.md) define core completeness gates and the scope-expansion policy. Follow current functional-beta priorities and task ownership; the gates add acceptance evidence, not a new implementation milestone.
+
 Written before any Go code exists, so the first build session starts from agreed structure. `docs/DESIGN.md` wins where the two differ. Items marked **(proposal)** are not yet decided; change them freely before milestone 1 starts. Ian's decisions are recorded at the end.
 
 ## Repository layout
@@ -78,7 +80,7 @@ Dependency order: config → db → migrations → jobs → server/health → em
 - Verify: `go build ./...` passes. Table-driven tests for config parsing.
 
 ### Task 2: Database open and dialect (S)
-- `internal/db`: open PostgreSQL through pgx, check the server is 15 or newer, and hand out bun. `db.NewID()` makes UUIDv7 primary keys.
+- `internal/db`: open PostgreSQL through pgx, check the server is 18 or newer, and hand out bun. `db.NewID()` makes UUIDv7 primary keys.
 - Accept: tests open and ping the server; uuid, jsonb, timestamptz and boolean values round-trip; an unreachable server's error hides the password.
 - Verify: `go test ./internal/db/...` with `TEST_DATABASE_URL` set.
 
@@ -107,9 +109,9 @@ Dependency order: config → db → migrations → jobs → server/health → em
 - **Done (2026-12-15).** `web/dist/` (index, CSS and a script that shows live health) is embedded by `web/embed.go` and mounted at `GET /`, with a strict CSP, `nosniff`, and `no-cache` on the index. Unknown `/api/…` paths get a JSON 404, never the page. Checked by running the binary from an empty folder.
 
 ### Task 7: CI (S)
-- GitHub Actions: `gofmt` check, `go vet`, `staticcheck`, `govulncheck` (security baseline), and `go test -race`, against PostgreSQL service containers: the minimum supported version (15) and the newest.
-- Accept: a red migration or a failing test on either PostgreSQL version fails the PR.
-- Done (2026-12-15): `.github/workflows/ci.yml`. Three jobs: checks (gofmt, `go mod tidy -diff`, vet, staticcheck, govulncheck), tests on PostgreSQL 15 and 18 (`postgres:N-alpine` services, `TEST_DATABASE_URL`; Actions sets `CI`, so DB tests fail instead of skipping), and the design tool tests plus `--check`. Actions are pinned by commit SHA; staticcheck and govulncheck by version. To make a red run block merging, mark the jobs as required checks in the branch protection for `main`.
+- GitHub Actions: `gofmt` check, `go vet`, `staticcheck`, `govulncheck` (security baseline), and `go test -race`, against a PostgreSQL 18 service container.
+- Accept: a red migration or a failing test fails the PR.
+- Done (2026-12-15): `.github/workflows/ci.yml`. Three jobs: checks (gofmt, `go mod tidy -diff`, vet, staticcheck, govulncheck), tests on PostgreSQL 15 and 18 (`postgres:N-alpine` services, `TEST_DATABASE_URL`; Actions sets `CI`, so DB tests fail instead of skipping), and the design tool tests plus `--check`. Actions are pinned by commit SHA; staticcheck and govulncheck by version. Since 2027-01-01 tests run on PostgreSQL 18 only (Ian). To make a red run block merging, mark the jobs as required checks in the branch protection for `main`.
 
 ### Task 8: Container (S)
 - `deploy/Dockerfile` (static binary, non-root, `PUID`/`PGID` 1000/1500, port 5500, `/config` volume) and an example `compose.yaml` with Postgres.
@@ -140,7 +142,7 @@ Not in this step: matching a parse to a title in the database (Sonarr's ParsingS
 
 ## Milestone 3: metadata (build step 3)
 
-Providers: **TMDB, TVDB and AniList, plus the Anime-Lists and Fribb ID mapping lists** (Ian, 2026-12-16). TVMaze, Trakt, AniDB, MAL and Kitsu come later. Users bring their own TMDB and TVDB keys; see DESIGN.md "Metadata providers" and `docs/metadata-providers.md` for terms and limits.
+Providers: **TMDB, TVDB and AniList, plus the Anime-Lists and Fribb ID mapping lists** (Ian, 2026-12-16). TVMaze, Trakt, MAL and Kitsu come later. AniDB: approved 2026-12-31, see Task 9. Users bring their own TMDB and TVDB keys; see DESIGN.md "Metadata providers" and `docs/metadata-providers.md` for terms and limits.
 
 What this step delivers: given a search or a provider ID, Curator finds the title at each provider, stores it under one internal ID with every provider ID it maps to, caches the answers in PostgreSQL and keeps them fresh. Libraries, series and movies (step 4) build on it; nothing here touches files.
 
@@ -173,7 +175,19 @@ Daily job downloads Anime-Lists `anime-list-master.xml` and Fribb `anime-list-fu
 `metadata.Lookup` (search across a library's provider priority list, or resolve any provider ID to an item with all its IDs) and refresh jobs: TMDB change feed nightly, TVDB `/updates` nightly, and a sweep that refreshes anything older than its limit (TMDB under 6 months, as its terms require) or drops it if it's no longer used. Every skip or failure records a reason.
 - Done (2026-12-16): `metadata.Service` (`service.go`, `library.go`, `refresh.go`), built in `main` from the store, the secrets store, the four clients and the mappings. `Search` asks a library's providers in priority order (setting `metadata.priority`; defaults TV tvdb, tmdb; Anime anilist, tvdb, tmdb; Movies tmdb; Anime Movies anilist, tmdb) and returns every usable provider's results, with each skipped provider and its reason (no key, error) and any answer served stale; it also takes `tmdb:`, `tvdb:`, `anilist:`, `imdb:tt…` and bare `tt…`. `Get` caches Curator's own `Title` JSON (TMDB refresh 7 d / expire 180 d, TVDB 7 d / 365 d, AniList 3 d / 90 d; searches 6 h / 24 h), serves a stale copy when the provider fails, and stores the provider's and the lists' IDs in one transaction (`ResolveFrom`), so a conflict writes nothing. IDs from the lists that clash with the provider's own (or lists giving one title two TMDB or TVDB IDs, as real lists do) are left out with a note in `Item.Notes`; only a clash among the provider's own IDs is a conflict. `Store.Unlink` records the removal in `metadata_rejected_links` (reason, default "removed by user"; carried over on merges), so later lookups never link that ID to that item again and say why; `RemoveRejection` undoes it. A cache hit is checked against the kind asked for (AniList's key has none). `Episodes` caches per series, ordering and language, and returns the reason when it serves a stale copy. Jobs `metadata.refresh.changes` (TMDB feeds within 14 days, TVDB `/updates` within 89; older or first runs skip the feed with a note) and `metadata.refresh.sweep` (deletes expired rows, re-fetches up to 500 stale or near-expiry titles an item still uses) record what they did in settings. The sweep leaves out, in SQL, rows of providers without a key and rows in a language Curator no longer uses (counted as skipped, with a note), so they never take the budget. A failed re-fetch sets `refresh_after` 1, 2, 4… days on (at most 32, never past `expires_at`, which it doesn't touch) and counts `failures`; a 404 also flags the title in `metadata_dropped` with the providers that still list it (`Store.Dropped`), cleared when a later fetch finds it. Provider pauses (`Retry-After`, `Inspect`) are capped at 1 h. `jobs.EnsureScheduled` and `jobs.ScheduleNext` keep one queued run per recurring kind. Part of this step: `Title.Certifications` (TMDB and TVDB), provider `AllowNotModified` and `ErrorDetail` (AniList keeps its GraphQL error message). No HTTP endpoints yet.
 
+### Task 11: separate source for seasons and episodes (M)
+Approved by Ian, 2027-01-01. Rules in DESIGN.md "Separate source for seasons and episodes"; handoff in `docs/EPISODE-SOURCE-HANDOFF.md`.
+- Built: migration 00031 (`titles.episode_provider`, `titles.episode_id`, `episode_source_reviews`), `internal/library/episode_source.go`, `Title.EpisodeSource()`, `PreviewEpisodeSource`, `GET`/`POST /api/v1/episode-source`, jobs `library.episode-review` and `library.episode-apply`.
+- Then (branch `source-dropped`, docs/SOURCE-DROPPED-HANDOFF.md): a series can change to AniList or AniDB with its folder tag and go back to its own entry, and a daily refresh of every title that warns when a source drops a title or its episodes. Migration 00032 (`titles.source_issue`, `titles.source_warning`), `internal/library/entry_source.go` and `refresh.go`, jobs `library.refresh` and `library.refresh-title`.
+- Next, not started: the same choice for artwork, for names and dates, and for the description.
+- Suggested by Ian, 2027-01-01, each its own task: TVmaze, Trakt (lists), and sources for Asian dramas. MyDramaList only with an official API key; no scraping.
+
+### Task 9: AniDB (M)
+Approved by Ian, 2026-12-31. A persistent limiter, the offline title list, episodes for AniList titles, and settings. Rules in DESIGN.md "AniDB".
+- Built; its first run against AniDB (2027-01-01) ended in a ban, so the pace was cut: migrations 00029 and 00030, `internal/metadata/anidb` (`limit.go`, `client.go`, `parse.go`, `titles.go`, `plan.go`), `internal/library/anidb.go`, `GET`/`POST /api/v1/anidb`. Job `metadata.anidb.queue` runs every 30 seconds, `library.anidb-episodes` after an answer. Registered as `curatorclient`, version 1 (Ian, 2027-01-01). Handoff: `docs/ANIDB-HANDOFF.md`.
+
 Tests: providers are tested against recorded responses served by `httptest`, so CI needs no keys. A separate live test runs only when `CURATOR_TEST_TMDB_API_KEY` / `CURATOR_TEST_TVDB_API_KEY` are set and is never run in CI.
+- Built (2027-01-01): episodes numbered by AniList itself while AniDB has none, `internal/metadata/anilist/episodes.go` and `syncAniList` in `internal/library/anidb.go`; job `library.anilist`. No migration. See `docs/ANILIST-EPISODES-HANDOFF.md`.
 
 ## Milestone 4: libraries, titles and adopting files (build step 4)
 
@@ -388,6 +402,46 @@ Order of work:
 
 M5 is done when both guides import, update and keep the user's changes; each library has a profile built from plain answers; any release name gets an explained verdict that matches Sonarr and Radarr apart from recorded differences; and tests pass on PostgreSQL 15 and 18, with the importers fuzz-tested.
 
+## Milestone 6: indexers, download clients and searching (build step 6)
+
+Claude builds it, Codex reviews. One pull request per task.
+
+### Task 1: Indexers (M) — built
+- `internal/indexer`: one client for Newznab and Torznab; indexers added by hand; Jackett (one feed each) and NZBHydra2 (one usenet and one torrent feed) checked every 6 hours; limits, back-off and duplicates, each with a reason. Migration 00015.
+- Later: Prowlarr (needs the Sonarr and Radarr compatible API), Jackett's `all` feed and filters as choices, one entry per NZBHydra2 indexer, changing a manager's URL in place, tags with proxies, choosing a download client per indexer.
+
+### Task 2: Download clients (M)
+- `internal/downloadclient`: SABnzbd and qBittorrent (since beta 1 NZBGet and Weaver too, see `docs/BETA-2-HANDOFF.md`), categories per library, path mappings between containers.
+- Done, awaiting review: migration 00018, `internal/downloadclient` (`client.go`, `sabnzbd.go`, `qbittorrent.go`, `torrent.go`, `settings.go`, `store.go`, `service.go`). Nothing sends releases yet; see `docs/M6-2-HANDOFF.md`.
+- Later: NZBGet, Deluge, Transmission, rTorrent, debrid services, tags, a proxy per client; optional external Packwright API adapter (see follow-on below).
+
+### Task 3: Search and RSS (L)
+- `internal/search`: searches by hand (take the best, or choose), the regular search for what's missing, the RSS check and waiting releases, each as a job. Migration 00020. The rules are in DESIGN.md "Search and RSS"; see `docs/M6-3-HANDOFF.md`.
+- Done, awaiting review. Following downloads and importing them is task 4.
+- Later: regular searches for upgrades, settings for the intervals, debrid and XDCC release discovery/dispatch through external Packwright.
+
+### Task 4: Following and importing downloads (L)
+- Finished downloads go into the library, with hardlinks where possible and moving after seeding. The only task that changes media files on disk.
+- `internal/importer`: follows downloads, plans an import, puts the files into the library and cleans up at the client. Migration 00021. The rules are in DESIGN.md "Following and importing"; see `docs/M6-4-HANDOFF.md`.
+- Done, awaiting review.
+- Later: merging duplicate season folders with Undo, emptying the recycle folder, renaming on import (the naming engine), ffprobe checks before a file replaces another.
+
+### Deferred follow-on: external Packwright integration (Ian, 2027-01-01)
+- [Packwright](https://github.com/KRDucky/xdcc-core) is a standalone Go download client with its own WebUI, persistent queue and versioned API. Do not build an IRC/DCC engine or network administration into Curator.
+- After core acceptance and maintainer assignment, inspect Packwright's published API and verify the integration contract in [scope guardrails](SCOPE-GUARDRAILS.md#external-xdcc-client-contract). Plan an `internal/downloadclient` adapter, release-reference support in the existing search/dispatch pipeline, client settings, status reconciliation and completed-download import using existing mapped-path safeguards.
+- Acceptance: configuration and auth, structured request submission, stable job identity, lost-response/duplicate prevention, queue/status and failure/restart handling, mapped finalized-file import, safe cleanup, and Curator operating normally without the service. Verify with contract tests and a disposable live instance; do not claim availability before that evidence exists.
+- Coordinate the design handoff: supersede built-in IRC mockups with external download-client configuration, retain XDCC search as acquisition functionality, and link to Packwright's own WebUI for network and transfer administration. No changes to the current beta or G1–G8 ordering.
+
+## Functional beta (Ian, 2026-12-29)
+
+Ian is testing Curator with a real library. These come before the rest of the milestones. Claude does the backend, Codex the UI, settings and external integrations.
+1. **Migration inventory stability.** Migration 00023. Done, awaiting review; see `docs/BETA-1-HANDOFF.md`.
+2. NZBGet and Weaver download client: one adapter for both.
+3. M7: media probing and naming. Probing: migration 00026, done, awaiting review; see `docs/BETA-3-HANDOFF.md`. Naming: the engine and its presets (`internal/naming`) are done, see `docs/BETA-4-HANDOFF.md`. Settings, preview, renaming and undo (`internal/rename`): migration 00027, done, awaiting review; see `docs/BETA-5-HANDOFF.md`. Renaming on import is still to do.
+   Staging of imported libraries (`internal/library/staged.go`, `internal/rename/staging.go`): migration 00028, done, awaiting review; see `docs/BETA-6-HANDOFF.md`.
+4. Manual folder import, on the existing importer.
+5. Folder browsing API for the folder picker.
+
 ## TrueNAS SCALE 25 app (Ian, 2026-12-16)
 
 Second distribution target: the TrueNAS apps catalog, community train. Same image as the plain Docker one.
@@ -414,7 +468,7 @@ Third distribution target: the HexOS app catalog (`eshtek/hexos-app-catalog`). T
 
 ## Checkpoint A: choices made in tasks 1–3 (for review, 2026-12-15)
 Tasks 1–3 are done on branch `m1-skeleton`. `go build`, `go vet`, `staticcheck` and `go test -race` pass against PostgreSQL 15 and 18. These choices go beyond the plan above:
-- **PostgreSQL only (Ian, 2026-12-15).** SQLite was dropped after tasks 1–3 first ran on both. `DATABASE_URL` is required, a `sqlite://` URL is refused with a reason, and startup refuses a server older than 15.
+- **PostgreSQL only (Ian, 2026-12-15).** SQLite was dropped after tasks 1–3 first ran on both. `DATABASE_URL` is required, a `sqlite://` URL is refused with a reason, and startup refuses a server older than 18 (15 until 2027-01-01).
 - **Primary keys are `uuid` holding UUIDv7 (Ian, 2026-12-15)** from `db.NewID()`, with no database default. `uuidv7()` needs PostgreSQL 18, and `gen_random_uuid()` makes unsorted v4 IDs.
 - **Migrations run under a Postgres advisory lock**, so two Curator processes starting together don't both migrate. A waiting process retries every second for up to five minutes.
 - **An env variable that is set but empty is an error**, not the default. That's almost always a broken compose file. Every config problem is reported at once, and passwords are hidden in errors and logs.

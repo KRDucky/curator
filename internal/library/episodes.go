@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -37,6 +38,10 @@ const renumberOffset = 1_000_000
 // default. An episode the provider dropped is deleted, unless a file holds
 // it: then it's kept with a note.
 func (s *Store) SyncEpisodes(ctx context.Context, t Title, seasons []metadata.Season, mode TrackMode, now time.Time) (SyncResult, error) {
+	return syncEpisodes(ctx, s.db, t, seasons, mode, now)
+}
+
+func syncEpisodes(ctx context.Context, dbconn bun.IDB, t Title, seasons []metadata.Season, mode TrackMode, now time.Time) (SyncResult, error) {
 	var res SyncResult
 	if t.Kind != metadata.Series {
 		return res, fmt.Errorf("sync episodes: %s is a movie", t.Name)
@@ -46,7 +51,25 @@ func (s *Store) SyncEpisodes(ctx context.Context, t Title, seasons []metadata.Se
 	}
 	incoming := flatten(seasons)
 
-	err := s.db.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
+	err := dbconn.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
+		// Serialize refresh with recovery even when there are no episode rows to lock.
+		var locked uuid.UUID
+		if err := tx.NewRaw("SELECT id FROM titles WHERE id = ? FOR UPDATE", t.ID).Scan(ctx, &locked); err != nil {
+			return err
+		}
+		var selected map[int]bool
+		if mode == "" || mode == TrackAll {
+			var raw string
+			err := tx.NewRaw("SELECT seasons::text FROM requested_seasons WHERE title_id=?", t.ID).Scan(ctx, &raw)
+			if err != nil && !db.IsNoRows(err) {
+				return err
+			}
+			if err == nil {
+				if err = json.Unmarshal([]byte(raw), &selected); err != nil {
+					return err
+				}
+			}
+		}
 		var have []Episode
 		if err := tx.NewSelect().Model(&have).Where("title_id = ?", t.ID).For("UPDATE").Scan(ctx); err != nil {
 			return err
@@ -86,10 +109,14 @@ func (s *Store) SyncEpisodes(ctx context.Context, t Title, seasons []metadata.Se
 				matched[e.ID] = in
 				continue
 			}
+			tracked := trackNew(t, mode, in, now)
+			if selected != nil {
+				tracked = t.Tracked && t.TrackNew && selected[in.Season]
+			}
 			added = append(added, Episode{
 				ID: db.NewID(), TitleID: t.ID, Season: in.Season, Number: in.Number, Absolute: in.Absolute,
 				SourceID: in.SourceID, Name: in.Name, Aired: in.Aired, Runtime: in.Runtime,
-				Tracked: trackNew(t, mode, in, now),
+				Tracked: tracked,
 			})
 		}
 
@@ -137,7 +164,7 @@ func (s *Store) SyncEpisodes(ctx context.Context, t Title, seasons []metadata.Se
 				// Made from a file; waits for the provider.
 			case withFile[e.ID]:
 				if e.Note == "" {
-					e.Note = fmt.Sprintf("%s stopped listing this episode on %s; kept because a file holds it", t.SourceProvider.Name(), now.UTC().Format("2 Jan 2006"))
+					e.Note = fmt.Sprintf("%s stopped listing this episode on %s; kept because a file holds it", t.EpisodeSource().Provider.Name(), now.UTC().Format("2 Jan 2006"))
 					if _, err := tx.NewUpdate().Model(e).Column("note").Set("updated_at = now()").WherePK().Exec(ctx); err != nil {
 						return err
 					}
@@ -278,14 +305,16 @@ func (s *Store) AddPendingEpisode(ctx context.Context, title uuid.UUID, season, 
 }
 
 // UpdateTitleInfo copies the metadata's name and year to the title, for
-// sorting and lists.
-func (s *Store) UpdateTitleInfo(ctx context.Context, id uuid.UUID, m metadata.Title) error {
+// sorting and lists, unless the title has another source by now.
+func (s *Store) UpdateTitleInfo(ctx context.Context, t Title, m metadata.Title) error {
 	if m.Name == "" {
 		return nil
 	}
 	_, err := s.db.NewUpdate().Model((*Title)(nil)).
 		Set("name = ?, sort_name = ?, year = ?, updated_at = now()", m.Name, SortName(m.Name), nullYear(m.Year)).
-		Where("id = ?", id).Exec(ctx)
+		Where("id = ? AND (source_provider, source_id) = (?, ?)", t.ID, string(t.SourceProvider), t.SourceID).
+		Where("(name, sort_name) IS DISTINCT FROM (?, ?) OR year IS DISTINCT FROM ?::integer",
+			m.Name, SortName(m.Name), nullYear(m.Year)).Exec(ctx)
 	return err
 }
 

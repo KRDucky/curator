@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/pressly/goose/v3/lock"
 	"github.com/uptrace/bun"
 
 	"github.com/KRDucky/curator/internal/config"
@@ -295,4 +296,31 @@ func TestProfilesMigrationDownWithData(t *testing.T) {
 		t.Fatal(err)
 	}
 	exec(accepted, "profile", "p", `{}`)
+}
+
+// While another Curator migrates, the health check must still get an answer.
+func TestCurrentNeedsNoLock(t *testing.T) {
+	d := dbtest.Migrated(t)
+	m, err := db.NewMigrator(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	conn, err := d.SQL.Conn(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if _, err := conn.ExecContext(ctx, "SELECT pg_advisory_lock($1)", lock.DefaultLockID); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_, _ = conn.ExecContext(context.WithoutCancel(ctx), "SELECT pg_advisory_unlock($1)", lock.DefaultLockID)
+	}()
+	short, stop := context.WithTimeout(ctx, 2*time.Second)
+	defer stop()
+	if v, err := m.Current(short); err != nil || v != m.Latest() {
+		t.Fatal(v, err)
+	}
 }

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/KRDucky/curator/internal/metadata/provider"
 	"github.com/KRDucky/curator/internal/secrets"
 )
 
@@ -212,7 +213,7 @@ func (s *Service) unusable(ctx context.Context, p Provider) (string, error) {
 		return "", err
 	}
 	if src == secrets.NotSet {
-		return fmt.Sprintf("%s: needs a key — Settings → Metadata providers, or set %s", p.Name(), n.EnvVar()), nil
+		return fmt.Sprintf("%s: needs a key — Settings → Provider keys, or set %s", p.Name(), n.EnvVar()), nil
 	}
 	return "", nil
 }
@@ -429,6 +430,14 @@ func (s *Service) fetchTitle(ctx context.Context, kind Kind, id ID, lang string)
 	default:
 		return Title{}, errors.New(s.configured(id.Provider))
 	}
+	if errors.Is(err, provider.ErrNotFound) {
+		// Only a title some item holds can be dropped; any other ID is just wrong.
+		if _, ferr := s.store.Find(ctx, kind, id); ferr == nil {
+			if _, merr := s.store.markDropped(ctx, kind, id, s.now()); merr != nil {
+				s.log.Warn("could not flag a dropped title", "provider", id.Provider, "id", id.Value, "error", merr)
+			}
+		}
+	}
 	if err != nil {
 		return Title{}, err
 	}
@@ -500,8 +509,15 @@ var (
 	numericIDRe = regexp.MustCompile(`^[0-9]{1,10}$`)
 )
 
-// parseIDQuery reads "tmdb:123", "tvdb:123", "anilist:123", "imdb:tt123"
-// or a bare "tt123" (DESIGN.md "Add title").
+// ValidateSearchQuery checks title and provider ID input before contacting providers.
+func ValidateSearchQuery(q string) error {
+	if len([]rune(q)) > 200 || strings.TrimSpace(q) == "" {
+		return errors.New("enter 1 to 200 characters")
+	}
+	_, _, err := parseIDQuery(q)
+	return err
+}
+
 func parseIDQuery(q string) (ID, bool, error) {
 	if bareIMDbRe.MatchString(q) {
 		return ID{Provider: IMDb, Value: q}, true, nil

@@ -74,3 +74,46 @@ func TestSpans(t *testing.T) {
 		t.Error("unknown group should not have a span")
 	}
 }
+
+func TestRetryTemporaryMatchFailure(t *testing.T) {
+	for _, failures := range []int{0, 1, 3, 9} {
+		calls := 0
+		result, err := run(func() (string, error) {
+			calls++
+			if calls <= failures {
+				return "", ErrTimeout
+			}
+			return "complete", nil
+		})
+		if calls != min(failures+1, 4) || (err != nil) != (failures >= 4) || (result == "complete") != (failures < 4) {
+			t.Fatalf("%d failures: %d calls, %q, %v", failures, calls, result, err)
+		}
+	}
+}
+
+func TestReplacementAfterLateTimeout(t *testing.T) {
+	// The first match succeeds, the second hits the backtracking limit.
+	re := C(`X|(a+)+$`)
+	input := "X" + strings.Repeat("a", 50) + "!"
+	for _, replacement := range []string{"", "$1"} {
+		if got := re.Replace(input, replacement); got != input {
+			t.Errorf("after timeout got %q", got)
+		}
+	}
+	calls := 0
+	if got := re.ReplaceFunc(input, func(*Match) string { calls++; return "" }); got != input || calls != 0 {
+		t.Errorf("got %q and %d callbacks", got, calls)
+	}
+}
+
+func TestReplacementBoundaries(t *testing.T) {
+	if got := C(`(?<name>日)`).Replace("日\x00日", "[${name}]\x01"); got != "[日]\x01\x00[日]\x01" {
+		t.Fatal(got)
+	}
+	if got := C(`(a)?b`).Replace("bbb", "$1"); got != "" {
+		t.Fatal(got)
+	}
+	if got := C(`(?=日)`).Replace("日à日", "!"); got != "!日à!日" {
+		t.Fatal(got)
+	}
+}

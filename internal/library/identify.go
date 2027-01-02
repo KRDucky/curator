@@ -372,6 +372,8 @@ type Identity struct {
 	ByName bool
 	// tagged is set when ID is the source the folder's own name asks for.
 	tagged bool
+	// unnamed is set when no provider's search knows the folder's name.
+	unnamed bool
 
 	// Reason says why not, for "Needs you", with the titles it might be.
 	Reason     string
@@ -689,7 +691,7 @@ func (c *titleCheck) where(e Evidence) string {
 // ID, or by the film a special is linked to.
 func (c *titleCheck) episode(e Evidence, eps []Episode) (Episode, bool) {
 	for _, ep := range eps {
-		if e.Kind == "" && e.ID.Provider == c.t.SourceProvider && ep.SourceID != "" && ep.SourceID == e.ID.Value {
+		if e.Kind == "" && e.ID.Provider == c.t.EpisodeSource().Provider && ep.SourceID != "" && ep.SourceID == e.ID.Value {
 			return ep, true
 		}
 		for _, f := range c.films {
@@ -766,7 +768,7 @@ func courReadings(ix *animelists.Index, t Title, eps []Episode, ev []Evidence, a
 func readCour(ix *animelists.Index, t Title, eps []Episode, anidb int, absolute []int) (courReading, bool) {
 	var r courReading
 	for _, n := range absolute {
-		at, ok := ix.MapEpisode(t.SourceProvider, anidb, 1, n)
+		at, ok := ix.MapEpisode(t.EpisodeSource().Provider, anidb, 1, n)
 		if !ok {
 			return r, false
 		}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -14,7 +15,8 @@ import (
 
 // RescanResult says what rescanning a title found.
 type RescanResult struct {
-	Title Title
+	Title      Title
+	folderRead bool
 	FileCounts
 	Missing  int // recorded files now gone
 	Returned int // files marked missing that are back
@@ -27,7 +29,33 @@ type RescanResult struct {
 // a changed size or modified time is noted for ffprobe. A missing file no
 // longer counts as having its episode, so the episode is wanted again (the
 // "When a file disappears" default). Nothing on disk changes.
-func (s *Service) RescanTitle(ctx context.Context, id uuid.UUID) (RescanResult, error) {
+func (s *Service) RescanTitle(ctx context.Context, id uuid.UUID) (res RescanResult, err error) {
+	err = s.store.HoldFiles(ctx, id, func(ctx context.Context) error {
+		res, err = s.rescanTitle(ctx, id)
+		return err
+	})
+	if err != nil || !res.folderRead || res.Title.Kind != metadata.Series || !entrySource(res.Title.EpisodeSource().Provider) {
+		return res, err
+	}
+	if err := s.store.filesRead(ctx, id); err != nil {
+		return res, err
+	}
+	// An AniList series gets its episodes once its files are known.
+	eps, err := s.store.Episodes(ctx, id)
+	if err != nil || slices.ContainsFunc(eps, func(e Episode) bool { return !e.Pending }) {
+		return res, err
+	}
+	_, note, err := s.syncAniListOrLater(ctx, res.Title, true)
+	if r, ok := IsRefused(err); ok {
+		note, err = "Its episodes weren't added: "+r.Reason, nil
+	}
+	if note != "" {
+		res.Notes = append(res.Notes, note)
+	}
+	return res, err
+}
+
+func (s *Service) rescanTitle(ctx context.Context, id uuid.UUID) (RescanResult, error) {
 	var res RescanResult
 	t, err := s.store.Title(ctx, id)
 	if err != nil {
@@ -57,6 +85,7 @@ func (s *Service) RescanTitle(ctx context.Context, id uuid.UUID) (RescanResult, 
 		var skipped int
 		found, skipped, err = walkTitle(ctx, conf, t.Path, &res.Notes)
 		res.Skipped += skipped
+		res.folderRead = err == nil
 		if err != nil {
 			return res, err
 		}
@@ -79,11 +108,11 @@ func (s *Service) RescanTitle(ctx context.Context, id uuid.UUID) (RescanResult, 
 			q = q.Set("missing_since = NULL")
 			res.Returned++
 			if fileChanged(d, f) {
-				q = q.Set("size = ?, modified_at = ?, probe_needed = true", d.size, d.mod.UTC())
+				q = q.Set("size = ?, modified_at = ?, probe_needed = true, probe_error = '', probe_after = NULL", d.size, d.mod.UTC())
 				res.Changed++
 			}
 		case fileChanged(d, f):
-			q = q.Set("size = ?, modified_at = ?, probe_needed = true", d.size, d.mod.UTC())
+			q = q.Set("size = ?, modified_at = ?, probe_needed = true, probe_error = '', probe_after = NULL", d.size, d.mod.UTC())
 			res.Changed++
 		default:
 			continue

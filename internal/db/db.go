@@ -21,8 +21,8 @@ import (
 )
 
 // MinServerVersion is the oldest PostgreSQL major version Curator supports.
-// 15 is the oldest release still maintained upstream at the time of writing.
-const MinServerVersion = 15
+// It's the version everything is tested on (Ian, 2027-01-01).
+const MinServerVersion = 18
 
 // DB is an open database. Bun is the query layer; SQL is the same pool.
 type DB struct {
@@ -30,6 +30,8 @@ type DB struct {
 	SQL *sql.DB
 	// ServerVersion is the PostgreSQL server_version_num, e.g. 180001.
 	ServerVersion int
+
+	holders chan struct{} // see Hold
 }
 
 // Open connects to PostgreSQL, checks that it answers and that the server is
@@ -39,7 +41,7 @@ func Open(ctx context.Context, d config.Database) (*DB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open database %s: %w", d.Redacted(), err)
 	}
-	sqldb.SetMaxOpenConns(10)
+	sqldb.SetMaxOpenConns(maxConns)
 	sqldb.SetMaxIdleConns(5)
 	sqldb.SetConnMaxIdleTime(5 * time.Minute)
 
@@ -54,7 +56,7 @@ func Open(ctx context.Context, d config.Database) (*DB, error) {
 		_ = sqldb.Close()
 		return nil, fmt.Errorf("database %s runs PostgreSQL %d; Curator needs %d or newer", d.Redacted(), num/10000, MinServerVersion)
 	}
-	return &DB{Bun: bun.NewDB(sqldb, pgdialect.New()), SQL: sqldb, ServerVersion: num}, nil
+	return &DB{Bun: bun.NewDB(sqldb, pgdialect.New()), SQL: sqldb, ServerVersion: num, holders: make(chan struct{}, maxHolders)}, nil
 }
 
 // Close closes the pool.

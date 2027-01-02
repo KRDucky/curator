@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -256,7 +257,7 @@ func TestServiceAddAndRefresh(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if added.Title.Path != filepath.Join(f.tv, "Show - The Return (2021)") || added.Episodes.Added != 2 ||
+	if added.Title.Path != filepath.Join(f.tv, "Show The Return (2021) [tvdbid-1]") || added.Episodes.Added != 2 ||
 		len(added.Notes) != 1 || added.Notes[0] != "served a stale copy" {
 		t.Errorf("Add = %+v", added)
 	}
@@ -314,5 +315,87 @@ func TestTitleFolder(t *testing.T) {
 	long := TitleFolder(strings.Repeat("あ", 200), 2020)
 	if len(long) > 255 || !strings.HasPrefix(long, "あ") {
 		t.Errorf("long name: %d bytes", len(long))
+	}
+}
+
+// Ian, 2026-12-30: a new title's folder is tagged with its source, unless the
+// title has a folder already: there's never a second one.
+func TestAddNamesTheFolder(t *testing.T) {
+	f := newFixture(t)
+	rfs, _ := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
+	meta := &fakeMeta{f: f, t: t, titles: map[metadata.ID]metadata.Title{}}
+	add := func(cfg ServiceConfig, id metadata.ID, name string) string {
+		t.Helper()
+		meta.titles[id] = metadata.Title{Name: name, Year: 2021}
+		cfg.Store, cfg.Metadata = f.lib, meta
+		svc, err := NewService(cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := svc.Add(f.ctx, AddRequest{Library: metadata.LibraryTV, ID: id, RootFolder: rfs[0].ID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return filepath.Base(got.Title.Path)
+	}
+	mkdir := func(name string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Join(f.tv, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := add(ServiceConfig{}, tvdb("11"), "New"); got != "New (2021) [tvdbid-11]" {
+		t.Errorf("a new title is in %q", got)
+	}
+	mkdir("Here (2021)")
+	if got := add(ServiceConfig{}, tvdb("12"), "Here"); got != "Here (2021)" {
+		t.Errorf("a second folder %q beside the one that's there", got)
+	}
+	mkdir("Both (2021)")
+	mkdir("Both (2021) [tvdbid-13]")
+	if got := add(ServiceConfig{}, tvdb("13"), "Both"); got != "Both (2021) [tvdbid-13]" {
+		t.Errorf("the untagged folder %q won over the tagged one", got)
+	}
+	// The folder that's there belongs to another title of that name.
+	mkdir("Twin (2021)")
+	add(ServiceConfig{}, tvdb("14"), "Twin")
+	if got := add(ServiceConfig{}, tvdb("15"), "Twin"); got != "Twin (2021) [tvdbid-15]" {
+		t.Errorf("the other Twin is in %q", got)
+	}
+	mine := ServiceConfig{FolderFormat: func(context.Context, metadata.Library) (string, error) { return "{Series Title} {tmdb-{TmdbId}}", nil }}
+	if got := add(mine, tvdb("16"), "Mine"); got != "Mine" {
+		t.Errorf("the library's own format gave %q", got)
+	}
+	// What's there isn't a folder, or is another title's.
+	if err := os.WriteFile(filepath.Join(f.tv, "Plain (2021)"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// A link isn't read, and may lead to another title's folder or out of the
+	// library. Neither it nor a second folder beside it is taken.
+	mkdir("elsewhere")
+	for _, link := range []string{"Linked (2021)", "Tied"} {
+		if err := os.Symlink(filepath.Join(f.tv, "elsewhere"), filepath.Join(f.tv, link)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	broken := ServiceConfig{Store: f.lib, Metadata: meta, FolderFormat: func(context.Context, metadata.Library) (string, error) { return "{Nonsense}", nil }}
+	meta.titles[tvdb("21")] = metadata.Title{Name: "Plain", Year: 2021}
+	if svc, err := NewService(broken); err != nil {
+		t.Fatal(err)
+	} else if _, err := svc.Add(f.ctx, AddRequest{Library: metadata.LibraryTV, ID: tvdb("21"), RootFolder: rfs[0].ID}); err == nil || !strings.Contains(err.Error(), "isn't a folder") {
+		t.Errorf("without a name by the format: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(f.tv, "File"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for id, c := range map[string]struct{ name, reason string }{"17": {"File", "isn't a folder"}, "19": {"Linked", "Linked (2021) is a link"}, "20": {"Tied", "Tied is a link"}, "18": {"Mine", "is already the folder of Mine"}} {
+		meta.titles[tvdb(id)] = metadata.Title{Name: c.name, Year: 2021}
+		svc, err := NewService(ServiceConfig{Store: f.lib, Metadata: meta, FolderFormat: mine.FolderFormat})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := svc.Add(f.ctx, AddRequest{Library: metadata.LibraryTV, ID: tvdb(id), RootFolder: rfs[0].ID}); err == nil || !strings.Contains(err.Error(), c.reason) {
+			t.Errorf("%s: %v; want %q", c.name, err, c.reason)
+		}
 	}
 }

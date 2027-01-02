@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"hash/fnv"
@@ -29,8 +30,9 @@ func EnsureScheduled(ctx context.Context, idb bun.IDB, kind string, runAt time.T
 }
 
 // ScheduleNext is EnsureScheduled for a running recurring job: it queues
-// the next run of job's kind at runAt, ignoring job itself. A retry of the
-// same run finds the next one already queued and adds nothing.
+// the next run of job's kind at runAt, unless one is waiting already, such as
+// after a retry of the same run. Another run that is still going doesn't
+// count: it queued its next one when it started, and that is this one.
 func ScheduleNext(ctx context.Context, idb bun.IDB, job *Job, runAt time.Time) error {
 	_, err := ensure(ctx, idb, job.Kind, runAt, job.ID)
 	return err
@@ -58,9 +60,13 @@ func ensure(ctx context.Context, idb bun.IDB, kind string, runAt time.Time, self
 		if _, err := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(?)", scheduleLock(kind)); err != nil {
 			return err
 		}
-		exists, err := tx.NewSelect().Table("jobs").
-			Where("kind = ? AND state IN ('pending', 'running') AND id <> ?", kind, self).
-			Exists(ctx)
+		q := tx.NewSelect().Table("jobs").Where("kind = ? AND id <> ?", kind, self)
+		if self == uuid.Nil {
+			q = q.Where("state IN ('pending', 'running')")
+		} else {
+			q = q.Where("state = 'pending'")
+		}
+		exists, err := q.Exists(ctx)
 		if err != nil || exists {
 			return err
 		}
@@ -74,4 +80,28 @@ func ensure(ctx context.Context, idb bun.IDB, kind string, runAt time.Time, self
 		return false, fmt.Errorf("schedule %s: %w", kind, err)
 	}
 	return added, nil
+}
+
+// EnqueueOnce enqueues a job unless a pending or running one of its kind has
+// the same payload.
+func EnqueueOnce(ctx context.Context, idb bun.IDB, kind string, payload any, opts ...Option) error {
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return fmt.Errorf("enqueue %s: encode payload: %w", kind, err)
+	}
+	return idb.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(?)", scheduleLock(kind)); err != nil {
+			return fmt.Errorf("enqueue %s: %w", kind, err)
+		}
+		exists, err := tx.NewSelect().Table("jobs").
+			Where("kind = ? AND state IN ('pending', 'running') AND payload = ?::jsonb", kind, string(raw)).Exists(ctx)
+		if err != nil {
+			return fmt.Errorf("enqueue %s: %w", kind, err)
+		}
+		if exists {
+			return nil
+		}
+		_, err = Enqueue(ctx, tx, kind, json.RawMessage(raw), opts...)
+		return err
+	})
 }

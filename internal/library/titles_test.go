@@ -3,13 +3,16 @@ package library
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/db/dbtest"
@@ -247,6 +250,12 @@ func TestFilesAndEpisodes(t *testing.T) {
 	if eps[1].Tracked || !eps[2].Tracked || !oeps[0].Tracked {
 		t.Errorf("SetEpisodesTracked changed the wrong episodes: %+v %+v", eps, oeps)
 	}
+	if err := f.lib.SetTrackNew(f.ctx, show.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	if ti, err := f.lib.Title(f.ctx, show.ID); err != nil || ti.TrackNew || !ti.Tracked {
+		t.Errorf("expected tracked series with new episodes off, got %+v, %v", ti, err)
+	}
 	if err := f.lib.SetTracked(f.ctx, show.ID, false); err != nil {
 		t.Fatal(err)
 	}
@@ -307,5 +316,233 @@ func TestFollowMerge(t *testing.T) {
 	}
 	if it, err := f.meta.Find(f.ctx, metadata.Series, tvdb("3000")); err != nil || it.ID != b.ID {
 		t.Errorf("after the refused merge tvdb:3000 = %+v, %v; want item %s unchanged", it, err, b.ID)
+	}
+}
+
+func TestTrackSelection(t *testing.T) {
+	f := newFixture(t)
+	a := f.series(t, "First", tvdb("201"), TrackAll)
+	b := f.series(t, "Second", tvdb("202"), TrackAll)
+	if !errors.Is(f.lib.TrackSelection(f.ctx, []uuid.UUID{a.ID, db.NewID()}, false), ErrNoTitle) {
+		t.Fatal("missing title accepted")
+	}
+	rows, err := f.lib.Browse(f.ctx, "tv", "", "true", "empty", 0)
+	if err != nil || len(rows) != 2 {
+		t.Fatal(rows, err)
+	}
+	if err := f.lib.TrackSelection(f.ctx, []uuid.UUID{a.ID, b.ID}, false); err != nil {
+		t.Fatal(err)
+	}
+	rows, err = f.lib.Browse(f.ctx, "tv", "", "false", "", 0)
+	if err != nil || len(rows) != 2 {
+		t.Fatal(rows, err)
+	}
+	rows, err = f.lib.Browse(f.ctx, "tv", "", "", "missing", 0)
+	if err != nil || len(rows) != 0 {
+		t.Fatal(rows, err)
+	}
+}
+
+func TestAgenda(t *testing.T) {
+	f := newFixture(t)
+	show := f.series(t, "Example", tvdb("101"), TrackAll)
+	e := f.episode(t, show.ID, 1, 2)
+	now := time.Now().UTC().Truncate(time.Second)
+	if _, err := f.db.Bun.NewUpdate().Model(&e).Set("aired=?", now).WherePK().Exec(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		view  string
+		after time.Duration
+		want  int
+	}{
+		{"upcoming", 0, 1}, {"recent", 0, 0}, {"missing", 0, 0}, {"recent", time.Hour, 1}, {"missing", time.Hour, 1}, {"recent", 8 * 24 * time.Hour, 0},
+	} {
+		rows, err := f.lib.Agenda(f.ctx, now.Add(c.after), "tv", c.view, 0)
+		if err != nil || len(rows) != c.want {
+			t.Fatal(c, rows, err)
+		}
+	}
+	if err := f.lib.SetTracked(f.ctx, show.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := f.lib.Agenda(f.ctx, now, "", "upcoming", 0)
+	if err != nil || len(rows) != 0 {
+		t.Fatal(rows, err)
+	}
+}
+
+// The calendar shows what is tracked or on disk, movies too, and names the
+// series that it can't place.
+func TestCalendar(t *testing.T) {
+	f := newFixture(t)
+	show := f.series(t, "Example", tvdb("101"), TrackAll)
+	bare := f.series(t, "No dates", tvdb("102"), TrackAll)
+	day := time.Now().UTC().Truncate(24 * time.Hour)
+	date := func(number, days int, tracked bool) Episode {
+		e := Episode{ID: db.NewID(), TitleID: show.ID, Season: 1, Number: number, SourceID: fmt.Sprint(number), Tracked: tracked, Aired: day.AddDate(0, 0, days)}
+		if _, err := f.db.Bun.NewInsert().Model(&e).Exec(f.ctx); err != nil {
+			t.Fatal(err)
+		}
+		return e
+	}
+	date(1, -3, true)
+	held := date(2, -2, false)
+	date(3, -1, false)
+	date(4, 2, true)
+	date(5, 40, true)
+	f.file(t, show, "e2.mkv", held.ID)
+	pending := Episode{ID: db.NewID(), TitleID: bare.ID, Season: 1, Number: 1, Pending: true}
+	if _, err := f.db.Bun.NewInsert().Model(&pending).Exec(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	got := func(lib string) (out []string) {
+		t.Helper()
+		rows, err := f.lib.Calendar(f.ctx, day.AddDate(0, 0, -7), day.AddDate(0, 0, 7), lib)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, r := range rows {
+			out = append(out, fmt.Sprint(r.Name, " ", r.Number, " ", r.Present))
+		}
+		return out
+	}
+	if rows := got("tv"); !slices.Equal(rows, []string{"Example 1 false", "Example 2 true", "Example 4 false"}) {
+		t.Fatal(rows)
+	}
+	if rows := got("anime"); len(rows) != 0 {
+		t.Fatal(rows)
+	}
+	id := metadata.ID{Provider: metadata.TMDB, Value: "7"}
+	film, err := f.lib.AddTitle(f.ctx, NewTitle{Library: metadata.LibraryMovies, Item: f.item(t, metadata.Movie, id), Source: id,
+		Name: "A film", Year: day.Year(), Path: filepath.Join(f.mov, "A film"), Track: TrackAll})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.db.Bun.ExecContext(f.ctx, `INSERT INTO metadata_cache(provider,resource,key,payload,fetched_at,refresh_after,expires_at)
+ VALUES('tmdb','movie','7',?::jsonb,now(),now()+interval '1 day',now()+interval '2 days')`,
+		`{"Kind":"movie","FirstAired":"`+day.AddDate(0, 0, 3).Format(time.RFC3339)+`"}`); err != nil {
+		t.Fatal(err)
+	}
+	if rows := got(""); len(rows) != 4 || rows[3] != "A film 0 false" {
+		t.Fatal(film.ID, rows)
+	}
+	undated, err := f.lib.Undated(f.ctx, "")
+	if err != nil || len(undated) != 1 || undated[0].Name != "No dates" {
+		t.Fatal(undated, err)
+	}
+}
+
+func TestImportFile(t *testing.T) {
+	f := newFixture(t)
+	show := f.series(t, "Show", tvdb("1"), TrackAll)
+	if _, err := f.lib.SyncEpisodes(f.ctx, show, seasons(ep(1, 1, "a", now), ep(1, 2, "b", now)), TrackAll, now); err != nil {
+		t.Fatal(err)
+	}
+	eps, err := f.lib.Episodes(f.ctx, show.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old, other := f.file(t, show, "old.mkv", eps[0].ID), f.file(t, show, "other.mkv", eps[1].ID)
+	paths := func(want ...string) {
+		t.Helper()
+		fs, err := f.lib.Files(f.ctx, show.ID)
+		var got []string
+		for _, x := range fs {
+			got = append(got, filepath.Base(x.Path))
+		}
+		slices.Sort(got)
+		if err != nil || !slices.Equal(got, want) {
+			t.Fatalf("%q, want %q (%v)", got, want, err)
+		}
+	}
+	n := NewFile{TitleID: show.ID, Path: filepath.Join(show.Path, "new.mkv"), Method: ImportMove, ModifiedAt: now, Episodes: []uuid.UUID{eps[0].ID}}
+	// All of it or nothing.
+	broken := errors.New("broken")
+	if _, err := f.lib.ImportFile(f.ctx, n, []uuid.UUID{old.ID}, func(context.Context, bun.Tx) error { return broken }); !errors.Is(err, broken) {
+		t.Fatal(err)
+	}
+	paths("old.mkv", "other.mkv")
+	got, err := f.lib.ImportFile(f.ctx, n, []uuid.UUID{old.ID}, func(context.Context, bun.Tx) error { return nil })
+	if err != nil || !slices.Equal(got.EpisodeIDs, n.Episodes) {
+		t.Fatal(got, err)
+	}
+	paths("new.mkv", "other.mkv")
+	// Another title's file is never dropped.
+	movie := f.series(t, "Another", tvdb("2"), TrackAll)
+	n.TitleID, n.Path, n.Episodes = movie.ID, filepath.Join(movie.Path, "x.mkv"), nil
+	if _, err := f.lib.ImportFile(f.ctx, n, []uuid.UUID{other.ID}, func(context.Context, bun.Tx) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	paths("new.mkv", "other.mkv")
+}
+
+func TestTitleSortUsesPrimaryReleaseAndLastAired(t *testing.T) {
+	f := newFixture(t)
+	a := f.series(t, "Alpha", tvdb("101"), TrackAll)
+	b := f.series(t, "Bravo", tvdb("102"), TrackAll)
+	c := f.series(t, "Charlie", tvdb("103"), TrackAll)
+	exec := func(query string, args ...any) {
+		t.Helper()
+		if _, err := f.db.Bun.ExecContext(f.ctx, query, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec("UPDATE titles SET year=NULL WHERE id=?", c.ID)
+	exec(`INSERT INTO metadata_cache(provider,resource,key,payload,fetched_at,refresh_after,expires_at)
+ VALUES ('tvdb','series','101','{"Source":"tvdb","Kind":"series","SourceID":"101","FirstAired":"2020-02-02T00:00:00Z"}',now(),now()+interval '1 day',now()+interval '2 days'),
+ ('tvdb','series','102','{"Source":"tvdb","Kind":"series","SourceID":"102","FirstAired":"2020-09-11T00:00:00Z"}',now(),now()+interval '1 day',now()+interval '2 days')`)
+	for _, id := range []uuid.UUID{a.ID, b.ID, c.ID} {
+		f.episode(t, id, 1, 1)
+	}
+	exec("UPDATE episodes SET aired='2021-03-01' WHERE title_id=?", a.ID)
+	exec("UPDATE episodes SET aired='2022-05-01' WHERE title_id=?", b.ID)
+	exec("UPDATE episodes SET aired=now()+interval '1 day' WHERE title_id=?", c.ID)
+	for sort, want := range map[string]string{"name": "ABC", "name-desc": "CBA", "release": "BAC", "release-asc": "ABC", "episode": "BAC", "episode-asc": "ABC"} {
+		rows, err := f.lib.BrowseSorted(f.ctx, "tv", "", "", "", 0, sort)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got string
+		for _, r := range rows {
+			got += r.Name[:1]
+		}
+		if got != want {
+			t.Errorf("%s got %s want %s", sort, got, want)
+		}
+	}
+	rows, err := f.lib.BrowseSorted(f.ctx, "tv", "", "", "", 1, "release")
+	if err != nil || len(rows) != 2 || rows[0].ID != a.ID || rows[0].Total != 3 || rows[0].SortDate != "2020-02-02" {
+		t.Fatal(rows, err)
+	}
+	if _, err := f.lib.BrowseSorted(f.ctx, "tv", "", "", "", 0, "name;"); !errors.Is(err, ErrTitleSort) {
+		t.Fatal(err)
+	}
+}
+
+func TestTitleSortAcrossPages(t *testing.T) {
+	f := newFixture(t)
+	for i := range 61 {
+		ti := f.series(t, fmt.Sprintf("Series %02d", i), tvdb(fmt.Sprint(900+i)), TrackAll)
+		if i == 60 {
+			if _, err := f.db.Bun.ExecContext(f.ctx, "UPDATE titles SET year=2025 WHERE id=?", ti.ID); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for _, offset := range []int{0, 60} {
+		rows, err := f.lib.BrowseSorted(f.ctx, "tv", "Series", "true", "empty", offset, "release")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(rows) != min(60, 61-offset) || rows[0].Total != 61 {
+			t.Fatalf("page %d: %d results", offset, len(rows))
+		}
+		for i, r := range rows {
+			want := fmt.Sprintf("Series %02d", (offset+i+60)%61)
+			if r.Name != want {
+				t.Fatalf("position %d got %s want %s", offset+i, r.Name, want)
+			}
+		}
 	}
 }

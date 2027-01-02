@@ -201,6 +201,9 @@ the official wiki/forum and are partly old. Re-verify in a browser before relyin
   keeps a copy as `animetitles.xml`.
 - Design note: AniDB is only practical as a low-volume, heavily cached secondary source (titles dump + rare per-anime
   calls). Not needed for an MVP if we use the mapping lists.
+- **Used since 2026-12-31** with stricter limits of our own (DESIGN.md "AniDB"). Not confirmed against the official pages,
+  which couldn't be read: the episode type numbers (1 regular, 2 special), the image host `cdn.anidb.net/images/main/`,
+  the title list's address, and the exact error texts.
 
 ---
 

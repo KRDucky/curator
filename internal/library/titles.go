@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -29,21 +30,46 @@ type Title struct {
 	Library        metadata.Library  `bun:"library"`
 	SourceProvider metadata.Provider `bun:"source_provider"`
 	SourceID       string            `bun:"source_id"`
-	Ordering       string            `bun:"ordering"`
-	Name           string            `bun:"name"`
-	SortName       string            `bun:"sort_name"`
-	Year           int               `bun:"year,nullzero"`
-	Path           string            `bun:"path"`
-	RootFolderID   uuid.UUID         `bun:"root_folder_id,type:uuid"`
-	Tracked        bool              `bun:"tracked"`
-	TrackNew       bool              `bun:"track_new"`
-	AddedAt        time.Time         `bun:"added_at,nullzero,default:current_timestamp"`
-	UpdatedAt      time.Time         `bun:"updated_at,nullzero,default:current_timestamp"`
+	// EpisodeProvider and EpisodeID are set when the episodes come from
+	// another provider than the details: see EpisodeSource.
+	EpisodeProvider metadata.Provider `bun:"episode_provider"`
+	EpisodeID       string            `bun:"episode_id"`
+	Ordering        string            `bun:"ordering"` // in the episode source
+	// SourceIssue and SourceWarning say what the last refresh found wrong
+	// with the title's source or episode source (refresh.go).
+	SourceIssue   SourceIssue `bun:"source_issue"`
+	SourceWarning string      `bun:"source_warning"`
+	Name          string      `bun:"name"`
+	SortName      string      `bun:"sort_name"`
+	Year          int         `bun:"year,nullzero"`
+	Path          string      `bun:"path"`
+	RootFolderID  uuid.UUID   `bun:"root_folder_id,type:uuid"`
+	Tracked       bool        `bun:"tracked"`
+	TrackNew      bool        `bun:"track_new"`
+	Staged        bool        `bun:"staged"` // see Live
+	AddedAt       time.Time   `bun:"added_at,nullzero,default:current_timestamp"`
+	UpdatedAt     time.Time   `bun:"updated_at,nullzero,default:current_timestamp"`
 }
 
 // Source is the provider ID the title's metadata comes from.
 func (t Title) Source() metadata.ID {
 	return metadata.ID{Provider: t.SourceProvider, Value: t.SourceID}
+}
+
+// EpisodeSource is the provider ID a series' seasons, episode numbers and
+// episode IDs come from. It's the title's source unless the user chose another.
+func (t Title) EpisodeSource() metadata.ID {
+	if t.EpisodeProvider == "" {
+		return t.Source()
+	}
+	return metadata.ID{Provider: t.EpisodeProvider, Value: t.EpisodeID}
+}
+
+// numberAt makes id the provider that numbers the episodes.
+func (t *Title) numberAt(id metadata.ID) {
+	if t.EpisodeProvider, t.EpisodeID = id.Provider, id.Value; id == t.Source() {
+		t.EpisodeProvider, t.EpisodeID = "", ""
+	}
 }
 
 // TrackMode is the Track choice when a title is added.
@@ -66,20 +92,30 @@ func (m TrackMode) valid() bool {
 
 // NewTitle is what AddTitle needs.
 type NewTitle struct {
+	review   *Unmatched
 	Library  metadata.Library
 	Item     metadata.Item
 	Source   metadata.ID // the provider the metadata comes from
+	Episodes metadata.ID // series only; where the episodes come from, if elsewhere
 	Ordering string      // series only; "" for the provider's aired order
 	Name     string
 	Year     int
 	Path     string // the title's folder, under a root folder
 	Track    TrackMode
+	TrackNew *bool // Optional override for episodes discovered after initial import.
+	// Existing: the folder is there already, or an import names it. Then the
+	// title may join a staged root folder, and is staged itself.
+	Existing bool
 }
 
 // AddTitle stores a title. Its folder must sit inside a root folder (any
 // library's, since migrated titles may live elsewhere) but needn't exist
 // yet. It refuses a second title for the same metadata item or folder.
 func (s *Store) AddTitle(ctx context.Context, n NewTitle) (Title, error) {
+	return s.addTitle(ctx, n, nil)
+}
+
+func (s *Store) addTitle(ctx context.Context, n NewTitle, finish func(context.Context, bun.Tx, Title) error) (Title, error) {
 	if !validLibrary(n.Library) {
 		return Title{}, fmt.Errorf("unknown library %q", n.Library)
 	}
@@ -124,12 +160,39 @@ func (s *Store) AddTitle(ctx context.Context, n NewTitle) (Title, error) {
 		Tracked:        n.Track != TrackNone,
 		TrackNew:       n.Track == TrackAll || n.Track == TrackFuture,
 	}
+	if n.Episodes.Value != "" {
+		if t.Kind != metadata.Series || !listsEpisodes(n.Episodes.Provider) {
+			return Title{}, errors.New("add title: episodes can't come from there")
+		}
+		t.numberAt(n.Episodes)
+	}
+	if n.TrackNew != nil && t.Kind == metadata.Series {
+		t.TrackNew = *n.TrackNew
+	}
 	err = s.db.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
 		rf, err := rootFolderFor(ctx, tx, p)
 		if err != nil {
 			return err
 		}
 		t.RootFolderID = rf.ID
+		// Locked, so that it doesn't go live before the title is in.
+		if err := tx.NewSelect().Model(&rf).Column("staged").WherePK().For("SHARE").Scan(ctx); err != nil {
+			return err
+		}
+		if t.Staged = rf.Staged; rf.Staged && !n.Existing {
+			return &Staged{What: rf.Path}
+		}
+		if u := n.review; u != nil {
+			res, err := tx.NewDelete().Model((*Unmatched)(nil)).Where("id=? AND updated_at=? AND kind=? AND path=? AND root_folder_id=? AND library=?", u.ID, u.UpdatedAt, UnmatchedFolder, p, rf.ID, n.Library).Exec(ctx)
+			if err != nil {
+				return err
+			}
+			if count, err := res.RowsAffected(); err != nil {
+				return err
+			} else if count != 1 {
+				return refuse("the folder changed while matching. Refresh the list")
+			}
+		}
 		var clash Title
 		err = tx.NewSelect().Model(&clash).Where("item_id = ? OR path = ?", t.ItemID, t.Path).Limit(1).Scan(ctx)
 		switch {
@@ -144,6 +207,14 @@ func (s *Store) AddTitle(ctx context.Context, n NewTitle) (Title, error) {
 		if db.IsUniqueViolation(err) {
 			// Added by someone else between the check and the insert.
 			return refuse(fmt.Sprintf("%s or its folder was added to the library meanwhile", t.Name))
+		}
+		// Publish the folder wait together with the title. A worker can pick
+		// it up immediately, even if adoption is interrupted before the scan.
+		if err == nil && n.Existing && t.Kind == metadata.Series && entrySource(t.EpisodeSource().Provider) {
+			_, err = tx.NewRaw("INSERT INTO late_episodes (title_id, track) VALUES (?, ?)", t.ID, waitingForFiles+string(n.Track)).Exec(ctx)
+		}
+		if err == nil && finish != nil {
+			return finish(ctx, tx, t)
 		}
 		return err
 	})
@@ -225,6 +296,19 @@ func (s *Store) Titles(ctx context.Context, lib metadata.Library) ([]Title, erro
 	return out, nil
 }
 
+// SetTrackNew controls monitoring on subsequent series refreshes.
+func (s *Store) SetTrackNew(ctx context.Context, id uuid.UUID, tracked bool) error {
+	res, err := s.db.ExecContext(ctx, `WITH cleared AS (DELETE FROM requested_seasons WHERE title_id=?)
+ UPDATE titles SET track_new=?,updated_at=now() WHERE id=? AND kind=?`, id, tracked, id, metadata.Series)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNoTitle
+	}
+	return nil
+}
+
 // SetTracked sets a title's Tracked toggle.
 func (s *Store) SetTracked(ctx context.Context, id uuid.UUID, tracked bool) error {
 	res, err := s.db.NewUpdate().Model((*Title)(nil)).Set("tracked = ?, updated_at = now()", tracked).Where("id = ?", id).Exec(ctx)
@@ -237,22 +321,53 @@ func (s *Store) SetTracked(ctx context.Context, id uuid.UUID, tracked bool) erro
 	return nil
 }
 
+// TrackSelection changes only the selected title toggles. Roll back if any
+// title has disappeared since the selection was made.
+func (s *Store) TrackSelection(ctx context.Context, ids []uuid.UUID, tracked bool) error {
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if len(ids) == 0 {
+			return ErrNoTitle
+		}
+		res, err := tx.NewUpdate().Model((*Title)(nil)).Set("tracked = ?, updated_at = now()", tracked).Where("id IN (?)", bun.List(ids)).Exec(ctx)
+		if err != nil {
+			return err
+		}
+		n, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n != int64(len(ids)) {
+			return ErrNoTitle
+		}
+		return nil
+	})
+}
+
 // DeleteTitle removes a title, its episodes and its file records. Files on
 // disk aren't touched; the folder can be adopted again later.
 func (s *Store) DeleteTitle(ctx context.Context, id uuid.UUID) error {
 	return s.db.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
+		// A rename that begins now waits for this row, and then finds it gone.
+		var renames []string
+		if err := tx.NewRaw("SELECT state FROM rename_titles WHERE title_id = ? FOR UPDATE", id).Scan(ctx, &renames); err != nil {
+			return err
+		}
+		if slices.Contains(renames, "moving") || slices.Contains(renames, "undoing") {
+			return refuse("Curator is changing the names of its files; delete the title when that's done")
+		}
 		// Files first: an episode that a file still holds can't be deleted.
 		if _, err := tx.NewDelete().Model((*MediaFile)(nil)).Where("title_id = ?", id).Exec(ctx); err != nil {
 			return err
 		}
-		res, err := tx.NewDelete().Model((*Title)(nil)).Where("id = ?", id).Exec(ctx)
-		if err != nil {
-			return err
-		}
-		if n, _ := res.RowsAffected(); n == 0 {
+		var t Title
+		err := tx.NewDelete().Model(&t).Where("id = ?", id).Returning("root_folder_id, staged").Scan(ctx)
+		if db.IsNoRows(err) {
 			return ErrNoTitle
 		}
-		return nil
+		if err != nil || !t.Staged {
+			return err
+		}
+		return SettleRoot(ctx, tx, t.RootFolderID)
 	})
 }
 
@@ -373,6 +488,13 @@ const (
 	ImportCopy     ImportMethod = "copy"
 )
 
+// PresentFileCount counts recorded videos still present after a rescan,
+// including those already known before the scan started.
+func (s *Store) PresentFileCount(ctx context.Context, title uuid.UUID) (int, error) {
+	n, err := s.db.NewSelect().Model((*MediaFile)(nil)).Where("title_id = ? AND missing_since IS NULL", title).Count(ctx)
+	return int(n), err
+}
+
 // MediaFile is a video file of a title.
 type MediaFile struct {
 	bun.BaseModel `bun:"table:media_files"`
@@ -388,6 +510,9 @@ type MediaFile struct {
 	AddedAt      time.Time       `bun:"added_at,nullzero,default:current_timestamp"`
 	MissingSince time.Time       `bun:"missing_since,nullzero"`
 	ProbeNeeded  bool            `bun:"probe_needed"`
+	Probe        json.RawMessage `bun:"probe,type:jsonb,nullzero"` // use Probed
+	ProbeError   string          `bun:"probe_error"`
+	ProbeAfter   time.Time       `bun:"probe_after,nullzero"`
 
 	// Episodes the file holds; filled by Files.
 	EpisodeIDs []uuid.UUID `bun:"-"`
@@ -408,6 +533,12 @@ type NewFile struct {
 
 // AddFile records a file and the episodes it holds.
 func (s *Store) AddFile(ctx context.Context, n NewFile) (MediaFile, error) {
+	return s.ImportFile(ctx, n, nil, func(context.Context, bun.Tx) error { return nil })
+}
+
+// ImportFile records a file, drops the records of the title's files that it
+// replaces, and does what else belongs to it, all in one transaction.
+func (s *Store) ImportFile(ctx context.Context, n NewFile, replaces []uuid.UUID, also func(context.Context, bun.Tx) error) (MediaFile, error) {
 	if !filepath.IsAbs(n.Path) || filepath.Clean(n.Path) != n.Path {
 		return MediaFile{}, fmt.Errorf("add file: %q is not a clean absolute path", n.Path)
 	}
@@ -425,6 +556,11 @@ func (s *Store) AddFile(ctx context.Context, n NewFile) (MediaFile, error) {
 		ImportMethod: n.Method, ProbeNeeded: true, EpisodeIDs: n.Episodes,
 	}
 	err := s.db.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
+		if len(replaces) > 0 {
+			if _, err := tx.ExecContext(ctx, "DELETE FROM media_files WHERE title_id = ? AND id IN (?)", f.TitleID, bun.List(replaces)); err != nil {
+				return err
+			}
+		}
 		var other MediaFile
 		err := tx.NewSelect().Model(&other).Column("title_id").Where("path = ?", f.Path).Scan(ctx)
 		if err == nil {
@@ -436,7 +572,10 @@ func (s *Store) AddFile(ctx context.Context, n NewFile) (MediaFile, error) {
 		if _, err := tx.NewInsert().Model(&f).Returning("added_at").Exec(ctx); err != nil {
 			return err
 		}
-		return linkEpisodes(ctx, tx, f.ID, f.TitleID, n.Episodes)
+		if err := linkEpisodes(ctx, tx, f.ID, f.TitleID, n.Episodes); err != nil {
+			return err
+		}
+		return also(ctx, tx)
 	})
 	if err != nil {
 		return MediaFile{}, err

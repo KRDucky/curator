@@ -106,7 +106,7 @@ func episodeRecord(t Title, e Episode, detail metadata.Episode) nfo.Record {
 	if e.Absolute > 0 {
 		r.Absolute = &e.Absolute
 	}
-	if id, ok := nfo.NormalizeID(string(t.SourceProvider), e.SourceID); ok {
+	if id, ok := nfo.NormalizeID(string(t.EpisodeSource().Provider), e.SourceID); ok {
 		id.Default = true
 		r.IDs = []nfo.ProviderID{id}
 	}
@@ -174,7 +174,7 @@ func (s *Service) PreviewNFO(ctx context.Context, id uuid.UUID) (NFOExportPrevie
 	if cfg.Detail == nfo.IdentificationOnly && s.items != nil {
 		item, err = s.items.Get(ctx, t.ItemID)
 	} else {
-		item, details, err = s.meta.Get(ctx, t.Kind, t.Source())
+		item, details, err = s.details(ctx, t, t.Source())
 	}
 	if err != nil {
 		return out, fmt.Errorf("metadata for NFO export: %w", err)
@@ -245,7 +245,7 @@ func (s *Service) PreviewNFO(ctx context.Context, id uuid.UUID) (NFOExportPrevie
 			byID[e.ID] = e
 		}
 		if cfg.Detail == nfo.Full {
-			known, stale, err := s.meta.Episodes(ctx, t.Source(), t.Ordering)
+			known, stale, err := s.meta.Episodes(ctx, t.EpisodeSource(), t.Ordering)
 			if err != nil {
 				out.Notes = append(out.Notes, "episode details unavailable: "+err.Error())
 			} else {
@@ -373,7 +373,18 @@ func (s *Store) rememberNFOExport(ctx context.Context, t Title, e NFOExportEntry
 
 // ExportNFO writes the currently planned sidecars. It runs as a job; no
 // media ownership or metadata link changes if an export fails.
-func (s *Service) ExportNFO(ctx context.Context, req NFOExportRequest) (NFOExportResult, error) {
+func (s *Service) ExportNFO(ctx context.Context, req NFOExportRequest) (out NFOExportResult, err error) {
+	err = s.store.HoldFiles(ctx, req.Title, func(ctx context.Context) error {
+		if err := Live(ctx, s.store.db, req.Title); err != nil {
+			return err
+		}
+		out, err = s.exportNFO(ctx, req)
+		return err
+	})
+	return out, err
+}
+
+func (s *Service) exportNFO(ctx context.Context, req NFOExportRequest) (NFOExportResult, error) {
 	var out NFOExportResult
 	if req.Automatic {
 		t, err := s.store.Title(ctx, req.Title)

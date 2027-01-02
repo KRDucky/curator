@@ -155,7 +155,7 @@ func rangeIDProblem(t Title, eps []Episode, d nfo.Document, season *int) string 
 		season = r.Season
 	}
 	for _, id := range r.IDs {
-		if id.Provider != string(t.SourceProvider) {
+		if id.Provider != string(t.EpisodeSource().Provider) {
 			continue
 		}
 		i := slices.IndexFunc(eps, func(e Episode) bool { return e.SourceID != "" && e.SourceID == id.Value })
@@ -184,8 +184,8 @@ func episodeNFORecord(t Title, eps []Episode, r nfo.Record, inheritedSeason *int
 	}
 	var byID *Episode
 	for _, id := range r.IDs {
-		if id.Provider != string(t.SourceProvider) {
-			note := fmt.Sprintf("%s: episode %s:%s not verified against the series' %s episode IDs", path, id.Provider, id.Value, t.SourceProvider)
+		if id.Provider != string(t.EpisodeSource().Provider) {
+			note := fmt.Sprintf("%s: episode %s:%s not verified against the series' %s episode IDs", path, id.Provider, id.Value, t.EpisodeSource().Provider)
 			if !slices.Contains(*notes, note) {
 				*notes = append(*notes, note)
 			}
@@ -220,7 +220,7 @@ func episodeNFORecord(t Title, eps []Episode, r nfo.Record, inheritedSeason *int
 	} else {
 		return fail("episode NFO has no complete numbering or verified episode ID")
 	}
-	ids, pending, problem := placeEpisodes(eps, parsed, t.SourceProvider)
+	ids, pending, problem := placeEpisodes(eps, parsed, t.EpisodeSource().Provider)
 	if problem != "" {
 		return fail(problem)
 	}
@@ -277,7 +277,7 @@ func (s *Service) settleNFOPlacement(t Title, eps []Episode, ev []Evidence, pars
 		}
 		return ""
 	}
-	ids, pending, problem := placeEpisodes(eps, parsed, t.SourceProvider)
+	ids, pending, problem := placeEpisodes(eps, parsed, t.EpisodeSource().Provider)
 	if problem == "" && n.same(placementForIDs(eps, ids, pending)) {
 		return ""
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -13,13 +14,30 @@ import (
 
 // Job kinds. Work on folders and files runs only as jobs (CLAUDE.md).
 const (
-	JobAdopt         = "library.adopt"          // one folder
-	JobScan          = "library.scan"           // a root folder: adopt every folder no title owns
-	JobRescanTitle   = "library.rescan-title"   // one title's files
-	JobRescanLibrary = "library.rescan-library" // every title in a library
-	JobChangeSource  = "library.change-source"  // another metadata source, with its folder rename
-	JobNFOExport     = "library.nfo-export"     // write enabled or explicitly requested sidecars
+	JobAirings        = "library.anilist-airings"
+	JobRetryUnmatched = "library.retry-unmatched"
+	JobAdopt          = "library.adopt"          // one folder
+	JobScan           = "library.scan"           // a root folder: adopt every folder no title owns
+	JobRescanTitle    = "library.rescan-title"   // one title's files
+	JobRescanLibrary  = "library.rescan-library" // every title in a library
+	JobChangeSource   = "library.change-source"  // another metadata source, with its folder rename
+	JobProbe          = "library.probe"          // reads what files hold, every half minute
+	JobAniDBEpisodes  = "library.anidb-episodes" // one AniList title's episodes, from AniDB or AniList
+	JobAniList        = "library.anilist"        // queues the AniList series that may have new episodes
+	JobEpisodeReview  = "library.episode-review" // previews one title's episodes from the library's episode source
+	JobEpisodeApply   = "library.episode-apply"  // applies that preview
+	JobRefresh        = "library.refresh"        // queues a refresh of every title
+	JobRefreshTitle   = "library.refresh-title"  // one title's details and episodes
+	JobNFOExport      = "library.nfo-export"     // write enabled or explicitly requested sidecars
 )
+
+// aniListEvery is how often AniList series are looked at again. Their details
+// are kept for days, so most runs ask AniList nothing.
+const aniListEvery = 6 * time.Hour
+
+// refreshEvery is how often titles are brought up to date. The provider's
+// answers are kept for days, so most of them ask it nothing.
+const refreshEvery = 24 * time.Hour
 
 type adoptPayload struct {
 	Path    string           `json:"path"`
@@ -38,8 +56,65 @@ type rescanLibraryPayload struct {
 	Library metadata.Library `json:"library"`
 }
 
+// ScheduleJobs queues each recurring job once.
+func (s *Service) ScheduleJobs(ctx context.Context) error {
+	if s.airings != nil {
+		if err := jobs.EnsureScheduled(ctx, s.store.db, JobAirings, time.Now()); err != nil {
+			return err
+		}
+	}
+	if err := jobs.EnsureScheduled(ctx, s.store.db, JobAniList, time.Now()); err != nil {
+		return err
+	}
+	if err := jobs.EnsureScheduled(ctx, s.store.db, JobRefresh, time.Now().Add(30*time.Minute)); err != nil {
+		return err
+	}
+	return jobs.EnsureScheduled(ctx, s.store.db, JobProbe, time.Now())
+}
+
 // RegisterJobs registers the library's job handlers.
 func (s *Service) RegisterJobs(r *jobs.Runner) {
+	if s.airings != nil {
+		r.Register(JobAirings, func(ctx context.Context, job *jobs.Job) error {
+			if err := jobs.ScheduleNext(ctx, s.store.db, job, time.Now().Add(time.Minute)); err != nil {
+				return err
+			}
+			return s.refreshAirings(ctx)
+		})
+	}
+	r.Register(JobProbe, func(ctx context.Context, job *jobs.Job) error {
+		// The next run comes first, so that a failing one doesn't end them.
+		if err := jobs.ScheduleNext(ctx, s.store.db, job, time.Now().Add(probeEvery)); err != nil {
+			return err
+		}
+		return s.probeFiles(ctx, probeFor)
+	})
+	r.Register(JobAniList, func(ctx context.Context, job *jobs.Job) error {
+		if err := jobs.ScheduleNext(ctx, s.store.db, job, time.Now().Add(aniListEvery)); err != nil {
+			return err
+		}
+		return s.queueAniList(ctx)
+	})
+	r.Register(JobRefresh, func(ctx context.Context, job *jobs.Job) error {
+		if err := jobs.ScheduleNext(ctx, s.store.db, job, time.Now().Add(refreshEvery)); err != nil {
+			return err
+		}
+		return s.queueRefreshes(ctx)
+	})
+	r.Register(JobRefreshTitle, func(ctx context.Context, job *jobs.Job) error {
+		var p rescanTitlePayload
+		if err := job.Decode(&p); err != nil {
+			return jobs.Permanent(err)
+		}
+		return jobError(s.refreshTitle(ctx, p.Title))
+	})
+	r.Register(JobRetryUnmatched, func(ctx context.Context, job *jobs.Job) error {
+		var p retryPayload
+		if err := job.Decode(&p); err != nil {
+			return jobs.Permanent(err)
+		}
+		return jobError(s.retryUnmatched(ctx, p))
+	})
 	r.Register(JobAdopt, func(ctx context.Context, job *jobs.Job) error {
 		var p adoptPayload
 		if err := job.Decode(&p); err != nil {
@@ -75,6 +150,39 @@ func (s *Service) RegisterJobs(r *jobs.Runner) {
 		_, err := s.RescanLibrary(ctx, p.Library)
 		return jobError(err)
 	})
+	r.Register(JobAniDBEpisodes, func(ctx context.Context, job *jobs.Job) error {
+		var p rescanTitlePayload
+		if err := job.Decode(&p); err != nil {
+			return jobs.Permanent(err)
+		}
+		t, err := s.store.Title(ctx, p.Title)
+		if errors.Is(err, ErrNoTitle) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		_, note, err := s.syncAniList(ctx, t)
+		if err == nil {
+			s.log.Info("episodes of an AniList series", "title", t.Name, "result", note)
+		}
+		return jobError(err)
+	})
+	for kind, run := range map[string]func(context.Context, uuid.UUID) error{
+		JobEpisodeReview: s.reviewEpisodes, JobEpisodeApply: s.applyEpisodeReview,
+	} {
+		r.Register(kind, func(ctx context.Context, job *jobs.Job) error {
+			var p rescanTitlePayload
+			if err := job.Decode(&p); err != nil {
+				return jobs.Permanent(err)
+			}
+			err := run(ctx, p.Title)
+			if err != nil && ctx.Err() == nil && job.Attempt >= job.MaxAttempts {
+				err = errors.Join(err, s.giveUpReview(ctx, p.Title))
+			}
+			return jobError(err)
+		})
+	}
 	r.Register(JobChangeSource, func(ctx context.Context, job *jobs.Job) error {
 		var p SourceChange
 		if err := job.Decode(&p); err != nil {
@@ -149,12 +257,18 @@ func (s *Service) QueueNFOExport(ctx context.Context, req NFOExportRequest) (uui
 	if req.Title == uuid.Nil {
 		return uuid.Nil, refuse("choose a title for NFO export")
 	}
+	if err := Live(ctx, s.store.db, req.Title); err != nil {
+		return uuid.Nil, err
+	}
 	return jobs.Enqueue(ctx, s.store.db, JobNFOExport, req)
 }
 
 // queueAutomaticNFO is deliberately separate from the media transaction.
 // Failure to queue a sidecar never rolls back a successful media operation.
 func (s *Service) queueAutomaticNFO(ctx context.Context, t Title, notes *[]string) {
+	if t.Staged {
+		return
+	}
 	cfg, err := s.store.NFOSettings(ctx, t.Library)
 	if err == nil && !cfg.AutoWrite {
 		return
@@ -179,6 +293,9 @@ func (s *Service) QueueNFOExportLibrary(ctx context.Context, lib metadata.Librar
 	}
 	var ids []uuid.UUID
 	for _, title := range titles {
+		if title.Staged {
+			continue
+		}
 		id, err := s.QueueNFOExport(ctx, NFOExportRequest{Title: title.ID, Regenerate: regenerate})
 		if err != nil {
 			return ids, err
@@ -186,4 +303,15 @@ func (s *Service) QueueNFOExportLibrary(ctx context.Context, lib metadata.Librar
 		ids = append(ids, id)
 	}
 	return ids, nil
+}
+
+// FilesImported follows up on files that an import recorded for a title.
+func (s *Service) FilesImported(ctx context.Context, title uuid.UUID) {
+	t, err := s.store.Title(ctx, title)
+	if err != nil {
+		s.log.Warn("NFO export could not be queued", "title", title, "error", err)
+		return
+	}
+	var notes []string
+	s.queueAutomaticNFO(ctx, t, &notes)
 }
