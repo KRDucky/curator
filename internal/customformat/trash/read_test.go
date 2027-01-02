@@ -22,7 +22,7 @@ const qID = "00000000000000000000000000000005"
 
 // Deliberately use nonstandard directories: the manifest, not filenames,
 // drives the importer. IDs are also deliberately reused across apps.
-func fixture(t *testing.T) fstest.MapFS {
+func fixture(t testing.TB) fstest.MapFS {
 	t.Helper()
 	f := fstest.MapFS{}
 	put := func(p, v string) { f[p] = &fstest.MapFile{Data: []byte(v)} }

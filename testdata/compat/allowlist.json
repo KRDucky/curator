@@ -1,0 +1,1269 @@
+[
+  {
+    "case": "radarr/06806cac3f003b91ded7ce9a2dd82ad47a90f0673200141896df12550da0dc01",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "movie-curator.json:19 — [Group] Movie Title (1080p) [ABCD1234].mkv: fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "case": "radarr/07a1032875c5d2eb29a95a64a0e7d920e184897b7073abafb2594c9638439df6",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "movie-curator.json:16 — [Beatrice-Raws] Koe no Katachi [BDRip 1920x1080 HEVC TrueHD]: fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "case": "radarr/07a8e7ac54cbdfcf2afb3e736eb51df61343649f0f28d82267724b1864d8f50c",
+    "field": "dictionarry/radarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality-curator.json:38 — [GHOST][1080p] Series - 25 [BD HEVC 10bit Dual Audio AC3][AE0ADDBA]: DESIGN.md Dictionarry Full Disc correction: HEVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "radarr/07a8e7ac54cbdfcf2afb3e736eb51df61343649f0f28d82267724b1864d8f50c",
+    "field": "dictionarry/radarr/Full Disc (Quality Match)",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality-curator.json:38 — [GHOST][1080p] Series - 25 [BD HEVC 10bit Dual Audio AC3][AE0ADDBA]: DESIGN.md disc policy: quality parser classifies this as an encode or remux rather than BR-DISK; format requires the BRDISK quality modifier. Radarr and TRaSH treat a bare \"BD\" tag plus a codec as a disc, and their 1080p HEVC exemption fails when the name starts with \"[Group]\"; this is a fansub encode, and BR-DISK gets it blocked by TRaSH profiles"
+  },
+  {
+    "case": "radarr/07a8e7ac54cbdfcf2afb3e736eb51df61343649f0f28d82267724b1864d8f50c",
+    "field": "trash/radarr/ed38b889b31be83fda192888e2286d83",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality-curator.json:38 — [GHOST][1080p] Series - 25 [BD HEVC 10bit Dual Audio AC3][AE0ADDBA]: DESIGN.md TRaSH BR-DISK correction: a bare BD tag and codec in this fansub encode do not establish a full disc; Curator fix removes the false positive."
+  },
+  {
+    "case": "radarr/118ed955844d099ceac3111879ffc3ce68fa1ba6111ce1a75b29647cd929a7dd",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "movie-curator.json:22 — [Kamigami] Movie Title The Movie - Subtitle [1080p x265 Ma10p FLAC].mkv: fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "case": "radarr/11dbad54b18b1266443bc5f7ebdbc5ff262913ce9c02b5371fd3d754447d9151",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "movie-curator.json:20 — [ANi] 鈴芽之旅 - Suzume no Tojimari [1080P][Baha][WEB-DL][AAC AVC][CHT].mp4: fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "case": "radarr/2c97d864114a794f68db215f8210de4782820dcfd95963c199d2cc171c08448b",
+    "field": "dictionarry/radarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality.json:609 — This.Wonderful.Movie.1991.German.ML.1080p.BluRay.AVC-GeRMaNSCeNEGRoUP: DESIGN.md Dictionarry Full Disc correction: AVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "radarr/32c9db0dd66b05cfe6dbfbed025dae145f0503ddc4c360b244c73788f5d64661",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "movie-curator.json:14 — [VCB-Studio] Kimi no Na wa. [Ma10p_1080p]: fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "case": "radarr/3860b3b0cc4e4dc27fd0173ec0b4227d59fc5f58f3fc594c0f42125e4326f27b",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "movie-curator.json:11 — [LoliHouse] 铃芽之旅 / Suzume no Tojimari [WebRip 1080p HEVC-10bit AAC][简繁内封字幕]: fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "case": "radarr/3b37c64edbd1a0dce9f550c575fd64f85ee2fbf28bce464d0969e0d23ee984e0",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "movie-curator.json:21 — [DBD-Raws][铃芽之旅/Suzume no Tojimari][1080P][BDRip][HEVC-10bit][FLAC][MKV]: fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "case": "radarr/3f37ad6fb99c0399b9ccf52a70616b73cbf8cad8870cfef4709a7f744a8dd7f3",
+    "field": "dictionarry/radarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "language.json:320 — Movie.Title.2020.WEB-DLRip.AVC.AC3.EN.RU.ENSub.RUSub-LOL: DESIGN.md Dictionarry Full Disc correction: AVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "radarr/43fea9fdad637a34f35f7c69baf2cf03f7b161e94c4f5afde91a8b0f82a4b6e5",
+    "field": "dictionarry/radarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality-curator.json:41 — [Group] Movie Title (2016) [BD 2160p HEVC HDR]: DESIGN.md Dictionarry Full Disc correction: HEVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "radarr/43fea9fdad637a34f35f7c69baf2cf03f7b161e94c4f5afde91a8b0f82a4b6e5",
+    "field": "dictionarry/radarr/Full Disc (Quality Match)",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality-curator.json:41 — [Group] Movie Title (2016) [BD 2160p HEVC HDR]: DESIGN.md disc policy: quality parser classifies this as an encode or remux rather than BR-DISK; format requires the BRDISK quality modifier. Radarr and TRaSH treat a bare \"BD\" tag plus a codec as a disc, and their 1080p HEVC exemption fails when the name starts with \"[Group]\"; this is a fansub encode, and BR-DISK gets it blocked by TRaSH profiles"
+  },
+  {
+    "case": "radarr/43fea9fdad637a34f35f7c69baf2cf03f7b161e94c4f5afde91a8b0f82a4b6e5",
+    "field": "dictionarry/radarr/HEVC",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality-curator.json:41 — [Group] Movie Title (2016) [BD 2160p HEVC HDR]: Radarr and TRaSH treat a bare \"BD\" tag plus a codec as a disc, and their 1080p HEVC exemption fails when the name starts with \"[Group]\"; this is a fansub encode, and BR-DISK gets it blocked by TRaSH profiles. Curator retains 2160p instead of upstream BR-DISK/1080p classification; the format requires 1080p or excludes 2160p and no longer matches."
+  },
+  {
+    "case": "radarr/43fea9fdad637a34f35f7c69baf2cf03f7b161e94c4f5afde91a8b0f82a4b6e5",
+    "field": "dictionarry/radarr/x265",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality-curator.json:41 — [Group] Movie Title (2016) [BD 2160p HEVC HDR]: Radarr and TRaSH treat a bare \"BD\" tag plus a codec as a disc, and their 1080p HEVC exemption fails when the name starts with \"[Group]\"; this is a fansub encode, and BR-DISK gets it blocked by TRaSH profiles. Curator retains 2160p instead of upstream BR-DISK/1080p classification; the format requires 1080p or excludes 2160p and no longer matches."
+  },
+  {
+    "case": "radarr/43fea9fdad637a34f35f7c69baf2cf03f7b161e94c4f5afde91a8b0f82a4b6e5",
+    "field": "trash/radarr/820b09bb9acbfde9c35c71e0e565dad8",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality-curator.json:41 — [Group] Movie Title (2016) [BD 2160p HEVC HDR]: Radarr and TRaSH treat a bare \"BD\" tag plus a codec as a disc, and their 1080p HEVC exemption fails when the name starts with \"[Group]\"; this is a fansub encode, and BR-DISK gets it blocked by TRaSH profiles. Curator retains 2160p instead of upstream BR-DISK/1080p classification; the format requires 1080p or excludes 2160p and no longer matches."
+  },
+  {
+    "case": "radarr/43fea9fdad637a34f35f7c69baf2cf03f7b161e94c4f5afde91a8b0f82a4b6e5",
+    "field": "trash/radarr/dc98083864ea246d05a42df0d05f81cc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality-curator.json:41 — [Group] Movie Title (2016) [BD 2160p HEVC HDR]: Radarr and TRaSH treat a bare \"BD\" tag plus a codec as a disc, and their 1080p HEVC exemption fails when the name starts with \"[Group]\"; this is a fansub encode, and BR-DISK gets it blocked by TRaSH profiles. Curator retains 2160p instead of upstream BR-DISK/1080p classification; the format requires 1080p or excludes 2160p and no longer matches."
+  },
+  {
+    "case": "radarr/43fea9fdad637a34f35f7c69baf2cf03f7b161e94c4f5afde91a8b0f82a4b6e5",
+    "field": "trash/radarr/ed38b889b31be83fda192888e2286d83",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality-curator.json:41 — [Group] Movie Title (2016) [BD 2160p HEVC HDR]: DESIGN.md TRaSH BR-DISK correction: a bare BD tag and codec in this fansub encode do not establish a full disc; Curator fix removes the false positive."
+  },
+  {
+    "case": "radarr/43fea9fdad637a34f35f7c69baf2cf03f7b161e94c4f5afde91a8b0f82a4b6e5",
+    "field": "trash/radarr/fb392fb0d61a010ae38e49ceaa24a1ef",
+    "upstream": "not_met",
+    "curator": "met",
+    "why": "quality-curator.json:41 — [Group] Movie Title (2016) [BD 2160p HEVC HDR]: Radarr and TRaSH treat a bare \"BD\" tag plus a codec as a disc, and their 1080p HEVC exemption fails when the name starts with \"[Group]\"; this is a fansub encode, and BR-DISK gets it blocked by TRaSH profiles. Curator retains 2160p instead of upstream BR-DISK/1080p classification; the explicit 2160p resolution now matches."
+  },
+  {
+    "case": "radarr/5168fb70f625165d716913b17905284791aadcd6b741836bf923914f7bb47adb",
+    "field": "dictionarry/radarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "movie-curator.json:42; quality-curator.json:37 — [Group] Movie Title (2016) [BD 1080p HEVC FLAC]: DESIGN.md Dictionarry Full Disc correction: HEVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "radarr/5168fb70f625165d716913b17905284791aadcd6b741836bf923914f7bb47adb",
+    "field": "dictionarry/radarr/Full Disc (Quality Match)",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "movie-curator.json:42; quality-curator.json:37 — [Group] Movie Title (2016) [BD 1080p HEVC FLAC]: DESIGN.md disc policy: quality parser classifies this as an encode or remux rather than BR-DISK; format requires the BRDISK quality modifier. a bare \"BD\" tag is not a disc, and 1080p HEVC is an encode even after a leading [Group] (see quality-curator.json and DESIGN.md \"Guide fixes\")"
+  },
+  {
+    "case": "radarr/5168fb70f625165d716913b17905284791aadcd6b741836bf923914f7bb47adb",
+    "field": "trash/radarr/ed38b889b31be83fda192888e2286d83",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "movie-curator.json:42; quality-curator.json:37 — [Group] Movie Title (2016) [BD 1080p HEVC FLAC]: DESIGN.md TRaSH BR-DISK correction: a bare BD tag and codec in this fansub encode do not establish a full disc; Curator fix removes the false positive."
+  },
+  {
+    "case": "radarr/5860c9f92d384b6cddeacdd40c3a30f8361a3f143a64fea646d3a67da17c6256",
+    "field": "dictionarry/radarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "movie-title.json:38 — [Baws] Evangelion 1.11 - You Are (Not) Alone v2 (1080p BD HEVC FLAC) [BF42B1C8].mkv: DESIGN.md Dictionarry Full Disc correction: HEVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "radarr/5860c9f92d384b6cddeacdd40c3a30f8361a3f143a64fea646d3a67da17c6256",
+    "field": "trash/radarr/ed38b889b31be83fda192888e2286d83",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "movie-title.json:38 — [Baws] Evangelion 1.11 - You Are (Not) Alone v2 (1080p BD HEVC FLAC) [BF42B1C8].mkv: DESIGN.md TRaSH BR-DISK correction: a bare BD tag and codec in this fansub encode do not establish a full disc; Curator fix removes the false positive."
+  },
+  {
+    "case": "radarr/5f02886e140e81597afe2651f1aa30dcaf70cb03837dd75770f4d1721179880d",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "movie-curator.json:1 — p0801.yaRulB.2102.eltiT.eivoM: reversed name: Radarr formats the reversed char[] as \"System.Char[]\" and fails; Curator turns it around like Sonarr"
+  },
+  {
+    "case": "radarr/678b5a6518652de831e13628ab3bf9927aeb973524ac2edbb5483e3e76e7e436",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "movie-curator.json:13 — 【喵萌奶茶屋】★剧场版★[你的名字。/Kimi no Na wa.][2016][BDRip][1080p][简日双语]: fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "case": "radarr/67d11e611601f6506efe27981741c11bb884a70ddb69e23db5e2c6022c0a1fd1",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "movie-curator.json:18 — [Group] Movie Title [2016] [BD 1080p]: fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "case": "radarr/68a54c1e0ff663567b73b8237c47aa46f386f78c734b3f68a9834dea5f97c3d2",
+    "field": "dictionarry/radarr/Full Disc (Quality Match)",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality-curator.json:39 — [Dae-P9] Anime Series - 05 - S01E05 - Marrying by Contesting (BD 1080p HEVC FLAC AAC) [Dual Audio] [5BCD56B8]: DESIGN.md disc policy: quality parser classifies this as an encode or remux rather than BR-DISK; format requires the BRDISK quality modifier. Radarr and TRaSH treat a bare \"BD\" tag plus a codec as a disc, and their 1080p HEVC exemption fails when the name starts with \"[Group]\"; this is a fansub encode, and BR-DISK gets it blocked by TRaSH profiles"
+  },
+  {
+    "case": "radarr/72c653841b4efb19b99ccf825123ea7d753d67ec158427e48a677b2540536713",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "movie-curator.json:17 — [Judas] Kimi no Na wa. (Your Name.) [BD 2160p 4K UHD][HEVC x265 10bit][Dual-Audio][Eng-Subs]: fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "case": "radarr/8295bb80ac4e8403f720b95327910f77ddd398b85b1a0091e41530110572ca05",
+    "field": "dictionarry/radarr/Release Group (Missing)",
+    "upstream": "not_met",
+    "curator": "met",
+    "why": "movie-provider-ids.json:8 — Film (1999) [imdbid-tt1234567890].mkv: Radarr cuts a longer IMDb ID to 8 digits, which is another title's ID Provider identifiers are not release groups; preserve actual group when present."
+  },
+  {
+    "case": "radarr/8295bb80ac4e8403f720b95327910f77ddd398b85b1a0091e41530110572ca05",
+    "field": "trash/radarr/ae9b7c9ebde1f3bd336a8cbd1ec4c5e5",
+    "upstream": "not_met",
+    "curator": "met",
+    "why": "movie-provider-ids.json:8 — Film (1999) [imdbid-tt1234567890].mkv: Radarr cuts a longer IMDb ID to 8 digits, which is another title's ID Provider identifiers are not release groups; preserve actual group when present."
+  },
+  {
+    "case": "radarr/82ee3d6c2f061d3884ce00734881e456b36196f55c46e2d5a8b13312eacb312d",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "movie-curator.json:23 — [Nekomoe kissaten&LoliHouse] Suzume no Tojimari [BDRip 1080p HEVC-10bit FLAC]: fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "case": "radarr/9132e73f3420d0daa95a8b9882cad15ded74f180a70bf588a9113bbd696086e5",
+    "field": "dictionarry/radarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "movie-title.json:40 — [Baws] Evangelion 2.22 - You Can (Not) Advance (1080p BD HEVC FLAC) [56E7A5B8].mkv: DESIGN.md Dictionarry Full Disc correction: HEVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "radarr/9132e73f3420d0daa95a8b9882cad15ded74f180a70bf588a9113bbd696086e5",
+    "field": "trash/radarr/ed38b889b31be83fda192888e2286d83",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "movie-title.json:40 — [Baws] Evangelion 2.22 - You Can (Not) Advance (1080p BD HEVC FLAC) [56E7A5B8].mkv: DESIGN.md TRaSH BR-DISK correction: a bare BD tag and codec in this fansub encode do not establish a full disc; Curator fix removes the false positive."
+  },
+  {
+    "case": "radarr/95ac8cae36cbc102ee6f70668204d4548d9ae1fb1616a5312d3e57fa2d015403",
+    "field": "dictionarry/radarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "language.json:292 — Movie Title (2020)[BDRemux AVC 1080p][E-AC3 DD Plus 5.1 Castellano-Inglés Subs]: DESIGN.md Dictionarry Full Disc correction: AVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "radarr/9994afd501c7f431e74837faeb43d92cea35c883ab75677c9cb27230e6889f05",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "quality.json:440 — [SubsPlease] Movie Title (540p) [AB649D32].mkv: Movie parser accepts a recognizable fansub title with explicit group, quality and CRC, even without a year (same policy as movie-curator.json:19). Title resolution is a separate decision."
+  },
+  {
+    "case": "radarr/9ef284f7a57441ea5af2e6331dba367536488b0ca128e8d39dd6c4a95931759f",
+    "field": "dictionarry/radarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "language.json:298 — Movie Title 2022 [BDRemux 1080p AVC ES DTS-HD MA 5.1 Subs][HDO].mkv: DESIGN.md Dictionarry Full Disc correction: AVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "radarr/b03cc015c71e8c4ded2c27d168c8aa32e7527efd07806008c364fb727ce128f8",
+    "field": "dictionarry/radarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "movie-title.json:25 — World.Movie.Z.EXTENDED.2013.German.DL.1080p.BluRay.AVC-XANOR: DESIGN.md Dictionarry Full Disc correction: AVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "radarr/b438f1eed754aec6e5a4fce014e4ae5f9027eb8809145c3cd3086b31c330b62b",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "movie-curator.json:12 — 【喵萌奶茶屋】★剧场版★[你的名字。/Kimi no Na wa.][BDRip][1080p][简日双语]: fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "case": "radarr/bd684c23ce34f0f17da96b82a982ed6be81ad034c51846b210f6763efd7ccb06",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "quality.json:441 — [Erai-raws] Movie Title [540p][Multiple Subtitle].mkv: Movie parser accepts a recognizable fansub title with explicit group and quality, even without a year (same policy as movie-curator.json:19). Title resolution is a separate decision."
+  },
+  {
+    "case": "radarr/c118d0a66fe1ccf50ffe75681854cc112b14e40cfadbdff727cd9d88b50384ba",
+    "field": "dictionarry/radarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality-curator.json:40 — [Group] Movie Title (2016) [BD 1080p AVC AAC]: DESIGN.md Dictionarry Full Disc correction: AVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "radarr/c118d0a66fe1ccf50ffe75681854cc112b14e40cfadbdff727cd9d88b50384ba",
+    "field": "dictionarry/radarr/Full Disc (Quality Match)",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality-curator.json:40 — [Group] Movie Title (2016) [BD 1080p AVC AAC]: DESIGN.md disc policy: quality parser classifies this as an encode or remux rather than BR-DISK; format requires the BRDISK quality modifier. Radarr and TRaSH treat a bare \"BD\" tag plus a codec as a disc, and their 1080p HEVC exemption fails when the name starts with \"[Group]\"; this is a fansub encode, and BR-DISK gets it blocked by TRaSH profiles"
+  },
+  {
+    "case": "radarr/c118d0a66fe1ccf50ffe75681854cc112b14e40cfadbdff727cd9d88b50384ba",
+    "field": "trash/radarr/ed38b889b31be83fda192888e2286d83",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality-curator.json:40 — [Group] Movie Title (2016) [BD 1080p AVC AAC]: DESIGN.md TRaSH BR-DISK correction: a bare BD tag and codec in this fansub encode do not establish a full disc; Curator fix removes the false positive."
+  },
+  {
+    "case": "radarr/c195787ca22a93eaa2f23ee4deeb94b34f2b21505e44745c31c7939055a1d88e",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "movie-provider-ids.json:5 — Film {tmdb-2012}.mkv: Radarr reads the ID as the year; the name has none, so it isn't a movie release name"
+  },
+  {
+    "case": "radarr/c480ddbcd6da2cb0b16411b1d9017832479973a027d255f15521a5245b215aaa",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "movie-curator.json:2 — p027.yaRulB.0102.eltiT.eivoM.mkv: reversed name: Radarr formats the reversed char[] as \"System.Char[]\" and fails; Curator turns it around like Sonarr"
+  },
+  {
+    "case": "radarr/c626daf7b54f6404c39800c6d440f6a55a96b48027f88a5433e7e2c393a07564",
+    "field": "dictionarry/radarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "guide-releases.json:805 — Inception 2010 Bluray VC1 1080P 5 1 WMV-NOVO: DESIGN.md Dictionarry Full Disc correction: VC1 is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "radarr/c64648dc9831d8f8b0422278c9357388e512ec1664b98d526caf6e7b8a1b38a5",
+    "field": "dictionarry/radarr/Release Group (Missing)",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "movie-provider-ids.json:13 — Film (1999) [Bluray-1080p]-GRP [anidbid-123].mkv: Radarr misses the group when an ID tag follows it Provider identifiers are not release groups; preserve actual group when present."
+  },
+  {
+    "case": "radarr/c64648dc9831d8f8b0422278c9357388e512ec1664b98d526caf6e7b8a1b38a5",
+    "field": "trash/radarr/ae9b7c9ebde1f3bd336a8cbd1ec4c5e5",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "movie-provider-ids.json:13 — Film (1999) [Bluray-1080p]-GRP [anidbid-123].mkv: Radarr misses the group when an ID tag follows it Provider identifiers are not release groups; preserve actual group when present."
+  },
+  {
+    "case": "radarr/c7eafc1e8739d1dc42ccd1b32b9dbdf8a8089de3b8aa9ed426cdf9359bce5ad3",
+    "field": "dictionarry/radarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality.json:603 — Movie.Name.2008.BDREMUX.1080p.Bluray.AVC.DTS-HR.MA.5.1-LEGi0N: DESIGN.md Dictionarry Full Disc correction: AVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "radarr/cb0d7bdc773715bc24fd037c735dbb9d5077101fe34c39251d3d1a851f1618fd",
+    "field": "dictionarry/radarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "movie-title.json:26 — World.Movie.Z.2.EXTENDED.2013.German.DL.1080p.BluRay.AVC-XANOR: DESIGN.md Dictionarry Full Disc correction: AVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "radarr/d657b3f8dff43dce8a96b4fa3ddbd12574e5132db17ff77456e9bc791db979d0",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "movie-curator.json:15 — [SubsPlease] Kimetsu no Yaiba Movie - Mugen Ressha-hen (1080p) [A1B2C3D4].mkv: fansub movie name with no \"(year)\" and no CRC (or \"(1080p)\" emptied by the resolution strip); Radarr finds no pattern, Curator reads \"[Group] Title [info]\""
+  },
+  {
+    "case": "radarr/d7a2c0629b0d66eebedfe8b6c709da7ca864ec341ea4ebb4483c9e222a59674b",
+    "field": "dictionarry/radarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "guide-releases.json:808 — Inception 2010 BluRay AVCHD 720p AC3 5 1 - NTR: DESIGN.md Dictionarry Full Disc correction: AVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/0259b24017bf8f93354b2f07c03ff517b475a5f649502c18378d46b4a008b07f",
+    "field": "trash/sonarr/4a20cfb76b5f92a8ca22b894b32e71be",
+    "upstream": "not_met",
+    "curator": "met",
+    "why": "episode-absolute.json:182 — [Group] Anime Title - 1 ~ 13 [BD 1080p]: Single-digit batch start with a spaced tilde; Sonarr reads episode 13 of \"Anime Title - 1 ~\". The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/0259b24017bf8f93354b2f07c03ff517b475a5f649502c18378d46b4a008b07f",
+    "field": "trash/sonarr/e0c1a67f23908a55b6ae9834e8ed6727",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-absolute.json:182 — [Group] Anime Title - 1 ~ 13 [BD 1080p]: Single-digit batch start with a spaced tilde; Sonarr reads episode 13 of \"Anime Title - 1 ~\". The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/0379fb84be1958e67f149ba0a3f0975b95273769d58a29b8d99e18cabdf4ce79",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-anime.json:201 — [Group] 第13話 (1080p): The only bracketed name is the group and 第13話 is an episode number without a series title. Refuse unidentified episodes. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/048e3909c9e6de611a7b63da681b52d46fb85de17b6c7bcae9d529de71c1f3b6",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "language.json:71 — Title.the.Series.ENG-FRE-ITA.AAC.1080p.WebDL.x264: Language and technical tags do not specify a season, episode or air date. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/07a8e7ac54cbdfcf2afb3e736eb51df61343649f0f28d82267724b1864d8f50c",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime-metadata.json:37 — [GHOST][1080p] Series - 25 [BD HEVC 10bit Dual Audio AC3][AE0ADDBA]: DESIGN.md Dictionarry Full Disc correction: HEVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/07a8e7ac54cbdfcf2afb3e736eb51df61343649f0f28d82267724b1864d8f50c",
+    "field": "trash/sonarr/85c61753df5da1fb2aab6f2a47426b09",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime-metadata.json:37 — [GHOST][1080p] Series - 25 [BD HEVC 10bit Dual Audio AC3][AE0ADDBA]: DESIGN.md TRaSH BR-DISK correction: a bare BD tag and codec in this fansub encode do not establish a full disc; Curator fix removes the false positive."
+  },
+  {
+    "case": "sonarr/0c33a205ce2fb2bde256e5f6a2c9a16b5045d3bde45b5f96afc10068238fbee8",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:13; episode-season-title.json:19 — THIS SHOULD NEVER PARSE: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Explicit garbage-name fixture. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/0df2f0be83376d4892745f6c0952a8a77204de325c4e473bd00d18821d1e8041",
+    "field": "dictionarry/sonarr/Season Pack",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:98 — 【推しの子】 第11話 (TOKYO MX 1920x1080 x264 AAC).mp4: Japanese/Chinese \"第NN話/集\" numbering; Sonarr's parser finds no episode (its /parse falls back to a season pack titled with the episode marker). The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/0df2f0be83376d4892745f6c0952a8a77204de325c4e473bd00d18821d1e8041",
+    "field": "trash/sonarr/3bc5f395426614e155e585a2f056cdf1",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:98 — 【推しの子】 第11話 (TOKYO MX 1920x1080 x264 AAC).mp4: Japanese/Chinese \"第NN話/集\" numbering; Sonarr's parser finds no episode (its /parse falls back to a season pack titled with the episode marker). The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/0df2f0be83376d4892745f6c0952a8a77204de325c4e473bd00d18821d1e8041",
+    "field": "trash/sonarr/e0c1a67f23908a55b6ae9834e8ed6727",
+    "upstream": "not_met",
+    "curator": "met",
+    "why": "episode-anime.json:98 — 【推しの子】 第11話 (TOKYO MX 1920x1080 x264 AAC).mp4: Japanese/Chinese \"第NN話/集\" numbering; Sonarr's parser finds no episode (its /parse falls back to a season pack titled with the episode marker). The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/0f2e1aaac61a945214140cc6bde6c247d88e2203125a8b8134fee74f66ad179f",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "quality.json:219 — Series Away(2001) Bluray FHD Hi10P.mkv: The parenthesized year and Blu-ray/Hi10P tags do not identify a TV episode. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/10386aa3edb908c97fbfe03eae14a4c9bb00fe67ee93b635d2557b00a7710337",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-absolute.json:181 — [Group] Title - 1 - 2: Two single-digit numbers separated by spaced dashes are not a reliable absolute episode range. Refuse rather than infer a range. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/10bb53fadeafba1657d2159a7799aa5f8ce3877c32b6b5d624b843aba210b24c",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:11 — 86420f8ee425340d8894bf3bc636b66404b95f18: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/11245ab1dc3d534d64cd22870d3225a8ddc1552d1af7039ee209ccba89509c42",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "language.json:140 — Архів 81 (Сезон 1) / Series 81 (Season 1) (2022) WEB-DLRip-AVC Ukr/Eng | Sub Ukr/Eng: DESIGN.md Dictionarry Full Disc correction: AVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/1149c6172c3864d276deb217cdd679bdad3c1eef0443dc21b713e2a798b57984",
+    "field": "trash/sonarr/82d40da2bc6923f41e14394075dd4b03",
+    "upstream": "not_met",
+    "curator": "met",
+    "why": "episode-provider-ids.json:6 — [tvdbid-12345] Show - S01E01.mkv: Sonarr reads a leading ID tag as the fansub group Provider identifiers are not release groups; preserve actual group when present."
+  },
+  {
+    "case": "sonarr/147ea072293559266c524353d309d1b531fcb3e6c96904453b43f06a7eadcf81",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:26 — theseriestitle1618finale: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Compressed title with an ambiguous numeric suffix and no supported season/episode notation. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/17b14a906f8bcfdefc0ee10d7e493f55d27890027079dd48e527ef0afed25c58",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "language.json:157 — Series S02 (2009–2013)[BDRemux 1080p AVC Cat.DD2.0,Subs][HD-Olimpo][PACK]: DESIGN.md Dictionarry Full Disc correction: AVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/1c57565447519089df96d8c2ca2c6cd27383e86510ceedfceed0ae70a566152d",
+    "field": "dictionarry/sonarr/Season Pack",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-season.json:82 — Series Title Seasons 1 to 5 1080p: Sonarr's ParseTitle doesn't recognise \"Seasons 1 to 5\" (its /parse endpoint then falls back to the whole name as a season title). The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/1c57565447519089df96d8c2ca2c6cd27383e86510ceedfceed0ae70a566152d",
+    "field": "trash/sonarr/3bc5f395426614e155e585a2f056cdf1",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-season.json:82 — Series Title Seasons 1 to 5 1080p: Sonarr's ParseTitle doesn't recognise \"Seasons 1 to 5\" (its /parse endpoint then falls back to the whole name as a season title). The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/20224b2e4b6ef527905e4bfe75f02b98d37ccad40135dce43c4e282ffd7e54f8",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "quality.json:205 — Sans.Series.De.Traces.FRENCH.720p.BluRay.x264-FHD: Language, resolution and codec tags identify attributes, not a season, episode or air date. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/24870349ab3ad96338118de8ccbf8d502ae0a21d95ca929ab746663e0c6e9e2b",
+    "field": "dictionarry/sonarr/Season Pack",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:47 — [VCB-Studio] Sousou no Frieren [NCED01][Ma10p_1080p][x265_flac].mkv: Numbered or bracketed special (SP01, NCED01, NCOP, Recap); Sonarr's parser finds nothing and /parse falls back to a whole-season pack. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/24870349ab3ad96338118de8ccbf8d502ae0a21d95ca929ab746663e0c6e9e2b",
+    "field": "trash/sonarr/3bc5f395426614e155e585a2f056cdf1",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:47 — [VCB-Studio] Sousou no Frieren [NCED01][Ma10p_1080p][x265_flac].mkv: Numbered or bracketed special (SP01, NCED01, NCOP, Recap); Sonarr's parser finds nothing and /parse falls back to a whole-season pack. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/2634d64edfe49e35a0483f04a1b1abf166c9c208b3f5fc4d4ede7ec640bcffb7",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "language.json:182 — Справжня серія (Сезон 1-3) / True Series (Season 1-3) (2014-2019) BDRip-AVC 3xUkr/Eng | Ukr/Eng: DESIGN.md Dictionarry Full Disc correction: AVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/2634d64edfe49e35a0483f04a1b1abf166c9c208b3f5fc4d4ede7ec640bcffb7",
+    "field": "trash/sonarr/e0c1a67f23908a55b6ae9834e8ed6727",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "language.json:182 — Справжня серія (Сезон 1-3) / True Series (Season 1-3) (2014-2019) BDRip-AVC 3xUkr/Eng | Ukr/Eng: Both season tags explicitly state 1-3; Curator produces a full multi-season pack [1,2,3] with no episodes, not a single episode. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/2865ff4ee14e66fe88bdc8deffb520bb67c3e871a79029bacdcc1da42df0554a",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:15 — 0e895c37245186812cb08aab1529cf8ee389dd05.mkv: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/2904c24c8bb01304386b782a1d4d1aae1e922c273e654d59c0ff7c65bf3b803c",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:9 — ba27283b17c00d01193eacc02a8ba98eeb523a76: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/2a40af6a7c9b60e6568ec3d4ce232c79fed24318810ace6f45ca7bb67cabad73",
+    "field": "trash/sonarr/4a20cfb76b5f92a8ca22b894b32e71be",
+    "upstream": "not_met",
+    "curator": "met",
+    "why": "episode-anime.json:49 — [DBD-Raws][间谍过家家/SPY×FAMILY][01-12TV全集+OVA][1080P][BDRip][HEVC-10bit][FLAC][MKV]: DBD-Raws puts every title in one bracket joined by bare slashes; Sonarr reads the series title \"[01\" or cuts it at the first space. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/2a40af6a7c9b60e6568ec3d4ce232c79fed24318810ace6f45ca7bb67cabad73",
+    "field": "trash/sonarr/e0c1a67f23908a55b6ae9834e8ed6727",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:49 — [DBD-Raws][间谍过家家/SPY×FAMILY][01-12TV全集+OVA][1080P][BDRip][HEVC-10bit][FLAC][MKV]: DBD-Raws puts every title in one bracket joined by bare slashes; Sonarr reads the series title \"[01\" or cuts it at the first space. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/2a6fe202219058980ce4807fa03cc8b9d052e84fe291a8b98450cc75009d452d",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-absolute.json:164 — [Dae-P9] Anime Series - 05.5 - S00E01 - Marrying by Contesting (BD 1080p HEVC FLAC AAC) [Dual Audio] [5BCD56B8]: DESIGN.md Dictionarry Full Disc correction: HEVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/2a6fe202219058980ce4807fa03cc8b9d052e84fe291a8b98450cc75009d452d",
+    "field": "trash/sonarr/85c61753df5da1fb2aab6f2a47426b09",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-absolute.json:164 — [Dae-P9] Anime Series - 05.5 - S00E01 - Marrying by Contesting (BD 1080p HEVC FLAC AAC) [Dual Audio] [5BCD56B8]: DESIGN.md TRaSH BR-DISK correction: a bare BD tag and codec in this fansub encode do not establish a full disc; Curator fix removes the false positive."
+  },
+  {
+    "case": "sonarr/2b91316773c2323e334971f806be70b35f2757a9ad797491c1c94f25d7df808a",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:1 — 76El6LcgLzqb426WoVFg1vVVVGx4uCYopQkfjmLe: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/2d50de568ce1f45a7e9cd7050c177588b6f35865883de548066767303018975f",
+    "field": "trash/sonarr/e0c1a67f23908a55b6ae9834e8ed6727",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-season.json:81 — Series.Title.Seasons.1-5.1080p.BluRay.x264-GRP: \"Seasons 1-5\" isn't in Sonarr's multi-season pattern, so a five-season pack parses as S01E05. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/3063462c351e4eb13d54e7e97ec993a33a0c9b1fe14688b64021b993fe8c779f",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-daily.json:41 — 2020.NZ.1950.10.14.PDTV.XviD-C4TV: Existing DailyEpisodeParserFixture rejects this input. The apparent air date is before the supported 1970 boundary for ordinary release names. The non-null parse API result does not establish a valid air date."
+  },
+  {
+    "case": "sonarr/31438c898adbb5830d72a8e42605f649d9c360f73c0f7841207a9c3243802427",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "language.json:150 — Series.Title.1.WEB-DL.720p.Complete.Latino.YG: A single bare 1 with Complete is ambiguous between season, episode and title. No explicit numbering evidence. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/35b44519db61ecb64684281314d2b5739d1d1df5a91127c6a7f6766d127cd983",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "guide-releases.json:1671 — Yellowstone S01-S03 BR DDP AVC-PiR8: DESIGN.md Dictionarry Full Disc correction: AVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/3885bad2149e5fc07b6e8b908848ca0e5910da58f284e22332e2dd27357bfe5b",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "quality.json:22 — [SubsPlease] Series Title (540p) [AB649D32].mkv: Fansub group, 540p and CRC do not identify a TV episode. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/38aefc0469e4ecfbe6bab078386b94158b94d7fc06c13bb2a24a1fbc3a33d4ef",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "quality.json:71 — The.Series.The.Lost.Sonarr.Summer.HR.WS.PDTV.x264-DHD: PDTV and other technical tags identify quality but not season, episode or air date. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/3b63c89c401d1b9d0388ce625151ca18f5b55ea528cc3dd27fddcd1dfecdfb0f",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "language.json:31; language.json:159; language.json:169 — Series S02 (1999–2003)[BDRemux 1080p AVC Esp DD2.0,Ing DTS-HD5.1,Cat DD2.0 Subs][HD-Olimpo][PACK]: DESIGN.md Dictionarry Full Disc correction: AVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/3ee56937c6183ab2dd8ab0ca17a83e4b3f465d497e168567db835222ca5e91a5",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality.json:249 — How I Met Your Developer S01E18 Nothing Good Happens After Sonarr 720p HDTV DD5.1 MPEG2-TrollHD: DESIGN.md Dictionarry Full Disc correction: MPEG2 is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/42125fb63ab9fa5cf561d234ee0fdbe73c876506da89ac1724b738b06e3bc390",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "language.json:183 — Серія (Сезон 1-3) / The Series (Seasons 1-3) (2019-2022) BDRip-AVC 4xUkr/Eng | Sub 2xUkr/Eng: DESIGN.md Dictionarry Full Disc correction: AVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/42125fb63ab9fa5cf561d234ee0fdbe73c876506da89ac1724b738b06e3bc390",
+    "field": "trash/sonarr/e0c1a67f23908a55b6ae9834e8ed6727",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "language.json:183 — Серія (Сезон 1-3) / The Series (Seasons 1-3) (2019-2022) BDRip-AVC 4xUkr/Eng | Sub 2xUkr/Eng: Both season tags explicitly state 1-3; Curator produces a full multi-season pack [1,2,3] with no episodes, not a single episode. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/43530ba11546e35ae361b81e46cede159c485cebeb9437df570a933658f17071",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:4 — yp4nFodAAzoeoRc467HRh1mzuT17qeekmuJ3zFnL: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/43776eebbe72f52e6ac0272ed2e13978736eee4bd5f1d725fa668ec519859b98",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:3 — TDAsqTea7k4o6iofVx3MQGuDK116FSjPobMuh8oB: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/45aeb3c722ad452bf59b0674d7a21da39b89a1c074aecdc068e0385c57ef37b7",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "quality.json:239 — Series.Title.S05EO1.Episode.Title.2160p.BDRip.AAC.7.1.HDR10.x265.10bit-Markll: S05EO1 contains the letter O instead of a decimal digit in the episode number. Do not infer E01 from a malformed tag. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/477b13b79aaf9397e836968cb9e38e77b66b95d549b473db9471e431007e860b",
+    "field": "trash/sonarr/4a20cfb76b5f92a8ca22b894b32e71be",
+    "upstream": "not_met",
+    "curator": "met",
+    "why": "episode-absolute.json:172 — [Group] Anime Title - 1~13 [BD 1080p]: Same single-digit batch start with a tilde; Sonarr reads episode 13 of \"Anime Title - 1\". The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/477b13b79aaf9397e836968cb9e38e77b66b95d549b473db9471e431007e860b",
+    "field": "trash/sonarr/e0c1a67f23908a55b6ae9834e8ed6727",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-absolute.json:172 — [Group] Anime Title - 1~13 [BD 1080p]: Same single-digit batch start with a tilde; Sonarr reads episode 13 of \"Anime Title - 1\". The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/49fdd1ab44aa7e7535e882fd59f534dbf2de7c8f710d6ebe1798c2c0d6b83c38",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-limits.json:3 — [Grp] Title - 0001~9999: Curator's tilde batch pattern reads absolute 1-9999, over the 1000-episode limit, so the name is refused; Sonarr reads only episode 1."
+  },
+  {
+    "case": "sonarr/4e31b5cfd16ed54a847970c6bdabb7346abd72c311475a43f2e8ecbe72c18c6c",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:5 — oxXo8S2272KE1 lfppvxo3iwEJBrBmhlQVK1gqGc: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/4eb5a0f4d6f10f0310ab641d53f4780c664d8defb3f2a280c3edd70b704291c2",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "quality.json:213 — [coldhell] Series v2 [BD1080p][5A45EABE].mkv: The v2 tag is a revision, not an episode; resolution and CRC are not numbering evidence. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/4f7687a50457deeebae3f3148d573ce6db4be77036149719152d6c5c8b468da5",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-daily.json:37 — A.Late.Talk.Show.1950.10.14.Johnny.Knoxville.iTouch-MW: Existing DailyEpisodeParserFixture rejects this input. The apparent air date is before the supported 1970 boundary for ordinary release names. The non-null parse API result does not establish a valid air date."
+  },
+  {
+    "case": "sonarr/569512dd23c7a3a26c35ff4cb94bf228f2be44905cfb9e831068c56b730ae8a2",
+    "field": "trash/sonarr/4a20cfb76b5f92a8ca22b894b32e71be",
+    "upstream": "not_met",
+    "curator": "met",
+    "why": "episode-anime.json:187 — Магическая битва / Jujutsu Kaisen [TV-2] [01-23 из 23] [Без хардсаба] [RUS(int), JAP+Sub] [WEB-DL 1080p]: Russian tracker numbering \"[TV-2] [01-23 из 23]\" (\"из\" = \"of\", TV-2 = second season); Sonarr reads \"[TV] [01\" into the title, or a season pack. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/569512dd23c7a3a26c35ff4cb94bf228f2be44905cfb9e831068c56b730ae8a2",
+    "field": "trash/sonarr/e0c1a67f23908a55b6ae9834e8ed6727",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:187 — Магическая битва / Jujutsu Kaisen [TV-2] [01-23 из 23] [Без хардсаба] [RUS(int), JAP+Sub] [WEB-DL 1080p]: Russian tracker numbering \"[TV-2] [01-23 из 23]\" (\"из\" = \"of\", TV-2 = second season); Sonarr reads \"[TV] [01\" into the title, or a season pack. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/5a2f8b5390fdd12a37c4096c65e1524df28311f73212d9f3d90ec582f2eacc62",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality.json:255 — Series.Title.S10E09.Title.1080i.UPSCALE.HDTV.DD5.1.MPEG2-zebra: DESIGN.md Dictionarry Full Disc correction: MPEG2 is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/5b9b5f7bcaa29ac2b8217a67552047ec2a976b9cd760c9335a2063e94c08e4bf",
+    "field": "dictionarry/sonarr/Season Pack",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:97 — [ReinForce] 薬屋のひとりごと 第13話 (NTV 1920x1080 x264 AAC).mkv: Japanese/Chinese \"第NN話/集\" numbering; Sonarr's parser finds no episode (its /parse falls back to a season pack titled with the episode marker). The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/5b9b5f7bcaa29ac2b8217a67552047ec2a976b9cd760c9335a2063e94c08e4bf",
+    "field": "trash/sonarr/3bc5f395426614e155e585a2f056cdf1",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:97 — [ReinForce] 薬屋のひとりごと 第13話 (NTV 1920x1080 x264 AAC).mkv: Japanese/Chinese \"第NN話/集\" numbering; Sonarr's parser finds no episode (its /parse falls back to a season pack titled with the episode marker). The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/5b9b5f7bcaa29ac2b8217a67552047ec2a976b9cd760c9335a2063e94c08e4bf",
+    "field": "trash/sonarr/e0c1a67f23908a55b6ae9834e8ed6727",
+    "upstream": "not_met",
+    "curator": "met",
+    "why": "episode-anime.json:97 — [ReinForce] 薬屋のひとりごと 第13話 (NTV 1920x1080 x264 AAC).mkv: Japanese/Chinese \"第NN話/集\" numbering; Sonarr's parser finds no episode (its /parse falls back to a season pack titled with the episode marker). The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/5f9197f78b07f1f333d0f52b953e3f334c61b3d6e43149b88111af04edc6cf76",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "quality.json:230 — [Vodes] Series Title - Other Title (2020) [BDRemux 1080p HEVC Dual-Audio]: The parenthesized year, two titles and BDRemux tags do not identify a TV episode. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/6405fed594558d2f53f77c13d718effaceb5abc02959bfddb811f38ce48d30ee",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:8 — 185d86a343e39f3341e35c4dad3f9959: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/65973a6be2478ad7a168122427c62cf6dc5e204315fb71ad0b2a20662d6d6b46",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:22 — e096aeb3c2c0483a96f5b32fc6d10ff5: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/68a54c1e0ff663567b73b8237c47aa46f386f78c734b3f68a9834dea5f97c3d2",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-absolute.json:122 — [Dae-P9] Anime Series - 05 - S01E05 - Marrying by Contesting (BD 1080p HEVC FLAC AAC) [Dual Audio] [5BCD56B8]: DESIGN.md Dictionarry Full Disc correction: HEVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/68a54c1e0ff663567b73b8237c47aa46f386f78c734b3f68a9834dea5f97c3d2",
+    "field": "trash/sonarr/85c61753df5da1fb2aab6f2a47426b09",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-absolute.json:122 — [Dae-P9] Anime Series - 05 - S01E05 - Marrying by Contesting (BD 1080p HEVC FLAC AAC) [Dual Audio] [5BCD56B8]: DESIGN.md TRaSH BR-DISK correction: a bare BD tag and codec in this fansub encode do not establish a full disc; Curator fix removes the false positive."
+  },
+  {
+    "case": "sonarr/69e0d359a85da51e3fab52f5b1116d17a69c06a3ce89351f4b593080e323333c",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-absolute.json:183 — [Group] Title (2019~2020) [1080p]: 2019~2020 in parentheses is a year span, not episode numbers. No episode or season evidence. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/6dd7b103279965bcaff88ae463c45ec2329db63f0e60df40159429608ba0e9d6",
+    "field": "trash/sonarr/4a20cfb76b5f92a8ca22b894b32e71be",
+    "upstream": "not_met",
+    "curator": "met",
+    "why": "episode-anime.json:171 — [Anime Time] Detective Conan - 1100~1150 [1080p][HEVC 10bit x265][AAC][Multi Sub]: Four-digit absolute range with a tilde; Sonarr reads only the first episode. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/6dd7b103279965bcaff88ae463c45ec2329db63f0e60df40159429608ba0e9d6",
+    "field": "trash/sonarr/e0c1a67f23908a55b6ae9834e8ed6727",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:171 — [Anime Time] Detective Conan - 1100~1150 [1080p][HEVC 10bit x265][AAC][Multi Sub]: Four-digit absolute range with a tilde; Sonarr reads only the first episode. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/711a44e43cf8cbfdf18df8a8564abbdf492aad57cf727aa7ff3a2418eb75dc6d",
+    "field": "dictionarry/sonarr/Season Pack",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:149 — [Erai-raws] Shingeki no Kyojin - The Final Season - Recap [1080p][Multiple Subtitle]: Numbered or bracketed special (SP01, NCED01, NCOP, Recap); Sonarr's parser finds nothing and /parse falls back to a whole-season pack. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/711a44e43cf8cbfdf18df8a8564abbdf492aad57cf727aa7ff3a2418eb75dc6d",
+    "field": "trash/sonarr/3bc5f395426614e155e585a2f056cdf1",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:149 — [Erai-raws] Shingeki no Kyojin - The Final Season - Recap [1080p][Multiple Subtitle]: Numbered or bracketed special (SP01, NCED01, NCOP, Recap); Sonarr's parser finds nothing and /parse falls back to a whole-season pack. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/7728d1e91b34482e848177bed0e841f9be649839723ab6fb40eeefb6ff354e24",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "language.json:158; language.json:168 — Series S02 (2009–2013)[BDRemux 1080p AVC Esp.DD2.0,Ing.DD2.0,Cat.DD2.0,Subs][HD-Olimpo][PACK]: DESIGN.md Dictionarry Full Disc correction: AVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/7ac8f39349a695ae5ec5d248a3a4b4c12b7666fdb8839f95b2a14a051228eb3f",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality.json:251 — Series.Title.S07E11.1080i.HDTV.DD5.1.MPEG2-NTb.ts: DESIGN.md Dictionarry Full Disc correction: MPEG2 is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/7bfbe5a6d7b32ab80a362d65be05ec2468a3bc03d808bb001b8df6a15e3b9ac1",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "episode-anime.json:75 — [银色子弹字幕组][名侦探柯南][第1132集 窈窕淑女的不在场证明(后篇)][简日双语MP4][1080P]: Chinese \"[第1132集 episode title]\" numbering in its own bracket; Sonarr doesn't recognise the name at all."
+  },
+  {
+    "case": "sonarr/822f5c1b3f109a35cabd82d427986679809ac597813fdce6c9279ea6594859ca",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "quality.json:23 — [Erai-raws] Series Title [540p][Multiple Subtitle].mkv: Fansub group, 540p and subtitle tag do not identify a TV episode. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/85ceac036cd2965016ae686faea0142695ffe8f4903331b8cb83f63f014d6170",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-daily.json:2 — A Late Talk Show 2011 04 15 1080i HDTV DD5 1 MPEG2 TrollHD: DESIGN.md Dictionarry Full Disc correction: MPEG2 is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/8a58210e0677cd79d1cc664a6d421df89d6bdff82a75f43faf8ec9b8e48c98cb",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality.json:252 — Game of Series S04E10 1080i HDTV MPEG2 DD5.1-CtrlHD.ts: DESIGN.md Dictionarry Full Disc correction: MPEG2 is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/8c3b21c2969728380d36108ad920aeb29a41294a5b253eb3bc12b493f9466ee4",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:12 — ce39afb7da6cf7c04eba3090f0a309f609883862: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/8e14fbc558d7f922685a2c434e47c9f63a6b5342facc119c2e943d66a8507984",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality.json:256 — Series.Title.2011-08-04.1080i.HDTV.MPEG-2-CtrlHD: DESIGN.md Dictionarry Full Disc correction: MPEG-2 is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/8e51f8063dff5e3f7ce4f556c8eb35f4d6d4ae7f38d83d4680025f68954996d9",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:21 — abc.xyz.af6021c37f7852: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque dotted hash, not a supported episode name. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/8f910ac33197c89adaa7593779e0d365cfdb84c11f490faf17f275ad50c9d956",
+    "field": "dictionarry/sonarr/Season Pack",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:188 — Ван-Пис / One Piece [TV] [1100] [WEBRip 1080p]: Russian tracker numbering \"[TV-2] [01-23 из 23]\" (\"из\" = \"of\", TV-2 = second season); Sonarr reads \"[TV] [01\" into the title, or a season pack. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/8f910ac33197c89adaa7593779e0d365cfdb84c11f490faf17f275ad50c9d956",
+    "field": "trash/sonarr/3bc5f395426614e155e585a2f056cdf1",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:188 — Ван-Пис / One Piece [TV] [1100] [WEBRip 1080p]: Russian tracker numbering \"[TV-2] [01-23 из 23]\" (\"из\" = \"of\", TV-2 = second season); Sonarr reads \"[TV] [01\" into the title, or a season pack. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/8f910ac33197c89adaa7593779e0d365cfdb84c11f490faf17f275ad50c9d956",
+    "field": "trash/sonarr/e0c1a67f23908a55b6ae9834e8ed6727",
+    "upstream": "not_met",
+    "curator": "met",
+    "why": "episode-anime.json:188 — Ван-Пис / One Piece [TV] [1100] [WEBRip 1080p]: Russian tracker numbering \"[TV-2] [01-23 из 23]\" (\"из\" = \"of\", TV-2 = second season); Sonarr reads \"[TV] [01\" into the title, or a season pack. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/96acd7f61acf5b717c7e6922dd959696d319107acd20cd3b4ca7e9b6ef64e77c",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-season-title.json:21 — [Group] Series Title Curse (BS11 1280x720 x264 AAC): No explicit season, episode or date; broadcast-channel and resolution tags are not identity evidence. The season-title helper is not a normal release parse. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/983745f148f3c6423b317ddbc8b4c225a1bfb55b6735c834c074da80fef12ae9",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:16 — 08bbc153931ce3ca5fcafe1b92d3297285feb061.mkv: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/9bf3bfc75f972d672256ac350d2019fcf330da8607f0d3c68a220a8a35cc4fdc",
+    "field": "trash/sonarr/4a20cfb76b5f92a8ca22b894b32e71be",
+    "upstream": "not_met",
+    "curator": "met",
+    "why": "episode-anime.json:50 — [DBD-Raws][鬼灭之刃 无限列车篇/Kimetsu no Yaiba: Mugen Ressha-hen][01-07TV全集][1080P][BDRip][HEVC-10bit][FLAC][MKV]: DBD-Raws puts every title in one bracket joined by bare slashes; Sonarr reads the series title \"[01\" or cuts it at the first space. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/9bf3bfc75f972d672256ac350d2019fcf330da8607f0d3c68a220a8a35cc4fdc",
+    "field": "trash/sonarr/e0c1a67f23908a55b6ae9834e8ed6727",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:50 — [DBD-Raws][鬼灭之刃 无限列车篇/Kimetsu no Yaiba: Mugen Ressha-hen][01-07TV全集][1080P][BDRip][HEVC-10bit][FLAC][MKV]: DBD-Raws puts every title in one bracket joined by bare slashes; Sonarr reads the series title \"[01\" or cuts it at the first space. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/9c6abee2dd6d5bc36de4dc32cd90f434e8bd7d0e71a6281dba805332e7109e2f",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-daily.json:54 — Series.Title.12.02.2025.1080i.HDTV.MPA2.0.H.264: Existing DailyEpisodeParserFixture rejects this input. Curator refuses ambiguous day/month ordering instead of guessing the air date."
+  },
+  {
+    "case": "sonarr/9d51f18983447a9b13fe58c5928c232ea52942a6014ab7d62c39681e69ee3e7c",
+    "field": "trash/sonarr/e0c1a67f23908a55b6ae9834e8ed6727",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:159 — [Judas] Boku no Hero Academia (My Hero Academia) (Seasons 1-6) [BD 1080p][HEVC x265 10bit][Dual-Audio][Eng-Subs] (Batch): Multi-season pack in brackets \"(Seasons 1-6)\" / \"(Season 01-04 + Movies)\"; Sonarr reads \"Title (Season\" with wrong numbers. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/9e812231f0a6b612126ad3aebaeba779b032e8ab687426b4452f6787c310b97c",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:2; episode-season-title.json:20 — Vrq6e1Aba3U amCjuEgV5R2QvdsLEGYF3YQAQkw8: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/a0a55c87213ad479b9864f446bcd5f9840f6e45ef08a83173c47d0c41df102b9",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-season.json:77 — Season 3: Season 3 has no show title; the folder parser may use the number in context but not the release parser. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/a2bbe956fcbdc0b6563f1b0a1613d16616511ccf5f50843ad3344109a3dad0b5",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:18 — ah63jka93jf0jh26ahjas961.mkv: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/a3f2849cf947999602ba31792d90d4fdaeb76de06eae61db10eda117af91d287",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-limits.json:1 — Title S01 ep00001 ep99999: Sonarr expands the range to 99,999 episode numbers; Curator refuses a name that expands to more than 1000 episodes (memory and CPU bound on untrusted names)."
+  },
+  {
+    "case": "sonarr/a6346ec634e8f566c1c66d1bca02a2403f63f264ae09f565372bce9ea45a5ec8",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:23 — _unpack e096aeb3c2c0483a96f5b32fc6d10ff5.mkv: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Unpack prefix plus opaque hash is not a media release. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/aea85de540ac37a224e07dedc23fddae9725582504920659185a722f76155964",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-limits.json:2 — Title S0001E01 S9999E02: Sonarr expands seasons 1-9999; Curator refuses a name that expands to more than 100 seasons."
+  },
+  {
+    "case": "sonarr/b04af28fe58c8a4166b8371314ab689ff012e27bc667c19d318d5a47c328ef1b",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:20 — QZC4HDl7ncmzyUj9amucWe1ddKU1oFMZDd8r0dEDUsTd: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/b2671e999fe5e36c83ba1de8f1a020fc0099ef9220b0bb6530cc9342cc5ddf61",
+    "field": "trash/sonarr/4a20cfb76b5f92a8ca22b894b32e71be",
+    "upstream": "not_met",
+    "curator": "met",
+    "why": "episode-absolute.json:171 — [Group] Anime Title - 1-12 [1080p]: Sonarr's range patterns need two digits after \" - \", so a 1-12 batch becomes episode 12 of \"Anime Title - 1\". The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/b2671e999fe5e36c83ba1de8f1a020fc0099ef9220b0bb6530cc9342cc5ddf61",
+    "field": "trash/sonarr/e0c1a67f23908a55b6ae9834e8ed6727",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-absolute.json:171 — [Group] Anime Title - 1-12 [1080p]: Sonarr's range patterns need two digits after \" - \", so a 1-12 batch becomes episode 12 of \"Anime Title - 1\". The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/b61b63a91b61121a35c8a06ac43b640758d91d91b147a2b5a99ba655ad36abf1",
+    "field": "parsed",
+    "upstream": "false",
+    "curator": "true",
+    "why": "episode-anime.json:183 — [Nekomoe kissaten][Bocchi the Rock!][NCOP][BDRip 1080p HEVC-10bit FLAC]: Bracketed special \"[NCOP]\"; Sonarr doesn't recognise the name at all."
+  },
+  {
+    "case": "sonarr/b7d6c13ee057d58c2a68e0fcd3734c6733d9c88e84eb6ea0684330536a934eb3",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-daily.json:40 — A Late Talk Show - 1950-10-14 - Larry David, \"Bachelorette\" Ashley Hebert, Pitbull with Ne-Yo: Existing DailyEpisodeParserFixture rejects this input. The apparent air date is before the supported 1970 boundary for ordinary release names. The non-null parse API result does not establish a valid air date."
+  },
+  {
+    "case": "sonarr/bf71205419f2e39c24331292fd29268c51f388c93f797aa26c01e433d728764f",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality.json:253 — Series.Title.S02E05.1080i.HDTV.DD2.0.MPEG2-NTb.ts: DESIGN.md Dictionarry Full Disc correction: MPEG2 is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/bf994f7f0dc284baf82c0604f62f16f21a309cfd5dfd4806053021499f07593e",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-daily.json:53 — Tmc - Quotidien - 05-06-2024 HDTV 1080p H264 AAC: Existing DailyEpisodeParserFixture rejects this input. Curator refuses ambiguous day/month ordering instead of guessing the air date."
+  },
+  {
+    "case": "sonarr/c4302825f9621e9ffd06ae07933121fd0aa5f41d8034ea209ac3a53361440b1e",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:28 — Specials/Series - Episode Title (part 1): Existing Sonarr CrapParserFixture rejects this input in the episode parser. Directory label and Part 1 do not establish an episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/c57c850239ae9150410bab78cf976f10b8b2f5fa0b1af75c7ecc1b8bb94122ef",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:7 — password - \"bdc435cb-93c4-4902-97ea-ca00568c3887.337\" yEnc: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Password/yEnc marker is not a media release. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/c5cd51aa58e24818ae4d7a1b44260017754ff35ef3120684cdbc379cb440ea0a",
+    "field": "trash/sonarr/4a20cfb76b5f92a8ca22b894b32e71be",
+    "upstream": "not_met",
+    "curator": "met",
+    "why": "episode-anime.json:48 — [DBD-Raws][葬送的芙莉莲/Sousou no Frieren/Frieren: Beyond Journey's End][01-28TV全集][1080P][BDRip][HEVC-10bit][简繁外挂][FLAC][MKV]: DBD-Raws puts every title in one bracket joined by bare slashes; Sonarr reads the series title \"[01\" or cuts it at the first space. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/c5cd51aa58e24818ae4d7a1b44260017754ff35ef3120684cdbc379cb440ea0a",
+    "field": "trash/sonarr/e0c1a67f23908a55b6ae9834e8ed6727",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:48 — [DBD-Raws][葬送的芙莉莲/Sousou no Frieren/Frieren: Beyond Journey's End][01-28TV全集][1080P][BDRip][HEVC-10bit][简繁外挂][FLAC][MKV]: DBD-Raws puts every title in one bracket joined by bare slashes; Sonarr reads the series title \"[01\" or cuts it at the first space. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/c84064ad49b6dc9a6366555d7ece3a48ea240f51ca5a4edbc20614cd3820d124",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "language.json:72 — Title the Series (BDrip 1080p ENG-FRE-ITA) Multisub x264: Language and technical tags do not specify a season, episode or air date. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/c9e991f285029eff9da601ca039fdbab5c1f46ff886d5c042a2b6c8ef292cb56",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:27 — Series Title (2018) Complete 360p HDTV AAC H.264-NEXT: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Complete, a release year and technical tags do not identify a particular season or episode. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/ca5e63363480a8a940f629004f9216105ad2998a618243e1ea990c8215502246",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality.json:262 — Series.Title.S10E09.Episode.Title.1080i.UPSCALE.HDTV.DD5.1.MPEG2-zebra: DESIGN.md Dictionarry Full Disc correction: MPEG2 is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/cb6e9181127c15c34881aae224258b194556503e02f0caf8761fafe37843cdaf",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:10 — 45a55debe3856da318cc35882ad07e43cd32fd15: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/cb95f1008eb547e36564ce386c5bd46ce18b07c2babf90726773e470a11097d2",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:14 — Vh1FvU3bJXw6zs8EEUX4bMo5vbbMdHghxHirc.mkv: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/d64876bda2b1c8d4760e23033f32b0fa4ba540f3b63c6892cc0e4ae92d4d5352",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-daily.json:38 — A Late Talk Show - 1950-10-14 - Gov. Deval Patrick: Existing DailyEpisodeParserFixture rejects this input. The apparent air date is before the supported 1970 boundary for ordinary release names. The non-null parse API result does not establish a valid air date."
+  },
+  {
+    "case": "sonarr/dafa22ac6f87c6508ec135d22f2d3c149265f266ccbef56d3920a4832c5b5544",
+    "field": "dictionarry/sonarr/Season Pack",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:88 — [Moozzi2] Bocchi the Rock! - SP01 (BD 1920x1080 x.264 Flac).mkv: Numbered or bracketed special (SP01, NCED01, NCOP, Recap); Sonarr's parser finds nothing and /parse falls back to a whole-season pack. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/dafa22ac6f87c6508ec135d22f2d3c149265f266ccbef56d3920a4832c5b5544",
+    "field": "trash/sonarr/3bc5f395426614e155e585a2f056cdf1",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:88 — [Moozzi2] Bocchi the Rock! - SP01 (BD 1920x1080 x.264 Flac).mkv: Numbered or bracketed special (SP01, NCED01, NCOP, Recap); Sonarr's parser finds nothing and /parse falls back to a whole-season pack. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/dd5ed8a41ab58a4d16b3948ad6e35bf9dcccfea8c4ae562e5062007167b4591f",
+    "field": "dictionarry/sonarr/Release Group (Missing)",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-provider-ids.json:3 — Show - S01E01 - Pilot [WEBDL-1080p]-GRP {tvdb-12345}.mkv: Sonarr misses the group when an ID tag follows it Provider identifiers are not release groups; preserve actual group when present."
+  },
+  {
+    "case": "sonarr/dd5ed8a41ab58a4d16b3948ad6e35bf9dcccfea8c4ae562e5062007167b4591f",
+    "field": "trash/sonarr/82d40da2bc6923f41e14394075dd4b03",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-provider-ids.json:3 — Show - S01E01 - Pilot [WEBDL-1080p]-GRP {tvdb-12345}.mkv: Sonarr misses the group when an ID tag follows it Provider identifiers are not release groups; preserve actual group when present."
+  },
+  {
+    "case": "sonarr/de94c7ec7f731e26f184c788ad83e2f7d80b871f5ae44f1246fb74e8eda02665",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality.json:248 — POI S02E11 1080i HDTV DD5.1 MPEG2-TrollHD: DESIGN.md Dictionarry Full Disc correction: MPEG2 is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/deadd6016b039fbd668738d99170237a936995543474d7592c9033f94400139d",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-daily.json:39 — 1950.10.14 - A Late Talk Show  - HD TV.mkv: Existing DailyEpisodeParserFixture rejects this input. The apparent air date is before the supported 1970 boundary for ordinary release names. The non-null parse API result does not establish a valid air date."
+  },
+  {
+    "case": "sonarr/e6da6d07858663ddd8ce631b1795412d08df46386dbf461c3026f964700ed77d",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "quality.json:250 — The Series S01E11 The Finals 1080i HDTV DD5.1 MPEG2-TrollHD: DESIGN.md Dictionarry Full Disc correction: MPEG2 is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/e7df8079c9a90628205654e8950d2c3fb667e58fc45cdce6e8e9db5e812467ca",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "quality.json:197 — [coldhell] Series v3 [BD720p][03192D4C]: The v3 tag is a revision, not an episode; resolution and CRC are not numbering evidence. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/e8e8f4e061d9b78e83300752fb220a47b2a094ef79ebb7964d44be507d48556d",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:17 — 185d86a343e39f3341e35c4dad3ff159: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/efd67233fc43252ac623ec15877324316c1bcd62c05b45e4af5fb6d704c7a86b",
+    "field": "dictionarry/sonarr/Season Pack",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:96 — 葬送のフリーレン 第01話 「冒険の終わり」 (NTV 1920x1080 x264 AAC).mkv: Japanese/Chinese \"第NN話/集\" numbering; Sonarr's parser finds no episode (its /parse falls back to a season pack titled with the episode marker). The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/efd67233fc43252ac623ec15877324316c1bcd62c05b45e4af5fb6d704c7a86b",
+    "field": "trash/sonarr/3bc5f395426614e155e585a2f056cdf1",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:96 — 葬送のフリーレン 第01話 「冒険の終わり」 (NTV 1920x1080 x264 AAC).mkv: Japanese/Chinese \"第NN話/集\" numbering; Sonarr's parser finds no episode (its /parse falls back to a season pack titled with the episode marker). The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/efd67233fc43252ac623ec15877324316c1bcd62c05b45e4af5fb6d704c7a86b",
+    "field": "trash/sonarr/e0c1a67f23908a55b6ae9834e8ed6727",
+    "upstream": "not_met",
+    "curator": "met",
+    "why": "episode-anime.json:96 — 葬送のフリーレン 第01話 「冒険の終わり」 (NTV 1920x1080 x264 AAC).mkv: Japanese/Chinese \"第NN話/集\" numbering; Sonarr's parser finds no episode (its /parse falls back to a season pack titled with the episode marker). The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/f3600bc43d14b5a6b192ffb57e299095fb43672227f1ef77a8477e0906de4d9a",
+    "field": "trash/sonarr/4a20cfb76b5f92a8ca22b894b32e71be",
+    "upstream": "not_met",
+    "curator": "met",
+    "why": "episode-anime.json:186 — Провожающая в последний путь Фрирен / Sousou no Frieren [TV] [01-28 из 28] [WEBRip 1080p]: Russian tracker numbering \"[TV-2] [01-23 из 23]\" (\"из\" = \"of\", TV-2 = second season); Sonarr reads \"[TV] [01\" into the title, or a season pack. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/f3600bc43d14b5a6b192ffb57e299095fb43672227f1ef77a8477e0906de4d9a",
+    "field": "trash/sonarr/e0c1a67f23908a55b6ae9834e8ed6727",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:186 — Провожающая в последний путь Фрирен / Sousou no Frieren [TV] [01-28 из 28] [WEBRip 1080p]: Russian tracker numbering \"[TV-2] [01-23 из 23]\" (\"из\" = \"of\", TV-2 = second season); Sonarr reads \"[TV] [01\" into the title, or a season pack. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  },
+  {
+    "case": "sonarr/f44e50aadbbb0cf4e6f50239e5e3598136a5ca3d012ddecdbb4d364018fe6cd4",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:19 — qrdSD3rYzWb7cPdVIGSn4E7: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/f4affa184bae9d53068683d2dd3728b8bc937029c920ff163408e8b67691a60a",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-reject.json:6 — dPBAtu681Ycy3A4NpJDH6kNVQooLxqtnsW1Umfiv: Existing Sonarr CrapParserFixture rejects this input in the episode parser. Opaque hash/random token without a trustworthy title and episode identity. A non-null parse API fallback is not a reliable episode identification."
+  },
+  {
+    "case": "sonarr/f7194489dd04b529bef4011323eda38204924bf1db2f848512c497eb203be8ef",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-daily.json:35 — A Late Talk Show 1950 10 14 Emma Roberts HDTV XviD BFF: Existing DailyEpisodeParserFixture rejects this input. The apparent air date is before the supported 1970 boundary for ordinary release names. The non-null parse API result does not establish a valid air date."
+  },
+  {
+    "case": "sonarr/f839cdba7d276acf8aecd3614ef29b4fdbfd9811f2fd2c7fa568e7ee20b6e4aa",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "language.json:152 — Series Title latino: Title and language tag alone do not specify a season, episode or air date. Keep normal episode matching separate from Sonarr API season-title fallback."
+  },
+  {
+    "case": "sonarr/face10c9349e2e35d70fc70c0103971578019d812a71cc90deccb05c2a295bf5",
+    "field": "dictionarry/sonarr/Full Disc",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "language.json:181 — Остання серія (Сезон 1) / The Last Series (Season 1) (2024) WEB-DLRip-AVC 2xUkr/Eng | Sub Ukr/Eng: DESIGN.md Dictionarry Full Disc correction: AVC is codec/broadcast or encode/remux evidence, not an explicit disc structure. Curator fix requires actual disc markers."
+  },
+  {
+    "case": "sonarr/fc005ab27568b7c25a001d5b675b7bfeba35085fe00b7ea667ebc745c937ae0d",
+    "field": "parsed",
+    "upstream": "true",
+    "curator": "false",
+    "why": "episode-daily.json:36 — A Late Talk Show 1950 10 14 1080i HDTV DD5 1 MPEG2 TrollHD: Existing DailyEpisodeParserFixture rejects this input. The apparent air date is before the supported 1970 boundary for ordinary release names. The non-null parse API result does not establish a valid air date."
+  },
+  {
+    "case": "sonarr/ff642627431e3e78d5b6c334dd5052f533477de5d5e9f940ebdba2ced75c1ff8",
+    "field": "trash/sonarr/4a20cfb76b5f92a8ca22b894b32e71be",
+    "upstream": "met",
+    "curator": "not_met",
+    "why": "episode-anime.json:169 — [Anime Time] Kimetsu no Yaiba (Season 01-04 + Movies) [1080p][HEVC 10bit x265][AAC][Eng Sub]: Multi-season pack in brackets \"(Seasons 1-6)\" / \"(Season 01-04 + Movies)\"; Sonarr reads \"Title (Season\" with wrong numbers. The format follows the corrected release type, not the incorrect upstream episode count or season-title fallback."
+  }
+]

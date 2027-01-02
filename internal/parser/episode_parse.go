@@ -348,6 +348,9 @@ var reportTitleRegexes = []*rx.Regex{
 	rx.I(`^(?>\[(?<subgroup>.+?)\])[-_. ]?(?<title>.+?)(?:[-_. ]+(?<special>special|ova|ovd|ncop|nced)).*?(?<hash>[(\[][0-9A-F]{8}[)\]])?(?:$|\.mkv)`),
 	// Episodes with a title, 3 digit season number, Single episodes (S001E05, 1x05, etc) & Multi-episode (S001E05E06, S001E05-06, S001E05 E06, etc)
 	rx.I(`^(?<title>.+?)(?:(?:[-_\W](?<![()\[!]))+S?(?<season>(?<!\d+)(?:\d{3})(?!\d+))(?:[ex]|\W[ex]){1,2}(?<episode>\d{2,3}(?!\d+))(?:(?:\-|[ex]|\W[ex]|_){1,2}(?<episode>\d{2,3}(?!\d+)))*)(?:[-_. ]|$)`),
+	// Bilingual season-only release with attached parentheses. Both markers
+	// must agree; otherwise do not infer a season from these two titles.
+	rx.I(`^(?<title>[^()/\[\]]+?)\(Сезон[_. ](?<season>\d{1,2})\)[_. ]+/[_. ]+(?<title>[^()/\[\]]+?)\(Season[_. ]\k<season>\)(?:[_. ]|$)`),
 	// ?? private static readonly Regex[]
 }
 

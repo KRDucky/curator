@@ -1,0 +1,177 @@
+{
+  "apps": {
+    "radarr": {
+      "image_id": "sha256:bcc17c8298fa5ee98407a9ac65af40bdf434417f04081c85ebfa7a71cb7aaaca",
+      "repo_digests": [
+        "linuxserver/radarr@sha256:bcc17c8298fa5ee98407a9ac65af40bdf434417f04081c85ebfa7a71cb7aaaca"
+      ],
+      "version": "7.2.0.11156"
+    },
+    "sonarr": {
+      "image_id": "sha256:32c580d56da3fd982399f559d265301c72829fabddddf43e9403ae13a72772c1",
+      "repo_digests": [
+        "linuxserver/sonarr@sha256:32c580d56da3fd982399f559d265301c72829fabddddf43e9403ae13a72772c1"
+      ],
+      "version": "5.0.0.3190"
+    }
+  },
+  "captured_at": "2026-12-28T21:02:05.359682+00:00",
+  "kind": "smoke",
+  "plan_sha256": "66ab393d9a20efb5e5b74c15dc1ceb7993b81b886748070ba825bf25efebf1c8",
+  "results": {
+    "trash/radarr/library-av1-ignores-codec-penalty": {
+      "decision": {
+        "approved": true,
+        "customFormatScore": 0,
+        "customFormats": [
+          "dictionarry/radarr/h264",
+          "trash/radarr/h264"
+        ],
+        "downloadAllowed": true,
+        "indexerFlags": [],
+        "languages": [
+          {
+            "id": 1,
+            "name": "English"
+          }
+        ],
+        "quality": {
+          "quality": {
+            "id": 3,
+            "modifier": "none",
+            "name": "WEBDL-1080p",
+            "resolution": 1080,
+            "source": "webdl"
+          },
+          "revision": {
+            "isRepack": false,
+            "real": 0,
+            "version": 1
+          }
+        },
+        "rejected": false,
+        "rejections": [],
+        "size": 1073741824,
+        "temporarilyRejected": false
+      },
+      "mode": "interactive",
+      "returned": true,
+      "served": true
+    },
+    "trash/radarr/wanted-missing-file": {
+      "decision": {
+        "approved": true,
+        "customFormatScore": 0,
+        "customFormats": [
+          "dictionarry/radarr/h264",
+          "trash/radarr/h264"
+        ],
+        "downloadAllowed": true,
+        "indexerFlags": [],
+        "languages": [
+          {
+            "id": 1,
+            "name": "English"
+          }
+        ],
+        "quality": {
+          "quality": {
+            "id": 3,
+            "modifier": "none",
+            "name": "WEBDL-1080p",
+            "resolution": 1080,
+            "source": "webdl"
+          },
+          "revision": {
+            "isRepack": false,
+            "real": 0,
+            "version": 1
+          }
+        },
+        "rejected": false,
+        "rejections": [],
+        "size": 1073741824,
+        "temporarilyRejected": false
+      },
+      "mode": "interactive",
+      "returned": true,
+      "served": true
+    },
+    "trash/sonarr/library-av1-ignores-codec-penalty": {
+      "decision": {
+        "approved": true,
+        "customFormatScore": 0,
+        "customFormats": [
+          "dictionarry/sonarr/h264",
+          "trash/sonarr/h264"
+        ],
+        "downloadAllowed": true,
+        "indexerFlags": 0,
+        "languages": [
+          {
+            "id": 1,
+            "name": "English"
+          }
+        ],
+        "quality": {
+          "quality": {
+            "id": 3,
+            "name": "WEBDL-1080p",
+            "resolution": 1080,
+            "source": "web"
+          },
+          "revision": {
+            "isRepack": false,
+            "real": 0,
+            "version": 1
+          }
+        },
+        "rejected": false,
+        "rejections": [],
+        "size": 1073741824,
+        "temporarilyRejected": false
+      },
+      "mode": "interactive",
+      "returned": true,
+      "served": true
+    },
+    "trash/sonarr/wanted-missing-file": {
+      "decision": {
+        "approved": true,
+        "customFormatScore": 0,
+        "customFormats": [
+          "dictionarry/sonarr/h264",
+          "trash/sonarr/h264"
+        ],
+        "downloadAllowed": true,
+        "indexerFlags": 0,
+        "languages": [
+          {
+            "id": 1,
+            "name": "English"
+          }
+        ],
+        "quality": {
+          "quality": {
+            "id": 3,
+            "name": "WEBDL-1080p",
+            "resolution": 1080,
+            "source": "web"
+          },
+          "revision": {
+            "isRepack": false,
+            "real": 0,
+            "version": 1
+          }
+        },
+        "rejected": false,
+        "rejections": [],
+        "size": 1073741824,
+        "temporarilyRejected": false
+      },
+      "mode": "interactive",
+      "returned": true,
+      "served": true
+    }
+  }
+}

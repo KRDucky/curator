@@ -1,0 +1,72 @@
+name: Real Sonarr and Radarr compatibility refresh
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compatibility-refresh
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Fresh real-app observations
+        run: python3 scripts/compat/capture.py --output "$RUNNER_TEMP/curator-upstream-candidate.json"
+      - name: Compare candidate without changing the approved baseline
+        run: |
+          if [ ! -f testdata/compat/upstream-capture.json ]; then
+            echo "::error::Initial real-app capture must be reviewed and committed."
+            exit 1
+          fi
+          go run ./cmd/curator-compat compare "$RUNNER_TEMP/curator-upstream-candidate.json" testdata/compat/allowlist.json > "$RUNNER_TEMP/curator-upstream-differences.json"
+      - name: Preserve candidate and differences for review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: curator-upstream-candidate
+          path: |
+            ${{ runner.temp }}/curator-upstream-candidate.json
+            ${{ runner.temp }}/curator-upstream-differences.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  decisions:
+    # A new parser candidate may use newer image versions. Keep decision
+    # recapture on the reviewed pins until those versions' schema and oracle
+    # are independently reviewed together.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Fresh decisions on reviewed immutable images
+        run: python3 scripts/compat/decision_capture.py --output "$RUNNER_TEMP/curator-decision-candidate.json"
+      - name: Compare decision candidate without changing the approved baseline
+        run: go run ./cmd/curator-compat compare-decisions "$RUNNER_TEMP/curator-decision-candidate.json" testdata/compat/decision-allowlist.json > "$RUNNER_TEMP/curator-decision-differences.json"
+      - name: Preserve decision candidate and differences for review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: curator-decision-candidate
+          path: |
+            ${{ runner.temp }}/curator-decision-candidate.json
+            ${{ runner.temp }}/curator-decision-differences.json
+          if-no-files-found: warn
+          retention-days: 14

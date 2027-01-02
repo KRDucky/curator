@@ -1,0 +1,142 @@
+[
+  {
+    "case": "trash/sonarr/library-av1-ignores-codec-penalty",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md AV1 retention: the existing AV1 file and offered H.264 have equal quality and non-codec merit; upstream scores the existing file at -10000 and approves replacement, but Curator ignores the existing file’s codec-only penalty and returns not_needed. Incoming AV1 still receives its full penalty."
+  },
+  {
+    "case": "trash/sonarr/library-av1-ignores-h264-only-bonus",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md AV1 retention: upstream approves equal-quality H.264 for its +100 codec-only bonus. Curator credits that counterfactual bonus to the existing AV1 file as well, so there is no improvement (not_needed)."
+  },
+  {
+    "case": "trash/sonarr/library-av1-ignores-hevc-only-bonus",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md AV1 retention: upstream approves equal-quality HEVC for its +100 codec-only bonus. Curator credits that counterfactual bonus to the existing AV1 file as well, so there is no improvement (not_needed)."
+  },
+  {
+    "case": "trash/sonarr/wrong-title-even-with-indexer-echoed-id",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md identity evidence: the release name is Different.Fixture; upstream approves using the indexer-supplied TVDB ID 9901018 (confirmed in the returned decision). Curator rejects the conflicting name; an ID supplied only by the indexer cannot establish identity."
+  },
+  {
+    "case": "trash/sonarr/matching-name-conflicting-provider-id",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md identity evidence: upstream approves the matching title despite the offered conflicting IMDb ID tt9900999 (confirmed in the returned decision). Curator rejects a contradiction even when the title name matches."
+  },
+  {
+    "case": "trash/radarr/library-av1-ignores-codec-penalty",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md AV1 retention: the existing AV1 file and offered H.264 have equal quality and non-codec merit; upstream scores the existing file at -10000 and approves replacement, but Curator ignores the existing file’s codec-only penalty and returns not_needed. Incoming AV1 still receives its full penalty."
+  },
+  {
+    "case": "trash/radarr/library-av1-ignores-h264-only-bonus",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md AV1 retention: upstream approves equal-quality H.264 for its +100 codec-only bonus. Curator credits that counterfactual bonus to the existing AV1 file as well, so there is no improvement (not_needed)."
+  },
+  {
+    "case": "trash/radarr/library-av1-ignores-hevc-only-bonus",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md AV1 retention: upstream approves equal-quality HEVC for its +100 codec-only bonus. Curator credits that counterfactual bonus to the existing AV1 file as well, so there is no improvement (not_needed)."
+  },
+  {
+    "case": "trash/radarr/wrong-title-even-with-indexer-echoed-id",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md identity evidence: the release name is Different.Fixture; upstream approves using the indexer-supplied TMDB ID 9902047 (confirmed in the returned decision). Curator rejects the conflicting name; an ID supplied only by the indexer cannot establish identity."
+  },
+  {
+    "case": "trash/radarr/matching-name-conflicting-provider-id",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md identity evidence: upstream approves the matching title despite the offered conflicting IMDb ID 9900999 (confirmed in the returned decision). Curator rejects a contradiction even when the title name matches."
+  },
+  {
+    "case": "dictionarry/sonarr/library-av1-ignores-codec-penalty",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md AV1 retention: the existing AV1 file and offered H.264 have equal quality and non-codec merit; upstream scores the existing file at -10000 and approves replacement, but Curator ignores the existing file’s codec-only penalty and returns not_needed. Incoming AV1 still receives its full penalty."
+  },
+  {
+    "case": "dictionarry/sonarr/library-av1-ignores-h264-only-bonus",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md AV1 retention: upstream approves equal-quality H.264 for its +100 codec-only bonus. Curator credits that counterfactual bonus to the existing AV1 file as well, so there is no improvement (not_needed)."
+  },
+  {
+    "case": "dictionarry/sonarr/library-av1-ignores-hevc-only-bonus",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md AV1 retention: upstream approves equal-quality HEVC for its +100 codec-only bonus. Curator credits that counterfactual bonus to the existing AV1 file as well, so there is no improvement (not_needed)."
+  },
+  {
+    "case": "dictionarry/sonarr/wrong-title-even-with-indexer-echoed-id",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md identity evidence: the release name is Different.Fixture; upstream approves using the indexer-supplied TVDB ID 9901075 (confirmed in the returned decision). Curator rejects the conflicting name; an ID supplied only by the indexer cannot establish identity."
+  },
+  {
+    "case": "dictionarry/sonarr/matching-name-conflicting-provider-id",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md identity evidence: upstream approves the matching title despite the offered conflicting IMDb ID tt9900999 (confirmed in the returned decision). Curator rejects a contradiction even when the title name matches."
+  },
+  {
+    "case": "dictionarry/radarr/library-av1-ignores-codec-penalty",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md AV1 retention: the existing AV1 file and offered H.264 have equal quality and non-codec merit; upstream scores the existing file at -10000 and approves replacement, but Curator ignores the existing file’s codec-only penalty and returns not_needed. Incoming AV1 still receives its full penalty."
+  },
+  {
+    "case": "dictionarry/radarr/library-av1-ignores-h264-only-bonus",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md AV1 retention: upstream approves equal-quality H.264 for its +100 codec-only bonus. Curator credits that counterfactual bonus to the existing AV1 file as well, so there is no improvement (not_needed)."
+  },
+  {
+    "case": "dictionarry/radarr/library-av1-ignores-hevc-only-bonus",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md AV1 retention: upstream approves equal-quality HEVC for its +100 codec-only bonus. Curator credits that counterfactual bonus to the existing AV1 file as well, so there is no improvement (not_needed)."
+  },
+  {
+    "case": "dictionarry/radarr/wrong-title-even-with-indexer-echoed-id",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md identity evidence: the release name is Different.Fixture; upstream approves using the indexer-supplied TMDB ID 9902104 (confirmed in the returned decision). Curator rejects the conflicting name; an ID supplied only by the indexer cannot establish identity."
+  },
+  {
+    "case": "dictionarry/radarr/matching-name-conflicting-provider-id",
+    "field": "verdict",
+    "upstream": "approved",
+    "curator": "rejected",
+    "why": "DESIGN.md identity evidence: upstream approves the matching title despite the offered conflicting IMDb ID 9900999 (confirmed in the returned decision). Curator rejects a contradiction even when the title name matches."
+  }
+]

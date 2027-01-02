@@ -1,0 +1,6938 @@
+[
+  {
+    "name": "Avatar (2009) Extended Collector's Edition 1080p BluRay Hybrid REMUX AVC SDR DTS-HD MA 5.1 English-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Hybrid 1080p BluRay REMUX AVC DTS-HD MA 5.1-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.Collector's.Edition.BluRay.1080p.DTS-HD.MA.5.1.AVC.HYBRID.REMUX-FraMeSToR.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.Collectors.Edition.1080p.Remux.AVC.DTS-HD.MA.5.1-RATiObump",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p Collector's Extended Cut BluRay REMUX AVC DTS-HD MA 5.1 - Kanibus",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Remastered.Theatrical.Cut.BluRay.1080p.TrueHD.Atmos.7.1.AVC.HYBRID.REMUX-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 3in1 1080p BluRay REMUX AVC DTS-HD MA 5.1-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical Cut BluRay 1080p DTS-HD MA 5.1 AVC REMUX-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) 1080p BluRay REMUX AVC SDR DTS-HD MA 5.1 English-KRaLiMaRKo",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.1080p.Remux.AVC.DTS-HD.MA.5.1-playBD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) Theatrical 1080p BluRay REMUX AVC SDR DTS-HD MA 5.1 English-BluDragon",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p BluRay REMUX AVC DTS-HD MA 5.1-BluDragon",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Original Theatrical Version 1080p Blu-ray Remux AVC DTS-HD MA - BluDragon.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.Collectors.Cut.1080p.UHD.BluRay.DD+5.1.DoVi.HDR10.x265-REBORN.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Remastered Cut 1080p UHD BluRay DD+ 7.1 DV HDR x265-DON",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Remastered Theatrical Cut 1080p UHD BluRay DD+7.1 DoVi HDR10 x265-DON.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical 1080p UHD BluRay DD+ 7.1 DV HDR x265-DON",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p UHD BluRay DDP 7.1 DoVi HDR10 x265-DON",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) Extended 1080p UHD BluRay x265 DV HDR DDP 5.1 English-HiDt",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Collector's Edition 1080p UHD BluRay DD+5.1 DV HDR x265-HiDt",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended 1080p UHD BluRay DD+ 5.1 DV HDR x265-HiDt",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended REPACK 1080p BluRay DD+ 5.1 x264-LoRD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended 1080p BluRay DD 5.1 x264-EbP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.Collectors.Edition.1080p.BluRay.AC3.x264-EbP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Collectors.Ext.Cut.1080p.BluRay.DTS.dxva.x264.D-Z0N3",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended 1080p BluRay DTS 5.1 x264-D-Z0N3",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 EXTENDED CE 3in1 Hybrid 1080p BluRay DTS 5.1 x264-VietHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.Collector's.Edition.3in1.Hybrid.1080p.BluRay.DTS.x264-VietHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.Collector's.Edition.1080p.BluRay.DTS.x264-EbP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended 1080p BluRay DTS 5.1 x264-VietHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical 1080p BluRay DD 5.1 x264-EbP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2022 1080p BluRay DD5.1 x264-EbP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.1080p.BluRay.x264-EbP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Collector's Edition 1080p BluRay DTS-HD MA 5.1 x264-SiMPLE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.Collector's.Edition.Hybrid.1080p.BluRay.DD+5.1.x264-luvBB",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.Collector's.Edition.1080p.BluRay.DD5.1.x264-playHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar Extended Collector's Cut 2010 BluRay 1080p DTS-HDMA x264 dxva-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 BluRay 1080p DTSMA x264 dxva-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Remastered Cut 1080p BluRay DD+ 7.1 x264-BRUTE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p BluRay DD 5.1 x264-playHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical 1080p BluRay DD+ 7.1 x264-BRUTE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p BluRay DDP 7.1 x264-BRUTE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical Cut 1080p BluRay x264-BRUTE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.1080p.DSNP.WEB-DL.DDPA.5.1.H.264-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical 1080p AMZN WEB-DL DD+ 5.1 H.264-FiBERHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p AMZN WEB-DL DDP 5.1 H.264-FiBERHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.1080p.AMZN.WEB-DL.H.264.DDP5.1-FiBERHD.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.REPACK.Extended.Collectors.Cut.1080p.Bluray.DDP.5.1.x264-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Cut BluRay 1080p DD5.1 x264-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p BluRay DD 5.1 x264-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Collectors Extended 1080p BluRay FLAC 5.1 v2 x264-SkipTT",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Collectors Extended 1080p BluRay FLAC 5.1 v1 x264-SkipTT",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.EXTENDED.1080p.BluRay.x264-BestHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Collectors Edition 1080p BluRay x264-OFT",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 EXTENDED NORDiC 1080p BluRay x264-ENJOY",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 EXTENDED 1080p BluRay H264-REFRACTiON",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 SPECIAL EDITION 1080p BluRay H264-REFRACTiON",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Theatrical 1080p BluRay FLAC 5.1 v1 x264-SkipTT",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical 1080p BluRay FLAC 5.1 v1 x264-SkipTT",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Theatrical 1080p BluRay FLAC 5.1 v2 x264-SkipTT",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical 1080p BluRay FLAC 5.1 v2 x264-SkipTT",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.3D.2009.1080p.BluRay.Half.Over-Under.DTS.x264",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.iNTERNAL.1080p.BluRay.x264-EwDp",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p BluRay H264-REFRACTiON",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.Collector's.Edition.720p.BluRay.DD5.1.x264-EbP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.720p.BluRay.DTS.x264-HiDt",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical PROPER 720p BluRay DD 5.1 x264-EbP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.PROPER.720p.BluRay.DD5.1.x264-EbP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.720p.BluRay.x264-EbP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Hybrid 720p BluRay DTS 5.1 x264-NiP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.Hybrid.720p.BluRay.DTS.Hi444PP.x264-NiP.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.720p.DSNP.WEB-DL.DDPA.5.1.H.264-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Cut BluRay 720p DD2.0 x264-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.Collector's.Edition.Hybrid.720p.BluRay.DD+5.1.x264-luvBB",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.EXTENDED.720p.BluRay.x264-BestHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 iNTERNAL 720p BluRay x264-EwDp",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.EXTENDED.576p.BDRip.DD5.1.x264-TRANCE174",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.576p.BluRay.x264-DiRTY",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.BDRip.DD5.1.x264.RoSubbed-playSD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.480p.BluRay.x264-HANDJOB",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p BluRay DDP 7 1 DoVi x265-LEGi0N",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.DVDRip.x264",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Collector's Edition 1080p BluRay DTS-HD MA 5.1 10-bit x265-UTR-HD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended 1080p BluRay DTS-HD MA 5.1 x265-WEM TAoE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) Extended Collector's Edition 1080p  BluRay  x265 SDR DDP 5.1 English-NAN0",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) Extended (1080p BluRay x265 SDR DDP 5.1 English - Weasley HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) Extended 1080p BluRay x265 SDR DDP 5.1 English-EDGE2020",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended 1080p BluRay DD+ 5.1 x265-NAN0",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended 1080p BluRay DD+ 5.1 x265-honeyvera",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended 1080p BluRay DD+ 5.1 x265-EDGE2020",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 EXTENDED 1080p BluRay DD+ 5.1 x265-Weasley HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended 1080p BluRay DD+ 5.1 x265-WEM TAoE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) Extended 1080p BluRay x265 SDR DD 5.1 English-Ralphy",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended 1080p BluRay DD 5.1 x265-Ralphy",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.1080p.BluRay.DD+.5.1.x265-NAN0.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.1080p.3D.Remux.AVC.DTS-HD.MA5.1-CMC.mk3d",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.1080p.3D.Remux.REMASTER.AVC.DTS-HD.MA5.1-CMC.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.3D.DEU.BluRay.Remux.1080p.MVC.DTS-HD.MA.5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical 1080p 3D BluRay REMUX AVC DTS-HD MA 5.1-ICPCK",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.1080p.3D.MVC.Blu-ray.Remux.AVC.DTS-HD.MA.5.1-ICPCK",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extras.1080i.BluRay.REMUX.AVC.DD.2.0-B0RNRiCHT",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Half-SBS.3D.1080p.PROPER.BluRay.DTS.x264-ESiR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.REPACK.1080p.3D.BluRay.Half-SBS.DTS.x264-ESiR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) (1080p DSNP WEB-DL H265 SDR DDP Atmos 5.1 English - HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p DSNP WEB-DL DD+ 5.1 Atmos H.265-HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical Hybrid 1080p DSNP WEB-DL DD+ 7.1 H.265-OnlyWeb",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p MAX WEB-DL DDP 5 1 H 265-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Regrade 1080p BluRay DTS-HD MA 5.1 x264-KK650",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar Aufbruch nach Pandora 2009 EXTENDED REMASTERED German DL 1080p BluRay x264 REPACK-SPiCY",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar Aufbruch nach Pandora 2009 SPECIAL EDITION REMASTERED German DL 1080p BluRay x264-SPiCY",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p BluRay AV1 Opus-FELIX",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.3D.1080p.BluRay.DTS.x264-HDRP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.1080p.BluRay.3D.Half-SBS.DTS.x264-WiNTeaM.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p 3D BluRay HSBS DTS x264-PURE",
+    "app": "radarr"
+  },
+  {
+    "name": "avatar.2009.1080p.bluray.x264",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.3D.1080p.BluRay.x264-GUACAMOLE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extras.720p.BluRay.x264-EbP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar Aufbruch nach Pandora German 2009 EXTENDED REMASTERED AC3 BDRip x264-SPiCY",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar Aufbruch nach Pandora German 2009 SPECIAL EDITION REMASTERED AC3 BDRip x264-SPiCY",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) Extended Collector's Edition (1080p x265 SDR DTS-HD MA 5.1 English - WEM TAoE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) Extended Collector's Edition (1080p x265 SDR DDP 5.1 English - WEM TAoE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) Extended Collectors Cut 1080p UHD BluRay x265 DV HDR DDP 5.1 English-SM737",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended 1080p UHD BluRay DD+ 5.1 DV HDR x265-SM737",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Collectors Cut UHD BluRay 1080p DDP 5 1 DoVi HDR10 x265-SM737",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) Remastered Theatrical Cut 1080p UHD BluRay x265 DV HDR DDP Atmos 5.1 English-SM737",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p UHD BluRay DD+ 5.1 Atmos DV HDR x265-SM737",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Remastered Theatrical Cut UHD BluRay 1080p DD+Atmos 5 1 DoVi HDR10 x265-SM737",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) Extended Edition (1080p BDRip DDP5 1 x265) - Vialle",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) 1080p BluRay HDR10 10Bit Dts-HSMa7 1 HEVC-d3g",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended 1080p BluRay DDP 5 1 10bit H 265-iVy",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical 1080p BluRay DDP 5 1 8bit H 265-iVy",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.3D.2009.1080p.BluRay.Full.SBS.DTS.x264",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar Aufbruch nach Pandora 2009 3D REMASTERED German DL 1080p BluRay x264-SPiCY",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Remastered Cut 2160p UHD BluRay REMUX DV HDR HEVC TrueHD 7.1 Atmos-LM",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.Collector's.Cut.2160p.REMUX.DoVi.HDR10.HEVC.DTS-HD.MA.5.1-LM.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended 2160p REMUX DV HDR HEVC DTS-HD MA 5.1-LM",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC.DTS-HD.MA.5.1-TRiToN",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.2160p.CE.Extended.Cut.Remux.DV.HDR10.DTS-HD-MA.5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Remastered Extended Cut 2160p UHD BluRay REMUX DV HDR HEVC DTS-HD MA 5.1-126811",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Collector's Edition 2160p UHD BluRay 2160p DTS-HD MA 5.1 DV HDR HEVC REMUX-126811",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended CE MULTi iNTERNAL UHD BluRay 2160p DTS-HD MA 5 1 DV HDR10 REMUX-seedpool",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.2160p.REMUX.DoVi.HDR10.HEVC.TrueHD.7.1-LM.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical 2160p UHD BluRay REMUX DV HDR HEVC TrueHD 7.1 Atmos-LM",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 USA BluRay Remux UHD DoVi HDR10 2160p Atmos TrueHD7 1-CHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.Cut.2160p.UHD.Remux.HEVC.DoVi.DTS-HD.MA.5.1-playBD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Cut 2160p Collectors Edition UHD Bluray Remux DV HEVC DTS-HD MA 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Special Edition 2160p Collectors Edition UHD Bluray Remux DV HEVC DTS-HD MA 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p UHD Blu-ray DoVi HDR10 REMUX HEVC DTS-HD MA5 1-HDH",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Theatrical.Cut.2160p.UHD.Remux.HEVC.DoVi.TrueHD.Atmos.7.1-playBD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical Collector's Edition UHD BluRay 2160p TrueHD Atmos 7.1 DV HEVC REMUX-126811",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical REPACK 2160p UHD BluRay REMUX DV HDR HEVC Atmos-TRiToN",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar Aufbruch nach Pandora 2009 Theatrical German CAN UHDBD 2160p DV HDR10 HEVC AC3 DL Remux-pmHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) BluRay 2160p HYBRID DV HDR TrueHD AC3 HEVC NL-RetailSub REMUX",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) EXT BluRay 2160p DV HDR DTS-HD AC3 HEVC NL-RetailSub REMUX",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical 2160p Collectors Edition UHD Bluray Remux DV HEVC Atmos",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.2160p.UHD.Blu-ray.REPACK.REMUX.HDR.HEVC.TrueHD.Atmos.7.1-CiNEPHiLES.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 REPACK UHD BluRay 2160p TrueHD Atmos 7.1 HDR HEVC REMUX-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p UHD Remux HEVC HDR TrueHD Atmos 7 1-playBD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) (2160p UHD BluRay REMUX HEVC HDR TrueHD Atmos 7.1 English - FraMeSToR) [REPACK]",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p UHD BluRay REMUX HDR HEVC TrueHD 7 1 ATMOS-RU4HD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended BluRay 2160p Remux DV HDR10+ HEVC DTS-HD MA 5 1-DepraveD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p BluRay REMUX DV HDR10+ HYBRID TrueHD 7.1 Atmos HEVC-tarunk9c",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended 2160p BluRay REMUX DTS-HD MA 5 1 DV HDR Vivid H 265-DRX",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 UHD BluRay DV-HDR10 REMUX 2160p AC-3 TrueHD7 1 Atmos + Multi HEVC-d3g",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 BluRay 2160p Remux DV HDR10+ HEVC Atmos 7 1-DepraveD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p EXTENDED CE UHD BluRay REMUX HDR10 HEVC DTS-HD-MA 7 1-UnKn0wn",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p UHD BluRay REMUX HDR10 HEVC TrueHD 7 1-UnKn0wn",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar Aufbruch nach Pandora 2009 German DL 2160p UHD BluRay HEVC-ARMO",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Collector's Edition 2160p UHD BluRay DTS-HD MA 5.1 DV HDR x265-HiDt",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended 2160p UHD BluRay DTS-HD MA 5.1 DV HDR x265-BRUTE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended 2160p UHD BluRay DTS-HD MA 5.1 DV HDR x265-HiDt",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.Collectors.Cut.PROPER.UHD.BluRay.2160p.DDP.5.1.DV.HDR.x265-hallowed.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 EXTENDED PROPER 2160p UHD BluRay DD+ 5.1 DV HDR x265-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) Extended Collectors Cut 2160p UHD BluRay x265 DV HDR DDP 5.1 English-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Cut 2160p UHD BluRay DD 5.1 DV HDR x265-GODZiLA",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Remastered Cut 2160p UHD BluRay TrueHD 7.1 Atmos HDR x265-SPHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar Extended Cut 2009 2160p BluRay DoVi x265 10bit DTS-WiKi",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p UHD BluRay TrueHD 5.1 HDR10+ x265-FZHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Theatrical.2160p.UHD.BluRay.TrueHD 7.1.HDR10.x265-SPHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) Theatrical 2160p UHD BluRay x265 HDR TrueHD Atmos 7.1 English-SPHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p UHD BluRay TrueHD 7.1 Atmos HDR x265-MiMiC",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical 2160p UHD BluRay TrueHD 7.1 Atmos HDR x265-KeYBLaDE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p UHD BluRay TrueHD 7.1 Atmos HDR x265-SPHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 UHD Blu-ray 2160p 10bit HDR 4Audio TrueHDAtmos 7 1 x265-beAst",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 UHD BluRay 2160p DDP 7.1 HDR x265-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.UHD.BluRay.2160p.DDP.7.1.HDR.x265-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.EXTENDED.RERiP.2160p.UHD.BluRay.x265-GUACAMOLE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.SPECIAL.EDITION.2160p.UHD.BluRay.x265-GUACAMOLE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p UHD BluRay H265-MiMiC",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 MULTi 2160p UHD BluRay x265-SESKAPiLE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p UHD BluRay x265-MiMiC",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Collector's Edition 2160p BluRay DV HDR 10 bit Encode AV1 DTS 5 1-R&H",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p Dovi UHD BluRay TrueHD 7 1 Atmos 2Audio x265-10bit-HDS",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar [2009] 2160p 10bit DV HDR10 [60FPS] Bluray x265 Dual  Audio [Hindi+English] DDP+DTS HDMA 5 1 Msub [-=DUS=-]",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended REPACK 2160p UHD BluRay DD+ 5.1 HDR AV1-BiNGUS",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 UHD BluRay HDR10 10Bit 2160p AC-3 TrueHD7 1 Atmos + Multi HEVC-d3g",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p EXTENDED CE UHD BluRay DTS-HD-MA 7 1-UnKn0wn",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p UHD BluRay Opus 7.1 HDR AV1-MRZI",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar Aufbruch nach Pandora 2009 RERiP EXTENDED German DL 2160p UHD BluRay x265-SPiCY",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar Aufbruch nach Pandora 2009 SPECIAL EDITION German DL 2160p UHD BluRay x265-SPiCY",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 UHD BluRay DolbyVisionMP4 2160p DDP5 1 + Multi HEVC-d3g",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 iTALiAN MULTi 2160p UHD BluRay x265-PROSCiUTTO",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Collector's Edition 2160p UHD Blu-ray DV x265 10bit TrueHD 7 1 Atmos-HDS",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p Extended Collector's Edition BD AI Upscale alq-8 x264 DTS HD MA",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Remastered Cut 2160p DSNP WEB-DL DD+ 5.1 Atmos DV HDR H.265-AirForceOne",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Theatrical 2160p DSNP WEB-DL TrueHD 7.1 Atmos DV HDR H.265-FLUX",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) (2160p DSNP WEB-DL Hybrid H265 DV HDR DDP Atmos 5.1 English - HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2022 Re-Release Hybrid 2160p DSNP WEB-DL DD+ 5.1 Atmos DV HDR H.265-HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.2160p.DSNP.WEB-DL.DDP5.1.Atmos.DV.HDR.H.265-AirForceOne",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p DSNP WEB-DL DDPA 5 1 DV HDR H 265-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p WEB DDP 5.1 Atmos SDR H.265-SLOT",
+    "app": "radarr"
+  },
+  {
+    "name": "avatar.2009.2160p.web.h265-slot",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) 2160p DSNP WEB-DL H265 DV TrueHD Atmos 7.1 English-FLUX",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p DSNP WEB-DL TrueHD 7.1 Atmos DV H.265-FLUX",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.2160p.DSNP.WEB-DL.DDP5.1.Atmos.DV.H.265-AirForceOne",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p DSNP WEB-DL DDPA 5 1 DV H 265-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "avatar.2009.dv.2160p.web.h265-slot",
+    "app": "radarr"
+  },
+  {
+    "name": "AVATAR_2009_UHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p BluRayRIP DTS-HD-MA 7 1-UnKn0wn",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended INTERNAL UHD VISIONPLUSHDR-X 6000nit-TEKNO3D",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p BluRay M2TS HEVC TrueHD Subs Extended HDR10 DV Atmos--UNK-",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p Blu-ray AVC DTS-HD MA 5.1-CtrlHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Collector's Edition 1080p CEE Blu-ray AVC DTS-HD MA 5.1-Gazdi",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended 1080p GBR Blu-ray AVC DTS-HD MA 5.1-HDBEE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 3-Disc Extended Collector's Edition 1080p Blu-ray AVC DTS-HD MA 5.1-NAN0",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 3in1 1080p EUR Blu-ray AVC DTS-HD MA 5.1-TRexHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p HKG Blu-ray AVC DTS-HD MA 5.1-CHDBits",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p CEE Blu-ray AVC DTS-HD MA 5.1-DVDSEED",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p Blu-ray AVC DTS-HD MA 5.1-SharpHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p NLD Blu-ray AVC DTS-HD MA 5.1-Atomic",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 3in1 1080p CHN Blu-ray AVC DTS-HD MA 5.1-HDRoad",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 REMASTERED 1080p Blu-ray DTS-HD MA 5.1 AVC-SharpHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p BluRay M2TS AVC DTSMA Subs--UNK-",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.3D.2009.REMASTERED.COMPLETE.BLURAY-3DTorrents",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 MULTI COMPLETE BLURAY INTERNAL MERRY XMAS-CiHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar Aufbruch nach Pandora 2009 CE REMASTERED MULTi COMPLETE BLURAY-iFPD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 REMASTERED COMPLETE BLURAY-SharpHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Remastered Cut 2160p USA UHD Blu-ray DV HDR HEVC TrueHD 7.1 Atmos-L0ST",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p UHD Blu-ray DoVi HDR10 HEVC TrueHD 7.1-L0ST",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 3in1 2160p USA Blu-ray DV HDR HEVC TrueHD 7.1 Atmos",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.2160p.UHD.BluRay.DV.HDR.HEVC.TrueHD.7.1.Atmos-L0ST",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 3in1 2160p BluRay DV HDR HEVC TrueHD 7.1 Atmos-NOGROUP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p EUR UHD Blu-ray HDR10 HEVC TrueHD 7.1-SharpHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p EUR UHD Blu-ray HEVC TrueHD 7 1-SharpHD (UNPACKED)",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p 2D+3D BluRay AVC DTS-HD MA 5.1-CHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2010 Extended Collectors Edition 1080p Blu-ray EUR AVC DTS-HD MA 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.3in1.Extended.Edition.1080p.Blu-ray.EUR.AVC.DTS-HD.MA.5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended Collector's Edition Bonus Disc 1 1080p BluRay AVC DD5.1-HDCLUB",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p 3D Blu-ray AVC DTS-HD MA 5.1-3DTorrents",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 3in1 1080p Blu-ray AVC DTS-HD MA 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p 3D Blu-ray AVC DTS-HD MA 5.1-taterzero",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p 3D CHN Blu-ray AVC DTS-HD MA 5.1-BDCLUB",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p 3D TWN Blu-ray AVC DTS-HD MA 5.1-TTG",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p 3D CEE Blu-ray AVC DTS-HD MA 5.1-Mont",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p 3D NOR Blu-ray AVC DTS-HD MA 5.1-GMoRK",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 1080p  USA 3D Blu-ray AVC DTS-HD MA 5.1-CHDBits",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 3in1 1080p USA Blu-ray AVC DTS-HD MA 5.1-NOGROUP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Blu ray EUR 1080p AVC DTS HD MA 5 1 NoGroup",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 BD50 Bluray 1080p AVC MULTi DTS-HD MA 5 1 - MERRY XMAS - EFPG",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Collectors Edition Complete Bluray 3 Versions",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 RA COMPLETE UHD BLURAY-OPTiCAL",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 COMPLETE UHD BLURAY-SharpHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 CE BONUS DiSC 1 COMPLETE BLURAY-FULLSiZE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 BONUS COMPLETE BLURAY-SharpHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 CE BONUS DiSC 2 COMPLETE BLURAY-FULLSiZE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 4 Disc Collector's Edition 2160p UHD Blu-ray DV HDR10 HEVC TrueHD 7.1 Atmos",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Remastered Cut 2160p USA UHD Blu-ray HDR HEVC TrueHD 7.1 Atmos",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Remastered 2160p UHD BluRay HDR HEVC TrueHD 7.1 Atmos-NOGROUP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2160p UHD Blu-ray HDR10 HEVC TrueHD 7.1",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 3D EUR Blu-Ray 1080p AVC DTS-HD MA 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 3in1 1080p RUS Blu-ray AVC DTS-HD MA 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Collectors Edition Complete UHD Bluray 3 Versions",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Collectors Edition Complete Bluray Bonus Discs",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Bonus Disc 1 1080p USA Blu-ray AVC DD 2.0",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Bonus Disc 1080p Blu-ray AVC DD2.0-NOGRP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.3in1.2160p.UHD.Blu-ray.HEVC.DoVi.TrueHD.Atmos.7.1",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 Extended NTSC 3xDVD9 DD 5.1-SiGLA",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Extended.Collectors.Edition.NTSC.DVD9-TEPES",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 PAL DVD9 DD 5.1-D7",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.NTSC.DVD9-TEPES",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.PAL.DVDR-playON",
+    "app": "radarr"
+  },
+  {
+    "name": "AVATAR 2009 4K REMASTER REMUX [RoB]",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar_2009_Collectors_Edition_With_Bonus",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar (2009) - Rifftrax",
+    "app": "radarr"
+  },
+  {
+    "name": "AVATAR_[2009]",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Rifftrax",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009 2022 Re-Release 1080p BluRay DD+ 5 1 x265-iVy",
+    "app": "radarr"
+  },
+  {
+    "name": "AVATAR  4K 3 DISC [RoB]",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2009-2022 UHD BluRay 2160p x265 10bit HDR 2Audio mUHD-FRDS",
+    "app": "radarr"
+  },
+  {
+    "name": "besthd-avatar.extended-1080p.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar.2009.Collectors.Edition.2023.Extras.BluRay.Remux",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar",
+    "app": "radarr"
+  },
+  {
+    "name": "AVATAR",
+    "app": "radarr"
+  },
+  {
+    "name": "3DBLURAYISO.COM_AVATAR_3D",
+    "app": "radarr"
+  },
+  {
+    "name": "RED_BIRD_2D_F3",
+    "app": "radarr"
+  },
+  {
+    "name": "Avatar 2010 Extended Collectors Edition 3in1 1080p Remux AVC FLAC 5.1-HDB.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.IMAX.2160p.ProRes.TrueHD.7.1.Atmos.DoVi.HDR.x265-BV.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 UHD BluRay 2160p TrueHD 7.1 HDR x265-TnP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers - Endgame (2019) IMAX 2160p DSNP WEB-DL H265 DV HDR TrueHD Atmos 7.1 English-SiC",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.IMAX.2160p.Hybrid.DSNP.WEB-DL.TrueHD.7.1.DoVi.HDR10.HEVC-3L.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 Hybrid 1080p BluRay DD+7.1 x264-RightSiZE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers - Endgame (2019) IMAX (2160p DSNP WEB-DL Hybrid H265 DV HDR DDP Atmos 5.1 English - HONE) [REPACK]",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.REPACK2.1080p.UHD.BluRay.DDP7.1.HDR.x265-Geek.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.IMAX.1080p.DSNP.WEB-DL.DDP5.1.Atmos.H.264-MZABI_HDB",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 720p BluRay DD5.1 x264-LoRD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers - Endgame (2019) IMAX (1080p DSNP WEB-DL H265 SDR DDP Atmos 5.1 English - HONE) [REPACK]",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.INTERNAL.2160p.WEB.H265-DEFLATE.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers - Endgame (2019) 2160p UHD BluRay x265 HDR TrueHD Atmos 7.1 English-TnP",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers - Endgame (2019) 2160p UHD BluRay x265 HDR TrueHD Atmos 7.1 English-W4NK3R",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 IMAX Hybrid 1080p WEBRip DD+7.1 x264-ZoroSenpai",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.IMAX.2160p.DSNP.WEB-DL.DDP5.1.Atmos.DV.HEVC-MZABI_HDB",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers - Endgame (2019) 2160p UHD BluRay x265 DV HDR DDP 7.1 English-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.1080p.3D.BluRay.Half-SBS.DD+7.1.x264-BSTD.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.IMAX.1080p.ProRes.DDP7.1.Atmos.DoVi.HDR.x265-BV.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers - Endgame (2019) 1080p BluRay x265 SDR DDP 7.1 English-NAN0",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers - Endgame (2019) IMAX 1080p UHD BluRay x265 DV HDR DDP Atmos 7.1 English-SM737",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers - Endgame (2019) IMAX 1080p DSNP WEB-DL H264 SDR DDP Atmos 5.1 English-MZABI",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers - Endgame (2019) 1080p UHD BluRay x265 DV HDR DD 5.1 English-Chivaman",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers - Endgame (2019) (1080p BluRay x265 SDR AAC 7.1 English - Tigole QxR)",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers - Endgame (2019) 1080p BluRay x265 SDR DDP 7.1 English-EDGE2020",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.2160p.WEB-DL.DDP5.1.DoVi.H.265-TEPES.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers - Endgame (2019) 1080p BluRay x265 SDR DDP 5.1 English-GRiMM",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 IMAX 2160p DSNP WEB-DL TrueHD 7.1 Atmos DV HDR H.265-SiC",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.IMAX.2160p.DSNP.WEB-DL.TrueHD.7.1.Atmos.DoVi.HDR.HEVC-SiC",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.1080p.WEBRip.DDP7.1.x264-Geek",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.1080p.BluRay.x264-SPARKS",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.720p.WEBRip.DD.5.1.x264-TDD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.720p.BluRay.x264-SPARKS",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.576p.Bluray.x264.AC3.with.Commentary",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.2160p.WEB-DL.Atmos.DoVi.H.265-TEPES",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 2160p WEB-DL DD+ 5.1 HDR H.265-DEFLATE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 REPACK 1080p BluRay DTS-HD MA 7.1 x264-MTeam",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 IMAX 2160p DSNP WEB-DL DD+ 5.1 Atmos HDR H.265-MZABI",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.IMAX.2160p.DSNP.WEB-DL.DDP5.1.Atmos.DV.MP4.x265-DVSUX",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 2160p UHD BluRay DD 5.1 HDR x265-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.3D.1080p.BluRay.x264-GUACAMOLE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p AMZN WEB-DL DD+ 5.1 H.264-NTG",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p UHD BluRay DD+ 7.1 HDR x265-NCmt",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame.2019.1080p.Rifftrax.DualAudio",
+    "app": "radarr"
+  },
+  {
+    "name": "Marvel.Studios.Avengers.Endgame.2019.720p.DSNP.WEB-DL.DDP5.1.Atmos.H.264-iAMiRONMaN",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 Digital Extras 1080p AMZN WEB-DL DD+ 5.1 H 264-NTG",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.480p.Bluray.x264.AC3.with.Commentary",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.Digital.Extras.720p.AMZN.WEB-DL.DDP5.1.H.264-NTG",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.Extras.720p.BluRay.x264-DON",
+    "app": "radarr"
+  },
+  {
+    "name": "MCU Infinity Saga Supercut 2019 1080p AAC 2.0 x264-ponodude",
+    "app": "radarr"
+  },
+  {
+    "name": "Mcu Infinity Saga Supercut 2019 1080p AAC 2.0 x265-Shadow",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.endgame.2019.3D.HOU.Bluray.1080p.x264",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p MA WEB-DL DD+ 5.1 H.264-SARVO",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame  2019 1080p WEB-DL DD 5.1 H.264-EVO",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 Open Matte 1080p WEBRip DD 5.1 x264-SKR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.Digital.Extras.AMZN.WEB-DL.DDP5.1.H.264-NTG",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p BluRay DD+ 7.1 x265-NAN0",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p BluRay DD 5.1 x264-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 2160p MA WEB-DL DDP 5.1 Atmos H.265-DEFLATE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 2160p UHD BluRay TrueHD 7.1 Atmos HDR x265-W4NK3R",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers - Endgame 2019 2160p UHD BluRay DV HDR DDP 7.1 x265-HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 IMAX 2160p DSNP WEB-DL DDP 5.1 Atmos DV H.265-ABBiE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p WEBRip DD+ 7.1 x264-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p UHD BluRay DD+ 7.1 DV HDR x265-SPHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p BluRay DD+7 1 x264-iFT",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p MA WEB-DL DD+ 5.1 Atmos H.264-HHWEB",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 720p BluRay DD5 1 x264-iFT",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 BluRay 720p DD 2.0 x264-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 2160p WEB-DL TrueHD 7.1 Atmos DV H.265-TEPES",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 3D 1080p BluRay Half-SBS DTS 5.1 x264-GUACAMOLE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.Hybrid.1080p.BluRay.DD+7.1.x264-playHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.Hybrid.720p.BluRay.DD+5.1.x264-playHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.BDRip.DD5.1.x264-playSD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.IMAX.2160p.DSNP.WEB-DL.DDP5.1.Atmos.DoVi.H.265-MZABI",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.1080p.UHD.BluRay.DDP7.1.HDR.x265-Geek",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.UHD.BluRay.2160p.DDP.7.1.DV.HDR.x265-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.2160p.UHD.BluRay.x265.10bit.HDR.TrueHD.7.1.Atmos-LAMA.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.REPACK.BluRay.1080p.DDP.5.1.x264-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 SD BluRay MKV H264 AAC-SPARKS",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.1080p.BluRay.h264-BUTTLERZ",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.DV.2160p.WEB.H265-RVKD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.1080p.BluRay.DTS.x264-HDS",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.720p.AMZN.WEB-DL.DDP5.1.H.264-NTG",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.576p.BluRay.DD.5.1.x264-Whales",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.576p.BluRay.x264-TEPES",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p BluRay DD+ 5.1 x264-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 IMAX REPACK 2160p DSNP WEB-DL DD+ 5.1 Atmos DV HDR H.265-HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p BluRay DD+ 7.1 x265-EDGE2020",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p BluRay Opus 7.1 AV1-KIMJI",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 REPACK 2160p UHD BluRay TrueHD 7.1 Atmos HDR x265-CHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 2160p UHD BluRay DD+ 7.1 DV HDR x265-Weasley HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p UHD BluRay DD+ 5.1 x264-LoRD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p BluRay DD 5.1 x264-playHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p DSNP WEB-DL DD+ 5.1 Atmos HDR H.265-ARCADE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p iT WEBRip DD 5.1 x264-SKR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 Hybrid 2160p UHD BluRay DV HDR10+ DDP Atmos 7 1 x265-BiTOR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p BluRay x264-nikt0",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 UHD BluRay HDR10 10Bit 2160p AC-3 TrueHH7 1 Atmos + Multi HEVC-d3g",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 2160p UHD BluRay H265-PRiSTiNE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 V2 UHD BluRay 2160p Atmos TrueHD 7 1 x265 10bit-CHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 2160p BluRay x265 10bit Atmos TrueHD7 1-WiKi",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p 3D BluRay Half-SBS x264 TrueHD 7 1 Atmos-FGT",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 Bluray 1080p DTS-HD 7 1 x264-GrymLegacy",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame (2019) (2160p UHD BluRay x265 DV HDR DDP 7 1 English - Weasley HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 IMAX 2160p Hybrid WEB-DL DDP 5 1 DV HDR H 265",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 2160p UHD BluRay HDR Atmos x265-LYS",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 IMAX Version UHD BluRay 1080p TrueHD 7 1 Atmos DoVi HDR x265-SM737",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p BluRay DV HLG HDR10 DDP 5 1 x265-BiTOR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 IMAX 1080p WEB HLG HDR10 DDP 5 1 x265-BiTOR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 German DL 2160p UHD BluRay x265-HDMEDiA",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 2160p UHD BluRay HDR Atmos x265-TERMiNAL",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 EXTRAS 1080p BluRay H264-RMXTRAS",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 IMAX UHD BluRay 1080p DD+Atmos 7 1 DoVi HDR x265-SM737",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p BluRay x265-YAWNTiC",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p BluRay AV1 10-Bit Opus-FELIX12345",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 HEVC 1080p BluRay DTS x265-LEGi0N",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p BluRay DV HDR X265 DD 5 1-Chivaman",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 2160p UHD HDR BluRay x265 10bit DD5 1 [WMAN-LorD]",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 IMAX REPACK 1080p DSNP WEB-DL DD+ 5.1 Atmos H.265-HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p BluRay DD 5.1 x265-Chivaman",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 NORDiC 1080p WEB-DL H 265 DDP5 1 Atmos-CiNEMiX",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 REPACK 1080p BluRay DD 5.1 x265-Ralphy",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p BluRay DDP 7 1 H 265-EDGE2020",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame (2019) 1080p BluRay x264 24-bit Stereo WAV-CREATiVE24",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 NORDiC 1080p BluRay x265 TrueHD7 1 Atmos-TWA",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 NORDiC 2160p SDR BluRay DTS-HD MA TrueHD 7 1 Atmos x265-NorTekst",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 2160p BluRay 4K HDR x265-BLUDV DUAL-SuchorskiBR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 TrueHD Atmos AC3 MULTISUBS 2160p UHD HDR BluRay x265 HQ-TUSAHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 2160p UHD BluRay HDR x265 Atmos TrueHD7 1-HDChina",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p 3D BluRay Half-OU x264 DTS-HD MA 7 1-FGT",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p BluRay DTS x264-PbK",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 3D HSBS 1080p BluRay DD+ 7.1 x264-BSTD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 PLDUB DUAL 2160p UHD BluRay x265-FLAME",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 iNTERNAL MULTi TRUEFRENCH 2160p UHD BluRay x265-THREESOME",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 BluRay 1080p DTS-HD MA 7 1 x264-LEGi0N",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 Open Matte 1080p BluRay DD 5.1 x264-NoGroup",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 3D PLDUB DUAL 1080p BluRay x264-FLAME",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 NORDiC 1080p BluRay x264-RAPiDCOWS",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 MULTi TRUEFRENCH 1080p BluRay x264-THREESOME",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 German DL 1080p BluRay x264-COiNCiDENCE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 720p BluRay DTS x264-PbK",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 BDRip 1080p AAC 7 1 mp4-LEGi0N",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p DSNP WEB-DL DD+ 5.1 Atmos DV H.265-ARCADE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p DSNP WEB-DL DDPA 5 1 H 264-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 2019 LATiN-SPANiSH 1080p BluRay x264",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 IMAX Hybrid 1080p DSNP WEB-DL DD+ 7.1 H.265-OnlyWeb",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p DSNP WEB-DL DD+ 5.1 Atmos H.265-ARCADE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p BluRay DD+ 5.1 x265-GRiMM",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 PLDUB BDRip x264-FLAME",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers - Endgame (2019) 2160p UHD BluRay Hybrid REMUX HEVC DV HDR TrueHD Atmos 7.1 English-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.UHD.BluRay.2160p.TrueHD.Atmos.7.1.DV.HEVC.REMUX-WEBDV.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.UHD.BluRay.Remux.2160p.HEVC.TrueHD.7.1.Atmos-MTeam.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 2160p UHD BluRay REMUX DVP8 HDR HEVC TrueHD 7.1 Atmos-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 2160p UHD BluRay REMUX HDR HEVC TrueHD 7.1 Atmos-EPSiLON",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.2160p.UHD.Remux.HEVC.HDR.Atmos.TrueHD.7.1-playBD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.UHD.BluRay.2160p.TrueHD.Atmos.7.1.DV.HEVC.HYBRID.REMUX-FraMeSToR.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 PROPER 2160p BluRay REMUX HEVC DTS-HD MA TrueHD 7 1 Atmos-FGT",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 REMUX 2160p (10bit) BluRay UHD HDR HEVC Atmos DTS-HD MA 7 1-LEGi0N",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 German UHDBD 2160p DV HDR10 HEVC EAC3 DL Remux-pmHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 2160p UHD Bluray REMUX HEVC HDR10 TrueHD Atmos 7 1-4K4U",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 INTERNAL UHD DYNAMIC HDR-X IMAX TrueHD Atmos 7 1-TEKNO3D",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 2160p BluRayRip EAC3 5 1 DV HDR x265-Lootera",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.1080p.3D.Remux.AVC.TrueHD.7.1-CMC.mk3d",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.1080p.Blu-ray.Remux.AVC.TrueHD.Atmos.7.1-ENDGAME.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.1080p.Blu-ray.Remux.AVC.TrueHD.Atmos.7.1-SURFINBIRD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers - Endgame (2019) 1080p 3D Blu-ray Remux Atmos 7.1 AVC-Troll3D",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.Extras.1080p.Blu-ray.Remux.AVC.DD.5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 3D 1080p BluRay REMUX AVC TrueHD 7.1 Atmos-EPSiLON",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 REPACK Hybrid 1080p BluRay REMUX AVC TrueHD 7.1 Atmos-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 3D BluRay 1080p TrueHD Atmos 7.1 AVC HYBRID REMUX-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.1080p.Remux.AVC.DTS-HD.MA.7.1-playBD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.Hybrid.1080p.BluRay.REMUX.AVC.Atmos-EPSiLON",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p BluRay REMUX AVC TrueHD 7.1 Atmos-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p BluRay REMUX AVC DTS-HD-MA 7 1-UnKn0wn",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 Hybrid BluRay Remux 1080p AVC Atmos 7 1-TDD mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p BluRay REMUX TrueHD Atmos-TDD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 REMUX 1080p Bluray AVC DTS-HD MA 7 1-LEGi0N",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 2160p EUR UHD Blu-ray HDR10 HEVC TrueHD 7.1-PRECELL",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 2160p UHD Blu-ray HDR10 HEVC TrueHD 7.1-CHDBits",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p 3D EUR Blu-ray AVC DTS-HD MA 7.1-JATO",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p Blu-ray AVC DTS-HD MA 7.1-HDChina",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p GBR Blu-ray AVC DTS-HD MA 7.1-HDBEE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p 3D FRA Blu-ray AVC DTS-HD MA 7.1-EXTREME",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p 3D Blu-ray AVC DTS-HD MA 7.1-SharpHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p EUR Blu-ray AVC DTS-HD MA 7.1-JATO",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p 3D GBR Blu-ray AVC DTS-HD MA 7.1-HDBEE",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p EUR Blu-ray AVC DTS-HD MA 7.1-EXTREME",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p TWN Blu-ray AVC DTS-HD MA 7.1-nLiBRA",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 2160p USA UHD Blu-ray HDR HEVC TrueHD 7.1 Atmos-CHDBits",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.UHD.BluRay.2160p.HEVC.Atmos.TrueHD7.1-CHDBits",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 2Disc TWN Blu-ray 1080p AVC DTS-HD MA 7.1-TTG",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.3D.COMPLETE.BLURAY-SharpHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 UHD Blu-ray 2160p HEVC TrueHD Atmos 7.1-BeyondHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 1080p USA Blu-ray AVC DTS-HD MA 7.1-BeyondHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 BONUS DISC 1080p Blu-ray AVC DD5.1-TTG",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame 2019 2160p UHD BluRay HDR HEVC Atmos-CHDBits",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 iNTERNAL COMPLETE BLURAY-BUTTLERZ",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 MULTi COMPLETE UHD BLURAY-PRECELL",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 MULTi COMPLETE BLURAY-COJONUDO",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 MULTi COMPLETE BLURAY iNTERNAL-EXPS",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 3D MULTi COMPLETE BLURAY-COJONUDO",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 MULTi COMPLETE BLURAY-GMB",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p BluRay AVC ATMOS TrueHD 7 1-AROMA",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers End Game 2019 BluRay 1080p Dts-HDMa7 1 AVC-PiR8",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p 3D Blu-ray Re-Encoded MVC DTS-HD MA 7 1-munk",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 1080p 3D Blu-ray Re-Encoded MVC Atmos 7 1-munk",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 BONUS COMPLETE BLURAY-EXPS",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 Bonus Disc EUR BluRay",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 PAL MULTI DVD9-Angelheart",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers.Endgame.2019.COMPLETE.NTSC.DVD9-HONOR",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame (2019) Retail Pal DVD9 Nl-NoMore",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame 2019 DVDR-JFKDVD",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers- Endgame - Open Matte - 2019",
+    "app": "radarr"
+  },
+  {
+    "name": "Marvel Cinematic Universe Infinity Saga Bonus Disc 1080p Blu-ray AVC DD 2.0",
+    "app": "radarr"
+  },
+  {
+    "name": "MCU Infinity Saga (Final Update) 1080p FANEDIT BluRay AAC 2.0 x264-TonyStank",
+    "app": "radarr"
+  },
+  {
+    "name": "The Infinity Saga FANEDIT 1080p BluRay AAC 2.0 MP4-Tardis",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Endgame De-Feminized Fanedit + Editors Commentary (aka Anti-Cheese-Cut) 1080p x264",
+    "app": "radarr"
+  },
+  {
+    "name": "The Avengers 4 PACK 2160p UHD BluRay x265 10bit HDR TrueHD 7 1 Atmos-RARBG",
+    "app": "radarr"
+  },
+  {
+    "name": "The Avengers 4 PACK 1080p BluRay 10Bit X265 DD 5 1-Chivaman",
+    "app": "radarr"
+  },
+  {
+    "name": "Marvel Cinematic Universe UHD BluRay 2160p DD5 1 HDR x265-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "The Avengers 4 Pack UHD BluRay HDR10 2160p Dts-HD Ma5 1 H265-d3g",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame Extras 720p Disney+ WEB-DL AAC2.0 x.264 Kylo",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers Script Security and the Secret Scenes of Infinity War and Endgame.1080p - EVO",
+    "app": "radarr"
+  },
+  {
+    "name": "Avengers: Endgame - The Infinity Saga Bonus Blu-ray 1080p AVC DD2.0-iseveryusernametaken",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.2160p.UHD.BluRay.TrueHD.7.1.DoVi.HDR10+.x265-W4NK3R.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) 2160p MA WEB-DL H265 DV HDR TrueHD Atmos 7.1 English-FLUX",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) 2160p UHD BluRay x265 DV HDR10+ TrueHD Atmos 7.1 English-W4NK3R",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) (2160p iT WEB-DL Hybrid H265 DV HDR10+ DDP Atmos 5.1 English - HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.REPACK.2160p.WEB-DL.DDP5.1.Atmos.DV.H.265.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 Hybrid 1080p WEBRip DD+7.1 x264-WMING.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.REPACK.2160p.AMZN.WEB-DL.DDP5.1.Atmos.H.265-FLUX",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.1080p.UHD.BluRay.DDP.7.1.DoVi.HDR10.x265-c0kE.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) (1080p MA WEB-DL H264 SDR DDP Atmos 5.1 English - HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.1080p.MA.WEB-DL.DDP5.1.Atmos.H.264-FREEMEN",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 720p BluRay DD5.1 x264-HiP",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.2160p.MA.WEB-DL.TrueHD.Atmos.7.1.H.265-FLUX.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) (2160p UHD BluRay x265 DV HDR DDP 7.1 English - Weasley HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two (2024) (2160p UHD BluRay x265 DV HDR DDP 7.1 English - DiscoD HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) 2160p UHD BluRay x265 DV HDR DDP 7.1 English-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) (2160p AMZN WEB-DL Hybrid H265 DV HDR10+ DDP Atmos 5.1 English - HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) 1080p UHD BluRay x265 DV HDR DDP 7.1 English-c0kE",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) (1080p BluRay x265 SDR AAC 7.1 English - Tigole QxR)",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) (1080p UHD BluRay x265 DV HDR10+ DDP Atmos 5.1 English - SM737) [REPACK]",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two (2024) (1080p BluRay x265 SDR DDP 7.1 English - DarQ HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two (2024) 1080p BluRay x265 SDR DDP 7.1 English-Chivaman",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.720p.MA.WEB-DL.DDP5.1.Atmos.H.264-FREEMEN",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) 1080p DS4K AMZN WEB-DL x265 SDR DDP Atmos 5.1 English-YELLO",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) (1080p MA WEB-DL x265 SDR DDP Atmos 5.1 English - JBENT TAoE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two (2024) (1080p DS4K AMZN WEB-DL x265 SDR DDP Atmos 5.1 English - DNU TAoE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) 1080p AMZN WEB-DL H265 SDR DDP 5.1 English-GRiMM",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) (2160p AMZN WEB-DL H265 SDR DDP Atmos 5.1 English - HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) 1080p DS4K MA WEB-DL x265 SDR DDP Atmos 5.1 English-AnoZu",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) (1080p BluRay x265 SDR TrueHD Atmos 7.1 English - JBENT TAoE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) 1080p BluRay x265 SDR DDP 7.1 English-YELLO",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) 1080p AMZN WEB-DL H264 SDR DDP 5.1 English-GRiMM",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) (1080p BluRay x265 SDR DDP 7.1 English - JBENT TAoE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two (2024) 1080p BluRay Hybrid x265 SDR DDP Atmos 5.1 English-R1GY3B",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) 1080p BluRay x265 SDR DDP 7.1 English-Ralphy",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) 1080p AMZN WEB-DL x265 SDR DDP Atmos 5.1 English-Ralphy",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.2160p.UHD.BluRay.x265-STRiKES",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.2160p.WEB-DL.DDP5.1.Atmos.DV.H.265-FLUX",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 REPACK2 Hybrid 1080p BluRay DD+ 7.1 x264-c0kE",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 2160p AMZN WEB-DL DD+ 5.1 Atmos DV HDR10+ H.265-FLUX",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p BluRay DD+ 7.1 x264-ATELiER",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 REPACK 1080p AMZN WEB-DL DD+ 5.1 Atmos H.264-FLUX",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.576p.BluRay.DD5.1.x264",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p BluRay TrueHD 7.1 Atmos x264-ROEN",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p UHD BluRay DD+ 7.1 DV HDR x265-c0kE",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p BluRay DD+ 7.1 x264-ExCaLiBuR",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 Hybrid 720p WEBRip DD5.1 x264-WMING",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.480p.BluRay.x264",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p AMZN WEBRip DD+ 5.1 Atmos x264-IMNEWHERE",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 720p BluRay DD 5.1 x264-SPHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 720p AMZN WEB-DL DD+ 5.1 Atmos H.264-FLUX",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 2160p UHD BluRay TrueHD 7.1 Atmos DV HDR10+ x265-W4NK3R",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 2160p UHD BluRay TrueHD 7.1 Atmos DV HDR x265-MainFrame",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 2160p WEB-DL DD+ 5.1 Atmos DV HDR10+ H.265-FLUX",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 UHD BluRay 2160p DDP 7.1 DV HDR x265-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 BluRay 1080p DD5.1 x264-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 2160p WEB-DL DD+ 5.1 Atmos DV H.265-Kitsune",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 Hybrid 1080p WEBRip DDP 7.1 x264-WMING",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 REPACK 2160p AMZN WEB-DL DD+ 5.1 Atmos H.265-Kitsune",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p BluRay DD+ 7.1 x265-DarQ HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 BluRay 720p DD2.0 x264-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 REPACK 720p AMZN WEB-DL DDP 5.1 Atmos H.264-FLUX",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.1080p.BluRay.DD+7.1.x264-playHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.720p.BluRay.DD+5.1.x264-playHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.BDRip.DD5.1.x264-playSD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.UHD.BluRay.2160p.DDP.7.1.DV.HDR.x265-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.1080p.BluRay.x264-ROEN",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.1080p.WEBRip.DDP5.1.Atmos.x264-IMNEWHERE",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.BluRay.1080p.DDP.5.1.x264-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.720p.BluRay.x264-ROEN",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p WEB-DL AAC 2.0 H.264-InMemoryOfEVO",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 2160p AMZN WEB-DL DD+ 5.1 Atmos DV HDR10+ H.265-HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 2160p MAX WEB-DL DD+ 5.1 Atmos DV HDR H.265-Kebab",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p BluRay DD+ 7.1 x264-SPHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 2160p UHD BluRay DD+ 7.1 DV HDR x265-DiscoD HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p MA WEB-DL DD+ 5.1 Atmos H.264-HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 REPACK 1080p UHD BluRay DD+ 5.1 Atmos DV HDR10+ x265-SM737",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p BluRay DD+ 7.1 x265-Ralphy",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p DS4K MA WEBRip Opus 7.1 AV1-KIMJI",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p BluRay OPUS 7.1 AV1-WhiskeyJack",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p BluRay DD+ 7.1 x265-Vialle",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 UHD BluRay DV-HDR10 10Bit 2160p AC-3 TrueHD7 1 Atmos + DUAL HEVC-d3g",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 iNTERNAL UHD BluRay 2160p TrueHD Atmos 7 1 DV HDR10 x265-SPx",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 Hybrid 2160p WEB-DL DDP 5.1 Atmos  DV HDR H.265-FLUX",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 REPACK 2160p iT WEB-DL DDP5 1 Atmos DV HDR10+ H 265-SasukeducK",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 REPACK 2160p AMZN WEB-DL DDP5 1 Atmos DV HDR10+ H 265-SasukeducK",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 2160p MAX WEB-DL DDPA 5 1 DV HDR H 265-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 Hybrid 2160p UHD BluRay DV HDR10+ DDP Atmos 7 1 x265-BiTOR",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p BluRay DDP7 1 x264-MHYSA",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p BluRay x264-OFT",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p BluRay 10Bit X265 DDP 7 1-Chivaman",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 2160p UHD BluRay H265-GAZPROM",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 NORDiC 2160p SDR WEB-DL DTS-HD MA TrueHD 7 1 Atmos H 265-NorTekst",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 2160p MA WEB-DL DTS-HD 7 1 DV H 265-MP4",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 2160p UHD BluRay TrueHD Atmos 7 1 DoVi x265-XFR",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 Hybrid 2160p MA WEB-DL TrueHD Atmos  7.1 DV HDR H.265-FLUX",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two (2024) BluRay 2160p UHD TrueHD Atmos 7 1 DV HDR10+ 10Bit x265-ZAX",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p BluRay H264-RiSEHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two (2024) 2160p DV HDR WEB-DL DD5 1 Atmos HEVC NL-RetailSub",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p BluRay x264 TrueHD Atmos 7 1-VD0N",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p UHD BluRay TrueHD 7.1 Atmos DV HDR x265-BRUTE",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p UHD BluRay HDR DV x265-BRUTE",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p BluRay DDP7 1 x264-XFR",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p BluRay TrueHD 7.1 Atmos x264-PirateM",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024-2160p BluRay DV HDR 10 bit DDP5 1 Atmos-R&H",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 DS4K 1080p WEB-DL DDP5 1 Atmos AV1-TiZU",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two (2024) (1080p BDRip x265 10bit TrueHD 7 1 Atmos English - JBENT)[TAoE]",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two (2024) (1080p BDRip DDP7 1 x265) - Vialle",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p AMZN WEB-DL DDP 5 1 H 264-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p Blu-Ray HEVC x265 10Bit DDP5 1 Subs KINGDOM",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p Blu-ray DDP 5 1 Atmos x265 - YELLO",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 NORDiC 1080p BluRay x264-ENJOY",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two (2024) (1080p UHD BluRay x265 10-bit DV HDR DDP 7 1 English-DarQ)",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p HULU WEB-DL DDP 5 1 H 264-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 BluRay 1080p DDP 7 1 x264-WiNHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two (2024) (1080p BDRip x265 10bit EAC3 7 1 English - JBENT)[TAoE]",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 HYBRID 1080p BluRay x265 DDPA5 1-R1GY3B",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 hdr bluray Movie 2160p av1 7 1 opus-Rosy",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p AMZN WEBRip DD+ 5.1 Atmos x265-Ralphy",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p DS4K AMZN WEB-DL DDP 5 1 Atmos x265 - YELLO",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two (2024) (1080p MA Webrip x265 10bit EAC3 5 1 Atmos English - JBENT)[TAoE]",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p WebRip EAC3 5 1 x265-Groupless",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two (2024) (1080p DS4K AMZN Webrip x265 10bit EAC3 5 1 Atmos - DNU)[TAoE]",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 NORDiC 1080p WEB-DL H 265 DDP5 1 Atmos-CiNEMiX",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p BluRay x265-DH",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p WEBRip DDP Atmos 5 1 H 265-iVy",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p BluRay DDP 5 1 H 265-iVy",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 BDRip x264-ROEN",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 German DL 2160p UHD BluRay x265-ENDSTATiON",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 UHD BluRay DolbyVisionMP4 2160p E-AC-3 + Multi  HEVc-d3g",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 2160p UHD BluRay DD+ 7.1 DV HDR x265-HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p BluRay TrueHD 7.1 Atmos x264-RiSEHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 2160p UHD BluRay TrueHD 7.1 Atmos DV HDR x265-j3rico",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two 2024 1080p DS4K MA WEBRip DD+ 5.1 Atmos x265-AnoZu",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 2160p WEB-DL DD+ 5.1 Atmos H.265-ETHEL",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 German DL 1080p WEB h264 INTERNAL-WvF",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p WEB-DL DD+ 5.1 Atmos H.264-ETHEL",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 REPACK 1080p DS4K MA WEBRip DD+ 7.1 SDR AV1-BiNGUS",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p BluRay SDR DD+ 7.1 AV1-BiNGUS",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p AMZN WEB-DL DD+ 5.1 H.264-GRiMM",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 German DL 1080p BluRay x264-DETAiLS",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p HMAX WEBRip DD+ 5.1 x265-MkvGold",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p AMZN WEB-DL DD+ 5.1 H.265-GRiMM",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p AMZN WEBRip OPUS 5.1 AV1-NuBz",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 German BDRip x264-DETAiLS",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.Hybrid.2160p.Remux.HEVC.DoVi.HDR10plus.TrueHD.7.1-3L.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) 2160p UHD BluRay REMUX HEVC DV HDR TrueHD Atmos 7.1 English-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.2160p.UHD.BluRay.DV.HEVC.Remux.TrueHD.Atmos-DonerKebab",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 2160p UHD BluRay REMUX DV HDR HEVC TrueHD 7.1 Atmos-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 UHD BluRay 2160p TrueHD Atmos 7.1 DV HDR10+ HEVC HYBRID REMUX-126811",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.2160p.UHD.Remux.HEVC.DoVi.TrueHD.Atmos.7.1-playBD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 iNTERNAL UHD BluRay 2160p TrueHD Atmos 7 1 DV HDR10 HEVC REMUX-seedpool",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 BluRay 2160p UHD REMUX HEVC (10bit) DV Atmos DTS-HD MA 7 1-LEGi0N",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 2160p UHD BluRay REMUX DV HDR HEVC Atmos-TRiToN",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 2160p UHD Blu-ray REMUX HEVC Atmos TrueHD7 1 -HDH",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 2160p UHD Bluray REMUX DV HDR10 HEVC TrueHD Atmos 7 1-GHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two (2024) BluRay 2160p DV HDR TrueHD E-AC3 AC3 HEVC NL-RetailSub REMUX",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 2160p WebRip EAC3 5 1 DV HDR x265-Groupless",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 iNTERNAL 2160p HDR10Plus DV WEBRip 6CH x265 HEVC-PSA",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 Hybrid 2160p iT WEBRip DD+ 5.1 Atmos DV HDR10+ x265-PrimeX",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 2160p HEVC HDR Atmos-ncm",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 2160p UHD Dolby Vision HDR10+ MP4 DDP 5 1 x265-WiNHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.1080p.Blu-ray.Remux.AVC.TrueHD.Atmos.7.1-CiNEPHiLES.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune - Part Two (2024) 1080p BluRay REMUX AVC SDR TrueHD Atmos 7.1 English-CiNEPHiLES",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two (2024) Extras Blu-ray Remux",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 BluRay 1080p TrueHD Atmos 7.1 AVC REMUX-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 Extras 1080p BluRay Remux AVC DD2.0-OPTIMUM",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.1080p.Remux.AVC.TrueHD.Atmos.7.1-playBD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 NORDiC 1080p REMUX BluRay AVC DTS-HD MA TrueHD 7 1 Atmos-NorTekst",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p BluRay REMUX AVC Atmos-TRiToN",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 BluRay 1080p REMUX AVC Atmos DTS-HD MA 7 1-LEGi0N",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p BluRay REMUX AVC TrueHD 7 1-UnKn0wn",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p BluRay REMUX AVC Atmos-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 1080p Blu-ray Remux AVC TrueHD 7 1 Atmos-HDS",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 2160p UHD Blu-ray DoVi HDR10 HEVC TrueHD 7.1-DOUHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 2160p EUR UHD Blu-ray DoVi HDR10 HEVC TrueHD 7.1-HDO",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p CEE Blu-ray AVC TrueHD 7.1-DVDSEED",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p Blu-ray AVC TrueHD 7.1-RiSEHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p EUR Blu-ray AVC TrueHD 7.1-Tasko",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p GER Blu-ray AVC TrueHD 7.1-MONUMENT",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.COMPLETE.UHD.BLURAY-DOUHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 2160p EUR UHD Blu-ray DV HDR HEVC TrueHD 7.1 Atmos-Tasko",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 2160p UHD Blu-ray DV HDR HEVC TrueHD 7.1 Atmos-DOUHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.COMPLETE.BLURAY-RiSEHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p USA Blu-ray AVC TrueHD 7.1 Atmos-RiSEHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.2160p.UHD.Blu-ray.HEVC.DoVi.TrueHD.Atmos.7.1-DOUHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 1080p BluRay M2TS AVC AC3 HDR10 DV Atmos Other-DOUHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 MULTi COMPLETE UHD BLURAY-MONUMENT",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 MULTi COMPLETE BLURAY-4FR",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2024 BluRay 1080p AC-3 TrueHD7 1 Atmos + Multi  AVC-PiR8",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two (2024) 2160p (Bluray HDR10 DoVi HEVC 10Bit TrueHD Atmos 7 1Ch)-ShieldBearer",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two (2024) - DVD9 NTSC",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune.Part.Two.2024.PAL.DVD9",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune: Part Two 2024 480p USA NTSC DVD9 MPEG-2 DD 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "Dune Part Two 2160p MAX WEB-DL DDP5 1 Atmos DV H 265-Kebab",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.2160p.UHD.BluRay.DTS-HD.MA.5.1.HDR.x265-CtrlHD.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) 2160p UHD BluRay x265 DV HDR DTS-HD MA 5.1 English-MainFrame",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) 2160p MA WEB-DL H265 DV HDR DTS-HD MA 5.1 English-TheFarm",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.2160p.MA.WEB-DL.DTS-HD.MA.5.1.DV.HDR.H.265-TheFarm",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) (2160p UHD BluRay x265 DV HDR DD 5.1 English - Weasley HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.Hybrid.1080p.UHD.BluRay.DD+5.1.DoVi.HDR10.x265-REBORN.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.1080p.BluRay.DTS.x264-Otaibi",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.720p.BluRay.DD5.1.x264-LolHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) (1080p BluRay x265 SDR DDP 5.1 English - Yogi HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) 2160p MA WEB-DL H265 SDR DDP 5.1 English-HHWEB",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) 2160p UHD BluRay x265 DV HDR DDP 5.1 English-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) 1080p UHD BluRay Hybrid x265 DV HDR DDP 5.1 English-HiDt",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) 1080p MA WEB-DL H264 SDR DDP 5.1 English-HHWEB",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) 1080p UHD BluRay x265 DV HDR DDP 5.1 English-SM737",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) 1080p BluRay x265 SDR DDP 5.1 English-edge2020",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) 1080p AMZN WEB-DL H264 SDR DDP 5.1 English-Azkars",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) 1080p BluRay x265 SDR DD 5.1 English-Ralphy",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.BluRay.1080.x264.DTS.dxva-xander",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.1080p.UHD.DTS.HDR.x265.D-Z0N3",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 REPACK 1080p UHD BluRay DD+ 5.1 x264-LoRD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay DTS 5.1 x264-xander",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p MA WEB-DL DD+ 5.1 H.264-HHWEB",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.720p.BluRay.DTS.x264-HiDt",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.576p.BDRip.x264-HANDJOB",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 REPACK 2160p UHD BluRay DTS-HD MA 5.1 HDR x265-BlzT",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160p MA WEB-DL DD+ 5.1 H.265-HHWEB",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p UHD BluRay DTS 5.1 HDR x265-D-Z0N3",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160p UHD BluRay DD 5.1 DV HDR x265-HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay DTS 5.1 x264-ViSTA",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p AMZN WEB-DL DD+ 5.1 H.264-Azkars",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay DD 5.1 x265-POIASD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.1080p.Rifftrax.6ch.2ch",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160p UHD BluRay DTS 5.1 x265-SESKAPiLE",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p WEBRip DD+ 5.1 x264-HiDt",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay AAC 5.1 x264-FireFlyFan",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160p UHD BluRay DTS-HD MA 5.1 DV HDR x265-MainFrame",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 PROPER 1080p UHD BluRay DDP 5.1 x264-LoRD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 UHD BluRay 2160p DD5.1 DV HDR x265-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 BluRay 1080p DD5.1 x264-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay DD+ 5.1 x265-Yogi",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 Hybrid 2160p UHD BluRay DTS-HD MA 5.1 DV HDR x265-HiDt",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 UHD BluRay 1080p DTS HDR x265-TnP",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay DD+ 5.1 x264-playHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p UHD BluRay DD+ 5.1 DV HDR x265-HiDt",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay DTS 5.1 dxva x264-D-Z0N3",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160p iT WEB-DL DD5.1 HDR10+ H.265-UBWEB",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 BluRay 1080p DTS-HD MA x264 dxva-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 BluRay 720p DD2.0 x264-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 720p BluRay DD+ 5.1 x264-playHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.Hybrid.1080p.UHD.BluRay.DD+5.1.DoVi.HDR.x265-HiDt",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.BDRip.DD5.1.x264.RoSubbed-playSD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.1080p.MA.WEB-DL.DDP5.1.H264-HHWEB.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "inception.2010.2160p.uhd.bluray.x265-terminal.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.UHD.BluRay.2160p.DDP.5.1.DV.HDR.x265-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.BluRay.1080p.DDP.5.1.x264-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 720p BluRay MKV H264 DTS Subs--UNK-",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 BluRay 10Bit 1080p DD5.1 H265-d3g.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay DTS 5.1 x264-CtrlHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay DTS 5.1 x264-REFiNED",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay DD+ 5.1 x265-edge2020",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay Opus 5.1 AV1-KIMJI",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p DS4K MA WEBRip DD+ 5.1 AV1-KIMJI",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160p UHD Bluray x265 HDR10 DTS-HDMA 5 1-4K4U",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay DTS x264 - CtrlHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay x264-nikt0",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 NORDiC 2160p SDR BluRay DTS-HD MA 5 1 x265-NorTekst",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 UHD BluRay 2160p 10bit HDR 2Audio DTS-HD MA 5 1 x265-beAst",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) 1080p BluRay HDR10 10Bit Multi H265-d3g",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) (2160p HDR BDRip x265 10bit DTS-HD MA 5 1 - r0b0t) [TAoE] mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 UHD 2160p BluRay HDR10 DTS HD MA 5 1 H 265-SP4K",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 BluRay 1080p x264-10bit DTS-HD MA-HDTime",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay DDP5 1 x264-MHYSA",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p ATVP WEB-DL DD 5 1 H 264-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160p BluRay HDR10 10bit x265 HEVC DTS-HD MA 5 1-PHOCiS",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160p BluRay HDR10 Encode AV1 DTS 5 1-R&H",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p AMZN WEB-DL DDP 5 1 H 264-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 UHD BluRay 1080p DDP 5 1 DoVi HDR x265-SM737",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 720p BluRay DTS x264 - CROSSBOW",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay x264-OFT",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160p UHD HDR BluRay (x265 10bit DD5 1) [SGJ5-LorD]",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay x265-YAWNTiC",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 720p BRRip XviD AC3-ViSiON",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay DD 5.1 x265-Ralphy",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p MAX WEB-DL DDP 5 1 H 265-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p AV1 AAC",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 720p BluRay x264-x0r",
+    "app": "radarr"
+  },
+  {
+    "name": "Top 20 Movies of 2010 720p BluRay x264-TL",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160p UHD BluRay HDR DTS-HD MA 5 1 x265 -HDRINVASION",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) (2160p HDR BDRip x265 10bit EAC3 5 1 - r0b0t) [TAoE] mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.1080p.BluRay.x264.DTS-HD.MA.5.1-SWTYBLZ",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay DTS DXVA x264-TiMPE",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 Bluray VC1 1080P 5 1 WMV-NOVO",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 CEE BluRay 720p x264 DTS AC3 2Audio-HDWinG",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 720p BluRay DTS dxva x264 D-Z0N3",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 BluRay AVCHD 720p AC3 5 1 - NTR",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 720p BRRip x264-VoXHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 720p BRRip x264 AC3-ViSiON",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 720p BRRip XviD AC3-VoXHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 iNTERNAL BDRip x264-REGRET",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) 2160p UHD BluRay Hybrid REMUX HEVC DV HDR DTS-HD MA 5.1 English-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.Hybrid.2160p.REMUX.DoVi.HDR10.HEVC.DTS-HD.MA.5.1-LM.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.2160p.UHD.BluRay.REMUX.HDR.HEVC.DTS-HD.MA.5.1-EPSiLON",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 UHD BluRay 2160p DTS-HD MA 5.1 DV HEVC HYBRID REMUX-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 Hybrid 2160p UHD BluRay REMUX DV HDR HEVC DTS-HD MA 5.1-LM",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.2160p.UHD.Remux.HEVC.HDR.DTS-HD.MA.5.1-playBD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 SPECIAL HYBRID 2160p REMUX DV HDR10+ DTS-HD MA 5.1-jennaortegaUHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) [2160p REMUX] [HEVC DV HDR10 DTS-HD MA 5 1 24-bit Audio Multi Lang] [Data Lass]",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160p UHD Bluray Remux HDR10 HEVC MULTI DTS-HD MA 5 1-4K4U",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160p BluRay REMUX HEVC DTS-HD MA 5 1-FGT",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 MULTI REMUX UHD BluRay 2160p HEVC (10bit) HDR DTS-HD MA 5 1-LEGi0N",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) [2160p REMUX] [HEVC DV HYBRID HDR10 DTS-HD MA 5 1 24-bit Audio English] [Data Lass]",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160P UHD BluRay REMUX HDR10 HEVC DTS-HD MA 5 1-OMEGA",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160p UHD Blu-ray Remux HDR10 HEVC DTS-HD MA 5 1-unc0mpressed",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160p HDR BluRayRip x265 10Bit AC3 5 1-JATT",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) 1080p BluRay REMUX VC-1 SDR DTS-HD MA 5.1 English-KRaLiMaRKo",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p VC-1 Blu-ray DTS-HDMA 7.1 REMUX-BK",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.BluRay.1080p.DTS-HD.MA.5.1.VC-1.REMUX-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p BluRay REMUX VC-1 DTS-HD MA 5.1-KRaLiMaRKo",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.EXTRAS.1080p.Blu-ray.REMUX.VC-1.DTS-HD.MA.5.1-Monolith",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.1080p.Remux.VC-1.DTS-HD.MA.5.1-playBD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.BluRay.1080p.DTSHD-MA.VC1.Remux-HiFi.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 Blu-ray REMUX 1080p VC-1 DTS-HD MA 5.1-HDRemuX",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p Bluray Remux Multi VC-1 DTS-HDMA-PEBBLES104",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 NORDiC 1080p REMUX BluRay VC-1 DTS-HD MA 5 1-NorTekst",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 Extras 1080p BluRay REMUX VC-1 DTS-HD MA 5.1-DYNOSAUR",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 Bluray Remux 1080p AVC DTS-HD MA 5 1 - EFPG",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 REMUX 1080p VC1 DTS-HD MA 5 1-iFT",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160p UHD Blu-ray HDR10 HEVC DTS-HD MA 5.1-TAiCHi",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p CEE Blu-ray VC-1 DTS-HD MA 5.1-Gogeta",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 Blu-ray 2 Discs 1080p VC-1 DTS-HD MA 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception (2010) 1080p CAN BluRay VC-1 SDR DTS-HD MA 5.1 English-nukmasta",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 NOR 1080p Blu-ray VC-1 DTS-HD MA 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p Blu-ray VC-1 DTS-HD MA 5.1-CtrlHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2in1 1080p CAN Blu-ray VC-1 DTS-HD MA 5.1-nukmasta",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p GBR Blu-ray VC-1 DTS-HD MA 5.1-Pacifical",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p USA Blu-ray VC-1 DTS-HD MA 5.1-PrivateHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 Bonus Disc 1080p Blu-ray VC-1 DD 2.0-Pacifical",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p 2-Disc SK Blu-ray VC-1 DTS-HD MA 5.1-FC1983",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p USA Blu-ray VC-1 DTS-HD MA 5.1-BeyondHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 1080p KOR Blu-ray VC-1 DTS-HD MA 5.1-FC1983",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.2010.2in1.1080p.CEE.Blu-ray.VC-1.DTS-HD.MA.5.1-HDMaN",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160p BluRay M2TS HEVC DTSMA Subs HDR10-TAiCHi",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 COMPLETE UHD BLURAY-COASTER",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 2160p BluRay HEVC DTS-HD MA 5 1-COASTER",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 EUR BD-untouched VC1 DTSHD",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 BluRay EUR 1080p VC1 DTS-HD MA5 1-UNTOUCHED",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 MULTi COMPLETE BLURAY-DARM",
+    "app": "radarr"
+  },
+  {
+    "name": "INCEPTION 2010 PAL MULTI DVD9-Angelheart",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 GBR PAL DVD9 DD 5.1-PArchivaL",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 PAL DVD9 DD 5.1-D7",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 576i GBR PAL DVD9 MPEG-2 DD 5.1-PArchivaL",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 2010 480p NTSC DVD9 MPEG-2 DD 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "Christopher Nolan Movie Collections 1080p BluRay x264-WiKi",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 3D BluRay 1080p Half SBS DTS-TehDiNGO",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 1080p BluRay x264-REFiNED",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception 720p BluRay x264-CROSSBOW",
+    "app": "radarr"
+  },
+  {
+    "name": "INCEPTION_HNS",
+    "app": "radarr"
+  },
+  {
+    "name": "INCEPTION",
+    "app": "radarr"
+  },
+  {
+    "name": "Inception.Extras.720p.BluRay.x264-EbP",
+    "app": "radarr"
+  },
+  {
+    "name": "Rifftrax.Inception.x264.Dual.Audio",
+    "app": "radarr"
+  },
+  {
+    "name": "hab-inception480",
+    "app": "radarr"
+  },
+  {
+    "name": "refined-inception-1080p",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.REPACK.2160p.UHD.BluRay.DTS-HD.MA.5.1.HDR.x265-CtrlHD.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) 2160p UHD BluRay x265 DV HDR DTS-HD MA 5.1 English-W4NK3R",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p UHD BluRay DD+5.1 DoVi HDR10 x265-DON.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) (2160p MAX WEB-DL Hybrid H265 DV HDR DDP 5.1 English - HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) IMAX (2160p UHD BluRay x265 DV HDR DDP 5.1 English - Weasley HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay x264-CtrlHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.IMAX.Hybrid.1080p.BluRay.DD5.1.x264-SA89",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) IMAX (1080p BluRay x265 SDR DDP 5.1 English - Yogi HONE) [PROPER]",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 720p BluRay DD5.1 x264-CtrlHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) IMAX (2160p UHD BluRay x265 DV HDR DDP 5.1 English - DarQ HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.1080p.UHD.DTS.HDR.x265.D-Z0N3.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) (2160p UHD BluRay x265 HDR DD 5.1 English - Goki TAoE)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) IMAX 1080p UHD BluRay x265 DV HDR TrueHD 5.1 English-SM737",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) (1080p BluRay x265 SDR AAC 5.1 English - Tigole QxR)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) 1080p MA WEB-DL H264 SDR DDP 5.1 English-Azkars",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) IMAX (1080p BluRay x265 SDR DDP 5.1 English - Yogi HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) 1080p MAX WEB-DL H265 DV HDR DDP 5.1 English-Kitsune",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) IMAX 1080p BluRay x265 SDR DDP 5.1 English-GRiMM",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) (1080p BluRay x265 SDR DDP 5.1 English - Ralphy) [REPACK]",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) IMAX 1080p BluRay x265 SDR DDP 5.1 English-edge2020",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) (2160p UHD BluRay x265 HDR DTS-HD MA 5.1 English - Goki TAoE)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) (1080p BluRay x265 SDR TrueHD 5.1 English - Kira SEV)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) 1080p HMAX WEB-DL H264 SDR DDP 5.1 English-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay DTS x264-ORiGEN",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p MAX WEB-DL DD+ 5.1 DV HDR H.265-HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.2160p.UHD.BluRay.X265-IAMABLE",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.1080p.BluRay.x264-CiNEFiLE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 720p BluRay DD5.1 x264-ORiGEN",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.576p.BDRip.x264-HANDJOB",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p UHD BluRay DTS 5.1 HDR x265 D-Z0N3",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 REPACK SDR Regrade 1080p UHD BluRay DD+ 5.1 x264-LoRD",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.EXTRAS.1080p.Blu-ray.DD2.0.x264-Monolith",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p AMZN WEB-DL DD+ 5.1 H.264-NiSHKRiY0",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.IMAX.Hybrid.720p.BluRay.DD+5.1.x264-playHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p MA WEB-DL DD+ 5.1 H.264-Azkars",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.480p.BluRay.x264-HANDJOB",
+    "app": "radarr"
+  },
+  {
+    "name": "Batman: The Man Who Laughs (FANRES) 2008 1080p BluRay MP4 AAC - RYANTOLOGY",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 IMAX 2160p UHD BluRay DTS-HD MA 5.1 DV HDR x265-W4NK3R",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 UHD BluRay 2160p DD5.1 DV HDR x265-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p IMAX BluRay DTS 5.1 dxva x264-D-Z0N3",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 BluRay 1080p DD5.1 x264-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 PROPER IMAX 1080p BluRay DD+ 5.1 x265-Yogi HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 BluRay 1080p DD5.1 x264-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p MAX WEB-DL DD+ 5.1 DV HDR H.265-Kitsune",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 Blu-ray 2160p DTS-HD MA 5.1-OLDHAM",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p WEB-DL DTS-HD MA 5.1 DV HEVC-FLUX",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p UHD BluRay DTS-HD MA 5.1 DoVi HDR10 x265-ZeroToFive",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 IMAX 2160p UHD BluRay DV HDR DDP 5.1 x265-HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 IMAX Hybrid 1080p UHD BluRay DD+ 5.1 DV HDR x265-HiDt",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 BluRay 720p DD2.0 x264-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 iMAX 1080p BluRay DTS-HD MA5.1 x264-SiMPLE",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.IMAX.Hybrid.1080p.BluRay.DD+5.1.x264-playHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.BDRip.DD5.1.x264-playSD",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.IMAX.UHD.BluRay.2160p.DDP.5.1.DV.HDR.x265-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.IMAX.BluRay.1080p.DDP.5.1.x264-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.PROPER.1080p.BluRay.x264-CiNEFiLE.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.1080p.BluRay.x265.10bit-Tigole.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.1080p.HMAX.WEB-DL.DDP.5.1.H.264-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p UHD BluRay DD+ 5.1 HDR x265-TnP",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 IMAX 1080p UHD BluRay TrueHD 5.1 DV HDR x265-SM737",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p AMZN WEB-DL DD+ 5.1 H.265-NINJACENTRAL",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 IMAX 2160p UHD BluRay DD+ 5.1 DV HDR x265-DarQ HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 IMAX REPACK 1080p BluRay DD+ 5.1 x265-Ralphy",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 IMAX 1080p BluRay Opus 5.1 AV1-KIMJI",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 IMAX 1080p BluRay DD+ 5.1 x265-edge2020",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p MAX WEB-DL DDP 5 1 DV HDR H 265-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay x264-nikt0",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p UHD BluRay H265-PRiSTiNE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 NORDiC 2160p SDR BluRay DTS-HD MA TrueHD 5 1 x265-NorTekst",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 UHD 2160p 4K BluRay HDR x265 [PROPER] -HDRINVASION",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay H264-PRiSTiNE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p UHD Bluray x264 HDR10 DTS-HDMA 5 1-4K4U",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p UHD BluRay TrueHD 5.1 DV HDR x265-Ralphy",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay x265 10bit TrueHD 5 1-UnKn0wn",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p UHD Bluray x265 HDR10 DTS-HD MA 5 1-4K4U",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p MAX WEB-DL DDP 5 1 DV H 265",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 GERMAN DL HDR 2160P WEB H265-SunDry",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) (2160p HDR BDRip x265 10bit DTS-HD MA 5.1 + AC3 5.1 - Goki)[TAoE]",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay x264 DTS-FGT",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p UHD BluRay DV HDR10+ DDP 5 1 x265-BiTOR",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 dxva 1080p BluRay IMAX DTS-HD MA 5.1 x264 - BluHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) (2160p HDR BDRip x265 10bit AC3 5.1 - Goki)[TAoE]",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay TrueHD 5.1 x265-Kira",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight [2008] 1080p BDRip x265 TrueHD 5.1 Kira [SEV]",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay DTS x264-LEGi0N",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay DD5.1 x264 - NOGROUP",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008-2160p BluRay DV HDR10 10 bit Encode AV1 DDP 5 1-R&H",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay TrueHD 5.1 x265-Z",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 REPACK IMAX 1080p BluRay x265-YAWNTiC",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) (1080p BDRip x265 10bit TrueHD 5 1 - WEM)[TAoE] mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 NORDiC BluRay 1080p DD 5 1 x264-THEDANE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 NORDiC 1080p BluRay x264-ENJOY",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 IMAX 1080p BluRay 10Bit X265 DD 5 1-Chivaman",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BDRip IMAX 10bit HDR x265 AC3-Webhiker",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay DDP 5 1 10bit H 265-iVy",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 720p BRRip x264-x0r",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p 10bit BluRay 5 1 x265 HEVC-MZABI mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay x264 DTS-HD MA-CREATiVE24",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 MULTi 2160p UHD BluRay x265-SESKAPiLE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p UHD BluRay HDR x265 10bit DTS-HD MA 5.1 + DD 5.1-Goki(TAoE)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay DTS 5 1-4KFU",
+    "app": "radarr"
+  },
+  {
+    "name": "El Caballero Oscuro 2008 SPANiSH HDR 2160p WEB h265-ENDURANCE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 BluRay 2160p HDR10 x265 DD 5 1 -SacReD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p UHD BluRay DTS-HD MA 5.1 HDR x265-IAMABLE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p x264 AC3 MKVRG",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay FLAC 5.1 x264-SkipTT",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 BluRayRip 1080p FELIX12345",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay DTSHD-MA 5 1 x265-VH",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 720p BluRay DTS x264-ESiR",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 IMAX 1080p BluRay DD+ 5.1 x265-GRiMM",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 NORDiC 1080p BluRay x264-TOXWUX",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 IMAX 1080p BluRay Dual-Audio Opus 5.1 AV1-Z0R",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) (1080p BDRip x265 10bit EAC3 5 1 - WEM)[TAoE] mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p NF WEB-DL DD+ 5.1-AV1-DBMS",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 IMAX 1080p BluRay DD+ 5.1 x265-VH",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 720p BRRip x264 AAC-LEGi0N",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p AMZN WEB-DL DD+ 5.1 H.265-ARCADE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 720p BluRay x264-x0r",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 720P BDRip Dts X264-UnKn0wn",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 720p BRRip x264-VoXHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 DVDRip XviD-DoNE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 iNTERNAL DVDRip x264-REGRET",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.Hybrid.2160p.Remux.HEVC.DoVi.HDR10.DTS-HD.MA.5.1-3L.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) 2160p UHD BluRay REMUX HEVC HDR DTS-HD MA 5.1 English-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) 2160p UHD BluRay Hybrid REMUX HEVC DV HDR TrueHD 5.1 English-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) 2160p UHD BluRay Hybrid REMUX HEVC DV HDR DTS-HD MA 5.1 English-WEBDV",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.UHD.BluRay.2160p.DTS-HD.MA.5.1.HEVC.REMUX-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 UHD BluRay 2160p TrueHD 5.1 DV HEVC HYBRID REMUX-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.2160p.UHD.Remux.HEVC.DTS-HD.MA.5.1-playBD",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.2160p.HYBRID.BluRay.REMUX.HEVC.DV.HDR.DTS-HD.MA.5.1-Flights",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p UHD BluRay REMUX HDR HEVC DTS-HD MA 5.1-EPSiLON",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p BluRay REMUX HEVC DTS-HD MA 5 1-FGT",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 BluRay 2160p DV HEVC HYBRID REMUX HDR10+ DTS-HD MA 5 1-DepraveD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 NORDiC REMUX 2160p DV HDR HYBRiD UHD-BluRay HEVC DTS-HD MA 5 1-CiUHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p UHD Bluray Remux HDR10 HEVC DTS-HD MA 5 1-4K4U",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p UHD BluRay REMUX Hybrid DV HDR10 HEVC DTS-HD MA 5 1-MrTentsaw",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 Hybrid IMAX 2160p UHD Blu-ray Remux DV HDR HEVC DTS-HD MA 5 1-Excyon",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 NORDiC REMUX 2160p UHD BluRay DV HDR DTS-HD MA 5 1-NUCDRO",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) UHD MKVRemux 2160p DTS-HD NL",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) BluRay 2160p IMAX Hybrid DV HDR DTS-HD AC3 HEVC NL-RetailSub REMUX",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 UHD BluRay 2160p DTS-HD MA 5 1 DV HYBRID HEVC REMUX-WEBDV",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p UHD Blu-ray Remux HDR10 HEVC DTS-HD MA 5 1-unc0mpressed",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 INTERNAL UHD DYNAMIC HDR-X DTS-HD MA 5 1-TEKNO3D",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) IMAX 1080p BluRay REMUX VC-1 SDR TrueHD 5.1 English-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.1080p.BluRay.VC-1.TrueHD.5.1.REMUX-ATTENTiON.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay REMUX  VC-1 TrueHD 5.1-LEGi0N",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.Extras.1080p.BluRay.REMUX.VC-1.DD5.1-DYNOSAUR",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 Regrade IMAX Restoration 1080p BluRay AVC REMUX DTS-HD MA 5.1 v1.1",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 IMAX BluRay 1080p TrueHD 5.1 VC-1 REMUX-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.1080p.REMUX.VC-1.TrueHD.5.1-playBD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) 1080p BluRay REMUX AC-3 TrueHD5 1 + Multi AVC-PiR8",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay REMUX TrueHD 5.1 VC-1-Kanibus - PrivateHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay REMUX VC-1 TrueHD 5 1-UnKn0wn",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p EUR UHD Blu-ray HDR10 HEVC DTS-HD MA 5.1-OLDHAM",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 PROPER 2160p UHD Blu-ray HEVC DTS-HD MA 5.1-TAiCHi",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p EUR Blu-ray VC-1 TrueHD 5.1-PerfectionHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p CEE Blu-ray VC-1 TrueHD 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) 1080p EUR BluRay VC-1 SDR DD 5.1 Multi-prte",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight (2008) 1080p GBR BluRay VC-1 SDR TrueHD 5.1 MULTI-NOGRP",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p GER Blu-ray VC-1 TrueHD 5.1-SharpHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p Blu-ray VC-1 TrueHD 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.BluRay.1080p.VC1.TrueHD-HiFi",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 REPACK 2160p USA UHD Blu-ray HDR HEVC DTS-HD MA 5.1-TAiCHi",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p EUR Blu-ray VC-1 TrueHD 5.1-prte",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 Special Edition 1080p Blu-ray VC-1 DD 5.1-PerfectionHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p USA Blu-ray VC-1 DD 5.1-BeyondHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 Bonus Disc 1080p GBR Blu-ray VC-1 DD 5.1-Pacifical",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p EUR Blu-ray VC-1 DTS-HD MA 5.1-SharpHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 Bonus Disc 1080p Blu-ray VC-1 DD 2.0",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 1080p BluRay M2TS VC1 TrueHD Subs-prte",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p BluRay M2TS HEVC DTSMA Subs HDR10-OLDHAM",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 IMAX 1080p GBR Blu-ray VC-1 TrueHD 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 COMPLETE UHD BLURAY-OLDHAM",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p UHD EUR BluRay HDR HEVC DTS-HD 5.1-HDBEE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 (2 4 1 Cinemascope) Blu-ray 1080p AVC DTS-HD MA 5 1",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 MULTi COMPLETE UHD BLURAY-COASTER",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 2160p UHD BluRay HEVC DTS-HD MA 5.1-NOGROUP",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 MULTI COMPLETE BLURAY iNTERNAL-CiHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 Full Screen Edition DVD9 DD 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight 2008 GBR PAL DVD9 DD 5.1-Pacifical",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.2008.PAL.DVDR.Ro-playON",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight.(2008)",
+    "app": "radarr"
+  },
+  {
+    "name": "2008 Movie Collection 1080p Mixed -Gunner89",
+    "app": "radarr"
+  },
+  {
+    "name": "Batman Movie Collection 2160p 10bit Bluray AV1 Dual Audio [Hindi+English] AAC 7 1 Esub [-=DUS=-]",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight Collection 1080p [60FPS] Bluray x264 Dual Audio [Hindi+English] DD 5 1 Esub [-DUS-]",
+    "app": "radarr"
+  },
+  {
+    "name": "Batman The Dark Knight PROPER DVDSCR XViD-mVs",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight Triology 1080p BluRay DTS x264-D-Z0N3",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight Trilogy 4K UHD HDR x265 4K4U",
+    "app": "radarr"
+  },
+  {
+    "name": "Batman - The Complete Collection (1989-2017) 1080p BluRay x264 DTS-HD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight COMPLETE Blu-ray AVC DTS-MA 5 1-ChaoS",
+    "app": "radarr"
+  },
+  {
+    "name": "Morgan Freeman Pack DVDRip XviD-TL",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight BluRay 1080p DTS x264 dxva-EuReKA",
+    "app": "radarr"
+  },
+  {
+    "name": "TheDarkKnight_RiffTrax",
+    "app": "radarr"
+  },
+  {
+    "name": "THE_DARK_KNIGHT",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Dark.Knight.Extras.Gotham.Uncovered.Bluray.720P.x264.AC3.dxva-Z@X",
+    "app": "radarr"
+  },
+  {
+    "name": "TheDarkKnight",
+    "app": "radarr"
+  },
+  {
+    "name": "Batman - The Dark Knight EUR 2 disc special edition 1080p MA 5.1 PerfectionHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight",
+    "app": "radarr"
+  },
+  {
+    "name": "The Dark Knight Trilogy Bonus Disc 1080p EUR Blu-ray AVC DTS-HD 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings- The Return of the King 2003 Extended Edition 2160p UHD BluRay TrueHD 7.1 DoVi x265-DON.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King (2003) Extended 2160p UHD BluRay x265 DV HDR TrueHD Atmos 7.1 English-DON",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King (2003) Extended (2160p MA WEB-DL Hybrid H265 DV HDR DDP Atmos 5.1 English - HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.Extended.1080p.BluRay.DTS-ES.x264-dizhuwang",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.Extended.1080p.UHD.BluRay.DD+7.1.DV.x265-NTb.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.1080p.UHD.BluRay.DD+7.1.DoVi.HDR10.x265-REBORN.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 1080p BluRay DTS x264-CtrlHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King (2003) Extended (1080p MA WEB-DL H265 SDR DDP Atmos 5.1 English - HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King (2003) Extended (2160p UHD BluRay x265 DV HDR DDP 7.1 English - Weasley HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King (2003) Extended Cut 2160p UHD BluRay x265 DV HDR DDP 7.1 English-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King (2003) Theatrical (2160p UHD BluRay x265 DV HDR DDP 7.1 English - Weasley HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.1080p.UHD.BluRay.DDP7.1.HDR.x265-Envi.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King (2003) Remastered Extended 1080p BluRay x265 SDR DDP Atmos 5.1 English-ARTiCUN0",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.2160p.WEB-DL.SDR.H.265.DDP5.1-AtotIK.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King (2003) Extended 1080p UHD BluRay x265 DV HDR DDP Atmos 5.1 English-SQS",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King (2003) Extended Remastered 1080p BluRay x265 SDR DDP 7.1 English-edge2020",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King (2003) Extended 2160p MAX WEB-DL H265 DV TrueHD Atmos 7.1 English-FLUX",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King (2003) Extended (2160p UHD BluRay Hybrid x265 DV HDR TrueHD Atmos 7.1 English - Goki TAoE)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King (2003) Extended (2160p UHD BluRay Hybrid x265 DV HDR DD 5.1 English - Goki TAoE)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King (2003) Theatrical 1080p BluRay x265 HDR DDP 7.1 English-Envi",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.Of.The.Rings.The.Return.Of.The.King.2003.Extended.Edition.2160p.UHD.BluRay.TrueHD.7.1.HDR.x265-CtrlHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Return.of.the.King.2003.Extended.1080p.BluRay.DTS-ES.x264-HiDt",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 2160p MA WEB-DL TrueHD 7.1 Atmos DV HDR H.265-FLUX",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended REPACK 1080p BluRay DTS-HD MA 6.1 x264-D-Z0N3",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.Extended.1080p.UHD.BluRay.DDP7.1.DoVi.x265-NCmt",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.Of.The.Rings.The.Return.Of.The.King.2003.EE.1080p.BluRay.x264-SiNNERS",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 1080p MA WEB-DL DD+ 5.1 Atmos H.265-HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.Extended.BluRay.720p.DTS-ES.x264-CtrlHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.1080p.Bluray.x264-CBGB",
+    "app": "radarr"
+  },
+  {
+    "name": "LOTR.The.Return.of.the.King.2003.EXTENDED.720p.BluRay.X264-AMIABLE",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.576p.BDRip.x264-HANDJOB",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.720p.Bluray.x264-CBGB",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 2160p MAX WEB-DL TrueHD 7.1 Atmos DV H.265-FLUX",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 2160p MA WEB-DL DD+ 5.1 Atmos DV HDR H.265-HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Remastered Extended 1080p BluRay DD+ 7.1 x264-j3rico",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.The.Rings.The.Return.of.The.King.2003.THEATRICAL.2160p.UHD.BluRay.x265-FLAME",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 1080p BluRay DTS-ES x264-LolHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 1080p UHD BluRay DD+ 7.1 DV HDR x265-NCmt",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 2160p UHD BluRay DD 5.1 HDR x265-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "LOTR 03 The Lord of the Rings; The Return of the King 2003 [2022 6-Film Collection] Bonus Discs PAL DVD DD 2.0-ICPCK",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 1080p BluRay DTS-ES 5.1 x264",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.EXTRAS.DVDRip.x264-PTP",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.576p.BluRay.x264.AC3.5.1-dps",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.480p.BluRay.x264.AC3.5.1-dps",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.EE.2003.NTSC.DVD.x264.DD5.1-kl4ir3",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 1080p UHD BluRay DD+ 7.1 DV HDR x265-SPHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 2160p HMAX WEB-DL DD+ 5.1 Atmos DV HDR H.265-AURORA",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.2160p.HMAX.WEB-DL.DDPA.5.1.DV.H.265-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 2160p UHD BluRay TrueHD 7.1 Atmos DV HDR x265-MainFrame",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 REPACK Extended Cut BluRay 1080p DD5.1 x264-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King 2003 Extended 2160p UHD BluRay PROPER DV HDR DDP 7.1 x265-HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Theatrical 2160p UHD BluRay DD+ 7.1 DV HDR x265-Weasley [HONE]",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King 2003 Theatrical 2160p UHD BluRay DV HDR DDP 7.1 x265-HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 1080p BluRay DD+ 5.1 Atmos x264-ARTiCUN0",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 (Remastered Extended Edition) 1080p BluRay DDP 5.1 Atmos x264-ARTiCUN0",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Theatrical Cut UHD BluRay 2160p DDP 7.1 DV HDR x265-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "The Return of the King 2003 BluRay 1080p DTS 5.1 x264 dxva-FTW-HD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 1080p BluRay DD+ 5.1 Atmos 10bit x265-ARTiCUN0",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Theatrical 1080p BluRay DD+ 5.1 Atmos x264-ARTiCUN0",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 1080p AMZN WEB-DL DDP 5.1 H.264-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Theatrical Cut BluRay 1080p DD5.1 x264-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 REPACK Extended Cut BluRay 720p DD2.0 x264-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Theatrical Cut BluRay 720p DD2.0 x264-BHDStudio",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Theatrical 1080p UHD BluRay DD+ 7.1 HDR x265-Envi",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 720p BluRay DTS-ES x264-LolHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 (Remastered Extended Edition) 720p BluRay DDP 5.1 Atmos x264-ARTiCUN0",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.Extended.1080p.BluRay.DD+7.1.x264-playHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.Extended.720p.BluRay.DD+5.1.x264-playHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.720p.BluRay.DD5.1.x264-playHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.Extended.Edition.BDRip.DD5.1.x264-playSD",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.720p.BluRay.DTS.x264-ESiR",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.Of.The.Rings.The.Return.Of.The.King.2003.Extended.Edition.1080p.BluRay.DTSMA.x264.D-Z0N3",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.Extended.UHD.BluRay.2160p.DDP.7.1.DV.HDR.x265-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.Theatrical.UHD.BluRay.2160p.DDP.Atmos.5.1.DV.HDR.x265-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.Extended.Remastered.BluRay.1080p.DDP.5.1.x264-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 SD DVD VOBIFO MPEG2 AC3-smH",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.Theatrical.Remastered.BluRay.1080p.DDP.5.1.x264-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.720p.BluRay.x264.DTS-WiKi.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 2160p UHD BluRay DD+ 7.1 HDR x265-HONE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 1080p BluRay DD+ 7.1 x265-edge2020",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 1080p BluRay Opus 7.1 AV1-WhiskeyJack",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return Of The King 2003 EXTENDED 2160p UHD BluRay H265-BOREDOR",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King Extended (2003) BluRay 2160p UHD TrueHD Atmos 7 1 DV HDR10+ 10Bit x265-ZAX",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord Of The Rings The Return Of The King 2003 EXTENDED NORDiC 2160p DV HDR UHD-BluRay x265 TrueHD Atmos 7 1-SAXWIO",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 2160p BluRay DV HDR TrueHD 7.1 Atmos x265-DON",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King (2003) Extended (2160p UHD BluRay x265 DV HDR DDP 7 1 English - Weasley HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Extended 1080p BluRay FLAC 6.1 x265-Absinth",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Theatrical UHD BluRay 2160p DDP 7 1 DV HDR x265-hallowed",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King (2003) Extended (1080p BDRip x265 10bit EAC3 5 1 - r0b0t) [TAoE] mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Extended 1080p BluRay DDP 5 1 H 265-iVy",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 1080p BluRay x264-nikt0",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord Of The Rings (Extended) Boxset (2001-2003) 1080p BluRay x264 24-bit Stereo WAV-CREATiVE24",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 2160p BluRay DoVi x265 10bit Atmos TrueHD7 1-WiKi",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Extended UHD BluRay HDR10 10Bit 2160p Dts-HDMa7 1 HEVC-d3g",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return Of The King 2003 EXTENDED REMASTERED 1080p BluRay TrueHD 7 1 Atmos-UnKn0wn",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return Of The King 2003 EXTENDED 2160p UHD BluRay x265-BOREDOR",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Extended 2160p MAX WEB-DL DDPA 5 1 DV HDR H 265-PiRaTeS",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King 2003 Extended 2160p UHD BluRay DV HDR x265 10bit TrueHD 7.1 Atmos - Goki(TAoE)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King (2003) Extended (2160p HDR10 DV Hybrid BDRip x265 10bit TrueHD 7 1 Atmos - Goki)[TAoE]",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King (2003) Extended (2160p HDR10 DV Hybrid BDRip x265 10bit AC3 5 1 - Goki)[TAoE]",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King (2003) Extended (2160p BluRay x265 HEVC 10bit HDR AAC 7 1 Tigole)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return Of The King 2003 2160p HDR UHD BluRay TrueHD 7 1 x265-10bit-HDS",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King (2003) Extended (1080p BDRip x265 10bit DTS-HD MA 6 1 - r0b0t) [TAoE] mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King (2003) Theatrical (2160p UHD BluRay x265 DV HDR DDP 7 1 English - Weasley HONE)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 EXTENDED REMASTERED 1080p BluRay x264 DTS-FGT",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 2160p BluRay OPUS 7.1 HDR AV1-mAVnumOpus",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Extended 1080p UHD BluRay DD+ 5 1 Atmos DV HDR x265-SQS",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Extended 1080p BluRay x264-OFT",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 REPACK Extended 1080p BluRay DD 5.1 x265-Ralphy",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord Of The Rings The Return Of The King 2003 EXTENDED 2160p 4K BluRay x265 10bit AAC5 1-Rajput42",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 1080p BluRay AV1 Opus-FELIX",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 NORDiC 1080p WEB-DL H 265 DDP5 1-TWA",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 1080p BluRay OPUS 7.1 HDR AV1-mAVnumOpus",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 NORDiC 1080p WEB-DL H 265 DDP5 1 Atmos-CiNEMiX",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 1080p NF WEB-DL DD+ 5.1-AV1-Saon",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 720p BRRip x264-x0r",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King EXTENDED EDITION[2003][UK Retail 4K UHD Blu Ray]INFERNO",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 UHD EE 2160p Bluray TrueHD Atmos7 1 DoVi HEVC X265-FZHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord Of The Rings The Return Of The King 2003 EE DTS-HD DTS MULTISUBS 1080p BluRay x264 HQ-TUSAHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 720p BluRay x264-x0r",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.Extended.UHD.BluRay.2160p.TrueHD.Atmos.7.1.DV.HEVC.REMUX-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King (2003) Theatrical 2160p UHD BluRay REMUX HEVC DV HDR TrueHD Atmos 7.1 English-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.2160p.Remux.HEVC.DoVi.TrueHD.7.1-3L.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 v1.2 2160p 35mm REMUX HDR HEVC Cinema DTS-HD MA 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 2160p UHD BluRay REMUX DV HDR HEVC TrueHD 7.1 Atmos-3L",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.Extended.Edition.2160p.UHD.Remux.HEVC.DoVi.TrueHD.Atmos.7.1-playBD",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.The.King.2003.Theatrical.2160p.UHD.Remux.HEVC.DoVi.TrueHD.Atmos.7.1-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.UHD.BluRay.2160p.TrueHD.Atmos.7.1.DV.HEVC.REMUX-FraMeSToR.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "Der Herr der Ringe Die Rueckkehr des Koenigs 2003 EXTENDED German UHDBD 2160p DV HDR10 HEVC DTSHD DL Remux-pmHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of The King 2003 Theatrical 2160p UHD BluRay REMUX DV HDR HEVC Atmos-TRiToN",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings 2001-2003 Theatrical Cut UHD BluRay 2160p TrueHD Atmos 7 1 DV HEVC REMUX-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings 2003 2160p BluRay REMUX HEVC DTS-HD MA TrueHD 7 1 Atmos-Rajput42",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Extended REMUX UHD BluRay 2160p HEVC (10bit) HDR Atmos DTS-HD MA 7 1-LEGi0N",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 EXTENDED 4K HDR DV 2160p BDRemux Ita Eng x265-NAHOM",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Extended Edition 2160p UHD Blu-ray Remux HEVC DV TrueHD 7 1-HDT",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return Of The King 2003 Extended 2160p UHD Bluray REMUX DV HDR10 HEVC Atmos TrueHD 7 1-4K4U",
+    "app": "radarr"
+  },
+  {
+    "name": "Lord of the Rings The Return of the King (2003) EXT BluRay 2160p DV HDR TrueHD AC3 HEVC NL-RetailSub REMUX",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Extended UHD 2160p BluRay REMUX HDR10 HEVC DTS-HD MA-7 1-RU4HD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of The King THEATRICAL 2003 2160p UHD Bluray REMUX HDR10 HEVC Atmos TrueHD 7 1-4K4U",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return Of The King 2003 DISC1-2 EXTENDED 2160p BluRay REMUX HDR10 HEVC TrueHD 7 1-UnKn0wn",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 2160p Extended Edition HEVC HDR10 TrueHD Atmos 7 1-INFERNO (UNPACKED)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King (2003) Remastered Extended 1080p BluRay REMUX AVC SDR TrueHD Atmos 7.1 English-ARTiCUN0",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 (Remastered Extended Edition) 1080p BluRay REMUX AVC TrueHD Atmos 7.1-ARTiCUN0",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Theatrical Edition 1080p Remux AVC TrueHD 7.1-VHS",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King (2003) Theatrical 1080p BluRay REMUX AVC SDR TrueHD Atmos 7.1 English-ARTiCUN0",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 1080p BluRay REMUX AVC TrueHD 7.1 Atmos-ARTiCUN0",
+    "app": "radarr"
+  },
+  {
+    "name": "The Return Of The King 2003 EC 1080p BluRay Remux AVC DTS-HD MA 6.1",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Theatrical 1080p BluRay REMUX AVC TrueHD 7.1 Atmos-ARTiCUN0",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings; The Return of the King 2003 (Remastered Theatrical Edition) 1080p BluRay REMUX AVC TrueHD Atmos 7.1-ARTiCUN0",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.Theatrical.Cut.1080p.BluRay.REMUX.VC-1.DTS-HD.MA.5.1-EPSiLON",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 1080p BluRay REMUX VC-1 DTS-HD MA 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of The Rings 2001-2003 Extended Edition Trilogy BluRay 1080p DTS-HD MA 6.1 AVC REMUX-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 1080p BluRay REMUX AVC DTS-HD MA 6.1-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Theatrical BluRay 1080p DTS-HD MA 6.1 VC-1 REMUX-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Theatrical Edition 1080p Blu-ray Remux VC-1 DTS-HD MA 5.1-PW",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.1080p.BluRay.Remux.Extended.Cut.DTS-HD.MA.5.1.H.264-FraMeSToR",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended Edition 1080p BluRay REMUX AVC DTS-HD MA 6.1-EPSiLON",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 1080p BDRemux DTS-MA H264 Rus Eng",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 REMASTERED 1080p BluRay REMUX AC-3 TrueHD7 1 Atmos + Multi AVC-PiR8",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Bluray Remux VC1 DTS-HD MA 5 1",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 EXTENDED Part 2 BluRay 1080p DTS-HD MA 6 1 AVC ReMuX-SiMPLE@BluRG",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 EXTENDED Part 1 BluRay 1080p DTS-HD MA 6 1 AVC ReMuX-SiMPLE@BluRG",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended Edition 2160p UHD Blu-ray DoVi HDR10 HEVC TrueHD 7.1-BOREDOR",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 2160p EUR UHD Blu-ray DoVi HDR10 HEVC TrueHD 7.1-CHDBits",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended Edition 1080p CEE Blu-ray AVC DTS-HD MA 6.1-CHDBits",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended Edition 1080p CEE Blu-ray AVC TrueHD 7.1-FGT",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended Edition 1080p HUN Blu-ray AVC DTS-HD MA 6.1-DON",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Theatrical Edition 1080p CEE Blu-ray AVC TrueHD 7.1 -ELDON",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 1080p Blu-ray VC-1 DTS-HD MA 5.1-CODEFLiX",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 1080p NOR Blu-ray VC-1 DTS-HD MA 5.1-C2C",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of The King 2003 Extended 2160p UHD Blu-ray DV HDR HEVC TrueHD 7.1 Atmos-BOREDOR",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.Of.The.King.2003.EXTENDED.COMPLETE.UHD.BLURAY-BOREDOR",
+    "app": "radarr"
+  },
+  {
+    "name": "The Return of the King 2003 Extended 5disc BD50",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 1080p CEE Blu-ray AVC TrueHD 7.1 Atmos",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King (2003) BD50 1080p VC-1 DTS-HD MA 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 2160p EUR UHD Blu-ray DV HDR HEVC TrueHD 7.1 Atmos-CHDBits",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 1080p USA Blu-ray VC-1 DTS-HD MA 5.1-CHDBits [RIP Ian Holm]",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 2160p USA UHD Blu-ray HEVC TrueHD Atmos 7.1-BeyondHD",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 1080p GER Blu-ray AVC DTS-HD MA 6.1-prte",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 1080p NLD Blu-ray VC-1 DTS-HD MA 5.1",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 1080p GER Blu-ray VC-1 DTS-HD MA 5.1-NiCEBD",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.The.King.2003.Theatrical.2160p.TWN.UHD.Blu-ray.HEVC.DoVi.TrueHD.Atmos.7.1-HDHome",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 2160p BluRay M2TS HEVC TrueHD Subs Extended HDR10 DV Atmos-BOREDOR",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 1080p BluRay M2TS AVC AC3 Subs Atmos--UNK-",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of The Rings Extended Trilogy (2001-2003) 2160p (BluRay HDR10 DoVi HEVC 10Bit TrueHD Atmos 7 1Ch)-ShieldBearer",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 1080p CEE BluRay AVC TrueHD 7.1 Atmos-NOGROUP",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Theatrical 1080p CEE BluRay AVC TrueHD 7.1 Atmos-NOGROUP",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 MULTi COMPLETE BLURAY-CODEFLiX",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Complete Bluray",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King 2003 Theatrical  REMASTERED BluRay 1080p AC-3 TrueHD7 1 Atmos + Multi AVC-PiR8",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Extended 1080p GBR BluRay AVC DTS-HD MA 6.1-HDBEE",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King EE 2DiSC 2003 1080p BluRay BD50-SP",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord Of The Rings The Return Of The King Extended Edition Part 2 2003 MULTiSUBS COMPLETE BLURAY-GERUDO",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Theatrical Cut 1080p CEE BluRay VC-1 DTS-HD MA 5.1-HDCLUB",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord Of The Rings The Return Of The King Extended Edition Part 1 2003 MULTiSUBS COMPLETE BLURAY-GERUDO",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.-.The.Return.of.the.King.2003.PAL.DVD9-smH",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King 2003 Bonus Disc GER 576i PAL 2xDVD9 DVD5 MPEG-2 DD 2.0/5.1-prte",
+    "app": "radarr"
+  },
+  {
+    "name": "Lord.of.the.Rings.Return.Of.The.King.2003.Extended.Edition.NTSC.DVDR-playON",
+    "app": "radarr"
+  },
+  {
+    "name": "The.Lord.of.the.Rings.The.Return.of.the.King.2003.PAL.DVDR.Ro-playON",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Motion Picture Trilogy Theatrical Editions (2001-2003)  FULLSCREEN COMPLETE UNTOUCHED DVD-9 Set",
+    "app": "radarr"
+  },
+  {
+    "name": "The Return of the King 2003-FLAWL3SS-HD",
+    "app": "radarr"
+  },
+  {
+    "name": "LotR - RotK (2003) - Extras - mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings - The Return of the King.(2003)",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings: The Return of the King - 'Kerr's LOTR' Extended Edition by Hal9000 1080p BluRay DD 5.1 x264",
+    "app": "radarr"
+  },
+  {
+    "name": "Middle Earth Movie Collection Extended Cut 2160p 10bit Bluray AV1 Dual Audio [Hindi+English] AAC 7 1 Esub [-=DUS=-]",
+    "app": "radarr"
+  },
+  {
+    "name": "The Middle Earth Movies Collection  1080p 10bit [60FPS] x265 Bluray Extended Cut Dual Audio [Hindi+English] DD 5 1 Esub [-DUS-]",
+    "app": "radarr"
+  },
+  {
+    "name": "The Middle Earth Movies Collection 1080p 10bit Remastered Extended Bluray x265 Dual Audio [Hindi+English] DDP 5 1 Esub [-DUS-]",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King UHD VISIONPLUSHDR-X 4000nit Part1-TEKNO3D",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King UHD VISIONPLUSHDR-X 4000nit Part2-TEKNO3D",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord Of The Rings The Return Of The King 2001 REMASTERED 1080p BluRay REMUX AVC TrueHD 7 1 Atmos-UnKn0wn",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord Of The Rings Trilogy Extended Limited Edition 2011 MULTi 1080p BluRay DTS-HD MA AVC-HDILLUZION",
+    "app": "radarr"
+  },
+  {
+    "name": "LOTR.Return.of.the.King.35mm.2160p.HDR.v1.2.mkv",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord of the Rings The Return of the King NTSC DVD9 VOB IFO",
+    "app": "radarr"
+  },
+  {
+    "name": "LOTR_THE_RETURN_OF_THE_KING",
+    "app": "radarr"
+  },
+  {
+    "name": "TLOTR3.The.Return.of.the.King.Special.Extended.Edition.NTSC.Untouched",
+    "app": "radarr"
+  },
+  {
+    "name": "Lord.of.the.Rings.Return.of.the.King.x264.Dual.Audio",
+    "app": "radarr"
+  },
+  {
+    "name": "The Lord Of The Rings - The Return Of The King",
+    "app": "radarr"
+  },
+  {
+    "name": "Landman (2024) S01 1080p DS4K AMZN WEB-DL x265 SDR DDP 5.1 English-YELLO",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman (2024) S01 1080p AMZN WEB-DL H265 SDR DDP 5.1 English-OnlyWeb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 1080p AMZN WEB-DL DD+ 5.1 H.265-OnlyWeb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman 2024 S01 1080p DS4K AMZN WEBRip DD+ 5.1 x265-YELLO",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 Complete 1080p WEBRip 10bit DDP5.1 x265-HODL",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman 2024 S01 1080p WEBRip DD+ 5 1 x265-iVy",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 1080p WEBRip x265-KONTRAST",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman (2024) S01 (1080p BluRay x265 SDR DDP 5.1 English - Ghost QxR)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 1080p x265-ELiTE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 1080p 10bit WEBRip 6CH x265 HEVC-PSA",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman.S01.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 1080p AMZN WEB-DL DDP 5.1 H.264-FLUX",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman.S02.1080p.AMZN.WEB-DL.DDP5.1.H.264-FLUX",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 1080p AMZN WEB-DL DD+ 5.1 H.264-Kitsune",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman (2024) S01 1080p AMZN WEB-DL H264 SDR DDP 5.1 English-OnlyWeb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 1080p AMZN WEB-DL DD+ 5.1 H.264-OnlyWeb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman.S01.720p.BluRay.DD5.1.H.264-HANDJOB",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman.S02.720p.WEB-DL.DDP5.1.H.264-BTN",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman.S01.720p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 720p AMZN WEB-DL DDP 5.1 H.264-FLUX",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman.S02.720p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 720p AMZN WEB-DL DD+ 5.1 H.264-Kitsune",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 720p BluRay DD 5.1 x264-BORDURE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman.S01.720p.BluRay.DD5.1.H.264-BORDURE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman.S01.BluRay.AAC2.0.H.264-BORDURE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman.S01.576p.BluRay.DD5.1.H.264-HANDJOB",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman.S01.SKST.WEB-DL.DD+2.0.H.264-playWEB",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman.S01.WEB-DL.AAC2.0.H.264-DiRT",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 480p x264-RUBiK",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman (2024) S01 (1080p BluRay x265 SDR DDP 5.1 English - DarQ HONE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 1080p WebRip EAC3 5 1 x265-Lootera",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman 2024 S01 1080p BluRay DD+ 5.1 x265-DarQ HONE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 1080p BluRay DD 5.1 x264-HANDJOB",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman.S01.1080p.BluRay.DD5.1.H.264-HANDJOB",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman.S01.1080p.BluRay.H.264-BORDURE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 1080p BluRay x265-DH",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 1080p BluRay x264-OFT",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 1080p WEBRip x265-DH",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman (2024) S01 (1080p AMZN WEB-DL H265 SDR DDP 5.1 English - HONE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman 2024 S01 1080p DS4K AMZN WEB-DL DDP 5 1 x265 - YELLO",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 1080p BluRay Opus 5.1 AV1-DBMS",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman (2024) S01 1080p BRRip 10Bit DDP5 1 HEVC-d3g",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 1080p WEBRip DDP5 1 H265-d3g",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman (2024) S01 (1080p BluRay x265 SDR TrueHD 5.1 English - Kira SEV)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 720p x265-TiPEX",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 1080p BluRay TrueHD 5.1 x265-Kira",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 [2024-2025] 1080p BDRip x265 TrueHD 5.1 Kira [SEV]",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 1080p EUR Blu-ray AVC TrueHD 5.1-SLIPSTREAM",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman.S01.1080p.BluRay.TrueHD5.1.AVC-SLIPSTREAM",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman.S01.2160p.AMZN.WEB-DL.DDP5.1.H.265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 2160p AMZN WEB-DL DDP 5.1 H.265-FLUX",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman (2024) S01 (2160p AMZN WEB-DL H265 SDR DDP 5.1 English - HONE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 2160p AMZN WEB-DL DD+ 5.1 H.265-Kitsune",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman (2024) S01 2160p AMZN WEB-DL x265 SDR DDP 5.1 English-Vyndros",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman (2024) S01 (2160p AMZN WEB-DL x265 HEVC 10bit DDP 5 1 Vyndros)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 COMPLETE 2160p AMZN WEB-DL MULTi DDP5 1 H265 MP4-BEN THE MEN",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 1080p BluRay REMUX AVC TrueHD 5.1-TRiToN",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman S01 BluRay 1080p TrueHD 5.1 AVC REMUX-FraMeSToR",
+    "app": "sonarr"
+  },
+  {
+    "name": "Landman.S01.1080p.BluRay.Remux.TrueHD5.1.H.264-TRiToN",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown (2021) S01 (1080p PMTP WEB-DL x265 HEVC 10bit EAC3 5 1 t3nzin)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01 1080p AMZN WEB-DL DD+ 5.1 H.265-ARCADE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown (2021) S01 1080p AMZN WEB-DL x265 SDR DDP 5.1 English-Ralphy",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01 1080p AMZN WEBRip DD+ 5.1 x265-Ralphy",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01-S03 1080p WEBRip x265-KONTRAST",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor Of Kingstown (2021) S01 Bluray EAC3 5 1 1080p x265-iVy",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01 1080p BluRay x265-YAWNiX",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor Of Kingstown (2021) S01 1080p BluRay x265 SDR AAC 5.1 English-Vyndros",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor Of Kingstown (2021) S01 (1080p BluRay x265 HEVC 10bit AAC 5 1 Vyndros)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown (2021) S01 (1080p BluRay x265 SDR DDP 5.1 English - Ghost QxR)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown 2021 S01 1080p BluRay DD+ 5.1 x265-Vialle",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01-S03 1080p 10bit WEBRip 6CH x265 -PSA",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01 1080p PMTP WEB-DL DD+ 5.1 H.264-TEPES",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown (2021) S01 (1080p PMTP WEB-DL H264 SDR DDP 5.1 English - GRiMM) [REPACK]",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01 REPACK 1080p PMTP WEB-DL DD+ 5.1 H.264-GRiMM",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S02.1080p.PMTP.WEB-DL.DDP5.1.x264-WhiteHat",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.Of.Kingstown.S03.1080p.PMTP.WEB-DL.DDP5.1.H264-WhiteHat",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown 2021 S01 1080p SKST WEB-DL DD+ 5 1 H 264-Vialle",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01 NORDiC 1080p WEB-DL DDP5 1 H 264-DKV",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S04.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.Of.Kingstown.S03.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S02.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01 1080p AMZN WEB-DL DDP 5.1 H.264-TEPES",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01 1080p AMZN WEB-DL DD+ 5.1 H.264-TOMMY",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S01.720p.BluRay.DD5.1.x264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01 NORDiC 720p WEB-DL H 264 AAC2 0-CiNEMiX",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S02.720p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S04.720p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.Of.Kingstown.S03.720p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S01.720p.BluRay.DD5.1.x264-BORDURE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S01.576p.BluRay.DD5.1.x264-HiSD",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S01.BDRip.DD5.1.x264-HiSD",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S01.BDRip.AAC2.0.x264-BORDURE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S01.PMTP.WEB-DL.AAC2.0.x264-WhiteHat",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S01.1080p.BluRay.DD+5.1.x264-SbR",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S01.1080p.BluRay.DDP5.1.x264-SbR",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S01.Extras.1080p.BluRay.DD2.0.x264-SbR",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01 BluRay 1080p x264 DD5 1 - Pahe",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S01.1080p.BluRay.x264-BORDURE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown (2021) S01 (1080p AMZN WEB-DL H265 SDR DDP 5.1 English - HONE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01 1080p BluRay DDP5 1 HEVC-d3g",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01 1080p Blu-ray AVC TrueHD 5.1-SLIPSTREAM",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01 2160p ATVP WEB-DL AAC2 0 H 265-WADU",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown (2021) S01 (2160p PMTP WEB-DL H265 SDR DDP 5.1 English - HONE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01 REPACK 2160p WEB-DL DD+ 5.1 H.265-TOMMY",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S01.2160p.WEB-DL.DDP5.1.H.265-TOMMY",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.Of.Kingstown.S01.2160p.PMTP.WEB-DL.DDP5.1.HEVC-ShiNobi",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S02.2160p.AMZN.WEB-DL.DDP5.1.H.265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.Of.Kingstown.S03.2160p.AMZN.WEB-DL.DDP5.1.H.265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01 2160p WEBRip DDP5 1 DV HDR H 265-R&H",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01 2160p WEBRip DDP5 1 DV HDR AV1-R&H",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown (2021) S01 1080p BluRay REMUX AVC SDR TrueHD 5.1 AVC English-FraMeSToR",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor of Kingstown S01 1080p BluRay REMUX AVC TrueHD 5.1-FraMeSToR",
+    "app": "sonarr"
+  },
+  {
+    "name": "Mayor.of.Kingstown.S01.1080p.BluRay.Remux.TrueHD5.1.H.264-FraMeSToR",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 (1080p HMAX WEB-DL x265 SDR DDP Atmos 5.1 English - Goki TAoE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 (1080p HMAX WEB-DL x265 SDR DDP Atmos 5.1 English - Ghost QxR)",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 (1080p DS4K AMZN WEB-DL x265 SDR DDP Atmos 5.1 English - Ghost QxR)",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 + Extras (1080p AMZN WEB-DL x265 HEVC 10bit EAC3 Atmos 5 1 Ghost) QxR",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 1080p AMZN WEB-DL H265 SDR DDP 5.1 English-OnlyWeb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p AMZN WEB-DL DD+ 5.1 H.265-OnlyWeb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last Of Us (2022) S01 1080p AMZN WEB-DL x265 SDR DDP 5.1 English-Vyndros",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last Of Us (2022) S01 (1080p AMZN WEB-DL x265 HEVC 10bit DDP 5 1 Vyndros)",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p WEBRip x265-KONTRAST",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us 2023 S01 1080p AMZN WEB-DL x265 HEVC DDP 5 1 Atmos-PHOCiS",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last Of Us S01 Bluray EAC3 5 1 1080p x265-iVy",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last Of Us (2023) S01 1080p BluRay x265 SDR AAC 7.1 English-Vyndros",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last Of Us (2023) S01 (1080p BluRay x265 HEVC 10bit AAC 7 1 Vyndros)",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 1080p BluRay Hybrid x265 SDR DDP Atmos 5.1 English-R1GY3B",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 HYBRID 1080p BluRay x265 DDPA5 1-R1GY3B",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p BluRay DD+ 7.1 x265-Ralphy",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 (1080p BluRay x265 SDR DDP Atmos 7.1 English - Ghost QxR)",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 (1080p BluRay x265 SDR DD 5.1 English - Goki TAoE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 (1080p BDRip x265 10bit AC3 5 1 - Goki)[TAoE]",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01-S02 1080p 10bit WEBRip 6CH x265-PSA",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S02.1080p.MAX.WEB-DL.DDP5.1.Atmos.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p HMAX WEB-DL DDP 5.1 Atmos H.264-FLUX",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.1080p.HMAX.WEB-DL.DDPA5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p HMAX WEB-DL DDP 5.1 Atmos  x264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p HMAX WEB-DL DD+ 5.1 Atmos H.264-Muffin",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.Extras.1080p.HMAX.WEB-DL.DD2.0.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 BluRay 1080p DD5.1 x264-BHDStudio",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 REPACK 1080p AMZN WEB-DL DD+ 5.1 Atmos H.264-FLUX",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p AMZN WEB-DL DD+ 5.1 Atmos H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S02.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 1080p AMZN WEB-DL H264 SDR DDP 5.1 English-OnlyWeb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p AMZN WEB-DL DD+ 5.1 H.264-OnlyWeb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 720p HMAX WEB-DL DD+ 5.1 Atmos H.264-FLUX",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.720p.HMAX.WEB-DL.DDPA5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.720p.HMAX.WEB-DL.DDP5.1.Atmos.H.264-playWEB",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S02.720p.MAX.WEB-DL.DDP5.1.x264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S02.720p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.720p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 720p BluRay DD5.1 x264-PEDRO",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.Of.Us.S01.BluRay.AAC2.0.H.264-PEDRO",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.HMAX.WEB-DL.AAC2.0.x264-BTW",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 (1080p HMAX WEB-DL H265 SDR DDP Atmos 5.1 English - HONE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p HMAX WEB-DL DD+ 5.1 Atmos H.265-HONE",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p WebRip EAC3 5 1 x265-Lootera",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p BluRay x265 DDP5 1-B3YG1R",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p BluRay x265-DH",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 (1080p BluRay x265 SDR TrueHD Atmos 7.1 English - Goki TAoE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 (1080p BDRip x265 10bit TrueHD 7 1 Atmos + AC3 5 1 - Goki)[TAoE]",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 ASL 1080p AMZN WEB-DL DD+ 5.1 H.264-Kitsune",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p BluRay Opus 7.1 AV1-KIMJI",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last Of Us S01 1080p BluRay AV1 Opus 7 1-GHD",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.1080p.BluRay.TrueHD.Atmos.7.1.x264-PEDRO",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.Of.Us.S01.1080p.BluRay.TrueHDA7.1.H.264-WiKi",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us 2023 S01 BluRay 1080p x264 Atmos TrueHD7 1-HDChina",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last Of Us S01 1080p BluRay x264 Atmos TrueHD7 1-WiKi",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us 2023 S01 DS4K 1080p BluRay DD+ 7.1 DV HDR x265-Vialle",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 1080p MAX WEB-DL H265 DV HDR DDP Atmos 5.1 English-GiLG",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p MAX WEB-DL DD+ 5.1 Atmos DV HDR H.265-AnimeIsMyWaifu",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 2023 1080p EUR Blu-ray AVC TrueHD 7.1-GLK",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p EUR Blu-ray AVC TrueHD 7.1 Atmos",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.1080p.BluRay.TrueHDA7.1.AVC-PTer",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p BluRay AC-3 TrueHD7 1 Atmos AVC-PiR8",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 BluRay 10Bit 1080p AC-3 TrueHD7 1 Atmos H265-d3g",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 1080p UHD BluRay x265 DV HDR DDP Atmos 5.1 English-NiCEHEVC",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.1080p.UHD.BluRay.DDP7.1.DoVi.HDR10.x265-c0kE",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p UHD BluRay DD+ 7.1 DV HDR x265-c0kE",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 1080p UHD BluRay x265 HDR DD 5.1 English-SM737",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 BluRay HDR10 10Bit 1080p AC-3 TrueHD7 Atmos H265-d3g",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.2160p.UHD.BluRay.Remux.TrueHDA7.1.H.265-PmP",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S02.2160p.UHD.Blu-ray.Remux.DV.HEVC.TrueHD.7.1.Atmos-SiCFoI",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 UHD BluRay 2160p TrueHD Atmos 7.1 DV HEVC REMUX-FraMeSToR",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.2160p.UHD.BluRay.Remux.HDR.DV.HEVC.Atmos-PmP",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 2160p UHD BluRay REMUX HEVC DV HDR TrueHD Atmos 7.1 English-PmP",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 BluRay 2160p DV HDR TrueHD AC3 HEVC NL-RetailSub REMUX",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 2160p BluRay Remux DV HDR10+ Hybrid TrueHD 7.1 HEVC-tarunk9c",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.Of.Us.S01.2160p.UHD.BluRay.x265-BROADCAST",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.2160p.UHD.BluRay.TrueHDA7.1.HEVC-JUNGLiST",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 2160p UHD Blu-ray Atmos TrueHD7 1 x265-HDH",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 2160p UHD BluRay TrueHD 7.1 Atmos HDR x265-SBinK",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 2160p BluRay DoVi x265 10bit Atmos TrueHD7 1-WiKi",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 2023 UHD Blu-ray 2160p 10bit HDR TrueHD(Atmos) 7 1 x265-beAst",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 (2160p UHD BluRay x265 DV HDR DDP 7.1 English - DarQ HONE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 (2160p UHD BluRay x265 DV HDR DDP 7.1 English - Weasley HONE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 UHD BluRay 2160p DDP 7.1 DV HDR x265-BHDStudio",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us 2023 S01 2160p UHD BluRay DD+ 7.1 DV HDR x265-DarQ HONE",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 REPACK3 2160p UHD BluRay TrueHD 7.1 Atmos DV HDR x265-BROADCAST",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 2160p USA UHD BluRay HEVC DV HDR TrueHD Atmos 7.1 MULTI-JUNGLiST",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 2160p UHD Blu-ray DoVi HDR10 HEVC TrueHD 7.1-JUNGLiST",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 2160p EUR UHD Blu-ray DV HDR HEVC TrueHD 7.1 Atmos-JUNGLiST",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.DV.HDR.2160p.BluRay.TrueHDA7.1.H.265-BROADCAST",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last Of Us (2023) S01 2160p BluRay DV HDR10 10bit x265 HEVC TrueHD Atmos 7 1-PHOCiS",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last Of Us S01 2023 2160p UHD Blu-ray DV x265 10bit TrueHD 7 1 Atmos-HDS",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 2160p MultiLanguage Blu-Ray HEVC DoVi TrueHD HDR10-Axelfooley",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 2160p CRAV WEB-DL DD+ 5.1 Atmos H.265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last Of Us S01 2160p NOW WEB-DL DDP5 1 Atmos H 265-WADU",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 REPACK 2160p AMZN WEB-DL DD+ 5.1 Atmos H.265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last Of Us S01 2160p AMZN WEB-DL DDP 5.1 Atmos H.265-FLUX",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.2160p.AMZN.WEB-DL.DDPA5.1.H.265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 (2160p AMZN WEB-DL H265 SDR DDP Atmos 5.1 English - HONE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 (2160p AMZN WEB-DL H265 SDR DDP Atmos 5.1 English - NTb) [REPACK]",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.DV.2160p.HMAX.WEB-DL.DDPA5.1.H.265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 2160p HMAX WEB-DL DD+ 5.1 Atmos HDR H.265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 2160p HMAX WEB-DL DDP 5.1 Atmos DV H.265-FLUX",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S02.2160p.MAX.WEB-DL.DDP5.1.DV.x265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 2160p MAX WEB-DL H265 DV TrueHD Atmos 7.1 English-Kitsune",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 2160p MAX WEB-DL TrueHD 7.1 Atmos DV H.265-Kitsune",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 2160p WEB AV1 OPUS-Kab",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 2160p AMZN WEB-DL H265 HDR10+ DDP Atmos 5.1 English-playWEB",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 2160p AMZN WEB-DL DD+ 5.1 Atmos HDR10+ H.265-playWEB",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S02.2160p.MAX.WEB-DL.DDP5.1.Atmos.DV.HDR.H.265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 2160p MAX WEB-DL Hybrid H265 DV HDR DDP Atmos 5.1 English-FLUX",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.2160p.MAX.WEB-DL.DDP5.1.Atmos.DV.HDR.H.265-FLUX",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 (2160p HMAX WEB-DL Hybrid H265 DV HDR DDP Atmos 5.1 English - HONE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.2160p.HMAX.WEB-DL.DDP5.1.Atmos.DoVi.HDR.H.265-playWEB",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.2160p.HMAX.WEB-DL.DDP5.1.Atmos.DV.HDR10.H.265-SMURF",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 Hybrid 2160p HMAX WEB-DL DDP 5.1 Atmos  DV HDR x265-SMURF",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us (2023) S01 (2160p HMAX WEB-DL Hybrid x265 DV HDR DDP Atmos 5.1 English - Goki TAoE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 2160p MAX WEB-DL DD+ 5.1 Atmos DV HDR H.265-OnlyWeb",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us 2023 S01 2160p HMAX Webrip DV HDR x265 10bit DD+ 5.1 Atmos-Goki(TAoE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last Of Us S01 2160p WEBRip DD+ 5 1 Atmos DV HDR AV1-R&H",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 4K UHD [RoB]",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last Of Us S01 UHD 4xBD100 ViPeR",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 Extras 1080p BluRay REMUX AVC DD 2.0-PmP",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.Extras.1080p.BluRay.Remux.DD2.0.H.264-PmP",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p BluRay REMUX AVC Atmos-TRiToN",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S02.1080p.Blu-ray.Remux.AVC.TrueHD.7.1.Atmos-SiCFoI",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.BluRay.1080p.TrueHD.Atmos.7.1.AVC.REMUX-FraMeSToR",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.1080p.BluRay.Remux.TrueHDA.7.1.H.264-SiCFoI",
+    "app": "sonarr"
+  },
+  {
+    "name": "The.Last.of.Us.S01.1080p.Blu-ray.Remux.AVC.TrueHD.7.1.Atmos-SiCFoI",
+    "app": "sonarr"
+  },
+  {
+    "name": "The Last of Us S01 1080p Remux AVC TrueHD Atmos 7 1-playBD",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King (2022) S01 (1080p AMZN WEB-DL x265 HEVC 10bit EAC3 5 1 t3nzin) [QxR]",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 1080p WEBRip x265-KONTRAST",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 READ NFO 1080p WEBRip x265-YAWNiX",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 Bluray EAC3 5 1 1080p x265-iVy",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King (2022) S01 1080p BluRay x265 SDR DDP 5.1 English-YELLO",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King (2022) S01 1080p BluRay x265 SDR DDP 5.1 English-edge2020",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King 2022 S01 1080p BluRay DD+ 5.1 x265-edge2020",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 1080p BluRay DD+ 5.1 x265-Ralphy",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King (2022) S01 (1080p BluRay x265 SDR DDP 5.1 English - Ghost QxR)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 1080p 10bit WEBRip 6CH x265 HEVC-PSA",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 1080p x265-ELiTE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King (2022) S01 1080p PMTP WEB-DL H264 SDR DDP 5.1 English-GRiMM",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 1080p PMTP WEB-DL DD+ 5.1 H.264-Muffin",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa.King.S01.1080p.PMTP.WEB-DL.DDP5.1.H.264-WhiteHat",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 1080p SKYSHO WEB-DL DDP 5 1 H 264-SPWEB",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 NORDiC 1080p WEB-DL DDP2 0 H 264-DKV",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 1080p PMTP WEB-DL DD+ 5.1 H.264-GRiMM",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa.King.S01.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa.King.S03.1080p.AMZN.WEB-DL.DDP5.1.H.264-FLUX",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa.King.S01.720p.BluRay.DD5.1.H.264-HANDJOB",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa.King.S01.720p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa.King.S03.720p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 720p AMZN WEB-DL DD+ 5.1 H.264-playWEB",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa.King.S01.BluRay.AAC2.0.H.264-STORiES",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa.King.S01.720p.BluRay.H.264-STORiES",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa.King.S01.576p.BluRay.DD5.1.H.264-HANDJOB",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa.King.S01.PMTP.WEB-DL.AAC2.0.x264-WhiteHat",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 480p x264-RUBiK",
+    "app": "sonarr"
+  },
+  {
+    "name": "[Aither]Tulsa.King.S01.1080p.BluRay.DD+.5.1.x264-Rose3Thorn",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King (2022) S01 (1080p BluRay x265 SDR DDP 5.1 English - DarQ HONE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 1080p BluRay DD+ 5.1 x265-DarQ HONE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa.King.S01.1080p.BluRay.DDP5.1.H.264-Rose3Thorn",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King 2022 S01 1080p Blu-ray DDP 5 1 x265 - YELLO",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa.King.S01.1080p.BluRay.DD5.1.H.264-HANDJOB",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 1080p BluRay x264-OFT",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 720p x264-FENiX",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King (2022) S01 (1080p AMZN WEB-DL H265 SDR DDP 5.1 English - HONE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King (2022) S01 (1080p DS4K AMZN WEB-DL x265 SDR DDP 5.1 English - iFelix) [REPACK]",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 1080p AMZN WEBRip 10bit DDP5 1 x265-ViGoR",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01-S03 1080p AMZN WEBRip DD+5 1 x265-ANARCHY",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King 2022 S01 1080p BluRay DD+ 5.1 AV1-TiZU",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa.King.S01.1080p.BluRay.TrueHD5.1.H.264-STORiES",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 720p x265-T0PAZ",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 1080p Blu-ray AVC TrueHD 5.1-OPTiCAL",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 1080p BluRay TrueHD 5.1 x265-d3g",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 2022 1080p Blu-ray x265 10bit TrueHD 5 1-HDS",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 Bluray 1080p  AC-3 TrueHD5 1 AVC-PiR8",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King (2022) S01 (2160p PMTP WEB-DL H265 SDR DDP 5.1 English - HONE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 2160p PMTP WEB-DL DD+ 5.1 H.265-Muffin",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa.King.S01.2160p.AMZN.WEB-DL.DDP5.1.H.265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King (2022) S01 2160p AMZN WEB-DL x265 SDR DDP 5.1 English-Vyndros",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King (2022) S01 (2160p AMZN WEB-DL x265 HEVC 10bit DDP 5 1 Vyndros)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King (2022) S01 1080p BluRay REMUX AVC SDR TrueHD 5.1 English-TRiToN",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 1080p BluRay REMUX AVC TrueHD 5.1-TRiToN",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 1080p BluRay REMUX AVC TrueHD 5.1-FraMeSToR",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa.King.S01.1080p.BluRay.Remux.TrueHD5.1.H.264-FraMeSToR",
+    "app": "sonarr"
+  },
+  {
+    "name": "Tulsa King S01 1080p Blu-ray Remux AVC TrueHD 5 1-SPHD",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2018 S01 1080p AMZN WEB-DL DD+ 5.1 H.265-ARCADE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01 Bluray EAC3 5 1 1080p x265-iVy",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone (2018) S01 1080p BluRay x265 SDR AAC 5.1 English-Vyndros",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone (2018) S01 (1080p BluRay x265 HEVC 10bit AAC 5 1 Vyndros)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone (2018) S01 1080p BluRay x265 SDR DDP 5.1 English-edge2020",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2018 S01 1080p BluRay DD+ 5.1 x265-edge2020",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2018 S01 1080p BluRay DD 5.1 x265-Ralphy",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone (2018) S01 (1080p BluRay x265 SDR DDP 5.1 English - Ghost QxR)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone (2018) S01 (1080p BDRip x265 10bit EAC3 5 1 DrainedDay)[TAoE]",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2018 S01 + Extras 1080p BluRay AAC 5.1 x265-FreetheFish",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01-S04 1080p BluRay x265-RARBG",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01 COMPLETE 1080p WEBRip 2CH x265 HEVC-PSA",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01-S04 1080p AMZN WEBRip AAC2 0 x265-PSA",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S01.1080p.SKST.WEB-DL.DD+5.1.H.264-playWEB",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.S05.2018.1080p.SKST.WEB-DL.DDP5.1.H264-HHWEB",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01 1080p PCOK WEB-DL DD+ 5.1 H.264-Brew",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01 1080p PCOK WEB-DL DDP 5 1 H 264-PiRaTeS",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2018 S01 1080p SKST WEB-DL DD+ 5.1 H.264-Vialle",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01 NORDiC 1080p WEB-DL H 264 AAC2 0-TWASERiES",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S01.1080p.AMZN.WEB-DL.DDP2.0.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S02.1080p.AMZN.WEB-DL.DDP2.0.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S05.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S04.1080p.AMZN.WEB-DL.AAC5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S01.720p.BluRay.DD5.1.x264-DON",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S04.720p.BluRay.DD5.1.x264-DON",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S01.720p.SKST.WEB-DL.DD+5.1.H.264-playWEB",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01 NORDiC 720p WEB-DL H 264 AAC2 0-TWASERiES",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2018 S01 720p AMZN WEB-DL DD+ 2.0 H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S03.720p.AMZN.WEB-DL.DDP2.0.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S05.720p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S04.720p.AMZN.WEB-DL.AAC5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2018 S01 720p BluRay DD 5.1 x264-DEMAND",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S01.BluRay.AAC2.0.x264-DEMAND",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S01.576p.BluRay.DD5.1.H.264-HiSD",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S03.576p.BluRay.DD5.1.H.264-HiSD",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S01.BDRip.DD5.1.x264-HiSD",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S04.BDRip.x264-PRESENT",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2018 S01 1080p BluRay DDP 5.1 x264-16k",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01 1080p BluRayRip EAC3 5 1 x265-Lootera",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone (2018) S01 (1080p BluRay x265 SDR DD 5.1 English - Weasley HONE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01 1080p BluRay DD 5.1 x264-ROVERS",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2018 S01 1080p BluRay DD 5.1 x265-Weasley HONE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01-S05 1080p Mixed x265-KONTRAST",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2018 S01 1080p BluRay x264-OFT",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone (2018) S01 (1080p BDRip x265 10bit TrueHD 5 1 DrainedDay)[TAoE]",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2018 S01-02  WEBDL 720p AAC x265-BMF",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01 2018 720p BluRay DD5 1 x264-HDS",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01-S05 Complete 1080p WEBRip 10Bit DDP2 0 HEVC-d3g",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01 WEBRip 1080p DDP2 0 H265-d3g",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S01.1080p.BluRay.DD5.1.x264-HDS",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01 BluRay 1080p DD5 1 H265-d3g",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone (2018) S01 (1080p BluRay x265 SDR TrueHD 5.1 English - Kira SEV)",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone Complete S01-S05 WEBRip 1080p H265-d3g",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01 1080p BluRay TrueHD 5.1 x265-Kira",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01 [2018] 1080p BDRip x265 TrueHD 5.1 Kira [SEV]",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2018 S01 1080p Blu-ray AVC TrueHD 5.1-HDBEE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone (2018) S01 2160p NF WEB-DL H265 SDR DDP 5.1 English-HHWEB",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2018 S01 2160p NF WEB-DL DD+ 5.1 H.265-HHWEB",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone (2018) S01-S04 2160p PCOK WEB-DL 10bit x265 Opus 5 1-HakataRamen",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2018 S01 2160p WEB-DL DD+ 5.1 H.265-PETRiFiED",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S05.2160p.PCOK.WEB-DL.DDP5.1.H.265-WhiteHat",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S04.2160p.STAN.WEB-DL.AAC5.1.H.265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S01.2160p.WEB.H265-PETRiFiED",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S03.2160p.WEB.H.265-SCENE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S05.2160p.AMZN.WEB-DL.DDP5.1.H.265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S01.REPACK.2160p.AMZN.WEB-DL.TrueHD5.1.H.265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S03.2160p.AMZN.WEB-DL.TrueHD.5.1.H.265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S04.2160p.AMZN.WEB-DL.TrueHD.5.1.H.265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone (2018) S01 (2160p WEBRip DDP5 1Ch HEVC 10Bit)-ShieldBearer",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01-S04 2160p WEBRip HDR10 DDP5 1Ch HEVC 10Bit-ShieldBearer",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone (2018) S01 (2160p WEBRip HDR10Plus DoVi DDP5 1Ch HEVC 10Bit)-ShieldBearer",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01 2160p WEBRip DTS 5 1 DV HDR AV1-R&H",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S01.1080p.Blu-ray.Remux.AVC.TrueHD.5.1-2h",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2018 S01 BluRay 1080p TrueHD 5.1 AVC REMUX-FraMeSToR",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S01.1080p.BluRay.Remux.TrueHD5.1.H.264-EPSiLON",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2018 S01-S04 1080p BluRay REMUX AVC TrueHD 5 1-NOGRP",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S02.BluRay.1080p.TrueHD.5.1.AVC.REMUX-FraMeSToR",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone.2018.S04.1080p.BluRay.REMUX.AVC.TrueHD.5.1-4K4U",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2018 S01 WEBRip XviD-FUM",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01-S03 BR DDP AVC-PiR8",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone S01-S04 br 10bit dts hevc-d3g",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone Wildest Winter to Blazing Summer S01 1080p AMZN WEB-DL DD2 0 H 264-Cinefeel",
+    "app": "sonarr"
+  },
+  {
+    "name": "Epic Yellowstone S01 1080p AMZN WEB-DL DDP2 0 H 264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone 2009 S01 1080p BluRay Opus 5 1 x265-WoKE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone to Yosemite with Kevin Costner S01 1080p WEBRip x264-BAE",
+    "app": "sonarr"
+  },
+  {
+    "name": "Epic Yellowstone S01 2160p PMTP WEB-DL AAC2 0 H 265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "1923 (A Yellowstone Origin Story) S01 (2160p WEBRip HDR10Plus DoVi DDP5 1Ch HEVC 10Bit)-ShieldBearer",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 (A Yellowstone Origin Story) S01 REPACK + Extra (2160p WEBRip DDP5 1Ch HEVC 10Bit)-ShieldBearer",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 (A Yellowstone Origin Story) S01 + Extra (2160p WEBRip HDR10Plus DoVi DDP5 1Ch HEVC 10Bit)-ShieldBearer",
+    "app": "sonarr"
+  },
+  {
+    "name": "Yellowstone One Fifty S01 1080p ROKU WEBRip AAC2 0 x264-Kitsune",
+    "app": "sonarr"
+  },
+  {
+    "name": "Great Yellowstone Thaw S01 1080p AMZN WEB-DL DD2.0 H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 A Yellowstone Origin Story S01 2160p WEBRip HDR10 DDP5 1Ch HEVC 10Bit-ShieldBearer",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 A Yellowstone Origin Story S01 2160p WEBRip DDP5 1Ch HEVC 10Bit-ShieldBearer",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 (2021) S01 + Extras (1080p PMTP WEB-DL x265 HEVC 10bit EAC3 5 1 t3nzin) QxR",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 (2021) S01 (1080p AMZN WEB-DL x265 SDR DDP 5.1 English - Goki TAoE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 (2021) S01 (1080p AMZN Webrip x265 10bit EAC3 5 1 - Goki)[TAoE]",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 1080p BluRay DDP 5 1 x265-iVy",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 (2021) S01 1080p BluRay 10bit EAC3 5 1 x265-iVy",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 1080p BluRay x265-YAWNiX",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 (2021) S01 1080p BluRay x265 SDR AAC 5.1 English-Vyndros",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 (2021) S01 (1080p BluRay x265 HEVC 10bit AAC5 1 Vyndros)",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 (2021) S01 (1080p BluRay x265 SDR DDP 5.1 English - Ghost QxR)",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 1080p 10bit WEBRip 6CH x265 HEVC-PSA",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 (2021) S01 1080p NF WEB-DL H264 SDR DDP 5.1 English-BLOOM",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 1080p NF WEB-DL DD+ 5.1 H.264-BLOOM",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 1080p WEB-DL DDP5.1 H.264-SCENE",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 (2021) S01 1080p AMZN WEB-DL H264 SDR DDP 5.1 English-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883.S01.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883.S01.720p.BluRay.DD5.1.x264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883.S01.720p.AMZN.WEB-DL.DDP5.1.H.264-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883.S01.720p.BluRay.DD5.1.x264-BORDURE",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883.S01.576p.BluRay.DD5.1.H.264-HiSD",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 576p BluRay DD 5.1 x264-HiSD",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883.S01.BDRip.AAC2.0.x264-BORDURE",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883.S01.BDRip.x264-BORDURE",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 576p WEB-DL AAC 2.0 H.264-BTW",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883.S01.WEB-DL.AAC2.0.H.264-BTW",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 480p x264-ZMNT",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 1080p BluRayRip EAC3 5 1 x265-Lootera",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 2021 S01 1080p BluRay DTS 5.1 x264-ADE",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883.S01.1080p.BluRay.x264-BORDURE",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 1080p BluRay x264-OFT",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 1080p x265-ZMNT",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 (2021) S01 (1080p AMZN WEB-DL H265 SDR DDP 5.1 English - HONE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 (2021) S01 (1080p BluRay x265 SDR TrueHD 5.1 English - Kira SEV)",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 1080p BluRay TrueHD 5.1 x264-BORDURE",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 1080p BluRay TrueHD 5.1 x265-Kira",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 [2021-2022] 1080p BDRip x265 TrueHD 5.1 Kira [SEV]",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 1080p BluRay TrueHD 5.1 x265-noxxus",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 720p x265-ZMNT",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 1080p Blu-ray AVC TrueHD 5.1-SLIPSTREAM",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883.S01.2160p.WEB-DL.DDP5.1.H.265-NTb",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 (2021) S01 (2160p PMTP WEB-DL H265 SDR DDP 5.1 English - HONE)",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883.S01.2160p.SKST.WEB-DL.DD+5.1.H.265-playWEB",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 (A Yellowstone Origin Story) S01 REPACK + Extra (2160p WEBRip DDP5 1Ch HEVC 10Bit)-ShieldBearer",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 (A Yellowstone Origin Story) S01 + Extra (2160p WEBRip HDR10Plus DoVi DDP5 1Ch HEVC 10Bit)-ShieldBearer",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883.S01.1080p.Blu-ray.Remux.AVC.TrueHD.5.1-2h",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 (2021) S01 1080p BluRay REMUX AVC SDR TrueHD 5.1 English-Sh0GuN",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 1080p BluRay REMUX AVC TrueHD 5.1-MJOLNiR",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883.S01.1080p.BluRay.Remux.TrueHD5.1.H.264-MJOLNiR",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 S01 1080p BluRay REMUX AVC TrueHD 5.1-TRiToN",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 A Yellowstone Origin Story S01 2160p WEBRip HDR10 DDP5 1Ch HEVC 10Bit-ShieldBearer",
+    "app": "sonarr"
+  },
+  {
+    "name": "1883 A Yellowstone Origin Story S01 2160p WEBRip DDP5 1Ch HEVC 10Bit-ShieldBearer",
+    "app": "sonarr"
+  }
+]

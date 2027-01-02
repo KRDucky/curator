@@ -122,6 +122,40 @@ func TestPinnedReplayParity(t *testing.T) {
 			n += len(rows)
 		}
 		t.Logf("independent Node SQLite parity: %d tables, %d rows", len(got), n)
+		// The compatibility plan's name-only corpus is a projection of
+		// every pinned test_releases row, not a hand-picked sample.
+		type releaseName struct {
+			Name string           `json:"name"`
+			App  customformat.App `json:"app"`
+		}
+		var projected []releaseName
+		data, e := os.ReadFile("../../../testdata/compat/guide-releases.json")
+		if e != nil {
+			return e
+		}
+		if e = json.Unmarshal(data, &projected); e != nil {
+			return e
+		}
+		var replayed []releaseName
+		e = r.rows("SELECT title, entity_type FROM test_releases ORDER BY id", func(rows *sql.Rows) error {
+			var title, typ string
+			if e := rows.Scan(&title, &typ); e != nil {
+				return e
+			}
+			app := customformat.Sonarr
+			if typ == "movie" {
+				app = customformat.Radarr
+			}
+			replayed = append(replayed, releaseName{title, app})
+			return nil
+		})
+		if e != nil {
+			return e
+		}
+		if !reflect.DeepEqual(projected, replayed) {
+			return fmt.Errorf("compatibility corpus does not match pinned database replay")
+		}
+		t.Logf("compatibility corpus: all %d release names verified against replay", len(replayed))
 		if len(result.Formats) > 0 {
 			for _, f := range s.Formats {
 				raw, ok := result.Formats[string(f.App)+":"+f.GuideID]

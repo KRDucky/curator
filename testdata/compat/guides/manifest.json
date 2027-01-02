@@ -1,0 +1,20 @@
+{
+  "dictionarry": {
+    "files": 494,
+    "repository": "https://github.com/Dictionarry-Hub/database",
+    "revision": "7f8638abd4fc34e7b97f5269d939d7702011e154",
+    "sha256": "00fb81cf8dff96df0be0988abb92968d6c4ae63c49ff2bc46ef3be7a021dc484"
+  },
+  "schema": {
+    "files": 6,
+    "repository": "https://github.com/Dictionarry-Hub/schema",
+    "revision": "e1c2bd73d7003f254ad135eeefbbed7b47f095b1",
+    "sha256": "547eca2377866ef5601d7bb4855336ddbf3c9ab4adbe36327475bfeb4830de8e"
+  },
+  "trash": {
+    "files": 629,
+    "repository": "https://github.com/TRaSH-Guides/Guides",
+    "revision": "b83927339a6e098a154ef9e166270f46c38de6d2",
+    "sha256": "a8e7f5f423e8644890a5b181c156d189edb2f1af2b42835945b01a47773c58d1"
+  }
+}

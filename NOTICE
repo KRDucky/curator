@@ -26,5 +26,6 @@ testdata/customformat, come from:
   TRaSH-Guides  https://github.com/TRaSH-Guides/Guides  at b839273
   Dictionarry   https://github.com/Dictionarry-Hub/database  at 7f8638a
 
-Both are published under the MIT License. The naming formats in
-internal/naming/guide are TRaSH-Guides' files, unchanged.
+Both are published under the MIT License.
+
+M5.8 pinned guide fixtures
