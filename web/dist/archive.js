@@ -331,9 +331,12 @@ function toShelf() {
 $('close').onclick = () => dialog.close();
 dialog.onclose = () => {
   if (dialog.open) return; // closed only to open again as another kind
+  // An import adds titles to the shelf behind its panel.
+  const imported = !page && $('detailName').textContent === 'Import a library';
   if (page) leavePage();
   $('content').replaceChildren();
   light('');
+  if (imported) load();
   if (under) detail(under);
 };
 function openAddress() {

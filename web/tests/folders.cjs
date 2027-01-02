@@ -83,6 +83,9 @@ const before = fs.readdirSync(media, { recursive: true }).sort();
     assert.equal(await p.getByLabel('Track for Second Shore').inputValue(), 'none');
     await row('The Long Tide').getByRole('checkbox').uncheck();
     await shot('folders-ready');
+    // What the shelf behind the panel asks for.
+    let shelf = [];
+    p.on('request', (r) => { if (r.url().includes('/api/v1/titles?library=')) shelf.push(new URL(r.url()).searchParams); });
     const sent = p.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/folder-import'));
     await button('Import 2 titles').click();
     const body = (await sent).postDataJSON();
@@ -94,6 +97,16 @@ const before = fs.readdirSync(media, { recursive: true }).sort();
     await row('The Long Tide').getByText('Ready', { exact: true }).waitFor();
     await p.getByText('2 new folders · 3 already in Curator').waitFor();
     assert(await button('Import 0 titles').isDisabled()); // what was left out stays out
+
+    // Closing the import panel, and nothing before, reads the shelf again as it was set.
+    assert.equal(shelf.length, 0);
+    await p.evaluate(() => { $('search').value = 'Lanterns'; $('tracked').value = 'true'; offset = 60; });
+    await p.locator('#close').click();
+    await p.locator('#list [data-title]').filter({ hasText: 'Paper Lanterns' }).waitFor();
+    assert.deepEqual([shelf[0].get('search'), shelf[0].get('tracked'), shelf[0].get('offset')], ['Lanterns', 'true', '60']);
+    await p.evaluate(() => { $('search').value = $('tracked').value = ''; importPage(); });
+    await button('Show list for ' + media).click();
+    await row('Lanterns').getByText('Imported', { exact: true }).waitFor();
     await shot('folders-done');
     await p.setViewportSize({ width: 390, height: 844 });
     await shot('folders-phone');
@@ -108,10 +121,14 @@ const before = fs.readdirSync(media, { recursive: true }).sort();
     assert.equal(detail.assigned, 'title');
     assert.deepEqual(fs.readdirSync(media, { recursive: true }).sort(), before); // nothing moved
 
+    shelf = [];
+    // The panel reopening as a title page, and that page closing, leave the shelf alone.
     await row('Lanterns').getByRole('button', { name: 'Open title' }).click();
     await p.locator('#detailName').filter({ hasText: 'Paper Lanterns' }).waitFor();
     // The user's own AniDB account for looking up files.
     await p.locator('#close').click();
+    await p.waitForTimeout(500);
+    assert.equal(shelf.length, 0);
     await p.evaluate(() => preferencesPage('Metadata providers'));
     const mode = p.getByLabel('Check files at AniDB');
     await mode.waitFor();
@@ -140,6 +157,8 @@ const before = fs.readdirSync(media, { recursive: true }).sort();
     await button('Remove password').click();
     await p.waitForFunction(() => document.querySelector('#content form select')?.value === 'off');
     await p.locator('#close').click();
+    await p.waitForTimeout(500);
+    assert.equal(shelf.length, 0); // nor does closing another panel read it
 
     // A list whose files are still being checked, then the answer.
     await p.unroute('**/api/v1/folder-import?*');
