@@ -26,12 +26,18 @@ const (
 	JobAniList        = "library.anilist"        // queues the AniList series that may have new episodes
 	JobEpisodeReview  = "library.episode-review" // previews one title's episodes from the library's episode source
 	JobEpisodeApply   = "library.episode-apply"  // applies that preview
+	JobRefresh        = "library.refresh"        // queues a refresh of every title
+	JobRefreshTitle   = "library.refresh-title"  // one title's details and episodes
 	JobNFOExport      = "library.nfo-export"     // write enabled or explicitly requested sidecars
 )
 
 // aniListEvery is how often AniList series are looked at again. Their details
 // are kept for days, so most runs ask AniList nothing.
 const aniListEvery = 6 * time.Hour
+
+// refreshEvery is how often titles are brought up to date. The provider's
+// answers are kept for days, so most of them ask it nothing.
+const refreshEvery = 24 * time.Hour
 
 type adoptPayload struct {
 	Path    string           `json:"path"`
@@ -60,6 +66,9 @@ func (s *Service) ScheduleJobs(ctx context.Context) error {
 	if err := jobs.EnsureScheduled(ctx, s.store.db, JobAniList, time.Now()); err != nil {
 		return err
 	}
+	if err := jobs.EnsureScheduled(ctx, s.store.db, JobRefresh, time.Now().Add(30*time.Minute)); err != nil {
+		return err
+	}
 	return jobs.EnsureScheduled(ctx, s.store.db, JobProbe, time.Now())
 }
 
@@ -85,6 +94,19 @@ func (s *Service) RegisterJobs(r *jobs.Runner) {
 			return err
 		}
 		return s.queueAniList(ctx)
+	})
+	r.Register(JobRefresh, func(ctx context.Context, job *jobs.Job) error {
+		if err := jobs.ScheduleNext(ctx, s.store.db, job, time.Now().Add(refreshEvery)); err != nil {
+			return err
+		}
+		return s.queueRefreshes(ctx)
+	})
+	r.Register(JobRefreshTitle, func(ctx context.Context, job *jobs.Job) error {
+		var p rescanTitlePayload
+		if err := job.Decode(&p); err != nil {
+			return jobs.Permanent(err)
+		}
+		return jobError(s.refreshTitle(ctx, p.Title))
 	})
 	r.Register(JobRetryUnmatched, func(ctx context.Context, job *jobs.Job) error {
 		var p retryPayload

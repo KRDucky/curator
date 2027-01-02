@@ -178,7 +178,7 @@ async function showMetadata({ art, info, more }, title, path) {
     source = element('details');
     source.open = !!sourceOpen;
     source.append(
-      element('summary', 'Metadata source · ' + title.SourceProvider.toUpperCase()),
+      element('summary', 'Metadata source · ' + providerName(title.SourceProvider)),
       sourceActions(title, data, path, async () => {
         data = await api(endpoint);
         if (box.isConnected) {
@@ -228,7 +228,10 @@ async function showMetadata({ art, info, more }, title, path) {
       facts.append(chooser);
     }
     art.replaceChildren(...images);
-    info.replaceChildren(text);
+    info.replaceChildren(...sourceWarning(title, path, () => {
+      source.open = true;
+      source.querySelector('summary').focus();
+    }), text);
     more.replaceChildren(source, facts);
   }
   render();
@@ -258,13 +261,34 @@ async function showMetadata({ art, info, more }, title, path) {
   };
 }
 
+function providerName(p) {
+  return { anilist: 'AniList', anidb: 'AniDB' }[p] || p.toUpperCase();
+}
+
+/** What the last refresh found wrong with the title's source, if anything. */
+function sourceWarning(title, path, choose) {
+  if (!title.SourceWarning) return [];
+  const box = element('div', null, 'stack');
+  box.setAttribute('role', 'status');
+  box.append(element('p', title.SourceWarning, 'warning'), action('Choose another source', choose));
+  if (title.SourceIssue === 'episodes') {
+    box.append(action('Use the new episode list', async () => {
+      if (!confirm('Use the provider’s new list? Episodes it no longer has are removed, unless a file holds them.')) return;
+      const next = await api(path + '/source', { action: 'accept-episodes' });
+      if (box.isConnected) await detail(next);
+      await load();
+    }));
+  }
+  return [box];
+}
+
 function sourceActions(title, data, path, redraw) {
   const box = element('div', null, 'stack');
   const plan = element('div');
-  const name = (p) => (p === 'anilist' ? 'AniList' : p.toUpperCase());
+  const name = providerName;
   const numbered = title.EpisodeProvider || title.SourceProvider;
   box.append(
-    element('p', 'This title uses ' + title.SourceProvider.toUpperCase() + ' ' + title.SourceID + '.' +
+    element('p', 'This title uses ' + name(title.SourceProvider) + ' ' + title.SourceID + '.' +
       (title.EpisodeProvider ? ' Its seasons and episodes come from ' + name(numbered) + ' ' + title.EpisodeID + '.' : '')),
     action('Check linked providers', async () => {
       const result = await api(path + '/source', { action: 'check', refresh: true });
@@ -275,19 +299,21 @@ function sourceActions(title, data, path, redraw) {
   );
   const alternatives = (data.IDs || []).filter(
     (id) =>
-      ['tmdb', 'tvdb', 'anilist'].includes(id.Provider) &&
-      id.Provider !== title.SourceProvider &&
-      (title.Kind === 'movie' || id.Provider !== 'anilist')
+      ['tmdb', 'tvdb', 'anilist', ...(title.Kind === 'series' ? ['anidb'] : [])].includes(id.Provider) &&
+      id.Provider !== title.SourceProvider
   );
   if (alternatives.length) {
     const select = choice(
       'Change metadata source',
-      Object.fromEntries(alternatives.map((id, i) => [i, id.Provider.toUpperCase() + ' ' + id.Value])),
+      Object.fromEntries(alternatives.map((id, i) => [i, name(id.Provider) + ' ' + id.Value])),
       '0'
     );
     select.select.onchange = () => plan.replaceChildren();
     box.append(
       select.label,
+      element('p', 'Changes the name, details' + (title.Kind === 'series' ? ', episodes' : '') + ' and the provider tag in the folder’s name.' +
+        (alternatives.some((id) => ['anilist', 'anidb'].includes(id.Provider)) && title.Kind === 'series'
+          ? ' AniList and AniDB list each season as a title of its own.' : '')),
       action('Preview source change', async () => {
         plan.replaceChildren();
         const to = alternatives[select.select.value];
@@ -298,12 +324,14 @@ function sourceActions(title, data, path, redraw) {
       plan
     );
   } else {
-    box.append(element('p', 'No other verified source is linked. Check linked providers to look for alternatives.' +
-      (title.Kind === 'series' ? ' Episodes come from TVDB or TMDB, or from AniDB for anime.' : '')));
+    box.append(element('p', 'No other verified source is linked. Check linked providers to look for alternatives.'));
   }
   const listings = title.Kind === 'series'
     ? (data.IDs || []).filter((id) => ['tvdb', 'tmdb'].includes(id.Provider) && id.Provider !== numbered)
     : [];
+  // Back to an anime entry's own numbers.
+  if (title.EpisodeProvider && ['anilist', 'anidb'].includes(title.SourceProvider))
+    listings.push({ Provider: title.SourceProvider, Value: title.SourceID });
   if (listings.length) {
     const plan = element('div');
     const select = choice('Seasons and episodes from', Object.fromEntries(listings.map((id, i) => [i, name(id.Provider) + ' ' + id.Value])), '0');
@@ -323,15 +351,9 @@ function sourceActions(title, data, path, redraw) {
   return box;
 }
 
-function numberedByAniList(title) {
-  return title.SourceProvider === 'anilist' && !title.EpisodeProvider;
-}
-
 function sourcePreview(plan, title, path, preview) {
   const to = preview.To;
   plan.append(element('h3', preview.Name), element('code', preview.Folder));
-  if (preview.Episodes && numberedByAniList(title))
-    plan.append(element('p', 'Once applied, this title can’t go back to AniList’s own episode numbers.', 'warning'));
   if (title.Ordering && !preview.Ordering)
     plan.append(element('p', 'The new provider will use its default episode order. Check the episode mapping before applying.', 'warning'));
   if (preview.Folder !== preview.NewFolder)
@@ -351,7 +373,7 @@ function sourcePreview(plan, title, path, preview) {
       if (
         !confirm(
           preview.Episodes
-            ? 'Take seasons and episodes from ' + to.Provider.toUpperCase() + '? Files marked needs_you will require manual review.'
+            ? 'Take seasons and episodes from ' + providerName(to.Provider) + '? Files marked needs_you will require manual review.'
             : 'Apply these metadata and folder changes? Files marked needs_you will require manual review.'
         )
       )
@@ -371,7 +393,7 @@ function missingEpisodeList(title, path, count, fromFiles) {
   const box = element('div', null, 'stack noEpisodes');
   const result = element('div', null, 'stack');
   result.setAttribute('role','status');
-  const source = title.SourceProvider === 'anilist' ? 'AniList' : title.SourceProvider.toUpperCase();
+  const source = providerName(title.SourceProvider);
   box.append(element('p', [
     count > 0 && source + ' reports ' + count + (count === 1 ? ' episode.' : ' episodes.'),
     title.SourceProvider === 'anilist'

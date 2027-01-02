@@ -35,16 +35,20 @@ type Title struct {
 	EpisodeProvider metadata.Provider `bun:"episode_provider"`
 	EpisodeID       string            `bun:"episode_id"`
 	Ordering        string            `bun:"ordering"` // in the episode source
-	Name            string            `bun:"name"`
-	SortName        string            `bun:"sort_name"`
-	Year            int               `bun:"year,nullzero"`
-	Path            string            `bun:"path"`
-	RootFolderID    uuid.UUID         `bun:"root_folder_id,type:uuid"`
-	Tracked         bool              `bun:"tracked"`
-	TrackNew        bool              `bun:"track_new"`
-	Staged          bool              `bun:"staged"` // see Live
-	AddedAt         time.Time         `bun:"added_at,nullzero,default:current_timestamp"`
-	UpdatedAt       time.Time         `bun:"updated_at,nullzero,default:current_timestamp"`
+	// SourceIssue and SourceWarning say what the last refresh found wrong
+	// with the title's source or episode source (refresh.go).
+	SourceIssue   SourceIssue `bun:"source_issue"`
+	SourceWarning string      `bun:"source_warning"`
+	Name          string      `bun:"name"`
+	SortName      string      `bun:"sort_name"`
+	Year          int         `bun:"year,nullzero"`
+	Path          string      `bun:"path"`
+	RootFolderID  uuid.UUID   `bun:"root_folder_id,type:uuid"`
+	Tracked       bool        `bun:"tracked"`
+	TrackNew      bool        `bun:"track_new"`
+	Staged        bool        `bun:"staged"` // see Live
+	AddedAt       time.Time   `bun:"added_at,nullzero,default:current_timestamp"`
+	UpdatedAt     time.Time   `bun:"updated_at,nullzero,default:current_timestamp"`
 }
 
 // Source is the provider ID the title's metadata comes from.
@@ -206,7 +210,7 @@ func (s *Store) addTitle(ctx context.Context, n NewTitle, finish func(context.Co
 		}
 		// Publish the folder wait together with the title. A worker can pick
 		// it up immediately, even if adoption is interrupted before the scan.
-		if err == nil && n.Existing && t.Kind == metadata.Series && t.EpisodeSource().Provider == metadata.AniList {
+		if err == nil && n.Existing && t.Kind == metadata.Series && entrySource(t.EpisodeSource().Provider) {
 			_, err = tx.NewRaw("INSERT INTO late_episodes (title_id, track) VALUES (?, ?)", t.ID, waitingForFiles+string(n.Track)).Exec(ctx)
 		}
 		if err == nil && finish != nil {

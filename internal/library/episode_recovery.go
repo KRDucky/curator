@@ -70,7 +70,7 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 		}
 		out.Notes = append(out.Notes, t.EpisodeSource().Provider.Name()+" did not return a usable episode list.")
 	}
-	if t.EpisodeSource().Provider == metadata.AniList {
+	if entrySource(t.EpisodeSource().Provider) {
 		n, note, err := s.syncAniListOrLater(ctx, t, false)
 		if err != nil {
 			return out, err
@@ -83,13 +83,18 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 	}
 	// Refresh the selected ID's mapping, including anime lists that may have
 	// arrived after adoption. Never search by name or use a different item.
-	item, _, err := s.meta.Get(ctx, t.Kind, t.Source())
+	item, _, err := s.details(ctx, t, t.Source())
 	if err != nil {
 		if ctx.Err() != nil {
 			return out, ctx.Err()
 		}
-		out.Notes = append(out.Notes, "Could not refresh the title’s provider links. Check access to "+t.SourceProvider.Name()+" and try again.")
-		return out, nil
+		out.Notes = append(out.Notes, "Could not refresh the title’s provider links from "+t.SourceProvider.Name()+". The links stored before were used.")
+		if s.items == nil {
+			return out, nil
+		}
+		if item, err = s.items.Get(ctx, t.ItemID); err != nil {
+			return out, err
+		}
 	}
 	if item.ID != t.ItemID || !item.Has(t.Source()) {
 		return out, refuse("The provider links changed. Reopen the title and check its metadata source.")
@@ -122,7 +127,7 @@ func (s *Service) RecoverEpisodes(ctx context.Context, t Title) (EpisodeRecovery
 		out.Count = len(plan.incoming)
 		return out, nil
 	}
-	if t.EpisodeSource().Provider == metadata.AniList {
+	if entrySource(t.EpisodeSource().Provider) {
 		n, note, err := s.syncAniListOrLater(ctx, t, true)
 		if err != nil {
 			return out, err

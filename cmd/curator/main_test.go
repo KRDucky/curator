@@ -107,7 +107,10 @@ func TestSIGTERMExitsCleanly(t *testing.T) {
 	})
 
 	url := "http://127.0.0.1:" + strconv.Itoa(port) + "/api/v1/health"
-	deadline := time.Now().Add(30 * time.Second)
+	// Starting waits for the migration lock, which the tests of every package
+	// on this database share. It is only tried once a second, so a busy run can
+	// keep it waiting for a while.
+	deadline := time.Now().Add(2 * time.Minute)
 	for {
 		resp, err := http.Get(url)
 		if err == nil {
@@ -127,7 +130,7 @@ func TestSIGTERMExitsCleanly(t *testing.T) {
 		default:
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("not healthy after 30s; last error %v\n%s", err, logs.String())
+			t.Fatalf("not healthy in time; last error %v\n%s", err, logs.String())
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
@@ -189,7 +192,7 @@ func TestPortInUseFailsWithAFix(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	err = serve(ctx, cfg, slog.New(slog.DiscardHandler), nil)
+	err = serve(ctx, cfg, slog.New(slog.DiscardHandler), nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "CURATOR_PORT") {
 		t.Fatalf("err = %v, want one naming CURATOR_PORT", err)
 	}

@@ -77,6 +77,7 @@ type SourcePlan struct {
 	Token string
 
 	numbered metadata.ID // where the episodes came from before
+	season   int         // To is an anime entry, and this is its season here
 	seasons  []metadata.Season
 	incoming []metadata.Episode
 	have     []Episode
@@ -106,6 +107,8 @@ type SourceChange struct {
 
 // move is where one episode goes: indexes into the new list, or why not.
 type move struct {
+	absent bool // the other list simply doesn't have it
+	stays  bool // absent, but a file holds it, so it waits under its number
 	to     []int
 	reason string
 }
@@ -154,10 +157,13 @@ func (s *Service) planSource(ctx context.Context, title uuid.UUID, to metadata.I
 	if !episodes && to == t.Source() && ordering == t.Ordering {
 		return p, refuse(fmt.Sprintf("%s already gets its metadata from there", t.Name))
 	}
-	if t.Kind == metadata.Series && !listsEpisodes(to.Provider) {
+	if episodes && entrySource(to.Provider) && to != t.Source() {
+		return p, refuse(fmt.Sprintf("%s numbers one season from 1, so it can't number the episodes of a title from elsewhere; change the title's whole source instead", to.Provider.Name()))
+	}
+	if t.Kind == metadata.Series && !listsEpisodes(to.Provider) && !entrySource(to.Provider) {
 		return p, refuse(fmt.Sprintf("%s has no episode lists, so it can't number a series' episodes; its ID is kept with the title", to.Provider.Name()))
 	}
-	item, m, err := s.meta.Get(ctx, t.Kind, to)
+	item, m, err := s.details(ctx, t, to)
 	if err != nil {
 		return p, err
 	}
@@ -202,7 +208,7 @@ func (s *Service) planSource(ctx context.Context, title uuid.UUID, to metadata.I
 	if err := s.stillIdentified(ctx, t, dir); err != nil {
 		return p, err
 	}
-	if t.Kind == metadata.Series {
+	if t.Kind == metadata.Series && !entrySource(to.Provider) {
 		var stale string
 		if p.seasons, stale, err = s.meta.Episodes(ctx, to, ordering); err != nil {
 			return p, err
@@ -222,6 +228,11 @@ func (s *Service) planSource(ctx context.Context, title uuid.UUID, to metadata.I
 	if films, err = s.store.LinkedFilms(ctx, title); err != nil {
 		return p, err
 	}
+	if t.Kind == metadata.Series && entrySource(to.Provider) {
+		if err := s.planEntry(ctx, &p, t, m); err != nil {
+			return p, err
+		}
+	}
 	if p.state, err = titleState(ctx, s.store.db, title); err != nil {
 		return p, err
 	}
@@ -229,7 +240,12 @@ func (s *Service) planSource(ctx context.Context, title uuid.UUID, to metadata.I
 	if s.anime != nil && t.Ordering == "" && ordering == "" {
 		ix, _ = s.anime.Index()
 	}
-	p.moves = mapEpisodes(ix, p.numbered, to, p.have, p.incoming)
+	p.moves = mapEpisodes(ix, p.numbered, to, p.have, p.incoming, p.season)
+	if p.season > 0 {
+		if err := p.keepOthers(t); err != nil {
+			return p, err
+		}
+	}
 
 	code := map[uuid.UUID]string{}
 	for _, e := range p.have {
@@ -273,6 +289,7 @@ func (p *SourcePlan) token() (string, error) {
 		Episode uuid.UUID
 		To      []string
 		Reason  string
+		Stays   bool
 	}
 	all := struct {
 		State, Folder string // what the database and the disk hold
@@ -282,7 +299,7 @@ func (p *SourcePlan) token() (string, error) {
 	}{State: p.state, Folder: p.folder, Plan: *p, Incoming: p.incoming}
 	all.Plan.Notes, all.Plan.Token = nil, ""
 	for _, e := range p.have {
-		m := placed{Episode: e.ID, Reason: p.moves[e.ID].reason}
+		m := placed{Episode: e.ID, Reason: p.moves[e.ID].reason, Stays: p.moves[e.ID].stays}
 		for _, i := range p.moves[e.ID].to {
 			m.To = append(m.To, p.code(i))
 		}
@@ -368,6 +385,10 @@ func (p *SourcePlan) moveFile(f MediaFile, code map[uuid.UUID]string) FileMove {
 	for _, id := range f.EpisodeIDs {
 		out.From = append(out.From, code[id])
 		m := p.moves[id]
+		if m.stays {
+			out.To = append(out.To, code[id])
+			continue
+		}
 		if len(m.to) == 0 {
 			out.Outcome = MoveNeedsYou
 			if out.Reason == "" {
@@ -475,6 +496,19 @@ func (s *Service) changeSource(ctx context.Context, c SourceChange) error {
 	if err != nil {
 		return err
 	}
+	// Other episodes don't bring back details that were dropped.
+	now, err := s.store.Title(ctx, c.Title)
+	if err != nil {
+		return err
+	}
+	sources := []metadata.ID{c.To}
+	if c.Episodes {
+		sources = append(sources, now.Source())
+	}
+	issue, warning, err := s.dropped(ctx, now.Kind, sources...)
+	if err != nil {
+		return err
+	}
 	var t Title
 	renamed := false
 	err = s.store.db.RunInTx(ctx, &sql.TxOptions{}, func(ctx context.Context, tx bun.Tx) error {
@@ -500,6 +534,7 @@ func (s *Service) changeSource(ctx context.Context, c SourceChange) error {
 		if err := tx.NewRaw("DELETE FROM late_episodes WHERE title_id = ? RETURNING track", t.ID).Scan(ctx, &mode); err != nil && !db.IsNoRows(err) {
 			return err
 		}
+		mode = entryTrack(mode, c.To)
 		if !c.Episodes {
 			t.SourceProvider, t.SourceID = c.To.Provider, c.To.Value
 		}
@@ -509,8 +544,8 @@ func (s *Service) changeSource(ctx context.Context, c SourceChange) error {
 			t.Name, t.SortName = p.Name, SortName(p.Name)
 		}
 		if _, err := tx.NewUpdate().Model((*Title)(nil)).
-			Set("source_provider = ?, source_id = ?, episode_provider = ?, episode_id = ?, ordering = ?, name = ?, sort_name = ?, year = ?, updated_at = now()",
-				t.SourceProvider, t.SourceID, t.EpisodeProvider, t.EpisodeID, t.Ordering, t.Name, t.SortName, nullYear(p.Year)).
+			Set("source_provider = ?, source_id = ?, episode_provider = ?, episode_id = ?, ordering = ?, name = ?, sort_name = ?, year = ?, source_issue = ?, source_warning = ?, updated_at = now()",
+				t.SourceProvider, t.SourceID, t.EpisodeProvider, t.EpisodeID, t.Ordering, t.Name, t.SortName, nullYear(p.Year), string(issue), warning).
 			Where("id = ?", t.ID).Exec(ctx); err != nil {
 			return err
 		}
@@ -635,6 +670,7 @@ func (p *SourcePlan) apply(ctx context.Context, tx bun.Tx, t Title, files []Medi
 	}
 	var gone []uuid.UUID
 	for _, e := range p.have {
+		kept[e.ID] = kept[e.ID] || p.moves[e.ID].stays
 		if !kept[e.ID] {
 			gone = append(gone, e.ID)
 		}
@@ -649,6 +685,11 @@ func (p *SourcePlan) apply(ctx context.Context, tx bun.Tx, t Title, files []Medi
 	}
 	pending := map[uuid.UUID]bool{}
 	for _, e := range p.have {
+		if p.moves[e.ID].stays {
+			if _, err := tx.NewRaw("UPDATE episodes SET number = ?, source_id = '', pending = true, note = '' WHERE id = ?", e.Number, e.ID).Exec(ctx); err != nil {
+				return fmt.Errorf("keep %s: %w", e.Code(), err)
+			}
+		}
 		pending[e.ID] = e.Pending
 	}
 	used := p.usedSeasons()
@@ -689,6 +730,13 @@ func (p *SourcePlan) apply(ctx context.Context, tx bun.Tx, t Title, files []Medi
 			}
 		}
 		var on []uuid.UUID
+		if !byHand && m.Outcome != MoveNeedsYou {
+			for _, id := range f.EpisodeIDs {
+				if p.moves[id].stays {
+					on = append(on, id)
+				}
+			}
+		}
 		for _, i := range to {
 			if !slices.Contains(on, rows[i]) {
 				on = append(on, rows[i])
@@ -723,8 +771,9 @@ func (p *SourcePlan) apply(ctx context.Context, tx bun.Tx, t Title, files []Medi
 // mapEpisodes finds where each episode of one list is in another. The anime
 // lists say so for anime; air dates and names say so for everything, and when
 // the two disagree the episode has no sure place. An equal number alone is
-// not enough: that's exactly what providers differ in.
-func mapEpisodes(ix *animelists.Index, from, to metadata.ID, have []Episode, in []metadata.Episode) map[uuid.UUID]move {
+// not enough: that's exactly what providers differ in. season is the one that
+// to has here, if it's an anime entry, else 0.
+func mapEpisodes(ix *animelists.Index, from, to metadata.ID, have []Episode, in []metadata.Episode, season int) map[uuid.UUID]move {
 	out := make(map[uuid.UUID]move, len(have))
 	slot, abs, byID := map[[2]int]int{}, map[int][]int{}, map[string]int{}
 	for i, e := range in {
@@ -734,6 +783,14 @@ func mapEpisodes(ix *animelists.Index, from, to metadata.ID, have []Episode, in 
 		}
 	}
 	name := to.Provider.Name()
+	lists := func(Episode) []int { return nil }
+	if ix != nil && from != to {
+		if season > 0 {
+			lists = inEntry(ix, from, to, in, season)
+		} else {
+			lists = func(e Episode) []int { return translated(ix, from, to, e, slot, abs) }
+		}
+	}
 	var weak []Episode // only their number to go by
 	sameSeason, listed := map[int]bool{}, false
 	for _, e := range have {
@@ -750,10 +807,7 @@ func mapEpisodes(ix *animelists.Index, from, to metadata.ID, have []Episode, in 
 		}
 		seen, sure := byEvidence(e, have, in)
 		named := func(i int) bool { n := episodeName(e.Name); return n != "" && episodeName(in[i].Name) == n }
-		var told []int
-		if ix != nil && from != to {
-			told = translated(ix, from, to, e, slot, abs)
-		}
+		told := lists(e)
 		switch {
 		// A date near the lists' own is no contradiction, as parts of one
 		// evening may be split differently. Another episode's name is.
@@ -788,7 +842,7 @@ func mapEpisodes(ix *animelists.Index, from, to metadata.ID, have []Episode, in 
 		}
 		switch {
 		case !ok:
-			out[e.ID] = move{reason: fmt.Sprintf("%s has no %s, and no episode there has its air date or name", name, e.Code())}
+			out[e.ID] = move{absent: true, reason: fmt.Sprintf("%s has no %s, and no episode there has its air date or name", name, e.Code())}
 		case near(e.Aired, in[i].Aired, 36*time.Hour):
 			out[e.ID] = move{reason: fmt.Sprintf("%s's list seems shifted around %s: other episodes there fit its air date as well", name, e.Code())}
 		case !e.Aired.IsZero() && !in[i].Aired.IsZero():
@@ -815,7 +869,7 @@ func mapEpisodes(ix *animelists.Index, from, to metadata.ID, have []Episode, in 
 			continue
 		}
 		for _, e := range es {
-			if ix != nil && from != to && slices.Contains(translated(ix, from, to, e, slot, abs), i) {
+			if slices.Contains(lists(e), i) {
 				continue
 			}
 			out[e.ID] = move{reason: fmt.Sprintf("%s and %s would be the same episode at %s", es[0].Code(), es[1].Code(), name)}
@@ -950,4 +1004,13 @@ func episodeName(s string) string {
 		return ""
 	}
 	return key
+}
+
+// entryTrack is the track choice for a title's first list from id: an anime
+// entry is one season, whichever number that has.
+func entryTrack(mode TrackMode, id metadata.ID) TrackMode {
+	if mode == TrackFirstSeason && entrySource(id.Provider) {
+		return TrackAll
+	}
+	return mode
 }

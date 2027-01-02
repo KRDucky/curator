@@ -6,6 +6,11 @@ Apply the migration inventory changes (00023) before service access (00024) and 
 
 The picker lists only container paths below `CURATOR_BROWSE_ROOTS`. The default is `/data`. Use a colon-separated list of absolute mount paths, for example `/media/tv:/media/movies:/incoming`. An explicitly empty value disables listing. Recreate the container after changing mounts or environment. Limit the list to media mounts. Never expose secrets under those mounts. The picker performs no move, copy, directory creation or delete. The actual operations enforce their own policies.
 
+## Settings in place of environment variables
+
+- GET `/api/v1/preferences` returns `log` (`text` or `json`) and `logFrom` (`settings` or `environment`). POST `{"log":"json"}` saves it and applies at once. 422 when `CURATOR_LOG_FORMAT` is set.
+- Settings → Remote access uses `/api/v1/sign-in` (`docs/SIGN-IN-HANDOFF.md`). A 401 there can mean a wrong password, so the page stays open instead of reloading.
+
 ## Service access
 
 In **Settings → API access**, issue one key per service. Record the one-time value immediately. Rotation and revocation invalidate the previous key. Service keys do not authorize browser sessions or administrative endpoints. The audit view shows the last 100 events from seven days. Cleanup is incremental.
@@ -67,6 +72,12 @@ A series can take its seasons and episodes from TVDB or TMDB while its name, fol
 Post `episodes: true` with the actions `preview` and `change` of the title source endpoint. The plan then has `Episodes` set and the same folder before and after. "Find episode listing" returns such a plan too, so post its change with `episodes: true`.
 
 GET and POST /api/v1/library-preferences carry `episodes`, the library's choice for new titles. Post it on its own; `[]` means each title's own source. For titles already there, GET /api/v1/episode-source?library= lists the last preview, and POST takes `action` `preview` or `apply`. Poll while a title's `State` is `waiting` or `applying`. Applying leaves out titles in `review`; show their `Reason` and link to the title.
+
+### When a title's source fails
+
+Titles carry `SourceIssue`: `dropped` (the provider no longer has the title), `episodes` (its episode list shrank too much to be used) or empty, and `SourceWarning`, the sentence to show. Nothing was removed in either case. Offer the source picker. For `episodes`, POST /api/v1/titles/{id}/source with `action` `accept-episodes` uses the shorter list and returns the title; confirm first. The title list takes `files=source` for titles with an issue, and its rows have `SourceIssue`.
+
+A series can now change its whole source to `anilist` or `anidb`, which renames the folder's tag, and a title from either can go back to its own numbers with `episodes: true`. AniDB details may not be stored yet: the preview is then refused, with the reason to show.
 
 ### AniList in Upcoming
 

@@ -34,7 +34,7 @@ func (s *Service) RescanTitle(ctx context.Context, id uuid.UUID) (res RescanResu
 		res, err = s.rescanTitle(ctx, id)
 		return err
 	})
-	if err != nil || !res.folderRead || res.Title.Kind != metadata.Series || res.Title.EpisodeSource().Provider != metadata.AniList {
+	if err != nil || !res.folderRead || res.Title.Kind != metadata.Series || !entrySource(res.Title.EpisodeSource().Provider) {
 		return res, err
 	}
 	if err := s.store.filesRead(ctx, id); err != nil {

@@ -17,7 +17,8 @@ type TitleSummary struct {
 	Tracked              bool
 	Total                int
 	Staged               bool
-	Root                 uuid.UUID // its root folder
+	SourceIssue          SourceIssue `json:",omitempty"`
+	Root                 uuid.UUID   // its root folder
 }
 
 func (s *Store) Browse(ctx context.Context, lib, search, tracked, files string, offset int) ([]TitleSummary, error) {
@@ -42,7 +43,7 @@ func (s *Store) BrowseSorted(ctx context.Context, lib, search, tracked, files st
 		dates = `LEFT JOIN (
    SELECT DISTINCT ON (m.id) m.id,left(c.payload->>'FirstAired',10) AS released
    FROM matched m JOIN metadata_cache c ON c.provider=m.source_provider AND c.key=m.source_id
-   AND c.resource=CASE WHEN m.source_provider='anilist' THEN 'media' WHEN m.kind='movie' THEN 'movie'
+   AND c.resource=CASE WHEN m.source_provider='anilist' THEN 'media' WHEN m.source_provider='anidb' THEN 'anime' WHEN m.kind='movie' THEN 'movie'
      WHEN m.source_provider='tmdb' THEN 'tv' WHEN m.source_provider='tvdb' THEN 'series' END
    WHERE c.expires_at>now() AND c.payload->>'Source'=m.source_provider
    AND c.payload->>'SourceID'=m.source_id AND c.payload->>'Kind'=m.kind
@@ -66,19 +67,19 @@ func (s *Store) BrowseSorted(ctx context.Context, lib, search, tracked, files st
 	}
 	var rows []TitleSummary
 	err := s.db.NewRaw(`WITH matched AS (
- SELECT t.id,t.name,t.sort_name,t.year,t.library,t.tracked,t.kind,t.source_provider,t.source_id,t.staged,t.root_folder_id
+ SELECT t.id,t.name,t.sort_name,t.year,t.library,t.tracked,t.kind,t.source_provider,t.source_id,t.staged,t.root_folder_id,t.source_issue
  FROM titles t WHERE (?='' OR t.library=?) AND strpos(lower(t.name),lower(?))>0
  AND (?='' OR t.tracked::text=?)
- AND (?='' OR (?='empty' AND NOT EXISTS(SELECT 1 FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NULL))
+ AND (?='' OR (?='source' AND t.source_issue<>'') OR (?='empty' AND NOT EXISTS(SELECT 1 FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NULL))
  OR (?='missing' AND EXISTS(SELECT 1 FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NOT NULL))
  OR (?='present' AND EXISTS(SELECT 1 FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NULL)))
 )
-SELECT ? AS sort_date,t.id,t.name,COALESCE(t.year,0) AS year,t.library,t.tracked,t.staged,t.root_folder_id AS root,
+SELECT ? AS sort_date,t.id,t.name,COALESCE(t.year,0) AS year,t.library,t.tracked,t.staged,t.source_issue,t.root_folder_id AS root,
  count(*) OVER () AS total,
  (SELECT count(*) FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NULL) AS files,
  (SELECT count(*) FROM media_files f WHERE f.title_id=t.id AND f.missing_since IS NOT NULL) AS missing
  FROM matched t ?
- ORDER BY ? LIMIT 60 OFFSET ?`, lib, lib, search, tracked, tracked, files, files, files, files, date, dates, order, offset).Scan(ctx, &rows)
+ ORDER BY ? LIMIT 60 OFFSET ?`, lib, lib, search, tracked, tracked, files, files, files, files, files, date, dates, order, offset).Scan(ctx, &rows)
 	return rows, err
 }
 

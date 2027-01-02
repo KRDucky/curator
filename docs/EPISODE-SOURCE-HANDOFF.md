@@ -24,7 +24,7 @@ Approved by Ian, 2027-01-01. Branch `episode-source`, on top of `anilist-episode
 The migration's Down drops the columns and the preview table. Titles that were changed keep their episodes, but the older version would then ask the title's own source for them. Restore the backup instead.
 
 ## Limits
-- An AniList title can't go back to AniList's own count. The page says so before the change. The next branch adds it.
-- Nothing refreshes the episodes of TVDB and TMDB series after they're added. That was so before this change, and is the next branch too.
+- An AniList title can't go back to AniList's own count here. `source-dropped` adds it.
+- Nothing refreshes the episodes of TVDB and TMDB series after they're added. That was so before this change, and `source-dropped` adds it.
 - Names and dates aren't filled in from a second provider, and artwork has no choice of its own yet.
 - A title with a hand-picked episode order is left out of the library preview.

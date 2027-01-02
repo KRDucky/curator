@@ -86,6 +86,10 @@ func (a *Application) sourceChoice(w http.ResponseWriter, r *http.Request) error
 	switch in.Action {
 	case "recover-episodes":
 		result, err = a.lib.RecoverEpisodes(ctx, t)
+	case "accept-episodes":
+		if err = a.lib.AcceptEpisodeList(ctx, t.ID); err == nil {
+			result, err = a.lib.Store().Title(ctx, t.ID)
+		}
 	case "check":
 		checker, ok := a.Meta.(interface {
 			CheckLinked(context.Context, uuid.UUID, metadata.Library, metadata.ID) ([]string, error)

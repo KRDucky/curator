@@ -103,6 +103,7 @@ function tone(name) { return [...name].reduce((n, c) => n + c.codePointAt(0), 0)
 /** How a title stands, in one word and one colour. */
 function standing(t, facts) {
   const movie = ['movies', 'anime_movies'].includes(t.Library);
+  if (t.SourceIssue) return ['warn', t.SourceIssue === 'dropped' ? 'Dropped by its source' : 'Episode list shrank'];
   if (t.Missing) return ['warn', t.Missing + (t.Missing === 1 ? ' file missing' : ' files missing')];
   if (movie) return t.Files ? ['ok', 'Downloaded'] : t.Tracked ? ['warn', 'Wanted'] : ['', 'Not tracked'];
   const lack = facts.Aired - facts.Have;

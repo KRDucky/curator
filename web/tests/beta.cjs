@@ -99,12 +99,35 @@ if (out) fs.mkdirSync(out, { recursive: true });
     p.once('dialog', d => d.accept());
     await button('Apply episode change').click();
     // Only the episodes come from TVDB now; AniList still describes the title.
-    await p.getByText('Metadata source · ANILIST').click();
+    await p.getByText('Metadata source · AniList').click();
     await p.getByText(/Its seasons and episodes come from TVDB 9900124/).waitFor();
     await p.getByText('Season 1', {exact:true}).first().waitFor();
     await p.getByText(/The lost signal/).waitFor();
     await p.getByText(/The reply/).waitFor();
+    // And back to AniList's own numbers.
+    const numbers = p.getByLabel('Seasons and episodes from');
+    await numbers.selectOption({ label: 'AniList 9900123' });
+    await button('Preview episode change').click();
+    await button('Apply episode change').waitFor();
+    p.once('dialog', d => d.accept());
+    await button('Apply episode change').click();
+    await p.getByText('Metadata source · AniList').click();
+    await p.getByText('This title uses AniList 9900123.', {exact:true}).waitFor();
+    // Its whole source can change too, and with it the folder's tag.
+    await p.getByLabel('Change metadata source').selectOption({ label: 'TVDB 9900124' });
+    await p.getByText(/the provider tag in the folder’s name/).waitFor();
     await p.locator('#close').click();
+    await p.locator('#fileFilter').selectOption('source');
+    await p.getByText('Episode list shrank').first().waitFor();
+    await p.getByText('Moonlit Echo').filter({ visible: true }).first().waitFor({ state: 'detached' });
+    await p.getByText('Northern Lights').first().click();
+    await p.getByText('TVDB no longer lists season 2 of this title. The list wasn\'t used, so nothing was removed.').waitFor();
+    await button('Use the new episode list').waitFor();
+    await button('Choose another source').click();
+    await p.getByText('This title uses TVDB 321.', {exact:true}).waitFor();
+    await p.locator('#close').click();
+    await p.locator('#fileFilter').selectOption('');
+    console.log('Back to AniList, source warning and its filter OK');
     console.log('Anime episode listing recovery with linked provider and confirmation OK');
     await button('Library settings').click();
     await button('Metadata providers').click();
@@ -127,12 +150,16 @@ if (out) fs.mkdirSync(out, { recursive: true });
     // Going to another library stops asking about the first one's preview.
     let asked = 0;
     await p.route(/episode-source\?library=anime/, (r) => {
-      asked++;
+      // One refresh that fails doesn't end the updates.
+      if (++asked === 2) return r.fulfill({ status: 500, json: { error: 'Test refresh failure' } });
       return r.fulfill({ json: { titles: [{ Name: 'Northern Lights', State: 'waiting', Provider: '', Files: 0, Moved: 0, Reason: '' }] } });
     });
     const shelf = p.locator('label', { hasText: /^Library/ }).locator('select');
     await shelf.selectOption('tv');
     await shelf.selectOption('anime');
+    await p.getByText('0 of 1 titles done.').waitFor();
+    await p.getByText('Test refresh failure').waitFor();
+    await p.getByText('Test refresh failure').waitFor({ state: 'detached' });
     await p.getByText('0 of 1 titles done.').waitFor();
     await shelf.selectOption('tv');
     await episodesFrom.waitFor();
@@ -223,6 +250,46 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await p.waitForFunction(()=>document.querySelector('#content select option[value=english]:checked'));
     await p.locator('#close').click();
     console.log('Profile wizard, missing guide, ISO language and saved edits OK');
+    await p.evaluate(() => preferencesPage('General'));
+    await p.getByLabel('Log format').selectOption('json');
+    await p.locator('#notice').getByText(/^Saved/).waitFor();
+    await p.evaluate(() => preferencesPage('Remote access'));
+    await p.getByText(/^From here a password is always needed\. This comes from Curator's own machine/).waitFor();
+    const noProxy = p.getByLabel('No reverse proxy leads to Curator');
+    const own = p.getByLabel('Your password');
+    assert.equal(await noProxy.isVisible(), false);
+    await p.getByLabel('No password for local addresses').check();
+    assert.equal(await noProxy.isChecked(), false);
+    await own.fill('not the password');
+    await button('Save').click();
+    await p.getByText('Enter your password to change this.').waitFor();
+    // A wrong password keeps the form.
+    assert.equal(await p.getByLabel('No password for local addresses').isChecked(), true);
+    await own.fill('disposable test account');
+    await button('Save').click();
+    await p.locator('#notice').getByText(/^List your reverse proxy, or confirm/).waitFor();
+    await p.getByLabel(/^Reverse proxies/).fill('nginx');
+    assert.equal(await noProxy.isVisible(), false);
+    await button('Save').click();
+    await p.getByText(/^Enter each proxy as an IP address/).waitFor();
+    await p.getByLabel(/^Reverse proxies/).fill('172.18.0.5, 10.1.0.0/24');
+    await p.getByLabel(/^Names Curator/).fill('curator.example.com');
+    await button('Save').click();
+    await p.locator('#notice').getByText(/^Saved/).waitFor();
+    assert.equal(await own.inputValue(), '');
+    await p.evaluate(() => preferencesPage('Remote access'));
+    await p.getByText(/^You are at/).waitFor();
+    assert.equal(await p.getByLabel(/^Reverse proxies/).inputValue(), '172.18.0.5/32, 10.1.0.0/24');
+    await p.getByLabel(/^Reverse proxies/).fill('');
+    await p.getByText(/^List your reverse proxy above/).waitFor();
+    await noProxy.check();
+    assert.equal(await p.getByText(/^List your reverse proxy above/).isVisible(), false);
+    await own.fill('disposable test account');
+    await button('Save').click();
+    await p.locator('#notice').getByText(/^Saved/).waitFor();
+    assert.equal(await noProxy.isChecked(), true);
+    await p.locator('#close').click();
+    console.log('Trusted proxies, local addresses and log format saved OK');
     for (const [width, height] of [
       [1440, 960],
       [800, 1024],
@@ -276,6 +343,11 @@ if (out) fs.mkdirSync(out, { recursive: true });
       await p.getByLabel('Date format').selectOption('iso');
       await p.locator('#notice').getByText(/Saved/).waitFor();
       await screen('general');
+      await button('All settings').click();
+      await p.locator('.settings-area button').filter({ hasText: 'Remote access' }).click();
+      await p.getByLabel('No reverse proxy leads to Curator').waitFor();
+      await p.getByLabel('No reverse proxy leads to Curator').uncheck();
+      await screen('remote-access');
       await button('All settings').click();
       // Every page that Settings links to, and every one in the sidebar, leads back.
       const areas = p.locator('.settings-area button:enabled');

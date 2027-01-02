@@ -20,11 +20,12 @@ import (
 
 // The ID in a title folder's name says which provider the title gets its
 // metadata from: [tvdbid-…] is TVDB, [tmdbid-…] TMDB (Ian, 2026-12-28). So the
-// tag chooses the source on adoption, and changing the source changes the tag.
+// tag chooses the source on adoption, and changing the source changes the tag,
+// also to [anilist-…] and [anidb-…] (Ian, 2027-01-01).
 // Either happens only once the title is identified for certain.
 
-// canBeSource reports whether a tag of provider p names a title's source.
-// AniDB, IMDb and, for series, AniList only say which title it is.
+// canBeSource reports whether a tag of provider p chooses a title's source on
+// adoption. AniDB, IMDb and, for series, AniList only say which title it is.
 func canBeSource(p metadata.Provider, kind metadata.Kind) bool {
 	return listsEpisodes(p) || kind == metadata.Movie && p == metadata.AniList
 }
@@ -45,10 +46,10 @@ func (l *lookup) taggedSource(base string, ev []Evidence) (metadata.ID, bool) {
 	return out, out.Value != ""
 }
 
-// folderForSource is a title folder's name once its source is to: the tag of
-// another source becomes to's, written the same way. A name without such a
-// tag stays as it is; adding tags is up to the naming format.
-func folderForSource(base string, kind metadata.Kind, to metadata.ID) string {
+// folderForSource is a title folder's name once its source is to instead of
+// from: the tag of another source becomes to's, written the same way. A name
+// without such a tag stays as it is; adding tags is up to the naming format.
+func folderForSource(base string, kind metadata.Kind, from, to metadata.ID) string {
 	ids, err := parser.ExtractIDs(base)
 	if err != nil {
 		return base
@@ -61,7 +62,7 @@ func folderForSource(base string, kind metadata.Kind, to metadata.ID) string {
 	has := false
 	for _, c := range ids {
 		id := metaID(c.ProviderID)
-		if !canBeSource(id.Provider, kind) {
+		if !canBeSource(id.Provider, kind) && id != from && id.Provider != to.Provider {
 			continue
 		}
 		if id == to {
@@ -80,8 +81,11 @@ func folderForSource(base string, kind metadata.Kind, to metadata.ID) string {
 			continue
 		}
 		start, end := t.start, t.end
-		if start > 0 && end < len(out) && strings.Contains("[] {} ()", out[start-1:start]+out[end:end+1]) {
-			start, end = start-1, end+1
+		if start > 0 && end < len(out) {
+			switch out[start-1:start] + out[end:end+1] {
+			case "[]", "{}", "()":
+				start, end = start-1, end+1
+			}
 		}
 		out = strings.TrimSpace(strings.TrimRight(out[:start], " ") + out[end:])
 	}
@@ -89,6 +93,7 @@ func folderForSource(base string, kind metadata.Kind, to metadata.ID) string {
 }
 
 // retag writes to the way an old tag is written: "TVDBID-1" to "TMDBID-2".
+// Media servers know anilist-… and anidb-… without "id", and tvdbid-… with it.
 func retag(old string, from metadata.Provider, to metadata.ID) string {
 	word := old
 	if i := strings.IndexFunc(old, func(r rune) bool { return r < 'A' || r > 'z' || r > 'Z' && r < 'a' }); i > 0 {
@@ -99,7 +104,7 @@ func retag(old string, from metadata.Provider, to metadata.ID) string {
 		sep = rest[:1]
 	}
 	name := string(to.Provider)
-	if len(word) > len(from) {
+	if !entrySource(to.Provider) && (len(word) > len(from) || entrySource(from)) {
 		name += "id"
 	}
 	if word == strings.ToUpper(word) {
@@ -111,7 +116,7 @@ func retag(old string, from metadata.Provider, to metadata.ID) string {
 // newFolder is where a title's folder goes when its source becomes to.
 func newFolder(t Title, to metadata.ID) string {
 	base := filepath.Base(t.Path)
-	return filepath.Join(filepath.Dir(t.Path), folderForSource(base, t.Kind, to))
+	return filepath.Join(filepath.Dir(t.Path), folderForSource(base, t.Kind, t.Source(), to))
 }
 
 // moveFolder renames a title's folder on disk. It never replaces anything.

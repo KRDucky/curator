@@ -42,6 +42,7 @@ type Config struct {
 	Bind           netip.Addr
 	ConfigDir      string
 	LogFormat      string // "text" or "json"
+	LogFormatSet   bool   // by CURATOR_LOG_FORMAT, which wins over the saved one
 	// SecretOverrides holds provider keys set through the environment, by
 	// variable name (see SecretEnvVars). They win over keys stored in the
 	// database. Printing it shows only which variables are set.
@@ -156,7 +157,7 @@ func LoadFrom(lookup LookupFunc) (Config, error) {
 	if v, ok := get("CURATOR_LOG_FORMAT"); ok {
 		switch v = strings.ToLower(v); v {
 		case "text", "json":
-			cfg.LogFormat = v
+			cfg.LogFormat, cfg.LogFormatSet = v, true
 		default:
 			errs = append(errs, fmt.Errorf("CURATOR_LOG_FORMAT %q must be text or json", v))
 		}

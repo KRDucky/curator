@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -549,5 +550,42 @@ func TestAdoptionGoesOnWithoutAniListsAnswer(t *testing.T) {
 	n, note, err := f.svc.syncAniListOrLater(f.ctx, *r.Title, true)
 	if err != nil || n != 0 || !strings.Contains(note, "tries again") || f.queued(t, JobAniDBEpisodes) != 1 {
 		t.Errorf("%d %q %v, %d jobs", n, note, err, f.queued(t, JobAniDBEpisodes))
+	}
+}
+
+// AniDB's own titles wait for their folder like AniList's do.
+func TestAniDBTitleWaitsForItsFolder(t *testing.T) {
+	f, a := newAniDBFixture(t)
+	a.anime["600"] = entry(12)
+	id := metadata.ID{Provider: metadata.AniDB, Value: "600"}
+	item, m, err := f.meta.Get(f.ctx, metadata.Series, anilist("1600"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(f.anime, "Solo [anidb-600]")
+	touch(t, dir, "Solo - S01E01.mkv")
+	ti, err := f.lib.AddTitle(f.ctx, NewTitle{Library: metadata.LibraryAnime, Item: item, Source: id, Name: m.Name, Year: m.Year, Path: dir, Track: TrackAll, Existing: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n, note, err := f.svc.syncAniList(f.ctx, ti); err != nil || n != 0 || f.codes(t, ti) != "" {
+		t.Errorf("before the scan: %d %q %v, %s", n, note, err, f.codes(t, ti))
+	}
+	// With its disk away, a rescan has read nothing.
+	if err := os.Rename(dir, dir+".offline"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.svc.RescanTitle(f.ctx, ti.ID); err != nil || f.codes(t, ti) != "" {
+		t.Errorf("offline: %v, %s", err, f.codes(t, ti))
+	}
+	if err := os.Rename(dir+".offline", dir); err != nil {
+		t.Fatal(err)
+	}
+	r, err := f.svc.AdoptFolder(f.ctx, dir, metadata.LibraryAnime)
+	if err != nil || !r.Existing || r.Files != 1 {
+		t.Errorf("%+v, %v", r, err)
+	}
+	if got := f.codes(t, ti); !strings.HasSuffix(got, "S01E12+") {
+		t.Errorf("after the scan: %s", got)
 	}
 }
