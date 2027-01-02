@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 
 	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/jobs"
@@ -46,20 +48,29 @@ const (
 // originFile marks evidence from a file's hash.
 const originFile = "file check"
 
-// queueFileCheck queues the check of a scan's folders, if the user wants it.
-func (s *Service) queueFileCheck(ctx context.Context, rf RootFolder, scan uuid.UUID) error {
+// fileCheckMode says which folders of a scan to check: none unless the user
+// wants it and it can be done.
+func (s *Service) fileCheckMode(ctx context.Context, rf RootFolder) (anidbapi.FileMode, error) {
 	if s.files == nil || !rf.Library.Anime() {
-		return nil
+		return anidbapi.FilesOff, nil
 	}
 	mode, why, err := s.files.FileMode(ctx)
 	if err != nil || mode == anidbapi.FilesOff {
-		return err
+		return anidbapi.FilesOff, err
 	}
 	if why != "" {
 		s.log.Warn("files aren't checked at AniDB", "reason", why)
+		return anidbapi.FilesOff, nil
+	}
+	return mode, nil
+}
+
+// queueFileCheck queues the check of a scan's folders.
+func queueFileCheck(ctx context.Context, tx bun.Tx, mode anidbapi.FileMode, scan uuid.UUID) error {
+	if mode == anidbapi.FilesOff {
 		return nil
 	}
-	res, err := s.store.db.NewRaw(`UPDATE folder_scan_rows SET file_check = 'waiting'
+	res, err := tx.NewRaw(`UPDATE folder_scan_rows SET file_check = 'waiting'
 		WHERE scan_id = ? AND file_check = '' AND files > 0 AND (state = 'unsure' OR state = 'found' AND ?)`, scan, mode == anidbapi.FilesAll).Exec(ctx)
 	if err != nil {
 		return fmt.Errorf("queue file check: %w", err)
@@ -67,7 +78,7 @@ func (s *Service) queueFileCheck(ctx context.Context, rf RootFolder, scan uuid.U
 	if n, err := res.RowsAffected(); err != nil || n == 0 {
 		return err
 	}
-	_, err = jobs.Enqueue(ctx, s.store.db, JobCheckFiles, folderScanPayload{scan})
+	_, err = jobs.Enqueue(ctx, tx, JobCheckFiles, folderScanPayload{scan})
 	return err
 }
 
@@ -155,7 +166,13 @@ func (s *Service) checkFile(ctx context.Context, conf *Confiner, rf RootFolder, 
 		return nil
 	}
 	name := filepath.Base(pick.path)
-	aid, err := s.files.AnimeOfFile(ctx, pick.path)
+	// The resolved path: a link put there since the walk isn't followed.
+	at, err := conf.Check(pick.path)
+	if err != nil {
+		r.CheckNote = fmt.Sprintf("%q couldn't be checked at AniDB: %v", name, err)
+		return nil
+	}
+	aid, err := s.files.AnimeOfFile(ctx, at)
 	var pause *anidbapi.Paused
 	switch {
 	case errors.As(err, &pause) || ctx.Err() != nil:
@@ -201,9 +218,49 @@ func (s *Service) checkFile(ctx context.Context, conf *Confiner, rf RootFolder, 
 			[]Candidate{{ID: r.match(), Name: r.Name, Year: r.Year}, {ID: match.ID, Name: m.Name, Year: m.Year}})
 		return nil
 	}
+	named, err := s.nameSaysOther(ctx, conf, rf, r.Path, folder, &item)
+	if err != nil {
+		return err
+	}
+	if len(named) > 0 {
+		var names []string
+		for _, c := range named {
+			names = append(names, nameYear(metadata.Title{Name: c.Name, Year: c.Year}))
+		}
+		r.unsure(fmt.Sprintf("its name could be %s, but AniDB knows %q as %s; pick one", strings.Join(names, " or "), name, nameYear(m)),
+			append(named, Candidate{ID: match.ID, Name: m.Name, Year: m.Year}))
+		return nil
+	}
 	r.State, r.FileCheck, r.Reason, r.MatchedBy = FolderFound, CheckMatched, "", "file known to AniDB as "+tagText(is)
 	r.Provider, r.ProviderID, r.Name, r.Year = match.ID.Provider, match.ID.Value, m.Name, m.Year
 	return nil
+}
+
+// nameSaysOther gives the titles that the name of an unsure folder points at,
+// when none of them is item. A name that no title has says nothing.
+func (s *Service) nameSaysOther(ctx context.Context, conf *Confiner, rf RootFolder, dir string, folder FolderName, item *metadata.Item) ([]Candidate, error) {
+	by, _, err := s.sureMatch(ctx, conf, rf, dir, rf.Library, folder, nil)
+	if err != nil || by.unnamed {
+		return nil, err
+	}
+	l, err := s.newLookup(ctx, rf.Library)
+	if err != nil {
+		return nil, err
+	}
+	out := by.Candidates
+	if len(out) == 0 && by.ID != (metadata.ID{}) { // a later part of a series
+		out = []Candidate{{ID: by.ID, Name: tagText(by.ID)}}
+	}
+	for i, c := range out {
+		same, r, err := l.leadsTo(ctx, item, c.ID)
+		if err != nil || same {
+			return nil, err
+		}
+		if r.found && len(r.also) == 0 {
+			out[i].Name, out[i].Year = r.title.Name, r.title.Year
+		}
+	}
+	return out, nil
 }
 
 // unsure leaves the title to the user.

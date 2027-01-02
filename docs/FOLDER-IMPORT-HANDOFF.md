@@ -21,6 +21,12 @@ Asked for and approved by Ian, 2027-01-01. Branch `folder-import`, on `main` at 
 ## Rollback
 The migration's Down drops both tables. Imported titles stay.
 
+## After the first review
+- A new scan waits for an import that's being queued from the last one, and then refuses, so it can't take the list away.
+- The scan becomes ready and its AniDB check is queued in one transaction, so a retry can't leave the check out.
+- `folder_scan_rows.profile_id` has no foreign key: a profile deleted before the import is reported on the folder, not replaced by the default.
+- A folder that already is a title says which one.
+
 ## Limits
 - One title folder each, directly in the root folder. Videos without a folder are only counted.
 - An import can't be stopped halfway from the page.

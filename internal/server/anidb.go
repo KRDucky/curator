@@ -48,6 +48,9 @@ func (a *Application) anidb(w http.ResponseWriter, r *http.Request) error {
 			anidb.ErrUsername: "Check the user name, password and key. One of them can't be AniDB's.",
 		} {
 			if errors.Is(err, refused) {
+				if refused == anidb.ErrClient && in.Files == nil {
+					say += " Leave the name empty to use Curator’s."
+				}
 				problem(w, 422, say)
 				return nil
 			}

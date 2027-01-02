@@ -354,7 +354,7 @@ Serve both API shapes (separate base paths) so Bazarr, Prowlarr, Jellyseerr, Rec
 **Import library** starts with a folder, as Sonarr and Radarr do; another manager is the other choice (Ian, 2027-01-01).
 - **Looking comes first and adds nothing.** Curator lists the folders in a root folder that no title owns, each with its title, how it was matched and how many videos it has. This runs as a job, so the page can be closed.
 - **Curator never settles an unsure match.** The folder shows the reason and the titles it might be, and the user picks one or searches. Folders without a title stay in the list and aren't imported.
-- **The user chooses what to import,** and for each folder what to track and which quality profile, or both for all ticked folders at once. Ready folders with videos start out ticked.
+- **The user chooses what to import,** and for each folder what to track and which quality profile, or both for all ticked folders at once. Ready folders with videos start out ticked. One whose file is still to be checked at AniDB is ticked once that's done, unless the user ticks it first.
 - **What the user saw is what's imported.** A folder that matches another title by then is refused, with the reason. A new look replaces the list, and choices from the old one are refused.
 - Files are recorded where they are (Adopt in place). Importing renames and moves nothing and starts no search. A staged root folder is applied first.
 

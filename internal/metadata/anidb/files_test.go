@@ -396,3 +396,21 @@ func TestFileSettings(t *testing.T) {
 		t.Errorf("mode with AniDB off = %s %v", mode, err)
 	}
 }
+
+// The path was checked before; a link put there since isn't followed.
+func TestAnimeOfFileFollowsNoLink(t *testing.T) {
+	s, f, _, _, dir := fileFixture(t)
+	link := filepath.Join(dir, "link.mkv")
+	if err := os.Symlink(file(t, dir, "abc"), link); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AnimeOfFile(t.Context(), link); err == nil {
+		t.Error("read a file through a link")
+	}
+	if _, err := s.AnimeOfFile(t.Context(), dir); err == nil {
+		t.Error("read a folder")
+	}
+	if seen := f.took(); len(seen) != 0 {
+		t.Errorf("asked AniDB: %v", seen)
+	}
+}

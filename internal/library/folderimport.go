@@ -163,12 +163,13 @@ func (s *Service) LookInFolder(ctx context.Context, root uuid.UUID) (FolderScan,
 		if rf.Staged {
 			return &Staged{What: rf.Path}
 		}
-		busy, err := tx.NewSelect().Model((*FolderScan)(nil)).
-			Where("root_folder_id = ? AND state IN (?, ?)", root, ScanLooking, ScanImporting).Exists(ctx)
-		if err != nil {
+		// So does the one on the last scan: an import that's being queued from it
+		// goes first, and is seen here.
+		var last []FolderScan
+		if err := tx.NewSelect().Model(&last).Where("root_folder_id = ?", root).For("UPDATE").Scan(ctx); err != nil {
 			return err
 		}
-		if busy {
+		if len(last) > 0 && (last[0].State == ScanLooking || last[0].State == ScanImporting) {
 			return refuse("Curator is still busy with this folder; wait until it's done")
 		}
 		if _, err := tx.NewDelete().Model((*FolderScan)(nil)).Where("root_folder_id = ?", root).Exec(ctx); err != nil {
@@ -275,10 +276,18 @@ func (s *Service) lookFolder(ctx context.Context, id uuid.UUID) error {
 		}
 	}
 	s.log.Info("folder looked through", "path", rf.Path, "folders", len(dirs), "existing", scan.Existing, "loose_files", scan.Loose)
-	if err := s.setScan(ctx, scan.ID, ScanReady, ""); err != nil {
+	mode, err := s.fileCheckMode(ctx, rf)
+	if err != nil {
 		return err
 	}
-	return s.queueFileCheck(ctx, rf, scan.ID)
+	// Together: a scan that is ready isn't looked through again, so a check
+	// that wasn't queued by then never would be.
+	return s.store.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if err := setScan(ctx, tx, scan.ID, ScanReady, ""); err != nil {
+			return err
+		}
+		return queueFileCheck(ctx, tx, mode, scan.ID)
+	})
 }
 
 // lookAt finds what one folder is. Only reads.
@@ -457,7 +466,7 @@ func (s *Service) importFolders(ctx context.Context, id uuid.UUID) error {
 			return err
 		}
 	}
-	return s.setScan(ctx, scan.ID, ScanReady, "")
+	return setScan(ctx, s.store.db, scan.ID, ScanReady, "")
 }
 
 // importFolder adopts one folder and says in r what came of it. The error is
@@ -484,7 +493,7 @@ func (s *Service) importFolder(ctx context.Context, rf RootFolder, r *FolderRow,
 	}
 	r.State, r.TitleID, r.Name, r.Year = FolderImported, res.Title.ID, res.Title.Name, res.Title.Year
 	if res.Existing && !resumed {
-		r.Message = "it was already in your library, so nothing was changed"
+		r.Message = fmt.Sprintf("it was already in your library as %s, so nothing was changed", nameYear(metadata.Title{Name: r.Name, Year: r.Year}))
 		return nil
 	}
 	if res.Existing { // stopped between adding the title and reading its files
@@ -524,8 +533,8 @@ func (s *Service) saveRow(ctx context.Context, r FolderRow) error {
 	return nil
 }
 
-func (s *Service) setScan(ctx context.Context, id uuid.UUID, state ScanState, message string) error {
-	_, err := s.store.db.NewRaw("UPDATE folder_scans SET state = ?, message = ?, updated_at = now() WHERE id = ?", state, message, id).Exec(ctx)
+func setScan(ctx context.Context, idb bun.IDB, id uuid.UUID, state ScanState, message string) error {
+	_, err := idb.NewRaw("UPDATE folder_scans SET state = ?, message = ?, updated_at = now() WHERE id = ?", state, message, id).Exec(ctx)
 	return err
 }
 
@@ -538,5 +547,5 @@ func (s *Service) giveUpScan(ctx context.Context, id uuid.UUID, cause error) err
 	}
 	_, err := s.store.db.NewRaw("UPDATE folder_scan_rows SET state = ?, message = ? WHERE scan_id = ? AND state IN (?, ?)",
 		FolderFailed, "the import stopped before this folder was done; import it again", id, FolderWaiting, FolderImporting).Exec(ctx)
-	return errors.Join(err, s.setScan(ctx, id, ScanFailed, why))
+	return errors.Join(err, setScan(ctx, s.store.db, id, ScanFailed, why))
 }

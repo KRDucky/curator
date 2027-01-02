@@ -178,9 +178,13 @@ function foundTable(root, profiles, rows, again, send) {
   node.append(head, notice, filters, bulk, found, pages, foot);
   let show = 'all', start = 0, busy = false, last = '', first = true;
 
+  // Ticked unless the user says otherwise. A folder that still waits for AniDB
+  // may turn out to be another title.
+  const ready = (row) => first && row.state === 'found' && row.files > 0 && row.fileCheck !== 'waiting';
+  const set = (c, on) => { c.on = on; c.own = true; };
   const open = (row) => ['found', 'unsure', 'failed'].includes(row.state);
   function decide(row) {
-    if (!choices.has(row.id)) choices.set(row.id, { on: first && row.state === 'found' && row.files > 0, track: row.track || 'all', profile: row.profile && !/^0+(-0+)*$/.test(row.profile) ? row.profile : '', match: null });
+    if (!choices.has(row.id)) choices.set(row.id, { on: ready(row), track: row.track || 'all', profile: named[row.profile] ? row.profile : '', match: null });
     return choices.get(row.id);
   }
   const titled = (row) => !!(decide(row).match || row.provider);
@@ -244,7 +248,7 @@ function foundTable(root, profiles, rows, again, send) {
     every.input.checked = can.length > 0 && can.every(picked);
     every.input.indeterminate = !every.input.checked && can.some(picked);
     every.input.disabled = busy || !can.length;
-    every.input.onchange = () => { for (const r of can) decide(r).on = every.input.checked; body(); };
+    every.input.onchange = () => { for (const r of can) set(decide(r), every.input.checked); body(); };
     const many = (name, options, key) => {
       const pick = choice(name, { _: 'Choose…', ...options }, '_');
       pick.select.disabled = busy;
@@ -288,7 +292,7 @@ function foundTable(root, profiles, rows, again, send) {
     if (!open(row)) tick.style.visibility = 'hidden';
     tick.disabled = busy || !open(row) || !titled(row);
     tick.setAttribute('aria-label', 'Import ' + name);
-    tick.onchange = () => { c.on = tick.checked; drawBulk(); drawFoot(); };
+    tick.onchange = () => { set(c, tick.checked); drawBulk(); drawFoot(); };
     const redraw = (focus) => { const fresh = line(row); item.replaceWith(fresh); if (focus) fresh.querySelector(focus)?.focus(); drawFilters(); drawBulk(); drawFoot(); };
     const folder = element('div', null, 'folder');
     folder.append(element('b', name), element('small', row.files ? count(row.files, 'video') : 'No videos'));
@@ -314,7 +318,7 @@ function foundTable(root, profiles, rows, again, send) {
         row.candidates.forEach((x, i) => pick.add(new Option(x.name + (x.year ? ' (' + x.year + ')' : '') + ' · ' + x.id.Provider.toUpperCase() + ' ' + x.id.Value, i)));
         pick.onchange = () => {
           const x = row.candidates[pick.value];
-          if (x) { c.match = { provider: x.id.Provider, value: x.id.Value, name: x.name, year: x.year }; c.on = true; redraw('button'); }
+          if (x) { c.match = { provider: x.id.Provider, value: x.id.Value, name: x.name, year: x.year }; set(c, true); redraw('button'); }
         };
         title.append(pick);
       }
@@ -322,7 +326,7 @@ function foundTable(root, profiles, rows, again, send) {
       const find = action(chosen ? 'Change title' : 'Search for the title', () => finder(row, c, title, tools, redraw));
       find.setAttribute('aria-label', find.textContent + ' for ' + name);
       tools.append(find);
-      if (c.match) tools.append(action(row.provider ? 'Use the match again' : 'Clear', () => { c.match = null; c.on = !!row.provider; redraw('button'); }));
+      if (c.match) tools.append(action(row.provider ? 'Use the match again' : 'Clear', () => { c.match = null; set(c, !!row.provider); redraw('button'); }));
       title.append(tools);
     }
     if (row.state === 'imported' && row.title) title.append(action('Open title', () => detail({ ID: row.title, Name: row.name })));
@@ -366,7 +370,7 @@ function foundTable(root, profiles, rows, again, send) {
           words.append(element('b', hit.Name + (hit.Year ? ' (' + hit.Year + ')' : '')), ' ', element('small', hit.ID.Provider.toUpperCase() + ' ' + hit.ID.Value));
           const use = action('Use this title', () => {
             c.match = { provider: hit.ID.Provider, value: hit.ID.Value, name: hit.Name, year: hit.Year };
-            c.on = true;
+            set(c, true);
             redraw('button');
           });
           use.setAttribute('aria-label', 'Use ' + words.textContent);
@@ -390,7 +394,7 @@ function foundTable(root, profiles, rows, again, send) {
       if (!old || old.is === JSON.stringify(row)) continue;
       if (old.item.isConnected && (old.item.contains(document.activeElement) || old.item.querySelector('.finder'))) continue;
       const c = decide(row);
-      if (!c.match) c.on = first && row.state === 'found' && row.files > 0;
+      if (!c.own) c.on = ready(row);
       changed = true;
       if (old.item.isConnected) old.item.replaceWith(line(row));
       else drawn.delete(row.id);

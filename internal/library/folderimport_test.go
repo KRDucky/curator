@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -223,5 +224,93 @@ func TestFolderImportResumes(t *testing.T) {
 	}
 	if _, err := svc.LookInFolder(f.ctx, rfs[0].ID); err != nil {
 		t.Errorf("look after a failure: %v", err)
+	}
+}
+
+// A scan that waited for an import to be queued doesn't take its list away.
+func TestLookWaitsForAQueuedImport(t *testing.T) {
+	f, svc, _ := adoptFixture(t)
+	dir := "The Office (US) {tvdb-73244}"
+	touch(t, f.tv, dir+"/The Office (US) - S01E01.mkv")
+	rfs, _ := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
+	page, _ := f.looked(t, svc, rfs[0].ID)
+	tx, err := f.db.Bun.BeginTx(f.ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	// As ImportFolders does, held open until the new scan waits for it.
+	if _, err := tx.ExecContext(f.ctx, "UPDATE folder_scans SET state = 'importing' WHERE id = ?", page.Scan.ID); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := svc.LookInFolder(f.ctx, rfs[0].ID)
+		done <- err
+	}()
+	for waiting, tries := false, 0; !waiting; tries++ {
+		if err := f.db.Bun.NewRaw("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock')").Scan(f.ctx, &waiting); err != nil || tries > 500 {
+			t.Fatalf("the scan never waited: %v", err)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err == nil || !strings.Contains(err.Error(), "still busy") {
+		t.Errorf("look = %v; want a refusal", err)
+	}
+	if now, _ := f.scanned(t, rfs[0].ID); now.Scan == nil || now.Scan.ID != page.Scan.ID || len(now.Rows) != 1 {
+		t.Errorf("the queued import's list is gone: %+v", now)
+	}
+}
+
+// A quality profile deleted before the import runs isn't swapped for the
+// default without a word.
+func TestFolderImportProfileDeleted(t *testing.T) {
+	f, svc, _ := adoptFixture(t)
+	svc.assign = func(_ context.Context, _, _ uuid.UUID) error { return errors.New("that profile no longer exists") }
+	dir := "The Office (US) {tvdb-73244}"
+	touch(t, f.tv, dir+"/The Office (US) - S01E01.mkv")
+	rfs, _ := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
+	page, rows := f.looked(t, svc, rfs[0].ID)
+	profile := db.NewID()
+	if _, err := f.db.Bun.ExecContext(f.ctx, "INSERT INTO quality_profiles (id, app, origin, name, settings, prefer) VALUES (?, 'sonarr', 'user', 'Short-lived', '{}', 'trash')", profile); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.ImportFolders(f.ctx, page.Scan.ID, []FolderChoice{{ID: rows[dir].ID, Track: TrackAll, Profile: profile}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.db.Bun.ExecContext(f.ctx, "DELETE FROM quality_profiles WHERE id = ?", profile); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.importFolders(f.ctx, page.Scan.ID); err != nil {
+		t.Fatal(err)
+	}
+	_, rows = f.scanned(t, rfs[0].ID)
+	if r := rows[dir]; r.State != FolderImported || !strings.Contains(r.Message, "no longer exists") {
+		t.Errorf("row = %+v", r)
+	}
+}
+
+// A folder that became a title meanwhile stays as it is, and says whose it is.
+func TestFolderImportAlreadyATitle(t *testing.T) {
+	f, svc, _ := adoptFixture(t)
+	dir := "The Office (US) {tvdb-73244}"
+	touch(t, f.tv, dir+"/The Office (US) - S01E01.mkv")
+	rfs, _ := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
+	page, rows := f.looked(t, svc, rfs[0].ID)
+	if _, err := svc.Add(f.ctx, AddRequest{Library: metadata.LibraryTV, ID: tvdb("81189"), Folder: rows[dir].Path}); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.ImportFolders(f.ctx, page.Scan.ID, []FolderChoice{{ID: rows[dir].ID, Track: TrackAll}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.importFolders(f.ctx, page.Scan.ID); err != nil {
+		t.Fatal(err)
+	}
+	_, rows = f.scanned(t, rfs[0].ID)
+	if r := rows[dir]; !strings.Contains(r.Message, "Breaking Bad (2008)") || !strings.Contains(r.Message, "nothing was changed") {
+		t.Errorf("message = %q", r.Message)
 	}
 }

@@ -17,6 +17,11 @@ Asked for and approved by Ian, 2027-01-01. Branch `anidb-file-check`, on top of 
 - `POST /api/v1/anidb` with `{files: {mode?, username?, password?, key?, client?, clientVersion?, port?}}`, on its own. An empty password or key removes it.
 - `GET /api/v1/folder-import` also has `checking`, and each row `fileCheck` and `checkNote`.
 
+## Rules added after the first review
+- An unsure folder whose name points at other titles than AniDB's answer stays unsure, with all of them named.
+- The file is read by its resolved path, and not if a link or another file was put there since.
+- The user's ticks stay when an answer changes a folder.
+
 ## Tested
 - Against a local server that plays AniDB's UDP API, plain and encrypted. The protocol was written from AniDB's wiki.
 - **Never against AniDB itself.** That needs a registered UDP client and an account.

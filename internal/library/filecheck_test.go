@@ -2,7 +2,10 @@ package library
 
 import (
 	"context"
+	"errors"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -16,12 +19,14 @@ type fakeFiles struct {
 	why    string
 	knows  map[string]int // by file name
 	paused *anidbapi.Paused
+	broken error // what FileMode fails with
 	asked  []string
+	paths  []string
 	ended  int
 }
 
 func (f *fakeFiles) FileMode(context.Context) (anidbapi.FileMode, string, error) {
-	return f.mode, f.why, nil
+	return f.mode, f.why, f.broken
 }
 func (f *fakeFiles) EndFiles(context.Context) { f.ended++ }
 func (f *fakeFiles) AnimeOfFile(_ context.Context, path string) (int, error) {
@@ -29,6 +34,7 @@ func (f *fakeFiles) AnimeOfFile(_ context.Context, path string) (int, error) {
 		return 0, f.paused
 	}
 	f.asked = append(f.asked, filepath.Base(path))
+	f.paths = append(f.paths, path)
 	return f.knows[filepath.Base(path)], nil
 }
 
@@ -146,6 +152,59 @@ func TestFileCheck(t *testing.T) {
 		rfs, _ := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
 		if page, _ := f.looked(t, f.svc, rfs[0].ID); page.Checking != 0 {
 			t.Errorf("checks a TV library: %d", page.Checking)
+		}
+	})
+	t.Run("an unsure name that says otherwise", func(t *testing.T) {
+		f, _, rf := start(t, anidbapi.FilesUnsure)
+		// The name fits, but not the year; AniDB says it's another title.
+		touch(t, f.anime, "Breaking Bad (2011)/office.mkv")
+		f.meta.names["Show Two"] = []metadata.SearchResult{result(metadata.TVDB, "5000", "Show Two", 2015, metadata.Series)}
+		touch(t, f.anime, "Show Two (2011)/01.mkv")
+		_, rows := check(t, f, rf)
+		if r := rows["Breaking Bad (2011)"]; r.State != FolderUnsure || r.Provider != "" || len(r.Candidates) != 2 ||
+			!strings.Contains(r.Reason, "Breaking Bad (2008)") || !strings.Contains(r.Reason, "Show Two (2015)") {
+			t.Errorf("Breaking Bad = %+v", r)
+		}
+		// Where AniDB says what the name might be, that settles it.
+		if r := rows["Show Two (2011)"]; r.State != FolderFound || r.match() != tvdb("5000") {
+			t.Errorf("Show Two = %+v", r)
+		}
+	})
+	t.Run("a scan that stopped before queueing it", func(t *testing.T) {
+		f, ff, rf := start(t, anidbapi.FilesUnsure)
+		scan, err := f.svc.LookInFolder(f.ctx, rf.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ff.broken = errors.New("database is gone")
+		if err := f.svc.lookFolder(f.ctx, scan.ID); err == nil {
+			t.Fatal("no error")
+		}
+		ff.broken = nil
+		if err := f.svc.lookFolder(f.ctx, scan.ID); err != nil {
+			t.Fatal(err)
+		}
+		page, _ := f.scanned(t, rf.ID)
+		var n int
+		if err := f.db.Bun.NewRaw("SELECT count(*) FROM jobs WHERE kind = ?", JobCheckFiles).Scan(f.ctx, &n); err != nil || n != 1 || page.Checking != 3 || page.Scan.State != ScanReady {
+			t.Errorf("%d jobs %v, %d waiting, %s", n, err, page.Checking, page.Scan.State)
+		}
+	})
+	t.Run("reads the resolved path", func(t *testing.T) {
+		f, ff, rf := start(t, anidbapi.FilesUnsure)
+		link := filepath.Join(f.anime, "Linked Name", "linked.mkv")
+		touch(t, f.anime, "Linked Name/readme.txt")
+		real := filepath.Join(f.anime, "Nobody Knows", "[Grp] xyz - 01.mkv")
+		if err := os.Symlink(real, link); err != nil {
+			t.Fatal(err)
+		}
+		check(t, f, rf)
+		want, err := filepath.EvalSymlinks(real)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if slices.Contains(ff.paths, link) || !slices.Contains(ff.paths, want) {
+			t.Errorf("read %v; want %s, not the link", ff.paths, want)
 		}
 	})
 }

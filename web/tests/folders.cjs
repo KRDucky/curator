@@ -144,18 +144,30 @@ const before = fs.readdirSync(media, { recursive: true }).sort();
     // A list whose files are still being checked, then the answer.
     await p.unroute('**/api/v1/folder-import?*');
     let answered = false;
+    const folder = (id, name, extra) => ({ id, path: '/anime/' + name, files: 12, provider: 'tvdb', providerID: '700' + id, name, year: 2015, matchedBy: 'title and year', reason: '',
+      candidates: [], state: 'found', track: 'all', message: '', fileCheck: answered ? 'done' : 'waiting', checkNote: '', ...extra });
     await p.route('**/api/v1/folder-import?*', (r) => r.fulfill({ json: {
-      scan: { id: '1', state: 'ready', total: 1, existing: 0, loose: 0, message: '' }, counts: { [answered ? 'found' : 'unsure']: 1 }, checking: answered ? 0 : 1, more: false,
-      rows: [{ id: '2', path: '/anime/Nobody Knows', files: 12, provider: answered ? 'tvdb' : '', providerID: answered ? '5000' : '', name: answered ? 'Show Two' : '', year: answered ? 2015 : 0,
-        matchedBy: answered ? 'file known to AniDB as anidb-100' : '', reason: answered ? '' : 'no series named "Nobody Knows" found', candidates: [], state: answered ? 'found' : 'unsure', track: 'all', message: '',
-        fileCheck: answered ? 'matched' : 'waiting', checkNote: '' }] } }));
+      scan: { id: '1', state: 'ready', total: 4, existing: 0, loose: 0, message: '' }, counts: answered ? { found: 4 } : { unsure: 1, found: 3 }, checking: answered ? 0 : 4, more: false,
+      rows: [
+        folder('2', 'Nobody Knows', answered ? { providerID: '5000', name: 'Show Two', matchedBy: 'file known to AniDB as anidb-100', fileCheck: 'matched' } :
+          { provider: '', providerID: '', name: '', year: 0, matchedBy: '', reason: 'no series named "Nobody Knows" found', state: 'unsure' }),
+        folder('3', 'Left Alone'), folder('4', 'Ticked Early'), folder('5', 'Left Out'),
+      ] } }));
     await p.evaluate(() => importPage());
     await button('Show list for /anime').click();
-    await p.getByText('Checking files at AniDB · 1 folder left').waitFor();
+    await p.getByText('Checking files at AniDB · 4 folders left').waitFor();
+    // What still waits for AniDB isn't ticked by itself. The user's ticks stay.
+    const tick = (name) => row(name).getByRole('checkbox');
+    for (const name of ['Left Alone', 'Ticked Early', 'Left Out']) assert.equal(await tick(name).isChecked(), false, name);
+    await tick('Ticked Early').check();
+    await tick('Left Out').check();
+    await tick('Left Out').uncheck();
+    await p.evaluate(() => document.activeElement.blur());
     await shot('folders-checking');
     answered = true;
     await p.getByText('TVDB 5000 · file known to AniDB as anidb-100').waitFor({ timeout: 20000 });
-    await button('Import 1 title').waitFor();
+    await button('Import 3 titles').waitFor();
+    for (const [name, on] of [['Nobody Knows', true], ['Left Alone', true], ['Ticked Early', true], ['Left Out', false]]) assert.equal(await tick(name).isChecked(), on, name);
     assert.deepEqual(errors, []);
     console.log('Folder import: scan, pick, search, choices and import OK');
   } finally { await browser.close(); }

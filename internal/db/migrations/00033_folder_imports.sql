@@ -31,13 +31,14 @@ CREATE TABLE folder_scan_rows (
     candidates  jsonb NOT NULL DEFAULT '[]',
     state       text NOT NULL CHECK (state IN ('found', 'unsure', 'waiting', 'importing', 'imported', 'failed')),
     track       text NOT NULL DEFAULT 'all',
-    profile_id  uuid REFERENCES quality_profiles (id) ON DELETE SET NULL,
+    -- No foreign key: if the profile is deleted before the import, that has to
+    -- be said, not turned into the library's default.
+    profile_id  uuid,
     message     text NOT NULL DEFAULT '', -- what came of importing it
     title_id    uuid REFERENCES titles (id) ON DELETE SET NULL,
     UNIQUE (scan_id, path),
     CHECK ((provider = '') = (provider_id = ''))
 );
-CREATE INDEX folder_scan_rows_profile ON folder_scan_rows (profile_id) WHERE profile_id IS NOT NULL;
 CREATE INDEX folder_scan_rows_title ON folder_scan_rows (title_id) WHERE title_id IS NOT NULL;
 
 -- +goose Down

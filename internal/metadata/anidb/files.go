@@ -153,7 +153,7 @@ var (
 )
 
 // FileSettings are what a user can change; nil leaves one as it is. An empty
-// password or key is removed.
+// password or key is removed. A client comes with its version.
 type FileSettings struct {
 	Mode          *FileMode
 	Username      *string
@@ -243,7 +243,8 @@ func (s *Service) SetFileSettings(ctx context.Context, in FileSettings) error {
 }
 
 // AnimeOfFile says which AniDB anime a file belongs to, 0 when AniDB doesn't
-// know the file. It reads the whole file once; the hash and the answer are kept.
+// know the file. The path is a resolved one; a link isn't followed. It reads the
+// whole file once; the hash and the answer are kept.
 // A *Paused says that no more files can be looked up for now. Call EndFiles when
 // done with a series of files.
 func (s *Service) AnimeOfFile(ctx context.Context, path string) (int, error) {
@@ -273,6 +274,13 @@ func (s *Service) AnimeOfFile(ctx context.Context, path string) (int, error) {
 // hashFile is the file's hash, from the last time it was read if it's still the
 // same file.
 func (s *Service) hashFile(ctx context.Context, path string) (string, int64, error) {
+	at, err := os.Lstat(path)
+	if err != nil {
+		return "", 0, err
+	}
+	if !at.Mode().IsRegular() {
+		return "", 0, errors.New("it isn't a file")
+	}
 	f, err := os.Open(path)
 	if err != nil {
 		return "", 0, err
@@ -281,6 +289,9 @@ func (s *Service) hashFile(ctx context.Context, path string) (string, int64, err
 	st, err := f.Stat()
 	if err != nil {
 		return "", 0, err
+	}
+	if !os.SameFile(at, st) {
+		return "", 0, errors.New("the file was replaced while it was opened")
 	}
 	mod := st.ModTime().Truncate(time.Microsecond) // what the database keeps
 	var hash string
