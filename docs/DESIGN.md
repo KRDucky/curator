@@ -394,33 +394,39 @@ Replaces the bronze Archive colours below wherever the two differ. It lives in `
 - **Panes:** translucent over a blurred backdrop, with a light top edge and a soft shadow. Only the top bar, dialogs and phone tabs blur what is behind them. Devices that ask for less transparency or more contrast get solid panes.
 - **Colour:** ivory means "you can act" or "selected". Hue is only status, always with a shape and a word. Bronze is the logo. Text keeps 4.5:1 in the dark and the light theme.
 - **Artwork:** the shelf shows posters or a list. The backdrop takes the artwork of the open title, or of the poster under the pointer. A title without a poster gets a coloured cover with its name. A title whose own source has no backdrop uses one from another provider it is already linked to (TMDB or TVDB), then AniList's banner; the source of its details doesn't change (Ian, 2026-12-31).
-- **Library views** follow Sonarr and Radarr (Ian, 2026-12-31): Posters with a size slider, Overview, and a Table with thumbnails. Each shows progress as a bar, a count and a word, counting aired episodes that are tracked or on disk, without specials. The shelf reads on by itself, and has an A–Z bar when it is long.
-- **Every settings page has All settings** in the window's header, next to its name, and it stays there in edit forms (Ian, 2027-01-01). A new page adds its name to `settingsPages` in `archive.js`.
+- **Library views** follow Sonarr and Radarr (Ian, 2026-12-31): Posters with a size slider, Overview, and a Table with thumbnails. Each shows progress as a bar, a count and a word, counting aired episodes that are monitored or on disk, without specials. The shelf reads on by itself, and has an A–Z bar when it is long.
+- **Every area is a page** beside the sidebar, never a pop-up (Ian, 2027-01-02, because settings in a window were cramped). Dialogs only pick a file or folder, or confirm.
+  - Each page has its own address (`#settings/naming`, `#activity/queue`), so Back, Forward, Reload and a copied link work. The sidebar marks where you are, and the breadcrumb leads up.
+  - Settings is one sidebar item. Its pages use the full width and list all other sections beside the form, or above it in one scrolling row on phones.
+  - A page that would lose unsaved work asks first. Escape closes only a title, never a form.
+  - A new page adds its address, name and opener to `pages` in `web/dist/pages.js`, and a settings page also goes in `settingsAreas`.
 - **Choose a release** opens with the indexers' answers when it's clear what to look for (a movie, a season, an episode); listing never downloads. Each release shows its format score, the difference from the file on disk, its tags and the one reason for the verdict. Opening it shows the points per format as bars, every check, and the file it would replace. Passing releases have Grab; the others need a reason, unless it's another title or episode (Ian, 2026-12-31).
-- **Upcoming** covers the past as well (Ian, 2026-12-31): a calendar that fills the window, by month (the default) or week, a list of days (the default on phones), and everything missing. Several episodes of a show on one day are one entry. Each entry says On disk, Upcoming or Missing. What is on disk shows even if it isn't tracked. Movies appear on their release date. Tracked series without air dates are named there instead of leaving the page empty.
-- **The sidebar collapses** to icons, and Shelf, Pipeline and Settings each fold to their heading (Ian, 2026-12-31). The browser remembers both. A folded menu still shows the open page and anything with a count waiting. From 721 to 1023px it is always icons.
+- **Calendar** covers the past as well (Ian, 2026-12-31): a calendar that fills the page, by month (the default) or week, a list of days (the default on phones), and everything missing. Several episodes of a show on one day are one entry. Each entry says On disk, Upcoming or Missing. What is on disk shows even if it isn't monitored. Movies appear on their release date. Monitored series without air dates are named there instead of leaving the page empty.
+- **The sidebar collapses** to icons, and Library and Activity each fold to their heading (Ian, 2026-12-31). The browser remembers both. A folded menu still shows the open page and anything with a count waiting. From 721 to 1023px it is always icons.
 - **A title is a page,** beside the rail and with its own address (`#title/<id>`), never a narrow dialog. The folder is named once at the top. Seasons start with the newest, and only that one is open.
 - **File details are tags** (below 1024px the first two show and the rest fold behind a count; Ian, 2026-12-31)**:** resolution, codec, bit depth, HDR, spoken languages with codec and channels, subtitles, size. They come from reading the file; a guess from the name has a dashed border. The file name and every track open on demand. Full paths aren't repeated per file.
 - **Motion** follows what the user does or work that is really running, and stops when the device asks for reduced motion.
 - Fonts are embedded; nothing is loaded from a font service.
 
 ### Navigation and names
-Curator uses its own structure and words, not Sonarr's (Ian, 2026-12-15). Sonarr's terms stay as **aliases in the Ctrl K palette**, so typing "cutoff unmet" still finds Upgrades, and they stay unchanged in the Sonarr/Radarr-compatible API.
+**Arr words for Arr things** (Ian, 2027-01-02; replaces the own-words rule of 2026-12-15). Where Sonarr and Radarr have a word for something, Curator uses it. Curator has its own words only for what they don't have. The other names stay as **aliases in the Ctrl K palette**. Code, database columns and Curator's own API keep their names (`tracked`, `blocked`). Older notes and mockups that say Shelf, Pipeline, Upcoming, Log, Tracked or Never grab mean the words below.
 
 | Curator says | Not | Notes |
 |---|---|---|
-| **Shelf** (sidebar section) | Libraries, Series | TV, Anime, Movies, Anime Movies, Collections, Upcoming |
-| **Pipeline** | Queue + Wanted | One screen for everything not on the shelf yet (Ian: merge). Lanes: Wanted → Searching → Downloading → Seeding → Processing → Importing → Done today |
+| **Library** (sidebar section) | Shelf | All libraries, TV, Anime, Movies, Anime Movies |
+| **Activity** (sidebar section) | Pipeline | Calendar, Queue, Unmatched files, Manual import, Staging library. History and Wanted join it when they are built |
+| **Queue** | Downloads, Pipeline | What is downloading, seeding or waiting to import |
 | **Needs you** | Needs attention, Attention, Needs your call, need a choice | Always with a count |
-| **Wanted** (pipeline lane) | Missing | Episodes and films that should be on the shelf and aren't |
+| **Wanted** | Missing lane | Monitored episodes and films that aren't on disk |
 | **Upgrades** | Cutoff unmet | "Upgrade until" in profiles |
-| **Never grab** | Blocklist | |
-| **Unmatched files** | Manual import | Downloads Curator couldn't place by itself |
-| **Log** | History | |
-| **Upcoming** | Calendar | Shelf item; agenda first, week grid second |
+| **Blocklist** | Never grab | |
+| **Unmatched files** | | Files in the library Curator couldn't place by itself |
+| **Manual import** | | Pick files or a folder and check the matches |
+| **History** | Log | |
+| **Calendar** | Upcoming | Month first, days on phones. "Upcoming" stays as the status of something that hasn't aired |
 | **Choose a release** | Interactive search | |
 | **Test a release** | Release decisions, decision tester | A tool under Find. One stored decision is a **Trace** |
-| **Tracked / Not tracked** | Monitored / Unmonitored | |
+| **Monitored / Not monitored** | Tracked / Not tracked | The actions are Monitor and Stop monitoring |
 | **Files & folders** | Media management | Settings |
 | **Migrate** | Import from another manager, Import existing | Bring titles in from Sonarr, Radarr, Medusa, Scryer |
 | **Adopt folder** | Import existing folder | Record files where they are |
@@ -431,7 +437,7 @@ Curator uses its own structure and words, not Sonarr's (Ian, 2026-12-15). Sonarr
 | **Search missing** | Search all, Search all missing | |
 | **Find anything** | Search (palette trigger) | |
 
-- **Breadcrumbs:** sidebar section › item › object › sub-page, e.g. `Shelf › Anime › [title] › S01E12 › Choose a release`. Every crumb but the last is a link; the last has `aria-current="page"`. No "← Back" links; the breadcrumb is the way back.
+- **Breadcrumbs:** sidebar section › item › object › sub-page, e.g. `Library › Anime › [title] › S01E12 › Choose a release`. Every crumb but the last is a link; the last has `aria-current="page"`. No "← Back" links; the breadcrumb is the way back.
 - **One home per place.** System is only the pinned sidebar item (no Settings tile); Migrate and backups live in System. IRC is part of Download clients. Settings home gains **Users & access**, **Tags** and **General**.
 - **Every screen has a way in.** Library has a selection column whose bar opens Edit selected. The title page's `⋯` menu and the "Metadata from" control open Change metadata source. The palette opens from the sidebar trigger, Ctrl K / ⌘K, and `/` on pages without a filter.
 - **Account:** the sidebar's user block is a button with Your API key, Change password and Sign out. A Sign in screen covers local accounts, OIDC and "signed in through Tailscale".
@@ -466,7 +472,7 @@ Curator uses its own structure and words, not Sonarr's (Ian, 2026-12-15). Sonarr
 
 ### Saving and destructive actions
 - **Settings autosave per field** (Ian, 2026-12-15): on change for toggles and selects, on blur for text, debounced. The field shows "Saved" with Undo for 10 s; errors show inline under the field. No page Save buttons. A setting with a large effect (a naming format that renames files, a root folder move) asks first with a preview: "This renames 4,912 files · Preview · Rename now · Only new files".
-- **Reversible actions** (untrack, unlink, remove from Never grab, apply a TRaSH update, rename) act at once and show a toast with Undo for 10 s plus a Log entry. No dialog.
+- **Reversible actions** (untrack, unlink, remove from the Blocklist, apply a TRaSH update, rename) act at once and show a toast with Undo for 10 s plus a History entry. No dialog.
 - **Irreversible actions** (delete files, restore a backup, revoke an API key, delete a user) use a dialog that names the exact effect ("Deletes 25 files, 31.4 GB, from /data/anime/…"), preselects the safe option ("Keep files"), and asks for the title to be typed before deleting files.
 - **Test buttons** show both outcomes: success with what was read, failure with the cause and the fix.
 
@@ -482,7 +488,7 @@ Every list, grid and panel has a designed **skeleton**, **empty** state (what it
 - **Bulk actions return at once:** they enqueue a job and the button becomes "Queued · 38 searches". Likely-to-succeed changes (track, category, profile) update optimistically and roll back with an error toast.
 - **Fonts are self-hosted**, embedded in the binary as subset WOFF2: Inter 400/500/600, Fraunces 650, JetBrains Mono 400. `font-display: swap`. No request ever leaves the server for the UI.
 - **Prefetch** a route on hover or focus of its link.
-- **Keyboard:** Ctrl K / ⌘K palette; `/` focuses the page filter; `g` then `s` Shelf, `p` Pipeline, `u` Upcoming, `l` Log, `,` Settings; in lists `j`/`k` move, `x` select, `Shift+x` range, `s` search selected, `c` choose a release, `Enter` open; `?` shows all shortcuts. The palette and tooltips show shortcuts.
+- **Keyboard:** Ctrl K / ⌘K palette; `/` focuses the page filter; `g` then `l` Library, `q` Queue, `c` Calendar, `h` History, `,` Settings; in lists `j`/`k` move, `x` select, `Shift+x` range, `s` search selected, `c` choose a release, `Enter` open; `?` shows all shortcuts. The palette and tooltips show shortcuts.
 
 ## Screen inventory (`design/screens/`, listed in `design/screens.json`)
 Shelf: Library (Library grid (template for TV, Anime, Movies, Anime Movies)), Main (Title page — Episodes), TitleDecisions (Title page — Decisions), Movie (Movie page (Movies)), Film (Linked film (Anime Movies)), Collections, Collection (Collection detail), Upcoming (Upcoming (agenda and week)), EditSelected (Edit selected), ChangeSource (Change metadata source (preview)), ChooseRelease (Choose a release (one episode)) ·

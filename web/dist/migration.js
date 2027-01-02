@@ -10,7 +10,7 @@ function field(name, type, hint = '') {
   return {label,input};
 }
 
-$('providers').onclick = async () => {
+async function providerKeysPage() {
   openPanel('Provider keys');
   const form = element('form');
   $('content').append(form);
@@ -40,7 +40,7 @@ $('providers').onclick = async () => {
       finally { button.disabled = false; }
     };
   } catch (e) { $('notice').textContent = e.message; }
-};
+}
 
 function migrationReport(container, rows, trial) {
   if (!rows.length) return;
@@ -89,7 +89,7 @@ function migrationReport(container, rows, trial) {
   filter();
 }
 
-$('guide').onclick = () => {
+function migratePage() {
   openPanel('Migrate');
   const latest = element('section',null,'stack');
   $('content').append(latest);
@@ -108,7 +108,7 @@ $('guide').onclick = () => {
         id = current.ID;
         saved.push(...(current.Rows || []));
         const label = current.App + ' · ' + saved.length + ' of ' + current.Total + ' titles';
-        status.textContent = label + ' · Import in progress. You can close this window.';
+        status.textContent = label + ' · Import in progress. You can leave this page.';
         if (current.Rows?.length === 250) continue;
         if (current.Done) {
           const added = saved.filter(row => row.Added).length;
@@ -289,9 +289,7 @@ $('guide').onclick = () => {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);
   };
-  const prevent = event => { if (busy) event.preventDefault(); };
-  dialog.addEventListener('cancel',prevent);
-  dialog.addEventListener('close', () => dialog.removeEventListener('cancel',prevent), {once:true});
+  askBeforeLeaving(() => busy && 'Leave while your titles are still being read? You would have to preview again.');
 
   async function run(applying, selected = '') {
     if (busy || (applying && !revision)) return;
@@ -321,7 +319,7 @@ $('guide').onclick = () => {
     busy = true;
     invalidate();
     rows = [];
-    const controls = [...form.elements, $('close')];
+    const controls = [...form.elements];
     controls.forEach(el => el.disabled = true);
     progress.textContent = applying ? 'Checking the reviewed inventory…' : 'Reading titles…';
     progress.scrollIntoView({block:'start'});
@@ -391,9 +389,9 @@ $('guide').onclick = () => {
   }
   form.onsubmit = event => { event.preventDefault(); run(false); };
   apply.onclick = () => run(true);
-};
+}
 
-$('cutover').onclick = async () => {
+async function migrationChecksPage() {
   openPanel('Migration checks');
   const page = element('section',null,'stack');
   page.append(element('p','Checking library records and mounted folders…'));
@@ -401,31 +399,31 @@ $('cutover').onclick = async () => {
   try {
     const data = await api('cutover');
     if (!page.isConnected) return;
-    const jump = (text,id) => action(text,() => $(id).click());
+    const jump = (text,address) => action(text,() => go(address));
     page.replaceChildren(element('p','This checks saved records and configuration. Test your connections and compare files with the source before turning off your existing managers.'),
       element('h3',data.roots + ' root folders · ' + data.unmatched + ' unmatched entries'));
     page.append(element('p',data.automatic ? 'Automatic searches are on. Pause the old managers to avoid duplicate downloads.' : 'Automatic searches are off.',data.automatic ? 'bad' : ''));
-    if (data.active) page.append(element('p',data.active + (data.active === 1 ? ' download is still open.' : ' downloads are still open.')+' Check these before switching managers.'),jump('Review downloads','downloads'));
+    if (data.active) page.append(element('p',data.active + (data.active === 1 ? ' download is still open.' : ' downloads are still open.')+' Check these before switching managers.'),jump('Review the queue','activity/queue'));
     for (const [path,issue] of Object.entries(data.issues)) {
       page.append(element('code',path),element('p',issue,'bad'));
     }
-    if (!data.roots || Object.keys(data.issues).length) page.append(jump('Check root folders','roots'));
-    if (data.unmatched) page.append(jump('Resolve unmatched files','unmatched'));
+    if (!data.roots || Object.keys(data.issues).length) page.append(jump('Check root folders','settings/root-folders'));
+    if (data.unmatched) page.append(jump('Resolve unmatched files','import/unmatched'));
     if (!data.libraries?.length) page.append(element('p','No titles imported yet.'));
     const routes = (label,paths) => element('p',label + ' · ' +
       (paths?.length ? paths.join(', ') : 'No available indexer and client pair'),paths?.length ? '' : 'bad');
     for (const row of data.libraries || []) {
       const block = element('section',null,'line');
       block.append(element('h3',libraries[row.Library] + ' · ' + row.Titles + ' titles'),
-        element('p',row.Tracked + ' tracked · ' + row.Empty + ' without files · ' + row.Unmatched + ' unmatched entries'),
+        element('p',row.Tracked + ' monitored · ' + row.Empty + ' without files · ' + row.Unmatched + ' unmatched entries'),
         element('p',row.Present + ' files present · ' + row.Missing + ' recorded files missing',row.Missing ? 'bad' : ''),
-        element('p',row.WithoutProfile + ' tracked titles without a profile',row.WithoutProfile ? 'bad' : ''),
+        element('p',row.WithoutProfile + ' monitored titles without a profile',row.WithoutProfile ? 'bad' : ''),
         routes('Interactive search',row.Interactive),routes('Automatic search configuration',row.Automatic));
       page.append(block);
     }
     page.append(element('p','An available pair means the feed and client share a protocol, are enabled for that library and the client has a download folder mapping. This does not start searches or downloads.'));
     const links = element('div',null,'tools');
-    links.append(jump('Review imports','guide'),jump('Quality profiles','profiles'),jump('Indexers','indexers'),jump('Download clients','clients'));
+    links.append(jump('Review imports','settings/migrate'),jump('Quality profiles','settings/quality-profiles'),jump('Indexers','settings/indexers'),jump('Download clients','settings/download-clients'));
     page.append(links);
   } catch (e) { page.replaceChildren(element('p',e.message,'bad')); }
-};
+}

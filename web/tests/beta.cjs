@@ -43,6 +43,8 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await p.reload();
     await title.waitFor();
     const button = (name) => p.getByRole('button', { name, exact: true });
+    const toLibrary = () => p.locator('#tabs button[data-library=""]').click();
+    const settingsSection = (name) => p.locator('#sections').getByRole('button', { name, exact: true }).click();
     const sort = p.getByLabel('Sort titles');
     const firstTitle = p.locator('#list .row b').first();
     assert.equal(await p.locator('#list .cover').count(), await p.locator('#list .row').count());
@@ -77,7 +79,10 @@ if (out) fs.mkdirSync(out, { recursive: true });
     });
     assert.deepEqual(dates, ['Last aired 2024-06-03','Last aired 2024-06-02']);
     await sort.selectOption('name');
-    await button('Upcoming').press('Enter');
+    await button('Calendar').press('Enter');
+    assert.match(p.url(), /#calendar$/);
+    assert.equal(await button('Calendar').getAttribute('aria-current'), 'page');
+    assert.equal(await p.title(), 'Calendar · Curator');
     await button('Days').click();
     await p.locator('.upcoming select').selectOption('anime');
     const schedule = p.locator('.upcoming .airing').filter({hasText:'Moonlit Echo'});
@@ -130,7 +135,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
     console.log('Back to AniList, source warning and its filter OK');
     console.log('Anime episode listing recovery with linked provider and confirmation OK');
     await button('Library settings').click();
-    await button('Metadata providers').click();
+    await settingsSection('Metadata providers');
     const firstProvider = p.getByLabel('First choice');
     await firstProvider.waitFor();
     const provider = (await firstProvider.inputValue()) === 'tvdb' ? 'tmdb' : 'tvdb';
@@ -202,10 +207,10 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await button('Save client').click();
     await p.getByText(/no AniDB client registration yet/).waitFor();
     console.log('AniDB settings, queue, pause and own client shown and saved OK');
-    await p.locator('#close').click();
+    await toLibrary();
     console.log('Library sorting and provider priority saved OK');
     await button('Library settings').click();
-    await p.locator('#content').getByRole('button', {name:'Quality profiles'}).click();
+    await settingsSection('Quality profiles');
     await button('Profile wizard').click();
     await p.getByLabel('Profile name').fill('Japanese WEB');
     assert.equal(await p.getByLabel('Start from').inputValue(), 'local');
@@ -222,7 +227,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await source.selectOption('remux');
     await p.getByRole('combobox', {name:'Resolution', exact:true}).selectOption('720p');
     assert.equal(await source.inputValue(),'');
-    assert(await source.locator('option[value=remux]').isDisabled());
+    assert(await source.locator('option[value=remux]').evaluate((o) => o.disabled));
     await button('Preview profile').click();
     await p.getByText('Choose an allowed source for this resolution.').waitFor();
     await p.getByRole('combobox', {name:'Resolution', exact:true}).selectOption('1080p');
@@ -248,7 +253,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await button('Save profile').click();
     await saved;
     await p.waitForFunction(()=>document.querySelector('#content select option[value=english]:checked'));
-    await p.locator('#close').click();
+    await toLibrary();
     console.log('Profile wizard, missing guide, ISO language and saved edits OK');
     await p.evaluate(() => preferencesPage('General'));
     await p.getByLabel('Log format').selectOption('json');
@@ -288,7 +293,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await button('Save').click();
     await p.locator('#notice').getByText(/^Saved/).waitFor();
     assert.equal(await noProxy.isChecked(), true);
-    await p.locator('#close').click();
+    await toLibrary();
     console.log('Trusted proxies, local addresses and log format saved OK');
     for (const [width, height] of [
       [1440, 960],
@@ -298,7 +303,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
       await p.setViewportSize({ width, height });
       async function screen(name) {
         const overflow = await p.evaluate(() =>
-          [...document.querySelectorAll('dialog[open],body')]
+          [...document.querySelectorAll('dialog[open],.page:not([hidden]),body')]
             .filter((x) => x.scrollWidth > x.clientWidth + 2)
             .map((x) => [x.tagName, x.scrollWidth, x.clientWidth])
         );
@@ -317,13 +322,13 @@ if (out) fs.mkdirSync(out, { recursive: true });
         if (out) await p.screenshot({ path: out + '/' + name + '-' + width + '.png' });
       }
       async function settings() {
-        if (await p.locator('#menu').isVisible()) await p.locator('#menu').click();
+        if (await p.locator('.menu:visible').count()) await p.locator('.menu:visible').click();
         await p.locator('#settingsHome').click();
         await p.getByLabel('Find a setting').waitFor();
       }
       await screen('library-controls');
       await button('Library settings').click();
-      await p.locator('#content').getByRole('button', {name:'Quality profiles'}).click();
+      await settingsSection('Quality profiles');
       await button('Profile wizard').click();
       await p.getByLabel('Profile name').fill('Review only');
       await p.getByLabel('Start from').selectOption('local');
@@ -333,7 +338,6 @@ if (out) fs.mkdirSync(out, { recursive: true });
       await screen('profile-wizard');
       await button('Cancel wizard').click();
       await button('Profile wizard').waitFor();
-      await p.locator('#close').click();
       await settings();
       await screen('settings');
       await p.getByLabel('Find a setting').fill('general');
@@ -343,27 +347,28 @@ if (out) fs.mkdirSync(out, { recursive: true });
       await p.getByLabel('Date format').selectOption('iso');
       await p.locator('#notice').getByText(/Saved/).waitFor();
       await screen('general');
-      await button('All settings').click();
+      await p.locator('#close').click();
       await p.locator('.settings-area button').filter({ hasText: 'Remote access' }).click();
       await p.getByLabel('No reverse proxy leads to Curator').waitFor();
       await p.getByLabel('No reverse proxy leads to Curator').uncheck();
       await screen('remote-access');
-      await button('All settings').click();
-      // Every page that Settings links to, and every one in the sidebar, leads back.
+      await p.locator('#close').click();
+      // Every page that Settings links to has its own address, leads back, and is marked in the list of sections.
       const areas = p.locator('.settings-area button:enabled');
       const pages = await areas.allInnerTexts();
       assert(pages.length > 8);
       for (let i = 0; i < pages.length; i++) {
         await areas.nth(i).click();
-        await button('All settings').click();
+        assert.match(p.url(), /#settings\/[a-z-]+$/);
+        const name = pages[i].replace(/\s*›$/, '');
+        assert.equal(await p.locator('#detailName').innerText(), name);
+        assert.equal(await p.locator('#sections [aria-current=page]').innerText(), name);
+        assert.equal(await p.locator('#settingsHome').getAttribute('aria-current'), 'page');
+        if (width !== 800) await screen('settings-' + p.url().split('/').pop());
+        await p.locator('#close').click();
         await p.getByLabel('Find a setting').waitFor();
       }
-      for (const id of ['clients', 'indexers', 'profiles', 'providers', 'cutover', 'guide']) {
-        await p.evaluate((name) => document.getElementById(name).click(), id);
-        await button('All settings').click();
-        await p.getByLabel('Find a setting').waitFor();
-      }
-      assert.equal(await button('All settings').isVisible(), false);
+      assert.equal(await p.locator('#close').isVisible(), false);
       await p.locator('.settings-area button').filter({ hasText: 'Files & folders' }).click();
       await button('Root folders').click();
       await button('Browse').click();
@@ -374,7 +379,20 @@ if (out) fs.mkdirSync(out, { recursive: true });
       await screen('picker');
       await button('Use this folder').click();
       assert.match(await p.locator('#content').getByLabel('Folder inside Curator').inputValue(), /Example2$/);
+      // Escape never throws away a form.
       await p.keyboard.press('Escape');
+      assert.match(p.url(), /#settings\/root-folders$/);
+      for (const id of ['agenda', 'downloads', 'unmatched']) {
+        await p.evaluate((name) => document.getElementById(name).click(), id);
+        await p.locator('#content').getByRole('status').first().waitFor({ state: 'attached' }).catch(() => {});
+        await p.waitForTimeout(150);
+        await screen(id);
+      }
+      await toLibrary();
+      await p.locator('#library [data-go="library/add"]').click();
+      await p.getByLabel('Title or provider ID').waitFor();
+      await screen('add-title');
+      await button('Library').click();
       await title.click();
       await p.locator('#content').getByText('Verified movie overview.').waitFor();
       await p.getByText('Metadata source · TMDB').click();
@@ -403,9 +421,39 @@ if (out) fs.mkdirSync(out, { recursive: true });
       await p.getByText('Season 1', { exact: true }).first().waitFor();
       await p.getByText('A winter expedition begins.').waitFor();
       await screen('episodes');
+      // A page under the title: Back and Forward, a reload and the way up.
+      const at = p.url();
+      await button('Search releases').click();
+      await button('Show releases').waitFor();
+      assert.equal(p.url(), at + '/releases');
+      await screen('releases');
+      await p.goBack();
+      await p.getByText('A winter expedition begins.').waitFor();
+      await p.goForward();
+      await button('Show releases').waitFor();
+      await p.reload();
+      await button('Show releases').waitFor();
+      await p.locator('#close').click();
+      await p.getByText('A winter expedition begins.').waitFor();
+      assert.equal(p.url(), at);
       await p.locator('#close').click();
       console.log(width, 'settings, keyboard, folder navigation, metadata OK');
     }
+    // Addresses work on a reload, and one that leads nowhere shows the library.
+    await p.goto('http://127.0.0.1:5598/#settings/indexers');
+    await p.getByLabel('Feed name').waitFor();
+    await p.reload();
+    await p.getByLabel('Feed name').waitFor();
+    await p.goto('http://127.0.0.1:5598/#library/movies');
+    await p.locator('#page').waitFor({ state: 'hidden' });
+    assert.equal(await p.locator('#tabs [aria-current=page]').getAttribute('data-library'), 'movies');
+    for (const wrong of ['nothing/here', 'constructor']) {
+      await p.goto('http://127.0.0.1:5598/#' + wrong);
+      await p.waitForFunction(() => location.hash.startsWith('#library'));
+      assert(await p.locator('#page').isHidden());
+    }
+    await toLibrary();
+    console.log('Addresses, Back, Forward and reload OK');
     await p.locator('#menu').click();
     await p.locator('#settingsHome').click();
     await p.route('**/api/v1/access', r => r.abort(), { times: 1 });
@@ -438,7 +486,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await button('Revoke').click();
     await p.getByText(/radarr · Revoked/).waitFor();
     assert.equal((await read()).status(), 401);
-    await button('All settings').click();
+    await p.locator('#close').click();
     await p.locator('.settings-area button').filter({ hasText: 'Connections & notifications' }).click();
     await p.getByText('Add connection', { exact: true }).click();
     await p.getByLabel('Connection name').fill('Sample webhook');
@@ -453,7 +501,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
     await button('Remove').click();
     await p.getByText('No connections yet.').waitFor();
     if (process.env.CURATOR_UI_NZB) {
-      await button('All settings').click();
+      await p.locator('#close').click();
       await p.locator('.settings-area button').filter({ hasText: 'Download clients' }).click();
       await p.getByRole('combobox', { name: 'New client' }).selectOption('nzbget');
       await p.getByLabel('Server URL').fill(process.env.CURATOR_UI_NZB);

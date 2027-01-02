@@ -1,6 +1,6 @@
 'use strict';
 
-$('profiles').onclick = () => {
+function profilesPage() {
   openPanel('Quality profiles');
   const picker = libraryPicker();
   const page = element('section',null,'stack');
@@ -168,7 +168,7 @@ $('profiles').onclick = () => {
   }
   picker.select.onchange = () => { $('notice').textContent = ''; refresh(); };
   refresh();
-};
+}
 
 function profileLanguage(languages, selected) {
   const options = { original: 'Original language', any: 'Any language' };

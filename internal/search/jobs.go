@@ -348,7 +348,7 @@ func (s *Service) consider(ctx context.Context, title uuid.UUID, hits []hit, lib
 	}
 	for i, c := range cs {
 		if t.Kind == metadata.Series && open(t, []candidate{c}).empty() {
-			cs[i].Decision = c.PassOver("None of its episodes are tracked here")
+			cs[i].Decision = c.PassOver("None of its episodes are monitored here")
 			cs[i].link = "" // nor worth waiting for
 		}
 	}

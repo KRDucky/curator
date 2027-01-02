@@ -94,6 +94,7 @@ module.exports = async function pendingContracts(p) {
     return r.fulfill({ json });
   });
   await p.reload();
+  await p.locator('#tabs button').first().click();
   await p.getByText('The Glass Harbor').first().waitFor();
   await p.locator('#menu').click();
   await p.locator('#manual').click();
@@ -144,8 +145,7 @@ module.exports = async function pendingContracts(p) {
   await p.getByText('done · 1 of 1').waitFor();
   assert.deepEqual(applied.selected, ['one.mkv']);
   assert.equal(applied.revision, 'r3');
-  await p.locator('#close').click();
-  if (!(await p.locator('#settingsHome').isVisible())) await p.locator('#menu').click();
+  if (!(await p.locator('#settingsHome').isVisible())) await p.locator('.menu:visible').click();
   await p.locator('#settingsHome').click();
   await p.locator('.settings-area button').filter({ hasText: 'Naming' }).click();
   await p.getByText('Base.mkv').waitFor();
@@ -176,6 +176,15 @@ module.exports = async function pendingContracts(p) {
   await p.getByLabel('File format').fill('Changed');
   await request;
   assert.equal(await button('Rename files').count(), 0);
+  // Leaving asks first, and staying keeps the page and its address.
+  p.once('dialog', d => d.dismiss());
+  await p.locator('#close').click();
+  assert.match(p.url(), /#settings\/naming$/);
+  assert.equal(await p.getByLabel('File format').inputValue(), 'Changed');
+  p.once('dialog', d => d.dismiss());
+  await p.goBack();
+  await p.waitForFunction(() => location.hash === '#settings/naming');
+  assert.equal(await p.getByLabel('File format').inputValue(), 'Changed');
   const tabs = p.getByRole('group', { name: 'Library', exact: true });
   const target = tabs.locator('button[aria-pressed=false]').first();
   const value = await target.getAttribute('value');

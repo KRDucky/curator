@@ -1,6 +1,6 @@
 'use strict';
 
-// Upcoming: what aired and what is to come, and which of it is on disk.
+// The calendar: what aired and what is to come, and which of it is on disk.
 
 const dayKey = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 /** The calendar day of a moment in the time zone of General settings. */
@@ -25,8 +25,8 @@ function placeOf(row, key, today) {
     : key === today ? ['act', row.Movie ? 'Out today' : 'Airs today'] : ['warn', 'Missing'];
 }
 
-$('agenda').onclick = () => {
-  openPanel('Upcoming', true);
+function calendarPage() {
+  openPanel('Calendar');
   const today = dayOf(new Date().toISOString()).key;
   let view = remembered('upcoming.view', matchMedia('(max-width:720px)').matches ? 'list' : 'month'), anchor = fromKey(today), seq = 0, cursor = 0;
   const page = element('section', null, 'upcoming');
@@ -170,7 +170,7 @@ $('agenda').onclick = () => {
     undatedBox.replaceChildren();
     if (!list?.length) return;
     const box = element('details', null, 'undated'), airing = list.filter((t) => t.Airing).length;
-    box.append(element('summary', (list.length === 1 ? '1 tracked series has' : list.length + ' tracked series have') + ' no air dates, so ' + (list.length === 1 ? 'it' : 'they') + ' can’t be shown here' +
+    box.append(element('summary', (list.length === 1 ? '1 monitored series has' : list.length + ' monitored series have') + ' no air dates, so ' + (list.length === 1 ? 'it' : 'they') + ' can’t be shown here' +
       (airing ? ' · ' + airing + ' still airing' : '')),
       element('p', 'No broadcast dates are available yet. Open a title and use Find episode listing to check linked providers.'));
     const links = element('div', null, 'links');
@@ -194,7 +194,7 @@ $('agenda').onclick = () => {
     span.textContent = total ? (cursor + 1) + '–' + (cursor + rows.length) + ' of ' + total + ' aired without a file' : 'Nothing missing';
     body.replaceChildren();
     undatedBox.replaceChildren();
-    if (!rows.length) body.append(element('p', 'Every tracked episode that aired is on disk.'));
+    if (!rows.length) body.append(element('p', 'Every monitored episode that aired is on disk.'));
     for (const row of rows) {
       const { key, clock } = dayOf(row.Aired);
       const line = entry(row, key, clock);
@@ -240,4 +240,4 @@ $('agenda').onclick = () => {
   }
   lib.select.onchange = () => { cursor = 0; draw(); };
   draw();
-};
+}

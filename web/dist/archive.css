@@ -65,7 +65,7 @@ dialog{padding:16px}
 #content label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;min-height:38px;color:var(--ink)}
 input[type=checkbox]{width:19px;min-height:19px;accent-color:var(--accent)}
 .mapping{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:8px;margin-top:8px}
-.results{max-height:34dvh;overflow:auto;margin:10px 0}
+.results{max-height:60dvh;overflow:auto;margin:10px 0}
 #content section button{margin:4px}
 @media(max-width:520px){.mapping{grid-template-columns:minmax(0,1fr)}#library>.bar{flex-wrap:wrap}#library>.bar .bar{gap:6px;flex-wrap:wrap}}
 .stack{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
@@ -74,7 +74,7 @@ summary{cursor:pointer;padding:12px 0;font-weight:600}
 @media(max-width:720px){#library>.bar,.bar{flex-wrap:wrap}#library>.bar>.bar{gap:6px}#library>.bar button{padding:8px 10px}}
 
 /* Library.dc.html shell. Only destinations with working routes are shown. */
-#rail,#menu{display:none}
+#rail,.menu{display:none}
 body:has(#library:not([hidden])){--rail:232px;padding-left:var(--rail)}
 body:has(#library:not([hidden])) .welcome{display:none}
 body:has(#library:not([hidden])) main{max-width:none;margin:0;padding:0 32px 48px}
@@ -116,7 +116,7 @@ body:has(#library:not([hidden])) main{padding:0 14px 88px}
 #rail #tabs{position:fixed;inset:auto 0 0;grid-template-columns:repeat(5,minmax(0,1fr));background:#1c1812;border-top:1px solid var(--border);padding:6px 4px max(10px,env(safe-area-inset-bottom))}
 #tabs button{flex-direction:column;gap:4px;min-height:50px;padding:5px 0;font-size:11px}
 #rail #tabs button{font-size:11px;padding:4px 0;gap:4px}
-#rail #username,#menu{display:block}
+#rail #username,.menu{display:block}
 .crumb span,.crumb b{display:none}
 .crumb{font-size:0;gap:0}
 .top{margin:0 -14px 20px;padding:8px 14px;gap:4px}
@@ -159,13 +159,13 @@ body:has(#library:not([hidden])) main{padding:0 14px 88px}
 .art-options button{width:132px;max-width:100%}
 .art-options [aria-pressed=true]{border-color:var(--focus)}
 .episode-still{width:136px;max-width:100%;border-radius:6px}
-dialog .bar>*{max-width:100%;min-width:0}
-dialog .bar button{white-space:normal;overflow-wrap:anywhere}
+:is(dialog,article) .bar>*{max-width:100%;min-width:0}
+:is(dialog,article) .bar button{white-space:normal;overflow-wrap:anywhere}
 .picker-list{grid-template-columns:minmax(0,1fr)}
-dialog :is(select,input,code,section,details,form){max-width:100%;min-width:0}
-dialog fieldset{min-width:0;border:1px solid var(--border);border-radius:var(--radius)}
-dialog [aria-pressed=true]{color:var(--focus);border-color:var(--focus)}
-dialog .warning{color:var(--warning)}
+:is(dialog,article) :is(select,input,code,section,details,form){max-width:100%;min-width:0}
+:is(dialog,article) fieldset{min-width:0;border:1px solid var(--border);border-radius:var(--radius)}
+:is(dialog,article) [aria-pressed=true]{color:var(--focus);border-color:var(--focus)}
+:is(dialog,article) .warning{color:var(--warning)}
 .title-summary{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
 .title-summary .synopsis{align-content:center;margin:0;min-width:0}
 .title-summary h3:first-child{margin-top:0}

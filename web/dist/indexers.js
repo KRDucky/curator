@@ -39,7 +39,7 @@ function feedSettings(parent, settings, torrent) {
   };
 }
 
-$('indexers').onclick = async () => {
+async function indexersPage() {
   openPanel('Indexers');
   const page = element('div',null,'stack');
   $('content').append(page);
@@ -105,7 +105,7 @@ $('indexers').onclick = async () => {
     }
   }
   try { await refresh(); } catch (e) { $('notice').textContent = e.message; }
-};
+}
 
 async function prowlarrPanel(container) {
   const data = await api('prowlarr');
