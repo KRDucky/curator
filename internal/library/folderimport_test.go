@@ -617,3 +617,130 @@ func TestFolderImportFileMatchChanged(t *testing.T) {
 		}
 	})
 }
+
+// stopInEpisodes stops the job while a new title's episodes are fetched.
+type stopInEpisodes struct {
+	*fakeMeta
+	stop context.CancelFunc
+}
+
+func (m stopInEpisodes) Episodes(ctx context.Context, _ metadata.ID, _ string) ([]metadata.Season, string, error) {
+	m.stop()
+	return nil, "", ctx.Err()
+}
+
+// A job that stopped after adding a title and before listing its episodes
+// lists them when it goes on, tracked as the import chose.
+func TestFolderImportResumesEpisodes(t *testing.T) {
+	const dir = "The Office (US) {tvdb-73244}"
+	for _, c := range []struct {
+		name      string
+		track     TrackMode
+		meanwhile func(t *testing.T, f *fixture, svc *Service)
+		want      string
+		message   string
+	}{
+		{name: "all", track: TrackAll, want: "S01E01 o1 tracked\nS02E01 o2 tracked"},
+		{name: "first season", track: TrackFirstSeason, want: "S01E01 o1 tracked\nS02E01 o2"},
+		{name: "nothing", track: TrackNone, want: "S01E01 o1\nS02E01 o2"},
+		{name: "files rescanned meanwhile", track: TrackFirstSeason, want: "S01E01 o1 tracked\nS02E01 o2",
+			meanwhile: func(t *testing.T, f *fixture, svc *Service) {
+				var id uuid.UUID
+				if err := f.db.Bun.NewRaw("SELECT id FROM titles").Scan(f.ctx, &id); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := svc.RescanTitle(f.ctx, id); err != nil {
+					t.Fatal(err)
+				}
+			}},
+		{name: "untracked meanwhile", track: TrackAll, want: "S01E01 o1\nS02E01 o2",
+			meanwhile: func(t *testing.T, f *fixture, _ *Service) { f.exec(t, "UPDATE titles SET tracked = false") }},
+		{name: "provider down", track: TrackAll, message: "episodes couldn't be fetched yet: offline",
+			meanwhile: func(_ *testing.T, _ *fixture, svc *Service) { svc.meta.(*fakeMeta).epErr = errors.New("offline") }},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f, svc, meta := adoptFixture(t)
+			meta.episodes[tvdb("73244")] = seasons(ep(1, 1, "o1", now), ep(2, 1, "o2", now))
+			touch(t, f.tv, dir+"/The Office (US) - S01E01.mkv")
+			rfs, _ := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
+			page, rows := f.looked(t, svc, rfs[0].ID)
+			if err := svc.ImportFolders(f.ctx, page.Scan.ID, []FolderChoice{{ID: rows[dir].ID, Track: c.track}}); err != nil {
+				t.Fatal(err)
+			}
+			ctx, stop := context.WithCancel(f.ctx)
+			defer stop()
+			svc.meta = stopInEpisodes{meta, stop}
+			if err := svc.importFolders(ctx, page.Scan.ID); err == nil {
+				t.Fatal("the import didn't stop")
+			}
+			added, err := f.lib.TitleByPath(f.ctx, rows[dir].Path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := f.state(t, added.ID); got != "" {
+				t.Fatalf("stopped with episodes:\n%s", got)
+			}
+			svc.meta = meta
+			if c.meanwhile != nil {
+				c.meanwhile(t, f, svc)
+			}
+			if err := svc.importFolders(f.ctx, page.Scan.ID); err != nil {
+				t.Fatal(err)
+			}
+			_, rows = f.scanned(t, rfs[0].ID)
+			r := rows[dir]
+			if r.State != FolderImported || c.message != "" && r.Message != c.message {
+				t.Errorf("row = %+v", r)
+			}
+			if c.message != "" {
+				return
+			}
+			if got := f.state(t, added.ID); got != c.want {
+				t.Errorf("episodes:\n%s\nwant:\n%s", got, c.want)
+			}
+			if files, _ := f.lib.Files(f.ctx, added.ID); len(files) != 1 || len(files[0].EpisodeIDs) != 1 || r.Message != "" {
+				t.Errorf("files = %+v, message %q", files, r.Message)
+			}
+		})
+	}
+}
+
+// An AniList series gets its episodes by having its files read, so going on
+// with its import doesn't list them a second time.
+func TestFolderImportResumesAniList(t *testing.T) {
+	const dir = "Solo [anilist-1600]"
+	f, a := newAniDBFixture(t)
+	a.anime["600"] = entry(3)
+	touch(t, f.anime, dir+"/Solo - S01E01.mkv")
+	rfs, err := f.lib.RootFolders(f.ctx, metadata.LibraryAnime)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, rows := f.looked(t, f.svc, rfs[0].ID)
+	if err := f.svc.ImportFolders(f.ctx, page.Scan.ID, []FolderChoice{{ID: rows[dir].ID, Track: TrackNone}}); err != nil {
+		t.Fatal(err)
+	}
+	resume := f.stopBeforeFiles(t)
+	if err := f.svc.importFolders(f.ctx, page.Scan.ID); err == nil {
+		t.Fatal("the import didn't stop")
+	}
+	added, err := f.lib.TitleByPath(f.ctx, rows[dir].Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Only what its file made, and nothing from a list yet.
+	if got := f.codes(t, added); got != "S01E01?" {
+		t.Fatalf("stopped with episodes %q", got)
+	}
+	resume()
+	if err := f.svc.importFolders(f.ctx, page.Scan.ID); err != nil {
+		t.Fatal(err)
+	}
+	_, rows = f.scanned(t, rfs[0].ID)
+	if r := rows[dir]; r.State != FolderImported {
+		t.Errorf("row = %+v", r)
+	}
+	if got, want := f.codes(t, added), "S00E01 S01E01 S01E02 S01E03"; got != want {
+		t.Errorf("episodes %q, want %q", got, want)
+	}
+}

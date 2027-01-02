@@ -526,10 +526,15 @@ func (s *Service) importFolder(ctx context.Context, rf RootFolder, r *FolderRow)
 	}
 	// The title is the one this folder's import added before it stopped.
 	resumed := res.Existing && r.Interrupted && res.Title.ID == r.TitleID
+	var note string
 	if err == nil && resumed {
-		var scan RescanResult
-		scan, err = s.RescanTitle(ctx, res.Title.ID)
-		res.FileCounts = scan.FileCounts
+		// Episodes first, so that the files are linked to them.
+		note, err = s.finishAdd(ctx, *res.Title, r.Track)
+		if err == nil {
+			var scan RescanResult
+			scan, err = s.RescanTitle(ctx, res.Title.ID)
+			res.FileCounts = scan.FileCounts
+		}
 	}
 	if err != nil {
 		var unreadable *fs.PathError
@@ -555,6 +560,7 @@ func (s *Service) importFolder(ctx context.Context, rf RootFolder, r *FolderRow)
 		r.Message = fmt.Sprintf("it was already in your library as %s, so nothing was changed", nameYear(metadata.Title{Name: r.Name, Year: r.Year}))
 		return nil
 	}
+	r.Message = note
 	if r.ProfileID != uuid.Nil {
 		err := errors.New("this Curator can't set one")
 		if s.assign != nil {
@@ -575,6 +581,44 @@ func (s *Service) importFolder(ctx context.Context, rf RootFolder, r *FolderRow)
 		}
 	}
 	return nil
+}
+
+// finishAdd does what Add would still have done for a title whose import
+// stopped after adding it: list the episodes of a series whose provider has a
+// list, tracked as the import chose. A series from AniList or AniDB gets them
+// by having its files read, with the choice stored when it was added. The note
+// says why the episodes couldn't be listed.
+func (s *Service) finishAdd(ctx context.Context, t Title, track TrackMode) (string, error) {
+	if t.Kind != metadata.Series || !listsEpisodes(t.EpisodeSource().Provider) {
+		return "", nil
+	}
+	have, err := s.store.Episodes(ctx, t.ID)
+	if err != nil || slices.ContainsFunc(have, func(e Episode) bool { return !e.Pending }) {
+		return "", err
+	}
+	// Where the title's settings don't fit the choice, they were chosen since.
+	if t.Tracked != (track != TrackNone) || t.TrackNew != (track == TrackAll || track == TrackFuture) {
+		track = ""
+	}
+	seasons, _, err := s.meta.Episodes(ctx, t.EpisodeSource(), t.Ordering)
+	if err == nil {
+		err = s.store.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+			now := s.now()
+			if _, err := syncEpisodes(ctx, tx, t, seasons, track, now); err != nil {
+				return err
+			}
+			// A rescan since may have made episodes for the files.
+			return trackFirstList(ctx, tx, t, have, seasons, track, now)
+		})
+	}
+	if err == nil {
+		_, err = s.findFilms(ctx, t, seasons)
+	}
+	if err != nil && ctx.Err() == nil {
+		s.log.Warn("episodes not fetched for resumed title", "title", t.Name, "error", err)
+		return "episodes couldn't be fetched yet: " + err.Error(), nil
+	}
+	return "", err
 }
 
 // fileMatchChanged says why the file check's match of r no longer holds: the
