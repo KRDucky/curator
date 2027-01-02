@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/uptrace/bun"
@@ -82,6 +83,14 @@ func queueFileCheck(ctx context.Context, tx bun.Tx, mode anidbapi.FileMode, scan
 	return err
 }
 
+// ResumeFileChecks brings forward only the jobs delayed by this login pause.
+// Their scan rows stay waiting until the worker checks them.
+func ResumeFileChecks(ctx context.Context, tx bun.Tx, until time.Time) error {
+	_, err := tx.NewRaw(`UPDATE jobs SET run_at = now(), updated_at = now()
+		WHERE kind = ? AND state = 'pending' AND run_at = ? AND run_at > now()`, JobCheckFiles, until).Exec(ctx)
+	return err
+}
+
 // endFileCheck gives up on the folders that still wait.
 func (s *Service) endFileCheck(ctx context.Context, scan uuid.UUID, why string) error {
 	_, err := s.store.db.NewRaw("UPDATE folder_scan_rows SET file_check = 'done', check_note = ? WHERE scan_id = ? AND file_check = 'waiting'", why, scan).Exec(ctx)
@@ -139,6 +148,9 @@ func (s *Service) checkFiles(ctx context.Context, id uuid.UUID) error {
 		if err != nil {
 			return err
 		}
+		if r.FileCheck == CheckWaiting {
+			r.FileCheck = CheckDone
+		}
 		if _, err := s.store.db.NewUpdate().Model(&r).
 			Column("provider", "provider_id", "name", "year", "matched_by", "reason", "candidates", "state", "file_check", "check_note").
 			WherePK().Where("state = ?", before).Exec(ctx); err != nil {
@@ -149,7 +161,6 @@ func (s *Service) checkFiles(ctx context.Context, id uuid.UUID) error {
 
 // checkFile looks up one file of a folder and says in r what it changes.
 func (s *Service) checkFile(ctx context.Context, conf *Confiner, rf RootFolder, r *FolderRow) error {
-	r.FileCheck = CheckDone
 	files, _, err := walkTitle(ctx, conf, r.Path, new([]string))
 	if ctx.Err() != nil {
 		return ctx.Err()
@@ -175,7 +186,9 @@ func (s *Service) checkFile(ctx context.Context, conf *Confiner, rf RootFolder, 
 	aid, err := s.files.AnimeOfFile(ctx, at)
 	var pause *anidbapi.Paused
 	switch {
-	case errors.As(err, &pause) || ctx.Err() != nil:
+	case ctx.Err() != nil:
+		return ctx.Err()
+	case errors.As(err, &pause) || errors.Is(err, anidbapi.ErrFileCheckState):
 		return err
 	case err != nil:
 		r.CheckNote = fmt.Sprintf("%q couldn't be checked at AniDB: %v", name, err)

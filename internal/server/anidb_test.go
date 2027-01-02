@@ -5,8 +5,11 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/KRDucky/curator/internal/db/dbtest"
+	"github.com/KRDucky/curator/internal/jobs"
+	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/metadata/anidb"
 	"github.com/KRDucky/curator/internal/secrets"
 )
@@ -87,5 +90,39 @@ func TestAniDBSettings(t *testing.T) {
 	}
 	if strings.Contains(body, "hunter22") || strings.Contains(body, "udp-key-1") {
 		t.Errorf("a secret came back: %s", body)
+	}
+
+	// Only jobs waiting for this login should move, and only on a change.
+	ctx := t.Context()
+	until := time.Now().Add(24 * time.Hour).Truncate(time.Microsecond)
+	if _, err := d.Bun.ExecContext(ctx, `UPDATE anidb_udp SET pause_kind = 'login',
+		pause_reason = 'refused login', paused_until = ?`, until); err != nil {
+		t.Fatal(err)
+	}
+	id, err := jobs.Enqueue(ctx, d.Bun, library.JobCheckFiles, nil, jobs.RunAt(until))
+	if err != nil {
+		t.Fatal(err)
+	}
+	later := until.Add(time.Hour)
+	other, err := jobs.Enqueue(ctx, d.Bun, library.JobCheckFiles, nil, jobs.RunAt(later))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st := call(`{"files":{"port":45679}}`, 200); st.Files.PausedUntil == nil {
+		t.Fatal("a port change lifted the login pause")
+	}
+	var at time.Time
+	if err := d.Bun.NewRaw("SELECT run_at FROM jobs WHERE id = ?", id).Scan(ctx, &at); err != nil || !at.Equal(until) {
+		t.Fatalf("login job after port change: %v %v", at, err)
+	}
+	if st := call(`{"files":{"password":"corrected"}}`, 200); st.Files.PausedUntil != nil {
+		t.Fatal("changing the password left the login pause")
+	}
+	var due bool
+	if err := d.Bun.NewRaw("SELECT state = 'pending' AND run_at <= now() FROM jobs WHERE id = ?", id).Scan(ctx, &due); err != nil || !due {
+		t.Errorf("original job due: %v %v", due, err)
+	}
+	if err := d.Bun.NewRaw("SELECT run_at FROM jobs WHERE id = ?", other).Scan(ctx, &at); err != nil || !at.Equal(later) {
+		t.Errorf("unrelated job: %v %v", at, err)
 	}
 }

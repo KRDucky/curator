@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/metadata/anidb"
 )
 
@@ -34,7 +35,7 @@ func (a *Application) anidb(w http.ResponseWriter, r *http.Request) error {
 				return nil
 			}
 			lowerClient(in.Files.Client)
-			err = a.AniDB.SetFileSettings(ctx, *in.Files)
+			err = a.AniDB.SetFileSettingsAndResume(ctx, *in.Files, library.ResumeFileChecks)
 		} else {
 			lowerClient(in.Client)
 			err = a.AniDB.SetSettings(ctx, anidb.Settings{Enabled: in.Enabled, DailyCap: in.DailyCap, Client: in.Client, ClientVersion: in.ClientVersion})

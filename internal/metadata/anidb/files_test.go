@@ -271,6 +271,7 @@ func TestFileCheckPauses(t *testing.T) {
 		_, err := s.AnimeOfFile(t.Context(), p)
 		paused(t, err, "check the user name and password")
 		f.took()
+		set(t, s, FileSettings{Mode: ptr(FilesAll), Username: ptr("someone"), Password: ptr("wrong"), Client: ptr("myudp"), ClientVersion: ptr(2)})
 		_, err = s.AnimeOfFile(t.Context(), p)
 		paused(t, err, "check the user name and password")
 		if seen := f.took(); len(seen) != 0 {
@@ -294,7 +295,59 @@ func TestFileCheckPauses(t *testing.T) {
 		if until := paused(t, err, "check the user name and password"); until.Sub(c.now()) != day {
 			t.Errorf("a refused login waits %s; want a day", until.Sub(c.now()))
 		}
+		// Simulate a crash after reserving the retry but before its answer.
+		set(t, s, FileSettings{Password: ptr("changed")})
+		if err := s.mayAsk(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		set(t, s, FileSettings{Password: ptr("another")})
+		_, err = s.AnimeOfFile(t.Context(), p)
+		if until := paused(t, err, "Banned"); until.Sub(c.now()) != 4*day {
+			t.Errorf("lost the reserved ban after login: %s", until)
+		}
 	})
+	for _, tc := range []struct {
+		kind, answer, reason string
+		wait                 time.Duration
+	}{
+		{"ban", "555 BANNED", "Banned", day},
+		{"failure", "600 INTERNAL SERVER ERROR", "600", failWait},
+	} {
+		t.Run("correct login after "+tc.kind, func(t *testing.T) {
+			s, f, c, _, dir := fileFixture(t)
+			ctx := t.Context()
+			defer s.EndFiles(ctx)
+			p := file(t, dir, "abc")
+			f.set("FILE", tc.answer)
+			_, err := s.AnimeOfFile(ctx, p)
+			until := paused(t, err, tc.reason)
+			set(t, s, FileSettings{Password: ptr("wrong")})
+			_, err = s.AnimeOfFile(ctx, p)
+			if !paused(t, err, tc.reason).Equal(until) {
+				t.Fatal("changing the password moved the pause")
+			}
+			c.add(until.Sub(c.now()) + time.Second)
+			_, err = s.AnimeOfFile(ctx, p)
+			paused(t, err, "check the user name and password")
+			set(t, s, FileSettings{Password: ptr("p&ss")})
+
+			// The one try is refused again. The earlier counter still counts.
+			_, err = s.AnimeOfFile(ctx, p)
+			until = paused(t, err, tc.reason)
+			if until.Sub(c.now()) != 2*tc.wait {
+				t.Fatalf("after correcting the password, waited %v", until.Sub(c.now()))
+			}
+			f.unset("FILE")
+			c.add(2*tc.wait + time.Second)
+			if _, err := s.AnimeOfFile(ctx, p); err != nil {
+				t.Fatal(err)
+			}
+			st, err := s.udpState(ctx, s.db, "")
+			if err != nil || st.Bans != 0 || st.Failures != 0 || st.PausedUntil != nil || st.PauseKind != "" || st.PauseReason != "" {
+				t.Errorf("after an answer: %+v %v", st, err)
+			}
+		})
+	}
 	t.Run("silence", func(t *testing.T) {
 		s, f, c, _, dir := fileFixture(t)
 		p := file(t, dir, "abc")
