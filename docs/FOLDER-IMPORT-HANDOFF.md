@@ -26,6 +26,8 @@ The migration's Down drops both tables. Imported titles stay.
 - The scan becomes ready and its AniDB check is queued in one transaction, so a retry can't leave the check out.
 - `folder_scan_rows.profile_id` has no foreign key: a profile deleted before the import is reported on the folder, not replaced by the default.
 - A folder that already is a title says which one.
+- `folder_scan_rows.interrupted` marks an import that stopped halfway for good. Importing that folder again reads its files, where a folder that is a title for another reason is left alone.
+- A list that's open while the folder is scanned again elsewhere is replaced by the new one.
 
 ## Limits
 - One title folder each, directly in the root folder. Videos without a folder are only counted.

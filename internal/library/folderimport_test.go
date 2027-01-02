@@ -314,3 +314,37 @@ func TestFolderImportAlreadyATitle(t *testing.T) {
 		t.Errorf("message = %q", r.Message)
 	}
 }
+
+// Importing a folder again after its import was given up on halfway reads the
+// files that were left.
+func TestFolderImportAgainAfterGivingUp(t *testing.T) {
+	f, svc, _ := adoptFixture(t)
+	dir := "The Office (US) {tvdb-73244}"
+	touch(t, f.tv, dir+"/The Office (US) - S01E01.mkv")
+	rfs, _ := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
+	page, rows := f.looked(t, svc, rfs[0].ID)
+	choice := []FolderChoice{{ID: rows[dir].ID, Track: TrackAll}}
+	if err := svc.ImportFolders(f.ctx, page.Scan.ID, choice); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Add(f.ctx, AddRequest{Library: metadata.LibraryTV, ID: tvdb("73244"), Folder: rows[dir].Path}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.db.Bun.ExecContext(f.ctx, "UPDATE folder_scan_rows SET state = 'importing'"); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.giveUpScan(f.ctx, page.Scan.ID, errors.New("database is gone")); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.ImportFolders(f.ctx, page.Scan.ID, choice); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.importFolders(f.ctx, page.Scan.ID); err != nil {
+		t.Fatal(err)
+	}
+	_, rows = f.scanned(t, rfs[0].ID)
+	r := rows[dir]
+	if files, _ := f.lib.Files(f.ctx, r.TitleID); r.State != FolderImported || r.Message != "" || len(files) != 1 {
+		t.Errorf("imported again = %+v with %d files", r, len(files))
+	}
+}

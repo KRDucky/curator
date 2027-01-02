@@ -143,10 +143,13 @@ const before = fs.readdirSync(media, { recursive: true }).sort();
 
     // A list whose files are still being checked, then the answer.
     await p.unroute('**/api/v1/folder-import?*');
-    let answered = false;
+    let answered = false, rescanned = false;
     const folder = (id, name, extra) => ({ id, path: '/anime/' + name, files: 12, provider: 'tvdb', providerID: '700' + id, name, year: 2015, matchedBy: 'title and year', reason: '',
       candidates: [], state: 'found', track: 'all', message: '', fileCheck: answered ? 'done' : 'waiting', checkNote: '', ...extra });
-    await p.route('**/api/v1/folder-import?*', (r) => r.fulfill({ json: {
+    await p.route('**/api/v1/folder-import?*', (r) => r.fulfill({ json: rescanned ? {
+      scan: { id: '2', state: 'ready', total: 1, existing: 0, loose: 0, message: '' }, counts: { found: 1 }, checking: 0, more: false,
+      rows: [folder('9', 'Newly Found', { fileCheck: 'done' })],
+    } : {
       scan: { id: '1', state: 'ready', total: 4, existing: 0, loose: 0, message: '' }, counts: answered ? { found: 4 } : { unsure: 1, found: 3 }, checking: answered ? 0 : 4, more: false,
       rows: [
         folder('2', 'Nobody Knows', answered ? { providerID: '5000', name: 'Show Two', matchedBy: 'file known to AniDB as anidb-100', fileCheck: 'matched' } :
@@ -168,6 +171,15 @@ const before = fs.readdirSync(media, { recursive: true }).sort();
     await p.getByText('TVDB 5000 · file known to AniDB as anidb-100').waitFor({ timeout: 20000 });
     await button('Import 3 titles').waitFor();
     for (const [name, on] of [['Nobody Knows', true], ['Left Alone', true], ['Ticked Early', true], ['Left Out', false]]) assert.equal(await tick(name).isChecked(), on, name);
+    // Scanned again elsewhere while this list is open: only the new list counts.
+    answered = false;
+    await p.evaluate(() => importPage());
+    await button('Show list for /anime').click();
+    await row('Left Alone').waitFor();
+    rescanned = true;
+    await row('Newly Found').waitFor({ timeout: 20000 });
+    assert.equal(await p.locator('.found > li').count(), 1);
+    await button('Import 1 title').waitFor();
     assert.deepEqual(errors, []);
     console.log('Folder import: scan, pick, search, choices and import OK');
   } finally { await browser.close(); }

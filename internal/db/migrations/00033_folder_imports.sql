@@ -36,6 +36,8 @@ CREATE TABLE folder_scan_rows (
     profile_id  uuid,
     message     text NOT NULL DEFAULT '', -- what came of importing it
     title_id    uuid REFERENCES titles (id) ON DELETE SET NULL,
+    -- Its import stopped halfway, so its title may be there without its files.
+    interrupted boolean NOT NULL DEFAULT false,
     UNIQUE (scan_id, path),
     CHECK ((provider = '') = (provider_id = ''))
 );

@@ -21,6 +21,7 @@ Asked for and approved by Ian, 2027-01-01. Branch `anidb-file-check`, on top of 
 - An unsure folder whose name points at other titles than AniDB's answer stays unsure, with all of them named.
 - The file is read by its resolved path, and not if a link or another file was put there since.
 - The user's ticks stay when an answer changes a folder.
+- A refused login pauses for a day at most, also after earlier bans.
 
 ## Tested
 - Against a local server that plays AniDB's UDP API, plain and encrypted. The protocol was written from AniDB's wiki.

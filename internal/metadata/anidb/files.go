@@ -413,8 +413,10 @@ func (s *Service) pauseUDP(ctx context.Context, cause error) error {
 			st.Bans++
 			p.Until = nextPause(now, st.Bans, 0)
 		case errors.Is(cause, errLogin):
-			kind = "login" // until the user changes something, or a day
-			p.Until = nextPause(now, max(st.Bans, 1), 0)
+			// Until the user changes something, or a day. AniDB answered, so
+			// earlier bans don't make it longer.
+			kind = "login"
+			p.Until = now.Add(day)
 		default:
 			st.Failures++
 			p.Until = nextPause(now, st.Bans, st.Failures)

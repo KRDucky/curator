@@ -86,6 +86,9 @@ type FolderRow struct {
 	ProfileID  uuid.UUID         `bun:"profile_id,type:uuid,nullzero" json:"profile"`
 	Message    string            `bun:"message" json:"message"`
 	TitleID    uuid.UUID         `bun:"title_id,type:uuid,nullzero" json:"title"`
+	// Interrupted: the import stopped halfway, so the title may be there
+	// without its files. Importing it again reads them.
+	Interrupted bool `bun:"interrupted" json:"-"`
 	// FileCheck is where the check of one of its files at AniDB is
 	// (filecheck.go), and CheckNote what came of it.
 	FileCheck FileCheck `bun:"file_check" json:"fileCheck"`
@@ -449,7 +452,7 @@ func (s *Service) importFolders(ctx context.Context, id uuid.UUID) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		resumed := r.State == FolderImporting
+		resumed := r.State == FolderImporting || r.Interrupted
 		r.State = FolderImporting
 		if r.Name == "" {
 			if _, m, err := s.meta.Get(ctx, rf.Library.Kind(), r.match()); err == nil {
@@ -473,6 +476,12 @@ func (s *Service) importFolders(ctx context.Context, id uuid.UUID) error {
 // for failures of Curator itself.
 func (s *Service) importFolder(ctx context.Context, rf RootFolder, r *FolderRow, resumed bool) error {
 	res, err := s.adopt(ctx, r.Path, rf.Library, &adoptChoice{match: r.match(), picked: r.Picked || r.FileCheck == CheckMatched, track: r.Track})
+	if err == nil && res.Existing && resumed { // stopped between adding the title and reading its files
+		var scan RescanResult
+		scan, err = s.RescanTitle(ctx, res.Title.ID)
+		res.FileCounts = scan.FileCounts
+	}
+	r.Interrupted = err != nil && (resumed || res.Title != nil && !res.Existing)
 	if err != nil {
 		var unreadable *fs.PathError
 		ref, ok := IsRefused(err)
@@ -495,13 +504,6 @@ func (s *Service) importFolder(ctx context.Context, rf RootFolder, r *FolderRow,
 	if res.Existing && !resumed {
 		r.Message = fmt.Sprintf("it was already in your library as %s, so nothing was changed", nameYear(metadata.Title{Name: r.Name, Year: r.Year}))
 		return nil
-	}
-	if res.Existing { // stopped between adding the title and reading its files
-		scan, err := s.RescanTitle(ctx, res.Title.ID)
-		if err != nil {
-			return err
-		}
-		res.FileCounts = scan.FileCounts
 	}
 	if r.ProfileID != uuid.Nil {
 		err := errors.New("this Curator can't set one")
@@ -526,7 +528,7 @@ func (s *Service) importFolder(ctx context.Context, rf RootFolder, r *FolderRow,
 }
 
 func (s *Service) saveRow(ctx context.Context, r FolderRow) error {
-	_, err := s.store.db.NewUpdate().Model(&r).Column("state", "message", "title_id", "name", "year").WherePK().Exec(ctx)
+	_, err := s.store.db.NewUpdate().Model(&r).Column("state", "message", "title_id", "name", "year", "interrupted").WherePK().Exec(ctx)
 	if err != nil {
 		return fmt.Errorf("record folder %s: %w", r.Path, err)
 	}
@@ -545,7 +547,7 @@ func (s *Service) giveUpScan(ctx context.Context, id uuid.UUID, cause error) err
 	if r, ok := IsRefused(cause); ok {
 		why = r.Reason
 	}
-	_, err := s.store.db.NewRaw("UPDATE folder_scan_rows SET state = ?, message = ? WHERE scan_id = ? AND state IN (?, ?)",
-		FolderFailed, "the import stopped before this folder was done; import it again", id, FolderWaiting, FolderImporting).Exec(ctx)
+	_, err := s.store.db.NewRaw("UPDATE folder_scan_rows SET interrupted = interrupted OR state = ?, state = ?, message = ? WHERE scan_id = ? AND state IN (?, ?)",
+		FolderImporting, FolderFailed, "the import stopped before this folder was done; import it again", id, FolderWaiting, FolderImporting).Exec(ctx)
 	return errors.Join(err, setScan(ctx, s.store.db, id, ScanFailed, why))
 }

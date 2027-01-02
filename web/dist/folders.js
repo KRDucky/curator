@@ -91,6 +91,10 @@ function folderImport(box, open) {
       for (;;) {
         const page = await api('folder-import?' + new URLSearchParams({ root: root.ID, offset }));
         if (!alive(token)) return false;
+        if (scanned && page.scan?.id !== scanned.id) { // scanned again elsewhere
+          read(root).catch((e) => { $('notice').textContent = e.message; });
+          return false;
+        }
         scanned = page.scan;
         counts = page.counts;
         checking = page.checking;

@@ -281,6 +281,20 @@ func TestFileCheckPauses(t *testing.T) {
 			t.Errorf("after correcting the password: %v", err)
 		}
 	})
+	t.Run("login after bans", func(t *testing.T) {
+		s, f, c, _, dir := fileFixture(t)
+		p := file(t, dir, "abc")
+		f.set("FILE", "555 BANNED\nflooding")
+		for range 3 {
+			_, err := s.AnimeOfFile(t.Context(), p)
+			c.add(paused(t, err, "Banned").Sub(c.now()) + time.Second)
+		}
+		f.set("AUTH", "500 LOGIN FAILED")
+		_, err := s.AnimeOfFile(t.Context(), p)
+		if until := paused(t, err, "check the user name and password"); until.Sub(c.now()) != day {
+			t.Errorf("a refused login waits %s; want a day", until.Sub(c.now()))
+		}
+	})
 	t.Run("silence", func(t *testing.T) {
 		s, f, c, _, dir := fileFixture(t)
 		p := file(t, dir, "abc")
