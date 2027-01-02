@@ -418,6 +418,15 @@ func (s *Service) scan(ctx context.Context, r renameRow) error {
 		return t.Staged != (r.RootFolderID != nil) || t.Staged && t.RootFolderID != *r.RootFolderID
 	})
 	for i, t := range titles {
+		// A release group that another app took out of the names goes back in.
+		// Only the preview looks for it, so that what is applied is as shown.
+		notes, err := s.library.RecoverReleaseGroups(ctx, t)
+		if err != nil {
+			return fmt.Errorf("%s: %w", t.Name, err)
+		}
+		for _, n := range notes {
+			s.log.Info("a release group wasn't recovered", "title", t.Name, "reason", n)
+		}
 		row, err := s.look(ctx, t, r)
 		if err != nil {
 			return fmt.Errorf("%s: %w", t.Name, err)

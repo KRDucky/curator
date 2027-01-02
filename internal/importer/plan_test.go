@@ -379,3 +379,36 @@ func TestPlanStraySubtitle(t *testing.T) {
 	p := s.plan(s.grab(s.show, rel("S01", "WEB-DL"), s.ep(1, 2, 3), a+".mkv", b+".mkv", a+".en.srt", "stray.srt", "zz.srt"))
 	s.goes(p, a+".mkv -> Dark Matter (2015)/Season 01/"+a+".mkv", b+".mkv -> Dark Matter (2015)/Season 01/"+b+".mkv", a+".en.srt -> Dark Matter (2015)/Season 01/"+a+".en.srt")
 }
+
+// A release without a group gets the one its NFO names, in the file's name too.
+func TestPlanGroupFromNFO(t *testing.T) {
+	s := newShelf(t)
+	r := rel("S01E02", "WEB-DL")
+	bare := strings.TrimSuffix(r, "-GRP")
+	d := s.grab(s.show, bare, s.ep(2), bare+".mkv", bare+".en.srt", "info.nfo")
+	s.must(os.WriteFile(filepath.Join(d.Path, "info.nfo"), []byte("Release: "+r+"\n"), 0o644))
+	p := s.plan(d)
+	s.goes(p, bare+".mkv -> Dark Matter (2015)/Season 01/"+r+".mkv", bare+".en.srt -> Dark Matter (2015)/Season 01/"+r+".en.srt")
+	if f := p.Files[0]; f.ReleaseName != r || f.Parsed.Group != "GRP" || f.Parsed.GroupFrom != "info.nfo" {
+		t.Errorf("%+v", f)
+	}
+	if len(p.Notes) != 1 || !strings.Contains(p.Notes[0], "GRP was read from info.nfo") {
+		t.Errorf("notes %q", p.Notes)
+	}
+
+	// One that is there stays, whatever the NFO says.
+	d = s.grab(s.show, r, s.ep(2), r+".mkv", "info.nfo")
+	s.must(os.WriteFile(filepath.Join(d.Path, "info.nfo"), []byte(bare+"-OTHER"), 0o644))
+	s.goes(s.plan(d), r+".mkv -> Dark Matter (2015)/Season 01/"+r+".mkv")
+
+	// In a pack, each NFO speaks for its own episode.
+	pack := "Dark.Matter.S01.1080p.WEB-DL.x264"
+	one, two := strings.Replace(bare, "E02", "E01", 1), bare
+	d = s.grab(s.show, pack, s.ep(1, 2), one+".mkv", two+".mkv", one+".nfo")
+	s.must(os.WriteFile(filepath.Join(d.Path, one+".nfo"), []byte(one+"-GRP"), 0o644))
+	s.goes(s.plan(d), one+".mkv -> Dark Matter (2015)/Season 01/"+one+"-GRP.mkv", two+".mkv -> Dark Matter (2015)/Season 01/"+two+".mkv")
+
+	m := "Some.Movie.2015.1080p.BluRay.x264"
+	d = s.grab(s.film, m, nil, m+".mkv", m+"-GRP.nfo")
+	s.goes(s.plan(d), m+".mkv -> Some Movie (2015)/"+m+"-GRP.mkv")
+}
