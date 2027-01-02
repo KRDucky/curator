@@ -1,0 +1,151 @@
+package library
+
+import (
+	"context"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/KRDucky/curator/internal/metadata"
+	anidbapi "github.com/KRDucky/curator/internal/metadata/anidb"
+)
+
+type fakeFiles struct {
+	mode   anidbapi.FileMode
+	why    string
+	knows  map[string]int // by file name
+	paused *anidbapi.Paused
+	asked  []string
+	ended  int
+}
+
+func (f *fakeFiles) FileMode(context.Context) (anidbapi.FileMode, string, error) {
+	return f.mode, f.why, nil
+}
+func (f *fakeFiles) EndFiles(context.Context) { f.ended++ }
+func (f *fakeFiles) AnimeOfFile(_ context.Context, path string) (int, error) {
+	if f.paused != nil {
+		return 0, f.paused
+	}
+	f.asked = append(f.asked, filepath.Base(path))
+	return f.knows[filepath.Base(path)], nil
+}
+
+func TestFileCheck(t *testing.T) {
+	start := func(t *testing.T, mode anidbapi.FileMode) (*identifyFixture, *fakeFiles, RootFolder) {
+		f := newIdentifyFixture(t)
+		ff := &fakeFiles{mode: mode, knows: map[string]int{"[Grp] xyz - 01.mkv": 100, "01.mkv": 100, "office.mkv": 100, "odd.mkv": 99999}}
+		f.svc.files = ff
+		f.meta.names["Breaking Bad"] = []metadata.SearchResult{result(metadata.TVDB, "81189", "Breaking Bad", 2008, metadata.Series)}
+		touch(t, f.anime,
+			"Nobody Knows/[Grp] xyz - 01.mkv", "Nobody Knows/[Grp] xyz - longer name - 02.mkv", // no such name; the file tells
+			"Strange/strange.mkv", // not at AniDB
+			"Unlisted/odd.mkv",    // an anime the lists don't have
+			"Breaking Bad (2008)/office.mkv",
+			"Show Two [anidb-200]/01.mkv", // another season of the same series
+			"Empty/readme.txt",
+		)
+		rfs, err := f.lib.RootFolders(f.ctx, metadata.LibraryAnime)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f, ff, rfs[0]
+	}
+	check := func(t *testing.T, f *identifyFixture, rf RootFolder) (FolderPage, map[string]FolderRow) {
+		t.Helper()
+		page, _ := f.looked(t, f.svc, rf.ID)
+		if err := f.svc.checkFiles(f.ctx, page.Scan.ID); err != nil {
+			t.Fatal(err)
+		}
+		return f.scanned(t, rf.ID)
+	}
+	t.Run("unsure", func(t *testing.T) {
+		f, ff, rf := start(t, anidbapi.FilesUnsure)
+		before, _ := f.looked(t, f.svc, rf.ID)
+		if before.Scan.State != ScanReady || before.Checking != 3 || len(ff.asked) != 0 {
+			t.Fatalf("before the check: %+v, asked %v", before, ff.asked)
+		}
+		page, rows := check(t, f, rf)
+		if page.Checking != 0 || len(ff.asked) != 3 || ff.ended != 1 {
+			t.Errorf("checking %d, asked %v, ended %d", page.Checking, ff.asked, ff.ended)
+		}
+		n := rows["Nobody Knows"]
+		if n.State != FolderFound || n.match() != tvdb("5000") || n.FileCheck != CheckMatched || n.MatchedBy != "file known to AniDB as anidb-100" {
+			t.Errorf("Nobody Knows = %+v", n)
+		}
+		if r := rows["Strange"]; r.State != FolderUnsure || !strings.Contains(r.CheckNote, "doesn't know") {
+			t.Errorf("Strange = %+v", r)
+		}
+		if r := rows["Unlisted"]; r.State != FolderUnsure || !strings.Contains(r.CheckNote, "anidb-99999") {
+			t.Errorf("Unlisted = %+v", r)
+		}
+		// The match stands when it's imported, though the name says nothing.
+		if err := f.svc.ImportFolders(f.ctx, page.Scan.ID, []FolderChoice{{ID: n.ID, Track: TrackAll}}); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.svc.importFolders(f.ctx, page.Scan.ID); err != nil {
+			t.Fatal(err)
+		}
+		_, rows = f.scanned(t, rf.ID)
+		if n := rows["Nobody Knows"]; n.State != FolderImported || n.Name != "Show Two" {
+			t.Errorf("imported = %+v", n)
+		}
+	})
+	t.Run("every folder", func(t *testing.T) {
+		f, ff, rf := start(t, anidbapi.FilesAll)
+		_, rows := check(t, f, rf)
+		if len(ff.asked) != 5 {
+			t.Errorf("asked %v", ff.asked)
+		}
+		// Name and file contradict each other: the user decides.
+		b := rows["Breaking Bad (2008)"]
+		if b.State != FolderUnsure || b.Provider != "" || len(b.Candidates) != 2 || !strings.Contains(b.Reason, "its name says Breaking Bad (2008)") {
+			t.Errorf("Breaking Bad = %+v", b)
+		}
+		if s := rows["Show Two [anidb-200]"]; s.State != FolderFound || s.match() != tvdb("5000") {
+			t.Errorf("Show Two = %+v", s)
+		}
+	})
+	t.Run("an ID that says otherwise", func(t *testing.T) {
+		f, _, rf := start(t, anidbapi.FilesAll)
+		touch(t, f.anime, "Tagged {tvdb-81189}/office.mkv")
+		_, rows := check(t, f, rf)
+		if r := rows["Tagged {tvdb-81189}"]; r.State != FolderUnsure || r.Provider != "" || !strings.Contains(r.Reason, "anidb-100") || !strings.Contains(r.Reason, "81189") {
+			t.Errorf("Tagged = %+v", r)
+		}
+	})
+	t.Run("pause", func(t *testing.T) {
+		f, ff, rf := start(t, anidbapi.FilesUnsure)
+		until := time.Now().Add(5 * time.Hour).Truncate(time.Second)
+		ff.paused = &anidbapi.Paused{Reason: "AniDB answered Banned", Until: until}
+		if _, err := f.db.Bun.ExecContext(f.ctx, "DELETE FROM jobs"); err != nil {
+			t.Fatal(err)
+		}
+		page, _ := check(t, f, rf)
+		var at time.Time
+		if err := f.db.Bun.NewRaw("SELECT max(run_at) FROM jobs WHERE kind = ?", JobCheckFiles).Scan(f.ctx, &at); err != nil || !at.Equal(until) || page.Checking != 3 {
+			t.Errorf("comes back at %s %v with %d waiting; want %s", at, err, page.Checking, until)
+		}
+		// Switched off meanwhile, nothing waits for it any more.
+		ff.mode = anidbapi.FilesOff
+		if err := f.svc.checkFiles(f.ctx, page.Scan.ID); err != nil {
+			t.Fatal(err)
+		}
+		if page, _ = f.scanned(t, rf.ID); page.Checking != 0 {
+			t.Errorf("%d still waiting", page.Checking)
+		}
+	})
+	t.Run("only when asked for, and only anime", func(t *testing.T) {
+		f, ff, rf := start(t, anidbapi.FilesOff)
+		if page, _ := f.looked(t, f.svc, rf.ID); page.Checking != 0 {
+			t.Errorf("checks though it's off: %d", page.Checking)
+		}
+		ff.mode = anidbapi.FilesAll
+		touch(t, f.tv, "Some Show/a.mkv")
+		rfs, _ := f.lib.RootFolders(f.ctx, metadata.LibraryTV)
+		if page, _ := f.looked(t, f.svc, rfs[0].ID); page.Checking != 0 {
+			t.Errorf("checks a TV library: %d", page.Checking)
+		}
+	})
+}

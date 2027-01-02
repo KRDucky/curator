@@ -82,24 +82,26 @@ function folderImport(box, open) {
     list.replaceChildren(back, element('p', 'Reading the list…'));
     const profiles = await api('profiles?library=' + root.Library);
     const rows = new Map();
-    let scanned = null, counts = {}, wasImporting = false;
+    let scanned = null, counts = {}, checking = 0, wasImporting = false;
     const view = foundTable(root, profiles, rows, () => scan(root), async (choices) => {
       await api('folder-import', { action: 'import', scan: scanned.id, rows: choices });
       await read(root);
     });
-    async function more() {
+    async function more(offset = rows.size) {
       for (;;) {
-        const page = await api('folder-import?' + new URLSearchParams({ root: root.ID, offset: rows.size }));
+        const page = await api('folder-import?' + new URLSearchParams({ root: root.ID, offset }));
         if (!alive(token)) return false;
         scanned = page.scan;
         counts = page.counts;
+        checking = page.checking;
+        offset += page.rows.length;
         for (const row of page.rows) rows.set(row.id, row);
         if (!page.more) return true;
       }
     }
-    async function follow() {
+    async function follow(again) {
       try {
-        if (!await more()) return;
+        if (!await more(again ? 0 : undefined)) return;
       } catch (e) {
         if (!alive(token)) return;
         $('notice').textContent = e.message;
@@ -119,7 +121,9 @@ function folderImport(box, open) {
       }
       wasImporting = scanned.state === 'importing';
       if (!list.contains(view.node)) list.replaceChildren(back, view.node);
-      view.draw(scanned, counts, busy);
+      view.draw(scanned, counts, busy, checking);
+      // The check of files at AniDB goes on for a while and changes rows as it goes.
+      if (!busy && checking) timer = setTimeout(() => { if (alive(token)) follow(true); }, 10000);
       if (busy) timer = setTimeout(() => { if (alive(token)) follow(); }, 1500);
     }
     await follow();
@@ -147,6 +151,7 @@ function foundTable(root, profiles, rows, again, send) {
   for (const p of profiles.profiles || []) named[p.ID] = p.Name;
 
   const choices = new Map(); // what the user decided, by folder
+  const drawn = new Map(); // the lines on the page, and the rows they show
   const node = element('section', null, 'stack');
   const head = element('div', null, 'foundHead'), notice = element('div', null, 'notices');
   const filters = element('div', null, 'views');
@@ -197,7 +202,7 @@ function foundTable(root, profiles, rows, again, send) {
     return p;
   }
 
-  function drawTop(scan, counts) {
+  function drawTop(scan, counts, checking) {
     const rescan = action('Scan again', again);
     rescan.hidden = busy;
     const top = element('div', null, 'bar');
@@ -220,6 +225,7 @@ function foundTable(root, profiles, rows, again, send) {
       message('', 'Importing', bar(done, done + left, left + ' left'), count(left, 'folder') + ' left. You can close this window.');
     }
     if (scan.state === 'failed') message('bad', 'The last step failed', scan.message + '.', 'Scan the folder again, or import from the list below.');
+    if (checking && !busy) message('', 'Checking files at AniDB · ' + count(checking, 'folder') + ' left', 'Curator reads one file of each folder and asks AniDB which anime it is. That is slow on purpose. You can import other folders meanwhile, or close this window.');
     if (counts.failed && !busy) message('warn', count(counts.failed, 'folder') + ' couldn’t be imported', 'The reason is with each folder. Nothing on disk was changed.');
     if (scan.loose) message('warn', count(scan.loose, 'video') + ' directly in this folder', 'Each title needs a folder of its own. Curator leaves these alone.');
   }
@@ -298,6 +304,8 @@ function foundTable(root, profiles, rows, again, send) {
     }
     if (row.message) title.append(element('p', sentence(row.message), row.state === 'failed' ? 'why' : ''));
     else if (!chosen && row.reason) title.append(element('p', sentence(row.reason), 'why'));
+    if (open(row) && row.fileCheck === 'waiting') title.append(element('small', 'A file of this folder still has to be checked at AniDB.'));
+    else if (row.checkNote && row.state !== 'imported' && row.fileCheck !== 'matched') title.append(element('small', sentence(row.checkNote)));
     if (open(row) && !busy) {
       if (!chosen && row.candidates.length) {
         const pick = element('select');
@@ -330,6 +338,7 @@ function foundTable(root, profiles, rows, again, send) {
       how.append(track.label, profile.label);
     }
     item.append(tick, folder, title, how, mark(kind, word));
+    drawn.set(row.id, { item, is: JSON.stringify(row) });
     return item;
   }
 
@@ -373,18 +382,34 @@ function foundTable(root, profiles, rows, again, send) {
     query.input.focus();
   }
 
+  // Draw the rows that changed since. One that's being used waits its turn.
+  function renew() {
+    let changed = false;
+    for (const row of rows.values()) {
+      const old = drawn.get(row.id);
+      if (!old || old.is === JSON.stringify(row)) continue;
+      if (old.item.isConnected && (old.item.contains(document.activeElement) || old.item.querySelector('.finder'))) continue;
+      const c = decide(row);
+      if (!c.match) c.on = first && row.state === 'found' && row.files > 0;
+      changed = true;
+      if (old.item.isConnected) old.item.replaceWith(line(row));
+      else drawn.delete(row.id);
+    }
+    if (changed) { drawFilters(); drawBulk(); drawFoot(); }
+  }
+
   const sentence = (s) => (s[0].toUpperCase() + s.slice(1)).replace(/([^.!?])$/, '$1.');
 
   return {
     node,
-    draw(scan, counts, working) {
+    draw(scan, counts, working, checking) {
       busy = working;
       // What was left out of an import isn't ticked again by itself.
       first = !counts.imported && !counts.failed && scan.state !== 'importing';
-      drawTop(scan, counts);
+      drawTop(scan, counts, checking);
       // While Curator works only the numbers move, unless folders were added.
       const now = scan.state + rows.size;
-      if (now === last) return;
+      if (now === last) return renew();
       last = now;
       drawFilters();
       body();

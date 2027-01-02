@@ -46,11 +46,17 @@ const MaxValueLength = 4096
 // Name identifies a secret. Only the names declared here can be stored.
 type Name string
 
-// The secrets Curator knows. Each may also be set by its env variable.
+// The secrets Curator knows. These may also be set by an env variable.
 const (
 	TMDBAPIKey Name = "tmdb.api_key" // TMDB v3 API key or v4 read access token
 	TVDBAPIKey Name = "tvdb.api_key" // TheTVDB v4 project key
 	TVDBPIN    Name = "tvdb.pin"     // TheTVDB subscriber PIN, for user-supported keys
+)
+
+// The password and UDP API key of the user's AniDB account (package anidb).
+const (
+	AniDBPassword Name = "anidb.password"
+	AniDBKey      Name = "anidb.udp_key"
 )
 
 var envVars = map[Name]string{
@@ -83,7 +89,7 @@ func ownedKey(kind string, id uuid.UUID) Name {
 
 func (n Name) valid() bool {
 	_, ok := envVars[n]
-	return ok || ownedName.MatchString(string(n))
+	return ok || n == AniDBPassword || n == AniDBKey || ownedName.MatchString(string(n))
 }
 
 // Source says where a secret's value comes from.

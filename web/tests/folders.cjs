@@ -110,6 +110,52 @@ const before = fs.readdirSync(media, { recursive: true }).sort();
 
     await row('Lanterns').getByRole('button', { name: 'Open title' }).click();
     await p.locator('#detailName').filter({ hasText: 'Paper Lanterns' }).waitFor();
+    // The user's own AniDB account for looking up files.
+    await p.locator('#close').click();
+    await p.evaluate(() => preferencesPage('Metadata providers'));
+    const mode = p.getByLabel('Check files at AniDB');
+    await mode.waitFor();
+    assert.equal(await mode.inputValue(), 'off');
+    await mode.selectOption('unsure');
+    await button('Save file check').click();
+    await p.getByText(/^To check files, enter your AniDB user name/).waitFor();
+    await p.getByLabel('AniDB user name').fill('someone');
+    await p.getByLabel('AniDB password').fill('disposable');
+    await p.getByLabel('UDP client name').fill('testudp');
+    await p.getByLabel('UDP client version').fill('1');
+    await button('Save file check').click();
+    await p.getByText(/sends your password unencrypted/).waitFor();
+    assert.equal(await p.getByLabel('AniDB password').inputValue(), '');
+    await p.getByLabel('UDP API key (optional)').fill('disposable');
+    await button('Save file check').click();
+    await p.getByText(/sends your password unencrypted/).waitFor({ state: 'detached' });
+    assert(!(await (await p.request.get('http://127.0.0.1:5598/api/v1/anidb')).text()).includes('disposable'));
+    await p.getByLabel('UDP client name').scrollIntoViewIfNeeded();
+    await shot('anidb-files');
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.getByLabel('UDP client name').scrollIntoViewIfNeeded();
+    await shot('anidb-files-phone');
+    assert(await p.evaluate(() => document.querySelector('dialog').scrollWidth <= document.querySelector('dialog').clientWidth));
+    await p.setViewportSize({ width: 1440, height: 1000 });
+    await button('Remove password').click();
+    await p.waitForFunction(() => document.querySelector('#content form select')?.value === 'off');
+    await p.locator('#close').click();
+
+    // A list whose files are still being checked, then the answer.
+    await p.unroute('**/api/v1/folder-import?*');
+    let answered = false;
+    await p.route('**/api/v1/folder-import?*', (r) => r.fulfill({ json: {
+      scan: { id: '1', state: 'ready', total: 1, existing: 0, loose: 0, message: '' }, counts: { [answered ? 'found' : 'unsure']: 1 }, checking: answered ? 0 : 1, more: false,
+      rows: [{ id: '2', path: '/anime/Nobody Knows', files: 12, provider: answered ? 'tvdb' : '', providerID: answered ? '5000' : '', name: answered ? 'Show Two' : '', year: answered ? 2015 : 0,
+        matchedBy: answered ? 'file known to AniDB as anidb-100' : '', reason: answered ? '' : 'no series named "Nobody Knows" found', candidates: [], state: answered ? 'found' : 'unsure', track: 'all', message: '',
+        fileCheck: answered ? 'matched' : 'waiting', checkNote: '' }] } }));
+    await p.evaluate(() => importPage());
+    await button('Show list for /anime').click();
+    await p.getByText('Checking files at AniDB · 1 folder left').waitFor();
+    await shot('folders-checking');
+    answered = true;
+    await p.getByText('TVDB 5000 · file known to AniDB as anidb-100').waitFor({ timeout: 20000 });
+    await button('Import 1 title').waitFor();
     assert.deepEqual(errors, []);
     console.log('Folder import: scan, pick, search, choices and import OK');
   } finally { await browser.close(); }

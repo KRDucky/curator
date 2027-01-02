@@ -353,7 +353,7 @@ func (s *Service) stillIdentified(ctx context.Context, t Title, dir string) erro
 	if err != nil {
 		return err
 	}
-	id, _, err := s.matchFolder(ctx, conf, rf, dir, t.Library, ReadFolderName(filepath.Base(dir), t.Kind))
+	id, _, err := s.matchFolder(ctx, conf, rf, dir, t.Library, ReadFolderName(filepath.Base(dir), t.Kind), nil)
 	if err != nil {
 		return err
 	}

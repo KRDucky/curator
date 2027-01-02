@@ -13,6 +13,8 @@ No other manager needed: start with the folder that holds your titles, with one 
 3. Go through the list. **Needs a title** shows the folders Curator isn't sure about: pick one of the titles it suggests, or search for the right one. Use **Change title** if a match is wrong.
 4. Choose what to track and the quality profile, for each folder or for all ticked folders at once. Then choose **Import titles**. Files stay where they are and keep their names.
 
+For anime, Curator can also look up files at AniDB when a folder's name isn't enough. It's off by default. To use it, register a UDP client at AniDB, then enter your account and client under **Settings → Metadata providers → AniDB** and choose when to check files. AniDB is asked slowly, so a large folder takes a while. You can import the other folders meanwhile.
+
 Folders you leave out stay in the list. **Scan again** makes a new list. Videos that sit directly in the folder are counted but not imported, because each title needs a folder of its own.
 
 ## Import from Sonarr or Radarr

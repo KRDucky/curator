@@ -373,12 +373,12 @@ func metadataServices(ctx context.Context, d *db.DB, keys *secrets.Store, log *s
 	}
 	var lib *library.Service // AniDB's queue only runs once it's set
 	ad := anidb.New(anidb.Config{
-		DB: d, Store: metaStore, Client: anidb.Client, Version: anidb.ClientVersion, UserAgent: ua, Key: library.MatchKey, Log: log,
+		DB: d, Store: metaStore, Secrets: keys, Client: anidb.Client, Version: anidb.ClientVersion, UserAgent: ua, Key: library.MatchKey, Log: log,
 		Links:    func(ctx context.Context) ([]anidb.Link, error) { return lib.AniDBLinks(ctx) },
 		Answered: func(ctx context.Context, id metadata.ID) error { return lib.AniDBAnswered(ctx, id) },
 	})
 	lib, err = library.NewService(library.ServiceConfig{
-		Store: libStore, Metadata: svc, Items: metaStore, Anime: maps, AniDB: ad, Log: log,
+		Store: libStore, Metadata: svc, Items: metaStore, Anime: maps, AniDB: ad, Files: ad, Log: log,
 		FolderFormat: func(ctx context.Context, l metadata.Library) (string, error) {
 			f, err := rename.ReadSettings(ctx, d, l)
 			return f.Folder, err
