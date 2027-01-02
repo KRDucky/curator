@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -523,6 +524,57 @@ func TestRestartDuringTheTryAfterABan(t *testing.T) {
 	f.clock.add(23 * time.Hour)
 	step(t, s)
 	f.expect(1)
+}
+
+// stopsAfter is a connection that ends Curator as soon as AniDB's answer is in.
+type stopsAfter struct {
+	body io.Reader
+	stop context.CancelFunc
+}
+
+func (c *stopsAfter) RoundTrip(r *http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(c), Request: r}, nil
+}
+
+func (c *stopsAfter) Read(b []byte) (int, error) {
+	n, err := c.body.Read(b)
+	if err != nil {
+		c.stop()
+	}
+	return n, err
+}
+
+func TestABanCountsWhenCuratorStopsOnIt(t *testing.T) {
+	for name, tc := range map[string]struct {
+		answer string
+		pause  time.Duration
+	}{
+		"ban":    {banned, 24 * time.Hour},
+		"text":   {"You are BANNED", 24 * time.Hour},
+		"broken": {"<anime id=\"1\"", 0}, // stopping isn't a failure of AniDB's
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, f := setup(t)
+			want(t, s, Rest, 1, 2)
+			ctx, stop := context.WithCancel(t.Context())
+			defer stop()
+			s.http.Transport = &stopsAfter{strings.NewReader(tc.answer), stop}
+			if _, err := s.Step(ctx); err != nil {
+				t.Fatal(err)
+			}
+			st, err := f.restart().Status(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.pause == 0 {
+				if st.PausedUntil != nil {
+					t.Errorf("paused until %v", st.PausedUntil)
+				}
+			} else if st.PausedUntil == nil || !st.PausedUntil.Equal(f.clock.now().Add(tc.pause)) {
+				t.Errorf("paused until %v, want %v from now", st.PausedUntil, tc.pause)
+			}
+		})
+	}
 }
 
 func TestOrderOpenedThenAiringThenRest(t *testing.T) {
