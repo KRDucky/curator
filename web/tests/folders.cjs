@@ -180,6 +180,53 @@ const before = fs.readdirSync(media, { recursive: true }).sort();
     await row('Newly Found').waitFor({ timeout: 20000 });
     assert.equal(await p.locator('.found > li').count(), 1);
     await button('Import 1 title').waitFor();
+
+    // One failed read offers Try again, and what the user chose stays through it.
+    await p.unroute('**/api/v1/folder-import?*');
+    let fail = false, later = false;
+    await p.route('**/api/v1/folder-import?*', (r) => {
+      if (fail) { fail = false; return r.fulfill({ status: 500, json: { error: 'The list is busy.' } }); }
+      return r.fulfill({ json: {
+        scan: { id: '3', state: 'ready', total: 2, existing: 0, loose: 0, message: '' }, counts: { unsure: 1, found: 1 }, checking: later ? 0 : 1, more: false,
+        rows: [
+          folder('6', 'Unclear', { provider: '', providerID: '', name: '', year: 0, matchedBy: '', state: 'unsure', fileCheck: '',
+            candidates: [{ id: { Provider: 'tmdb', Value: '9125' }, name: 'Paper Lanterns', year: 2018 }] }),
+          folder('7', 'Known', { fileCheck: '', matchedBy: later ? 'tvdb-7007 tag' : 'title and year' }),
+        ] } });
+    });
+    await p.evaluate(() => importPage());
+    await button('Show list for ' + media).click();
+    await row('Unclear').getByLabel('Title for Unclear', { exact: true }).selectOption({ label: 'Paper Lanterns (2018) · TMDB 9125' });
+    await row('Known').getByRole('checkbox').uncheck();
+    await p.getByLabel('Track for Unclear').selectOption('none');
+    await p.getByLabel('Quality profile for Unclear').selectOption({ label: 'Films in HD' });
+    const chosen = async () => {
+      await row('Unclear').getByText('TMDB 9125 · your choice').waitFor();
+      assert(await row('Unclear').getByRole('checkbox').isChecked());
+      assert.equal(await row('Known').getByRole('checkbox').isChecked(), false);
+      assert.equal(await p.getByLabel('Track for Unclear').inputValue(), 'none');
+      assert.equal(await p.getByLabel('Quality profile for Unclear').locator('option:checked').textContent(), 'Films in HD');
+    };
+    fail = later = true; // the next look at the files fails
+    await button('Try again').waitFor({ timeout: 20000 });
+    await p.getByText('The list is busy.').waitFor();
+    await chosen();
+    await button('Try again').click();
+    await row('Known').getByText('TVDB 7007 · tvdb-7007 tag').waitFor();
+    await button('Try again').waitFor({ state: 'detached' });
+    assert(await p.getByText('The list is busy.').isHidden());
+    await chosen();
+    await button('Import 1 title').waitFor();
+
+    // The profiles can fail to load too.
+    await p.evaluate(() => importPage());
+    await button('Show list for ' + media).waitFor();
+    await p.route('**/api/v1/profiles?*', (r) => r.fulfill({ status: 500, json: { error: 'No profiles just now.' } }), { times: 1 });
+    await button('Show list for ' + media).click();
+    await p.getByText('No profiles just now.').waitFor();
+    assert(await p.getByText('Reading the list…').isHidden());
+    await button('Try again').click();
+    await row('Known').waitFor();
     assert.deepEqual(errors, []);
     console.log('Folder import: scan, pick, search, choices and import OK');
   } finally { await browser.close(); }

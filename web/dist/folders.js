@@ -80,7 +80,22 @@ function folderImport(box, open) {
     clearTimeout(timer);
     whole(false);
     list.replaceChildren(back, element('p', 'Reading the list…'));
-    const profiles = await api('profiles?library=' + root.Library);
+    let retry; // offered while the last read has failed
+    const failed = (e, step) => {
+      $('notice').textContent = e.message;
+      retry?.remove();
+      retry = action('Try again', () => { $('notice').textContent = ''; return step(); });
+      back.after(retry);
+    };
+    let profiles;
+    try {
+      profiles = await api('profiles?library=' + root.Library);
+    } catch (e) {
+      if (!alive(token)) return;
+      list.replaceChildren(back);
+      failed(e, () => read(root));
+      return;
+    }
     const rows = new Map();
     let scanned = null, counts = {}, checking = 0, wasImporting = false;
     const view = foundTable(root, profiles, rows, () => scan(root), async (choices) => {
@@ -108,20 +123,21 @@ function folderImport(box, open) {
         if (!await more(again ? 0 : undefined)) return;
       } catch (e) {
         if (!alive(token)) return;
-        $('notice').textContent = e.message;
-        list.replaceChildren(back, action('Try again', () => read(root)));
+        // A list already on the page stays there, with what the user chose.
+        if (!list.contains(view.node)) list.replaceChildren(back);
+        failed(e, () => follow(true));
         return;
       }
+      retry?.remove();
       if (!scanned) {
         list.replaceChildren(back, element('h3', root.Path), element('p', 'Not scanned yet.'), action('Scan', () => scan(root)));
         return;
       }
       const busy = scanned.state === 'looking' || scanned.state === 'importing';
       if (!busy && wasImporting) { // the rows changed on the way
-        rows.clear();
         wasImporting = false;
         load();
-        return follow();
+        return follow(true);
       }
       wasImporting = scanned.state === 'importing';
       if (!list.contains(view.node)) list.replaceChildren(back, view.node);
