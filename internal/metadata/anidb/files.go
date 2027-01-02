@@ -144,6 +144,10 @@ func (s *Service) FileMode(ctx context.Context) (mode FileMode, why string, err 
 	return st.Mode, st.Problem, nil
 }
 
+// ErrFileCheckState means the shared UDP state couldn't be read or saved.
+// Retry the job instead of recording a failure against one file.
+var ErrFileCheckState = errors.New("AniDB file check state")
+
 // Errors of SetFileSettings.
 var (
 	ErrAccount  = errors.New("checking files needs an AniDB user name, a password and a UDP client")
@@ -167,6 +171,12 @@ type FileSettings struct {
 // SetFileSettings saves all of them or none. A new account or client ends a
 // pause after a refused login; nothing ends the others.
 func (s *Service) SetFileSettings(ctx context.Context, in FileSettings) error {
+	return s.SetFileSettingsAndResume(ctx, in, nil)
+}
+
+// SetFileSettingsAndResume also wakes checks waiting on a refused login.
+// resume receives the old deadline in the transaction that lifts the pause.
+func (s *Service) SetFileSettingsAndResume(ctx context.Context, in FileSettings, resume func(context.Context, bun.Tx, time.Time) error) error {
 	if s.secrets == nil {
 		return errors.New("AniDB file check: no secret store")
 	}
@@ -175,6 +185,7 @@ func (s *Service) SetFileSettings(ctx context.Context, in FileSettings) error {
 		if err != nil {
 			return err
 		}
+		before := st
 		if in.Mode != nil {
 			if *in.Mode != FilesOff && *in.Mode != FilesUnsure && *in.Mode != FilesAll {
 				return ErrFileMode
@@ -202,6 +213,7 @@ func (s *Service) SetFileSettings(ctx context.Context, in FileSettings) error {
 		} else if in.ClientVersion != nil {
 			return ErrClient
 		}
+		changed := !strings.EqualFold(st.Username, before.Username) || st.Client != before.Client || st.ClientVersion != before.ClientVersion
 		keep := s.secrets.With(tx)
 		for name, v := range map[secrets.Name]*string{secrets.AniDBPassword: in.Password, secrets.AniDBKey: in.Key} {
 			if v == nil {
@@ -210,7 +222,14 @@ func (s *Service) SetFileSettings(ctx context.Context, in FileSettings) error {
 			if len(*v) > 200 || strings.ContainsFunc(*v, func(r rune) bool { return r < ' ' || r == 0x7f }) {
 				return ErrUsername
 			}
-			if strings.TrimSpace(*v) == "" {
+			value := strings.TrimSpace(*v)
+			if st.PauseKind == "login" && !changed {
+				// Re-entering the same secret doesn't lift a pause. Replacing
+				// one that can no longer be decrypted does.
+				old, _, readErr := keep.Get(ctx, name)
+				changed = old != value || (readErr != nil && !errors.Is(readErr, secrets.ErrNotSet))
+			}
+			if value == "" {
 				err = keep.Delete(ctx, name)
 			} else {
 				err = keep.Set(ctx, name, *v)
@@ -229,14 +248,17 @@ func (s *Service) SetFileSettings(ctx context.Context, in FileSettings) error {
 			}
 			st.Mode = FilesOff // part of the account was taken away
 		}
-		account := in.Username != nil || in.Password != nil || in.Key != nil || in.Client != nil
+		clearLogin := changed && st.PauseKind == "login"
 		_, err = tx.NewRaw(`UPDATE anidb_udp SET mode = ?0, username = ?1, client = ?2, client_version = ?3, port = ?4,
-			paused_until = CASE WHEN ?5 AND pause_kind = 'login' THEN NULL ELSE paused_until END,
-			pause_reason = CASE WHEN ?5 AND pause_kind = 'login' THEN '' ELSE pause_reason END,
-			pause_kind = CASE WHEN ?5 AND pause_kind = 'login' THEN '' ELSE pause_kind END`,
-			string(st.Mode), st.Username, st.Client, st.ClientVersion, st.Port, account).Exec(ctx)
+			paused_until = CASE WHEN ?5 THEN NULL ELSE paused_until END,
+			pause_reason = CASE WHEN ?5 THEN '' ELSE pause_reason END,
+			pause_kind = CASE WHEN ?5 THEN '' ELSE pause_kind END`,
+			string(st.Mode), st.Username, st.Client, st.ClientVersion, st.Port, clearLogin).Exec(ctx)
 		if err != nil {
 			return fmt.Errorf("save AniDB file check: %w", err)
+		}
+		if clearLogin && st.PausedUntil != nil && resume != nil {
+			return resume(ctx, tx, *st.PausedUntil)
 		}
 		return nil
 	})
@@ -265,7 +287,13 @@ func (s *Service) AnimeOfFile(ctx context.Context, path string) (int, error) {
 	}
 	aid, err = s.askFile(ctx, hash, size)
 	if err != nil {
-		return 0, err
+		// askFile turns UDP errors into pauses. Other errors here are
+		// failures of the shared limiter, not of this file.
+		var pause *Paused
+		if errors.As(err, &pause) || ctx.Err() != nil {
+			return 0, err
+		}
+		return 0, fmt.Errorf("%w: %w", ErrFileCheckState, err)
 	}
 	_, err = s.db.NewRaw("UPDATE anidb_files SET aid = ?, asked_at = ? WHERE ed2k = ? AND size = ?", aid, s.now(), hash, size).Exec(ctx)
 	return aid, err
@@ -378,7 +406,16 @@ func (s *Service) mayAsk(ctx context.Context) error {
 		// After a ban or a failure this is the one try. The next pause is saved
 		// first and only an answer lifts it, so a crash can't win another.
 		if st.Bans > 0 || st.Failures > 0 {
-			_, err := tx.NewRaw("UPDATE anidb_udp SET paused_until = ?", nextPause(now, st.Bans, st.Failures)).Exec(ctx)
+			// A refused login may have replaced the old reason, and a
+			// corrected account clears it without resetting the counters.
+			if st.PauseKind == "" || st.PauseKind == "login" || st.PauseReason == "" {
+				st.PauseKind, st.PauseReason = "failure", "An earlier AniDB file check failed"
+				if st.Bans > 0 {
+					st.PauseKind, st.PauseReason = "ban", errBanned.Error()
+				}
+			}
+			_, err := tx.NewRaw("UPDATE anidb_udp SET paused_until = ?, pause_kind = ?, pause_reason = ?",
+				nextPause(now, st.Bans, st.Failures), st.PauseKind, st.PauseReason).Exec(ctx)
 			return err
 		}
 		return nil

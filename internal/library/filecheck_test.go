@@ -12,6 +12,7 @@ import (
 
 	"github.com/KRDucky/curator/internal/metadata"
 	anidbapi "github.com/KRDucky/curator/internal/metadata/anidb"
+	"github.com/KRDucky/curator/internal/secrets"
 )
 
 type fakeFiles struct {
@@ -140,6 +141,51 @@ func TestFileCheck(t *testing.T) {
 		}
 		if page, _ = f.scanned(t, rf.ID); page.Checking != 0 {
 			t.Errorf("%d still waiting", page.Checking)
+		}
+	})
+	t.Run("recording the next pause fails", func(t *testing.T) {
+		f, _, rf := start(t, anidbapi.FilesUnsure)
+		page, _ := f.looked(t, f.svc, rf.ID)
+		keys, err := secrets.New(f.db.Bun, make([]byte, 32), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// A missing port makes the next UDP dial fail without sending a packet.
+		s := anidbapi.New(anidbapi.Config{DB: f.db, Secrets: keys, UDPAddr: "127.0.0.1"})
+		f.svc.files = s
+		if _, err := f.db.Bun.ExecContext(f.ctx, `UPDATE anidb_udp SET mode = 'unsure', username = 'someone',
+			client = 'myudp', client_version = 1, failures = 1, pause_kind = 'login',
+			pause_reason = 'refused login', paused_until = now() + interval '1 day'`); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.SetFileSettings(f.ctx, anidbapi.FileSettings{Password: new("corrected")}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.db.Bun.ExecContext(f.ctx, "ALTER TABLE anidb_udp ADD CONSTRAINT reject_pause CHECK (paused_until IS NULL)"); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.svc.checkFiles(f.ctx, page.Scan.ID); !errors.Is(err, anidbapi.ErrFileCheckState) {
+			t.Fatalf("saving the next pause: %v", err)
+		}
+		waiting := func() {
+			t.Helper()
+			after, rows := f.scanned(t, rf.ID)
+			if r := rows["Nobody Knows"]; after.Checking != 3 || r.FileCheck != CheckWaiting || r.CheckNote != "" {
+				t.Fatalf("%d waiting, first row %+v", after.Checking, r)
+			}
+		}
+		waiting()
+		if _, err := f.db.Bun.ExecContext(f.ctx, "ALTER TABLE anidb_udp DROP CONSTRAINT reject_pause"); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.svc.checkFiles(f.ctx, page.Scan.ID); err != nil {
+			t.Fatal(err)
+		}
+		waiting()
+		var scheduled bool
+		if err := f.db.Bun.NewRaw(`SELECT EXISTS (SELECT 1 FROM jobs, anidb_udp
+			WHERE kind = ? AND run_at = paused_until AND pause_kind = 'failure' AND failures = 2)`, JobCheckFiles).Scan(f.ctx, &scheduled); err != nil || !scheduled {
+			t.Errorf("scheduled at the new pause: %v %v", scheduled, err)
 		}
 	})
 	t.Run("only when asked for, and only anime", func(t *testing.T) {
