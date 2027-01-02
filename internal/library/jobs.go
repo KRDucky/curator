@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 
+	"github.com/KRDucky/curator/internal/db"
 	"github.com/KRDucky/curator/internal/jobs"
 	"github.com/KRDucky/curator/internal/metadata"
 )
@@ -137,7 +139,7 @@ func (s *Service) RegisterJobs(r *jobs.Runner) {
 	for kind, run := range map[string]func(context.Context, uuid.UUID) error{
 		JobLookFolder: s.lookFolder, JobImportFolder: s.importFolders,
 	} {
-		r.Register(kind, func(ctx context.Context, job *jobs.Job) error {
+		r.RegisterWithCleanup(kind, func(ctx context.Context, job *jobs.Job) error {
 			var p folderScanPayload
 			if err := job.Decode(&p); err != nil {
 				return jobs.Permanent(err)
@@ -148,19 +150,19 @@ func (s *Service) RegisterJobs(r *jobs.Runner) {
 				err = errors.Join(err, s.giveUpScan(ctx, p.Scan, err))
 			}
 			return jobError(err)
-		})
+		}, interruptedFolderJob)
 	}
-	r.Register(JobCheckFiles, func(ctx context.Context, job *jobs.Job) error {
+	r.RegisterWithCleanup(JobCheckFiles, func(ctx context.Context, job *jobs.Job) error {
 		var p folderScanPayload
 		if err := job.Decode(&p); err != nil {
 			return jobs.Permanent(err)
 		}
 		err := s.checkFiles(ctx, p.Scan)
 		if err != nil && ctx.Err() == nil && job.Attempt >= job.MaxAttempts {
-			err = errors.Join(err, s.endFileCheck(ctx, p.Scan, "the check of its files failed; the log says why"))
+			err = errors.Join(err, s.endFileCheck(ctx, p.Scan, fileCheckFailed))
 		}
 		return jobError(err)
-	})
+	}, interruptedFolderJob)
 	r.Register(JobRescanTitle, func(ctx context.Context, job *jobs.Job) error {
 		var p rescanTitlePayload
 		if err := job.Decode(&p); err != nil {
@@ -232,6 +234,50 @@ func (s *Service) RegisterJobs(r *jobs.Runner) {
 		return jobError(err)
 	})
 
+}
+
+const fileCheckFailed = "the check of its files failed; the log says why"
+
+// interruptedFolderJob mirrors giveUpScan and endFileCheck in the transaction
+// failing the job. The worker may have finished its work just before it died.
+func interruptedFolderJob(ctx context.Context, tx bun.Tx, job *jobs.Job) error {
+	var p folderScanPayload
+	if err := job.Decode(&p); err != nil || p.Scan == uuid.Nil {
+		return nil // no identifiable scan
+	}
+	var scan FolderScan
+	q := tx.NewSelect().Model(&scan).Column("id").Where("id = ?", p.Scan)
+	switch job.Kind {
+	case JobLookFolder:
+		q = q.Where("state = ?", ScanLooking)
+	case JobImportFolder:
+		q = q.Where("state = ?", ScanImporting)
+	case JobCheckFiles: // checks can continue while other folders are imported
+	default:
+		return nil
+	}
+	if err := q.For("UPDATE").Scan(ctx); db.IsNoRows(err) {
+		return nil // the scan moved on or was replaced
+	} else if err != nil {
+		return err
+	}
+	// Another import can use the same scan. A paused file check can also
+	// have scheduled its successor before the worker vanished.
+	active, err := tx.NewSelect().Table("jobs").Where("kind = ? AND id <> ? AND state IN ('pending', 'running')", job.Kind, job.ID).
+		Where("payload->>'scan' = ?", p.Scan.String()).Exists(ctx)
+	if err != nil || active {
+		return err
+	}
+	if job.Kind == JobCheckFiles {
+		_, err := tx.NewRaw(`UPDATE folder_scan_rows SET file_check = 'done', check_note = ?
+			WHERE scan_id = ? AND file_check = 'waiting'`, fileCheckFailed, p.Scan).Exec(ctx)
+		return err
+	}
+	if _, err := tx.NewRaw(`UPDATE folder_scan_rows SET state = ?, message = ? WHERE scan_id = ? AND state IN (?, ?)`,
+		FolderFailed, "the import stopped before this folder was done; import it again", p.Scan, FolderWaiting, FolderImporting).Exec(ctx); err != nil {
+		return err
+	}
+	return setScan(ctx, tx, p.Scan, ScanFailed, "it failed several times; the log says why")
 }
 
 // jobError makes refusals permanent: retrying won't change the answer.

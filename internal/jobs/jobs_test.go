@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/uptrace/bun"
 
 	"github.com/KRDucky/curator/internal/config"
 	"github.com/KRDucky/curator/internal/db"
@@ -404,6 +405,69 @@ func TestExpiredLeaseOnLastAttemptFails(t *testing.T) {
 	row := waitState(t, d, id, "failed")
 	if ran.Load() != 0 || !strings.Contains(row.reason(), "no attempts left") {
 		t.Errorf("ran=%d row=%+v reason %q", ran.Load(), row, row.reason())
+	}
+}
+
+func TestInterruptedCleanupIsFenced(t *testing.T) {
+	d := dbtest.Migrated(t)
+	ctx := t.Context()
+	r := NewRunner(d, quiet, fast(Config{}))
+	var cleanups int
+	r.RegisterWithCleanup("import", func(context.Context, *Job) error { panic("stale worker") },
+		func(context.Context, bun.Tx, *Job) error { cleanups++; return nil })
+	id := enqueue(t, d, "import", nil, MaxAttempts(1))
+	job, err := claimNext(ctx, d.Bun, []string{"import"}, "old", -time.Minute)
+	if err != nil || job == nil {
+		t.Fatalf("claim: %v %v", job, err)
+	}
+	// A new lease after the reaper read its candidates protects both the
+	// job and its work, even if the old handler then panics.
+	if _, err := d.Bun.ExecContext(ctx, "UPDATE jobs SET locked_by = 'new', lease_until = now() + interval '1 hour' WHERE id = ?", id); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Bun.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if lost, err := failAbandoned(ctx, tx, id); err != nil || lost != nil {
+			return fmt.Errorf("renewed job reaped: %v %v", lost, err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	r.execute(ctx, "old", job)
+	if row := get(t, d, id); row.State != "running" || cleanups != 0 {
+		t.Errorf("healthy job %+v, cleanup calls %d", row, cleanups)
+	}
+}
+
+func TestAbandonedCleanupRetriesIndependently(t *testing.T) {
+	d := dbtest.Migrated(t)
+	ctx := t.Context()
+	r := NewRunner(d, quiet, fast(Config{}))
+	kinds := []string{"import"}
+	first := enqueue(t, d, "import", nil, MaxAttempts(1))
+	second := enqueue(t, d, "import", nil, MaxAttempts(1))
+	for range 2 {
+		if j, err := claimNext(ctx, d.Bun, kinds, "gone", -time.Minute); err != nil || j == nil {
+			t.Fatalf("claim: %v %v", j, err)
+		}
+	}
+	broken := errors.New("cleanup unavailable")
+	r.RegisterWithCleanup("import", func(context.Context, *Job) error { return nil },
+		func(ctx context.Context, tx bun.Tx, j *Job) error {
+			if j.ID == first {
+				return broken
+			}
+			return nil
+		})
+	if n, err := r.reap(ctx, kinds); n != 1 || !errors.Is(err, broken) {
+		t.Fatalf("first pass: %d %v", n, err)
+	}
+	if get(t, d, first).State != "running" || get(t, d, second).State != "failed" {
+		t.Fatal("a failed cleanup must roll back only its own job")
+	}
+	broken = nil
+	if n, err := r.reap(ctx, kinds); n != 1 || err != nil || get(t, d, first).State != "failed" {
+		t.Fatalf("second pass: %d %v", n, err)
 	}
 }
 

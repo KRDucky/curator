@@ -74,18 +74,30 @@ func claimNext(ctx context.Context, idb bun.IDB, kinds []string, workerID string
 	if len(rows) == 0 {
 		return nil, nil
 	}
-	r := rows[0]
+	return rows[0].job(), nil
+}
+
+func (r jobRow) job() *Job {
 	j := &Job{ID: r.ID, Kind: r.Kind, Payload: r.Payload, Attempt: r.Attempts, MaxAttempts: r.MaxAttempts, RunAt: r.RunAt, CreatedAt: r.CreatedAt}
 	if r.LastError != nil {
 		j.LastError = *r.LastError
 	}
-	return j, nil
+	return j
 }
 
-// failAbandoned marks failed the jobs whose worker died during their last
-// allowed attempt; claimNext leaves those alone because no attempts are left.
-func failAbandoned(ctx context.Context, idb bun.IDB, kinds []string) (int, error) {
-	res, err := idb.NewRaw(`
+// abandoned lists candidates only. Another worker may renew its lease
+// between this read and the guarded update in failAbandoned.
+func abandoned(ctx context.Context, idb bun.IDB, kinds []string) ([]uuid.UUID, error) {
+	var ids []uuid.UUID
+	err := idb.NewRaw(`SELECT id FROM jobs WHERE kind = ANY(?) AND state = 'running'
+		AND lease_until < now() AND attempts >= max_attempts`, pgdialect.Array(kinds)).Scan(ctx, &ids)
+	return ids, err
+}
+
+// failAbandoned returns only the job this transaction actually failed.
+func failAbandoned(ctx context.Context, tx bun.Tx, id uuid.UUID) (*Job, error) {
+	var rows []jobRow
+	err := tx.NewRaw(`
 		UPDATE jobs SET
 			state       = 'failed',
 			last_error  = 'attempt ' || attempts || ' of ' || max_attempts || ' was interrupted: worker '
@@ -93,13 +105,12 @@ func failAbandoned(ctx context.Context, idb bun.IDB, kinds []string) (int, error
 			lease_until = NULL,
 			finished_at = now(),
 			updated_at  = now()
-		WHERE kind = ANY(?) AND state = 'running' AND lease_until < now() AND attempts >= max_attempts`,
-		pgdialect.Array(kinds)).Exec(ctx)
-	if err != nil {
-		return 0, fmt.Errorf("fail abandoned jobs: %w", err)
+		WHERE id = ? AND state = 'running' AND lease_until < now() AND attempts >= max_attempts
+		RETURNING id, kind, payload, attempts, max_attempts, run_at, created_at, last_error`, id).Scan(ctx, &rows)
+	if err != nil || len(rows) == 0 {
+		return nil, err
 	}
-	n, _ := res.RowsAffected()
-	return int(n), nil
+	return rows[0].job(), nil
 }
 
 // fenced runs an UPDATE … WHERE <fence> and turns "no row matched" into errLeaseLost.
