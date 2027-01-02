@@ -156,15 +156,20 @@ func (s *Service) prepare(ctx context.Context, d search.Download) (plan, error) 
 	if err != nil {
 		return plan{}, err
 	}
-	if base := strings.TrimSuffix(files[0].path, files[0].rel); nfo.Read {
-		// What a link in the download leads to can't be read through this. If
-		// it can't be opened, the files can't be imported either.
-		if dir, err := os.OpenRoot(base); err == nil {
+	for _, f := range files {
+		if nfo.Read && strings.EqualFold(filepath.Ext(f.rel), ".nfo") {
+			b.nfos = append(b.nfos, library.GroupNFO{Path: f.rel})
+		}
+	}
+	if len(b.nfos) > 0 {
+		// What a link in the download leads to can't be read through this.
+		dir, err := os.OpenRoot(strings.TrimSuffix(files[0].path, files[0].rel))
+		if err != nil {
+			b.unread, b.nfos = plain(err), nil
+		} else {
 			defer dir.Close()
-			for _, f := range files {
-				if strings.EqualFold(filepath.Ext(f.rel), ".nfo") {
-					b.nfos = append(b.nfos, library.GroupNFO{Root: dir, Path: f.rel})
-				}
+			for i := range b.nfos {
+				b.nfos[i].Root = dir
 			}
 		}
 	}
@@ -384,6 +389,7 @@ type builder struct {
 	notNeeded    []string
 	named        func(season int) string // the folder of a season
 	nfos         []library.GroupNFO      // of the download, to look up a missing release group in
+	unread       string                  // why they can't be read
 	stems        []string                // the videos' paths in the download, without extension
 }
 
@@ -498,7 +504,13 @@ func (b *builder) video(f source) (problem string, err error) {
 // group looks a missing release group up in the download's NFOs, and adds it
 // to the release's name, which the file is named after.
 func (b *builder) group(f source, p *planned, d decision.Decision) library.FoundGroup {
-	if !library.NoReleaseGroup(d.Release.Group) || len(b.nfos) == 0 {
+	if !library.NoReleaseGroup(d.Release.Group) {
+		return library.FoundGroup{}
+	}
+	if b.unread != "" {
+		b.out.Notes = append(b.out.Notes, "The release has no group in its name, and its NFO can't be read: "+b.unread)
+	}
+	if len(b.nfos) == 0 {
 		return library.FoundGroup{}
 	}
 	q := library.GroupQuery{Library: b.t.Library, Titles: append([]string{b.t.Name}, d.Release.Titles...), Year: b.t.Year, Name: p.ReleaseName}
@@ -510,7 +522,7 @@ func (b *builder) group(f source, p *planned, d decision.Decision) library.Found
 	var nfos []library.GroupNFO
 	for _, n := range b.nfos {
 		stem := strings.TrimSuffix(n.Path, filepath.Ext(n.Path))
-		n.Own = b.only || stem == strings.TrimSuffix(f.rel, filepath.Ext(f.rel))
+		n.Own = stem == strings.TrimSuffix(f.rel, filepath.Ext(f.rel))
 		if n.Own || !slices.Contains(b.stems, stem) {
 			nfos = append(nfos, n)
 		}

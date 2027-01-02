@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/KRDucky/curator/internal/decision"
 	"github.com/KRDucky/curator/internal/downloadclient"
 	"github.com/KRDucky/curator/internal/library"
 	"github.com/KRDucky/curator/internal/metadata"
@@ -401,6 +402,12 @@ func TestPlanGroupFromNFO(t *testing.T) {
 	s.must(os.WriteFile(filepath.Join(d.Path, "info.nfo"), []byte(bare+"-OTHER"), 0o644))
 	s.goes(s.plan(d), r+".mkv -> Dark Matter (2015)/Season 01/"+r+".mkv")
 
+	// A stray NFO has to name the title, even beside a single video.
+	d = s.grab(s.show, bare+".a", s.ep(2), bare+".mkv", "stray.nfo", "sample.nfo")
+	s.must(os.WriteFile(filepath.Join(d.Path, "stray.nfo"), []byte("Release Group: STRAY\n"), 0o644))
+	s.must(os.WriteFile(filepath.Join(d.Path, "sample.nfo"), []byte("Other.Show.S01E02.1080p.WEB-DL.x264-STRAY\n"), 0o644))
+	s.goes(s.plan(d), bare+".mkv -> Dark Matter (2015)/Season 01/"+bare+".a.mkv")
+
 	// In a pack, each NFO speaks for its own episode.
 	pack := "Dark.Matter.S01.1080p.WEB-DL.x264"
 	one, two := strings.Replace(bare, "E02", "E01", 1), bare
@@ -411,4 +418,19 @@ func TestPlanGroupFromNFO(t *testing.T) {
 	m := "Some.Movie.2015.1080p.BluRay.x264"
 	d = s.grab(s.film, m, nil, m+".mkv", m+"-GRP.nfo")
 	s.goes(s.plan(d), m+".mkv -> Some Movie (2015)/"+m+"-GRP.mkv")
+}
+
+// The import goes on without an NFO that can't be read, and says so.
+func TestGroupUnreadNFO(t *testing.T) {
+	b := builder{unread: "permission denied"}
+	var with decision.Decision
+	with.Release.Group = "GRP"
+	b.group(source{}, &planned{}, with)
+	if len(b.out.Notes) != 0 {
+		t.Errorf("no NFO was needed: %q", b.out.Notes)
+	}
+	b.group(source{}, &planned{}, decision.Decision{})
+	if len(b.out.Notes) != 1 || !strings.Contains(b.out.Notes[0], "permission denied") {
+		t.Errorf("notes %q", b.out.Notes)
+	}
 }

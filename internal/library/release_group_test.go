@@ -36,6 +36,7 @@ func TestFindReleaseGroup(t *testing.T) {
 		"another resolution":                 {show, "info.nfo", strings.ReplaceAll(scene, "1080p", "720p"), true, ""},
 		"another source":                     {show, "info.nfo", strings.ReplaceAll(scene, "WEB-DL", "BluRay"), true, ""},
 		"a group that is there":              {named(show, r[:len(r)-3]+"OTHER"), "a.nfo", scene, true, ""},
+		"a group named like a tag":           {named(show, r[:len(r)-3]+"DUAL"), "a.nfo", scene, true, ""},
 		"prose":                              {show, "a.nfo", "S01E02 was re-encoded, thanks to the-others", true, ""},
 		"labelled":                           {show, "a.nfo", "Release Group....: GRP\n", true, "GRP"},
 		"labelled, but of what":              {show, "info.nfo", "Release Group....: GRP\n", false, ""},

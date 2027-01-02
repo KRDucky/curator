@@ -59,9 +59,11 @@ type FoundGroup struct {
 }
 
 // notGroup is what the release rules, as in Sonarr and Radarr, take for a group
-// at the end of a name that has none: "Title [1080p]", "Title [x265]".
-var notGroup = regexp.MustCompile(`(?i)^(?:\d{3,4}[pi]|4k|uhd|[xh]26[456]|hevc|avc|av1|vp9|xvid|divx|(?:8|10|12)bits?|web|webrip|webdl|hdtv|sdtv|bluray|bdrip|brrip|bd|dvd|dvdrip|remux|` +
-	`hdr|hdr10|dv|sdr|hlg|aac|ac3|eac3|ddp?|dts|truehd|atmos|flac|opus|mp3|pcm|lpcm|multi|dual|proper|repack|v\d)$`)
+// at the end of a name that has none: "Title [1080p]", "Title [x265]". Words
+// that a group might go by, such as DUAL or BD, aren't in it: one that is there
+// is never replaced.
+var notGroup = regexp.MustCompile(`(?i)^(?:\d{3,4}[pi]|[xh]26[456]|hevc|avc|av1|vp9|xvid|divx|(?:8|10|12)bits?|webrip|webdl|hdtv|sdtv|bluray|bdrip|brrip|dvdrip|remux|` +
+	`hdr|hdr10|aac|ac3|eac3|ddp|dts|truehd|atmos|flac|opus|mp3|lpcm)$`)
 
 // NoReleaseGroup reports whether a parsed release group is none: empty, or a
 // quality or codec in the place of one.
